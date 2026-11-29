@@ -109,15 +109,21 @@ class DownloadTransfers(
         download.cancelAll()
     }
 
-    /** Start what the window holds, in the order queued; one that does not start leaves its slot to the next. */
+    /**
+     * Start what the window holds, in the order queued; one that does not start leaves its slot to the next.
+     *
+     * Walks a copy of the queued VALUES: each start removes its key, and a copy of the map's `entries` holds the live
+     * entries, which Kotlin/Native refuses to read once the map changed (`ConcurrentModificationException`) — so on
+     * iOS every pump started one transfer and threw, and a backlog downloaded one photo per wake.
+     */
     private suspend fun pump() {
-        queued.entries.toList().asSequence().takeWhile {
+        queued.values.toList().asSequence().takeWhile {
             running.size < TransferSlots.MAX
-        }.forEach { startNext(it.key, it.value) }
+        }.forEach { startNext(it) }
     }
 
-    private suspend fun startNext(tag: String, next: PendingResource) {
-        queued.remove(tag)
+    private suspend fun startNext(next: PendingResource) {
+        queued.remove(next.tag.text)
         started(next, FetchVerdict.of(next.url))
     }
 
