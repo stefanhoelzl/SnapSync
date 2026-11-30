@@ -18,7 +18,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -60,8 +59,14 @@ class SwipeAwayJourney {
                 device.removeTask(AndroidRun.APP)
                 // The process ends on the system's own thread, after `am stack remove` has returned.
                 until(ENDED, "the swipe ends A's process") { !device.running(AndroidRun.APP) }
-                val exit = assertNotNull(device.lastExit(AndroidRun.APP), "the system recorded how A's process ended")
-                assertEquals(pid, exit.pid, "the exit recorded is the swiped process's: $exit")
+                // The record is written after the process is gone, on a thread of the system's own: until then the
+                // newest is an earlier process's (CI 2026-11-30; 5 of 5 reads with that thread starved, API 36).
+                var newest: ExitRecord? = null
+                until(ENDED, "the system records how A's process $pid ended") {
+                    newest = device.lastExit(AndroidRun.APP)
+                    newest?.pid == pid
+                }
+                val exit = assertNotNull(newest)
                 assertTrue(
                     exit.reason == ExitRecord.USER_REQUESTED && exit.subreason == ExitRecord.REMOVE_TASK,
                     "A ended as a swipe from the recent apps ends it — not a force-stop: $exit",
@@ -111,7 +116,7 @@ class SwipeAwayJourney {
          */
         val UPLOAD = 180.seconds
 
-        /** How long the system may take to end a removed task's process. */
+        /** How long the system may take to end a removed task's process, and then to record how it ended. */
         val ENDED = 10.seconds
 
         /** An upload the backend answered with success: its bytes are stored. */
