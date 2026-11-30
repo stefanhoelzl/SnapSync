@@ -55,6 +55,9 @@ class SwipeAwayJourney {
                 assertWakesPending("A, joined, waits for its heartbeat and for a new photo")
 
                 device.home()
+                // A task removed before its screen has stopped can leave its process running, cached (21 of 25 removals
+                // right after Home, 0 of 25 once stopped: API 36, measured 2026-11-30).
+                until(ENDED, "A's screen stops once it is left for the home screen") { device.stopped(AndroidRun.APP) }
                 val pid = assertNotNull(device.pid(AndroidRun.APP), "A runs before it is swiped away")
                 device.removeTask(AndroidRun.APP)
                 // The process ends on the system's own thread, after `am stack remove` has returned.
@@ -116,7 +119,7 @@ class SwipeAwayJourney {
          */
         val UPLOAD = 180.seconds
 
-        /** How long the system may take to end a removed task's process, and then to record how it ended. */
+        /** How long the system may take to stop the screen, to end the process, and to record how it ended. */
         val ENDED = 10.seconds
 
         /** An upload the backend answered with success: its bytes are stored. */
