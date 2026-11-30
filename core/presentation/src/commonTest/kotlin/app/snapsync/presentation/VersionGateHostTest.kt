@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+
 package app.snapsync.presentation
 
 import app.snapsync.domain.event.DeletesAt
@@ -16,8 +18,12 @@ import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.LinkNotice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import org.orbitmvi.orbit.test.testWithInternalState
@@ -126,14 +132,21 @@ class VersionGateHostTest {
 
     @Test
     fun `a store page the phone did not open is told by the store's name, and the notice stays`() = runTest {
-        val host = gateHost(backgroundScope, MutableStateFlow(VersionRefusal("0.4")), link = LinkOutcome.NOT_OPENED)
-        assertIs<Layer.UpdateRequired>(host.screen.value.layer)
+        // The word clears itself on the host's scope. That scope keeps a clock of its own, which stands still: `runTest`'s
+        // skips time whenever the test waits, so the word could be cleared before the reduction, on real threads, showed it.
+        val timers = CoroutineScope(SupervisorJob() + StandardTestDispatcher(TestCoroutineScheduler()))
+        try {
+            val host = gateHost(timers, MutableStateFlow(VersionRefusal("0.4")), link = LinkOutcome.NOT_OPENED)
+            assertIs<Layer.UpdateRequired>(host.screen.value.layer)
 
-        host.onOpenAppStore().join()
+            host.onOpenAppStore().join()
 
-        val told = host.screen.first { it.overlays.linkNotice != null }
-        assertEquals(LinkNotice.Store("App Store"), told.overlays.linkNotice)
-        assertIs<Layer.UpdateRequired>(told.layer, "the update notice stays as it was")
+            val told = host.screen.first { it.overlays.linkNotice != null }
+            assertEquals(LinkNotice.Store("App Store"), told.overlays.linkNotice)
+            assertIs<Layer.UpdateRequired>(told.layer, "the update notice stays as it was")
+        } finally {
+            timers.cancel()
+        }
     }
 
     @Test
