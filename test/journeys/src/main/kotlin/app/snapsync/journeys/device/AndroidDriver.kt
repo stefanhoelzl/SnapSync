@@ -72,6 +72,10 @@ class AndroidDriver(private val shell: Shell, val adb: String, val serial: Strin
         ok(SHORT, "shell", "input", "keyevent", "KEYCODE_HOME")
     }
 
+    /** Whether every screen of [app] has stopped — Home answers while the app's screen is still pausing. */
+    fun stopped(app: String): Boolean =
+        StoppedActivities.all(ok(SHORT, "shell", "dumpsys", "activity", "activities"), app)
+
     /**
      * What a person's swipe of [app]'s card out of the recent apps does: its task is removed, and with it the process,
      * while the system keeps its scheduled work. `am stack remove` is the system's own removal of a task: it leaves the
