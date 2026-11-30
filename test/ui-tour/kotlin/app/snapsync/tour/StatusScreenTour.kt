@@ -137,6 +137,7 @@ import app.snapsync.ui.resources.choose_more_photos
 import app.snapsync.ui.resources.create_button
 import app.snapsync.ui.resources.footer_settings
 import app.snapsync.ui.resources.join_button
+import app.snapsync.ui.resources.keep_open_when_it_ends
 import app.snapsync.ui.resources.leave_cancel
 import app.snapsync.ui.resources.leave_confirm
 import app.snapsync.ui.resources.leave_event
@@ -535,6 +536,11 @@ abstract class StatusScreenTour {
         awaitShown { it.overlays.linkNotice == null }
         // The form: the name, every calendar gesture, every wheel — then Create.
         createForm()
+        // How long others may join: a number of days, then back to "until it ends", so the past range below still asks.
+        onNode(hasText("7 days", substring = true)).performScrollTo().performClick()
+        awaitShown { it.create?.form?.keepOpenRow?.chosen == 7 }
+        onNodeWithText(str(Res.string.keep_open_when_it_ends)).performScrollTo().performClick()
+        awaitShown { it.create?.form?.keepOpenRow?.chosen == null }
         onNodeWithText(str(Res.string.create_button)).performClick()
         // A range already over: Create asks first how long others may join — closed once, then answered.
         pastRange()
@@ -544,7 +550,8 @@ abstract class StatusScreenTour {
         awaitShown { it.create?.form?.keepOpen == null }
         onNodeWithText(str(Res.string.create_button)).performClick()
         awaitShown { it.create?.form?.keepOpen != null }
-        onNode(hasText("1 day", substring = true)).performClick()
+        // The sheet's choice, not the form's "1 day" chip beneath it: only the sheet says "until".
+        onNode(hasText("1 day", substring = true) and hasText("until", substring = true)).performClick()
         awaitShown { it.create?.form?.keepOpen == null }
     }
 

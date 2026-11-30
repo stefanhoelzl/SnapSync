@@ -24,7 +24,12 @@ sealed interface UiIntent {
     @SerialName("CreateName")
     data class CreateName(val name: String) : UiIntent
 
-    /** The back-dated sheet's choice: create the event, guests joining for [days] more days. */
+    /** The create form's choice of until when guests can join: [days] more days, or `null` for "when it ends". */
+    @Serializable
+    @SerialName("KeepOpenChoose")
+    data class KeepOpenChoose(val days: Int?) : UiIntent
+
+    /** The already-over sheet's choice: create the event, guests joining for [days] more days. */
     @Serializable
     @SerialName("KeepOpenFor")
     data class KeepOpenFor(val days: Int) : UiIntent

@@ -69,14 +69,15 @@ class WholeScreenActions(
 )
 
 /**
- * What the CREATE FORM asks for: the name as it is typed, the range calendar's gestures,
- * and Create — which creates the form as the app holds it — and, for a range already over, the sheet's answer: how many
- * days others may still join, or closing it unchosen.
+ * What the CREATE FORM asks for: the name as it is typed, the range calendar's gestures, how long others may join
+ * ("until it ends" as `null`), and Create — which creates the form as the app holds it — and, for a range already over
+ * left at "until it ends", the sheet's answer: how many days others may still join, or closing it unchosen.
  */
 class CreateActions(
     val onName: (String) -> Unit,
     val range: RangeGestures,
     val onCreate: () -> Unit,
+    val onKeepOpenChoose: (days: Int?) -> Unit,
     val onKeepOpenFor: (days: Int) -> Unit,
     val onKeepOpenDismiss: () -> Unit,
 )

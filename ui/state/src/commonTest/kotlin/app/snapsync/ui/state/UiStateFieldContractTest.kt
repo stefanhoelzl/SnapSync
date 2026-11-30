@@ -102,6 +102,14 @@ class UiStateFieldContractTest {
     }
 
     @Test
+    fun `how long others can join requires every part — the row, the sheet and each choice`() {
+        val choice = KeepOpenChoice(7, LocalDate(2026, 7, 13))
+        assertFieldContract(KeepOpenSheet.serializer(), KeepOpenSheet(listOf(choice)))
+        assertFieldContract(KeepOpenChoice.serializer(), choice)
+        assertFieldContract(KeepOpenRow.serializer(), KeepOpenRow(7, listOf(choice)))
+    }
+
+    @Test
     fun `a layer requires only what identifies it`() {
         assertFieldContract(
             Layer.UpdateRequired.serializer(),
@@ -123,11 +131,6 @@ class UiStateFieldContractTest {
             FRESH_CREATE_FORM.copy(keepOpen = KeepOpenSheet(listOf(KeepOpenChoice(7, LocalDate(2026, 7, 13))))),
             optional = setOf("keepOpen"),
         )
-        assertFieldContract(
-            KeepOpenSheet.serializer(),
-            KeepOpenSheet(listOf(KeepOpenChoice(7, LocalDate(2026, 7, 13)))),
-        )
-        assertFieldContract(KeepOpenChoice.serializer(), KeepOpenChoice(7, LocalDate(2026, 7, 13)))
         assertFieldContract(
             PickerView.serializer(),
             FRESH_CREATE_FORM.picker.copy(

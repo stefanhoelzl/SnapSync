@@ -1025,9 +1025,12 @@ The generated snapshot is `api/schema.sql` (section "Database" below).
   creates a row.
 - **Bounds** (policy in `deployments/components/policy.json`): capture window `[startsAt, endsAt]` of
   at most 30 days, which bounds uploads only and closes nothing. Lifetime `lifetime_seconds` (30 days)
-  is stamped as a duration. The delete-by is derived per read as `max(createdAt, openUntil) + lifetime`
+  is stamped as a duration. The delete-by is derived per read as the earlier of `max(createdAt, openUntil) +
+  lifetime` and `max(createdAt, startsAt) + eventStorageMaxSeconds` (60 days, read live, never stamped)
   (`src/lifecycle.ts`, shared with the sweep): 30 days after the event stops being open, so a 30-day event is not
-  cut off on its last day and a back-dated one is not born expired. An event admits any number of devices; the
+  cut off on its last day and a back-dated one is not born expired — but never more than 60 days after it starts,
+  so a long event kept open long does not hold its photos 30 days past its open-until date
+  (`changes/open-until-for-every-event`, D7). An event admits any number of devices; the
   `capacity` column is a placeholder kept for a rollback and for released apps (`PENDING_CLEANUPS.md`). What
   grows with the member count is bounded per wake instead: one wake reaches at most `FANOUT_MAX_RECIPIENTS`
   members, chosen at random (`deployment.md`, "Edge Scripting limits worth knowing").

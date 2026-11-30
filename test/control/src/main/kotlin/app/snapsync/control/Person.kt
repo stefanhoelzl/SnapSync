@@ -40,16 +40,18 @@ interface Person {
     suspend fun tap(intents: List<UiIntent>) = intents.forEach { screen.tap(it) }
 
     /**
-     * The create form, filled as a person fills it, then Create — [startsAt] and [endsAt] as ISO local date-times. A range
-     * already over asks how long others may join first: [openUntilDays] answers it (inert for any other range).
+     * The create form, filled as a person fills it, then Create — [startsAt] and [endsAt] as ISO local date-times.
+     * [keepOpenDays] is how long others may join, chosen on the form (`null`: until it ends). A range already over, left
+     * at "until it ends", asks first: [openUntilDays] answers it (inert when nothing asks).
      */
     suspend fun createEvent(
         name: String,
         startsAt: String,
         endsAt: String,
         openUntilDays: Int = DEFAULT_OPEN_UNTIL_DAYS,
+        keepOpenDays: Int? = null,
     ) =
-        tap(Taps.create(name, LocalDateTime.parse(startsAt), LocalDateTime.parse(endsAt), openUntilDays))
+        tap(Taps.create(name, LocalDateTime.parse(startsAt), LocalDateTime.parse(endsAt), openUntilDays, keepOpenDays))
 
     /** The join form's [choices] set, then Join. */
     suspend fun confirmJoin(choices: Choices = Choices()) = tap(Taps.choices(choices, zone) + UiIntent.ConfirmJoin)
@@ -91,14 +93,25 @@ data class Choices(
 
 /** The forms a person fills in several taps, as those taps. */
 object Taps {
-    /** The create form: the name typed, the days swept, each wheel settled — then Create, and how long others may join. */
-    fun create(name: String, from: LocalDateTime, until: LocalDateTime, openUntilDays: Int): List<UiIntent> = listOf(
+    /**
+     * The create form: the name typed, the days swept, each wheel settled, how long others may join when
+     * [keepOpenDays] chooses it — then Create, and the already-over sheet's answer, [openUntilDays] (inert when nothing
+     * asks).
+     */
+    fun create(
+        name: String,
+        from: LocalDateTime,
+        until: LocalDateTime,
+        openUntilDays: Int,
+        keepOpenDays: Int? = null,
+    ): List<UiIntent> = listOfNotNull(
         UiIntent.CreateName(name),
         UiIntent.RangeSweep(from.date, until.date),
         UiIntent.RangeFromHour(from.hour),
         UiIntent.RangeFromMinute(from.minute),
         UiIntent.RangeUntilHour(until.hour),
         UiIntent.RangeUntilMinute(until.minute),
+        keepOpenDays?.let { UiIntent.KeepOpenChoose(it) },
         UiIntent.ConfirmCreate,
         UiIntent.KeepOpenFor(openUntilDays),
     )

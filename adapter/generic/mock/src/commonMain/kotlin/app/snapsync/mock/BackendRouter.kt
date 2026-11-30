@@ -66,7 +66,8 @@ import kotlin.uuid.Uuid
  * - **Events** get UUID ids it mints, with the real window rules: a blank name, or one longer than
  *   [Limits.EVENT_NAME_MAX_LENGTH] trimmed, is refused; an end before the start or more than 30 days after it is
  *   refused, an absent end is `start + 30 days`, an open-until date is the end or at most 30 days after the later
- *   of the end and now, and an event lives 30 days from `max(createdAt, openUntil)`. Nothing closes.
+ *   of the end and now, and an event lives 30 days from `max(createdAt, openUntil)` and never more than 60 days from
+ *   `max(createdAt, startsAt)`, `createdAt` the clock's now. Nothing closes.
  * - **Attestation** mints only for a proof the in-memory integrity produced (`attestation:<keyId>:<challenge>` — an App
  *   Attest proof's bytes, or an Android key attestation's leaf certificate, [MockKeyAttestation]), over
  *   a challenge this backend issued — one it did not issue is stale, as the real issuers answer it — and never
@@ -196,7 +197,7 @@ internal class BackendRouter(private val state: BackendState) : HttpTransport {
                 val eventId = state.nextEventId?.also { state.nextEventId = null } ?: Uuid.random().toString()
                 val event = BackendState.Event(
                     name,
-                    state.createdAt,
+                    Instant.fromEpochSeconds(state.now().epochSeconds), // whole-second UTC, as the real route stamps it
                     startsAt,
                     endsAt,
                     openUntil,
@@ -408,12 +409,17 @@ internal class BackendRouter(private val state: BackendState) : HttpTransport {
         endsAt = endsAt.toString(),
         openUntil = openUntil.toString(),
         capacity = BackendMock.CAPACITY_PLACEHOLDER,
-        // The lifetime is 30 days from the later of the creation and the open-until date.
-        deletesAt = (maxOf(createdAt, openUntil) + WINDOW_DAYS.days).toString(),
+        // The lifetime is 30 days from the later of the creation and the open-until date, and never more than the
+        // storage cap from the later of the creation and the start, as the real `deleteByMs` derives it.
+        deletesAt = minOf(
+            maxOf(createdAt, openUntil) + WINDOW_DAYS.days,
+            maxOf(createdAt, startsAt) + STORAGE_MAX_DAYS.days,
+        ).toString(),
         // For builds that predate open-until dates, derived as the real route derives it. The mock stamps no
         // instants; the real route serves a moment. Presence is what a reader acts on.
         closedAt = if (state.closedForOldBuilds(eventId)) openUntil.toString() else null,
-        completedAt = if (completed) state.createdAt.toString() else null,
+        // The mock stamps no completion instant; presence is what a reader acts on.
+        completedAt = if (completed) createdAt.toString() else null,
         keyId = keyId,
     )
 
@@ -523,6 +529,9 @@ internal class BackendRouter(private val state: BackendState) : HttpTransport {
         const val UPGRADE_REQUIRED = 426
         const val BAD_GATEWAY = 502
         const val WINDOW_DAYS = 30
+
+        /** The longest an event's data is kept past the later of its creation and its start — the deployment's cap. */
+        const val STORAGE_MAX_DAYS = 60
 
         /** How far a creating phone's clock may run ahead when it asks to stay open the whole window. */
         val OPEN_UNTIL_CLOCK_SLACK = 1.hours

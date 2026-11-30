@@ -168,7 +168,7 @@ export function sharedHandlers(
       c.var.log.field("window_days", daysBetween(event.startsAt, event.endsAt));
       c.var.log.field("open_days", daysBetween(event.endsAt, event.openUntil));
       c.var.log.field("backdated", Date.parse(event.endsAt) < Date.parse(event.createdAt));
-      return c.json(publicEvent(event), 201);
+      return c.json(publicEvent(event, config.eventStorageMaxSeconds), 201);
     },
 
     // Event metadata / existence (`docs/architecture.md`). Returns the event — always carrying
@@ -195,7 +195,11 @@ export function sharedHandlers(
         `metadata: event read failed for ${eventId}`,
         async () =>
           c.json({
-            ...publicEvent(event, await closedForOldBuilds(db, event, now())),
+            ...publicEvent(
+              event,
+              config.eventStorageMaxSeconds,
+              await closedForOldBuilds(db, event, now()),
+            ),
             members: await memberCounts(db, eventId),
           }),
       );
@@ -246,6 +250,7 @@ export function sharedHandlers(
           "sealedMeta" in change
             ? { ...current, name: null, sealedMeta: change.sealedMeta }
             : { ...current, name: change.name },
+          config.eventStorageMaxSeconds,
         ),
       );
     },

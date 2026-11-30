@@ -109,10 +109,16 @@ class CreateFormClockTest {
             advanceTimeBy(60_001)
             assertEquals(LocalDateTime(2026, 7, 9, 12, 10), shownStart())
 
+            // Choosing how long guests can join is no choice in the range: the start keeps following the clock.
+            containerHost.onIntent(UiIntent.KeepOpenChoose(7))
+            now = Instant.parse("2026-07-09T12:12:00Z")
+            advanceTimeBy(120_001)
+            assertEquals(LocalDateTime(2026, 7, 9, 12, 12), shownStart(), "choosing days freezes nothing")
+
             containerHost.onIntent(UiIntent.RangeDay(LocalDate(2026, 7, 10)))
             now = Instant.parse("2026-07-09T12:20:00Z")
             advanceTimeBy(120_001)
-            assertEquals(LocalDateTime(2026, 7, 9, 12, 10), shownStart(), "a choice in the range freezes the start")
+            assertEquals(LocalDateTime(2026, 7, 9, 12, 12), shownStart(), "a choice in the range freezes the start")
             cancelAndIgnoreRemainingItems()
         }
     }

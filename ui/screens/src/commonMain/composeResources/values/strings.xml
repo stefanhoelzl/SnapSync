@@ -87,6 +87,17 @@
     <string name="keep_open_body">Others can still join and share the photos they took. To keep your photos private, SnapSync holds them only for a limited time. How long should others be able to join?</string>
     <!-- One choice: "7 days · until Mon, Oct 19". -->
     <string name="keep_open_choice">%1$s · until %2$s</string>
+    <!-- The create form's question of how long others may still join, below the date range. Its preset keeps today's
+         behaviour: others join until the event ends. -->
+    <string name="keep_open_question">How long can others join?</string>
+    <string name="keep_open_when_it_ends">Until it ends</string>
+    <!-- One choice on the form, compact: "7 days · Oct 18"; the day only once the end time is set. -->
+    <string name="keep_open_chip">%1$s · %2$s</string>
+    <!-- Shown only while a number of days is chosen. Like the sheet, it must not promise that photos are deleted on
+         that day. %1$s is the day: "Sun, Oct 18". -->
+    <string name="keep_open_hint">Others can still join and share the photos they took until %1$s. To keep your photos private, SnapSync holds them only for a limited time.</string>
+    <!-- The same, while the end time is not set and there is no day to name yet. -->
+    <string name="keep_open_hint_undated">Others can still join and share the photos they took after it ends. To keep your photos private, SnapSync holds them only for a limited time.</string>
     <string name="creating">Creating your event …</string>
 
     <!-- The backend refuses this build as too old. -->

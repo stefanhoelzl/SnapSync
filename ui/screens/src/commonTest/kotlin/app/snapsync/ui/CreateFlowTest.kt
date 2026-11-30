@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -70,6 +71,8 @@ import app.snapsync.ui.resources.create_title
 import app.snapsync.ui.resources.create_window_note
 import app.snapsync.ui.resources.duration_days
 import app.snapsync.ui.resources.duration_hours
+import app.snapsync.ui.resources.keep_open_hint_undated
+import app.snapsync.ui.resources.keep_open_when_it_ends
 import app.snapsync.ui.resources.leave_event
 import app.snapsync.ui.resources.message_create_dates_refused
 import app.snapsync.ui.resources.message_create_failed
@@ -265,6 +268,44 @@ class CreateFlowTest {
             ),
             rig.created.single(),
         )
+    }
+
+    @Test
+    @Verifies(
+        spec = "create-event",
+        requirement = "The host may let guests join for longer than the event lasts",
+        scenario = "A longer stay is explained",
+    )
+    @Verifies(
+        spec = "create-event",
+        requirement = "The host may let guests join for longer than the event lasts",
+        scenario = "The default says nothing more",
+    )
+    fun `choosing how long others can join explains it and creates with that day`() = createTest { rig ->
+        val limited = "SnapSync holds them only for a limited time"
+        completeForm(rig, "My Party")
+        onNode(hasText(str(Res.string.keep_open_when_it_ends))).assertIsSelected()
+        onAllNodes(hasText(limited, substring = true)).assertCountEquals(0)
+
+        onNode(hasText(plural(Res.plurals.duration_days, 7, 7), substring = true)).performScrollTo().performClick()
+        awaitState(rig) { it.create?.form?.keepOpenRow?.chosen == 7 }
+        onNode(hasText(limited, substring = true)).assertExists()
+        onNodeWithText(str(Res.string.create_button)).performClick()
+        awaitFired(rig, "create:My Party:open-until:2026-07-15T13:00:00Z")
+    }
+
+    @Test
+    @Verifies(
+        spec = "create-event",
+        requirement = "The host may let guests join for longer than the event lasts",
+        scenario = "Without an end time no day is shown",
+    )
+    fun `without an end time the choices and the explanation name no day`() = createTest { rig ->
+        val week = plural(Res.plurals.duration_days, 7, 7)
+        onNode(hasText(week)).performScrollTo().performClick()
+        awaitState(rig) { it.create?.form?.keepOpenRow?.chosen == 7 }
+        onNode(hasText(week)).assertIsSelected()
+        onNodeWithText(str(Res.string.keep_open_hint_undated)).assertExists()
     }
 
     @Test

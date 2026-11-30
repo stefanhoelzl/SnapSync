@@ -124,8 +124,13 @@ export type Config = {
   appStoreUrl: string;
   /** Largest permitted `endsAt - startsAt`, in seconds; also the absent-`endsAt` fallback. */
   eventWindowMaxSeconds: number;
-  /** Event lifetime in seconds — stamped onto the marker, measured from `max(createdAt, startsAt)`. */
+  /** Event lifetime in seconds — stamped onto the row, measured from `max(createdAt, openUntil)`. */
   eventLifetimeSeconds: number;
+  /**
+   * The longest an event's data is kept, in seconds from `max(createdAt, startsAt)` — read live, never stamped
+   * (`lifecycle.ts`, `deleteByMs`).
+   */
+  eventStorageMaxSeconds: number;
   /**
    * Whether this bundle serves a MAINTENANCE WINDOW: every route under `/api/` answers `503` while the
    * root routes keep serving (`docs/deployment.md`).
@@ -271,6 +276,7 @@ export function deploymentFields(
   | "appStoreUrl"
   | "eventWindowMaxSeconds"
   | "eventLifetimeSeconds"
+  | "eventStorageMaxSeconds"
   | "minAppVersion"
 > {
   return {
@@ -288,6 +294,7 @@ export function deploymentFields(
     appStoreUrl: d.appStoreUrl,
     eventWindowMaxSeconds: d.eventWindowMaxSeconds,
     eventLifetimeSeconds: d.eventLifetimeSeconds,
+    eventStorageMaxSeconds: d.eventStorageMaxSeconds,
     // The local rig serves the same gate as production, so it takes the SHIPPED minimum rather than a
     // permissive local value: a rig that admitted builds production refuses would hide exactly the failure
     // the gate exists to surface, and only on device.

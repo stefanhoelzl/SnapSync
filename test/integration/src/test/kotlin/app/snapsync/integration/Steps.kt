@@ -14,16 +14,20 @@ import app.snapsync.ui.state.UiIntent
 // The shared named steps a behaviour starts from (`docs/testing.md`, "How a test waits"): each one acts and awaits its
 // own outcome, so a behaviour's `given` reads as the state it starts in, and no test copies how to get there.
 
-/** An event created over the join gate, the gate open on its details. Answers the minted event id. */
+/**
+ * An event created over the join gate, the gate open on its details — others joining for [keepOpenDays] past its end
+ * when given, chosen on the form. Answers the minted event id.
+ */
 suspend fun Given.createdEvent(
     name: String = Defaults.EVENT_NAME,
     startsAt: String = Defaults.WINDOW_START,
     endsAt: String = Defaults.WINDOW_END,
+    keepOpenDays: Int? = null,
 ): String {
     lateinit var gate: app.snapsync.control.behaviour.Seen<Layer.JoiningEvent>
     step(
         "an event created",
-        act = { createEvent(name, startsAt, endsAt) },
+        act = { createEvent(name, startsAt, endsAt, keepOpenDays = keepOpenDays) },
         until = { gate = screen<Layer.JoiningEvent> { it.phase is JoinPhase.Detailed } },
     )
     return gate.value.eventId

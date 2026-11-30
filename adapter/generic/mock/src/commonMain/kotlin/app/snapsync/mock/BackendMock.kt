@@ -45,20 +45,15 @@ import kotlin.time.Instant
  */
 class BackendMock internal constructor(internal val state: BackendState) {
     constructor(
-        /** The creation time every event it mints is stamped with — whole-second UTC, as the real backend's. */
-        createdAt: Instant,
         /**
-         * The backend's clock — what an open-until date is judged against, as the real one reads its own: a device's
-         * mocks pass the time they play.
+         * The backend's clock — what an open-until date is judged against and what a minted event's creation is
+         * stamped with (to the whole second), as the real one reads its own: a device's mocks pass the time they play.
          */
         now: () -> Instant,
-    ) : this(BackendState(mutableMapOf(), createdAt, now))
+    ) : this(BackendState(mutableMapOf(), now))
 
-    /** A backend on the wall clock, minting events stamped [createdAt]. */
-    constructor(
-        /** The creation time every event it mints is stamped with — whole-second UTC, as the real backend's. */
-        createdAt: Instant = Instant.parse(DEFAULT_CREATED_AT),
-    ) : this(createdAt, { Clock.System.now() })
+    /** A backend on the wall clock. */
+    constructor() : this({ Clock.System.now() })
 
     /**
      * One process's face: the device API over HTTP. The version a request declares is its own header, as the
@@ -133,7 +128,6 @@ class BackendMock internal constructor(internal val state: BackendState) {
 
         /** The most members one wake reaches, chosen at random — the real api's fan-out bound (D1). */
         const val FANOUT_MAX_RECIPIENTS: Int = 40
-        const val DEFAULT_CREATED_AT: String = "2026-01-01T00:00:00Z"
     }
 }
 
@@ -347,8 +341,7 @@ private fun MockManifest.published() = PublishedManifest(
 internal class BackendState(
     /** The byte store, by (event, device): what the byte route stored, each event its own (change `per-event-storage-layout`). */
     val storedFiles: MutableMap<Pair<String, String>, MutableSet<DeviceFile>>,
-    val createdAt: Instant,
-    /** The backend's clock — what an open-until date is judged against. */
+    /** The backend's clock — what an open-until date is judged against, and what a minted event is stamped with. */
     val now: () -> Instant,
 ) {
     private val lock = mockLock()

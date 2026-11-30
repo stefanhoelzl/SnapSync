@@ -256,8 +256,15 @@ INVENTORY = [
         collapsing them would make a future divergence a silent behaviour change in two places.
     """),
     Key("eventLifetimeSeconds", [JSON], doc="""
-        How long an event's data is kept, measured from max(createdAt, startsAt). Stamped onto the marker
+        How long an event's data is kept past max(createdAt, openUntil), at most. Stamped onto the row
         as a DURATION, never an absolute delete-by instant, so a change here cannot alter a live event.
+    """),
+    Key("eventStorageMaxSeconds", [JSON], doc="""
+        The longest an event's data may be kept, measured from max(createdAt, startsAt): the delete-by is the
+        EARLIER of the stamped lifetime past the open-until date and this. READ LIVE, never stamped —
+        deliberately, as it bounds every event alike; it binds only an event kept open past the window after
+        its start (decision record `changes/open-until-for-every-event`, D7). It is the window plus the
+        lifetime: the latest open-until date a create may ask for, so every open-until date admitted is kept.
     """),
     Key("attestTokenTtlSeconds", [JSON], doc="""
         Device-token lifetime. A MARGIN, not a security knob: the extension cannot renew (App Attest is

@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDateTime
 
-/** The create form's own taps: its name as typed, Create, and the back-dated sheet's answer. */
+/** The create form's own taps: its name as typed, until when guests can join, Create, and the already-over sheet's answer. */
 internal class CreateFlow(
     private val cells: ScreenCells,
     private val display: Display,
@@ -31,8 +31,8 @@ internal class CreateFlow(
      * same
      * [CutoffFormatter] the join surface uses — so the app has exactly one origin of "now" and one local→UTC
      * conversion, and `:ui:screens` stays free of any clock or timezone knowledge. [openUntil] is the day guests may
-     * join
-     * until, for an event created after its end (the back-dated sheet's choice); `null` otherwise.
+     * join until, when the host chose one — on the form or in the sheet for an event already over; `null` for "when it
+     * ends".
      */
     fun onCreateEvent(name: String, startsAt: LocalDateTime, endsAt: LocalDateTime, openUntil: OpenUntil? = null) =
         cells.runner.guarded(Guarded.Create) {
@@ -62,31 +62,44 @@ internal class CreateFlow(
     fun onName(name: String) = local.update { it.copy(create = it.create.copy(name = name)) }
 
     /**
+     * The form's choice of until when guests can join: [days] more days, or `null` for "when it ends". Inert for a
+     * number the form does not offer. It freezes nothing: the start keeps following the clock.
+     */
+    fun onKeepOpenChoose(days: Int?) {
+        if (days != null && days !in KEEP_OPEN_DAYS) return
+        local.update { it.copy(create = it.create.copy(keepOpenDays = days)) }
+    }
+
+    /**
      * Create the event the form describes — inert unless the draft may be created: complete, inside the window. A range
-     * already over when Create is tapped first asks how long guests have to join (decision record
-     * `changes/back-dated-events`, D9); the answer, [onKeepOpenFor], creates it.
+     * already over when Create is tapped, its row left at "when it ends", first asks how long guests have to join
+     * (decision record `changes/open-until-for-every-event`, D3); the answer, [onKeepOpenFor], creates it. A number of
+     * days chosen on the form creates at once.
      */
     fun onConfirm() {
         val draft = local.value.create
         val end = display.creatableEnd(draft) ?: return
-        if (cutoffFormatter.toCutoff(end) < cutoffFormatter.nowCutoff()) {
-            local.update { it.copy(create = it.create.copy(askingHowLong = true)) }
-            return
+        val days = draft.keepOpenDays
+        when {
+            days != null -> onCreateEvent(draft.name, draft.range.from, end, cutoffFormatter.openFor(days, end))
+            cutoffFormatter.toCutoff(end) < cutoffFormatter.nowCutoff() ->
+                local.update { it.copy(create = it.create.copy(askingHowLong = true)) }
+            else -> onCreateEvent(draft.name, draft.range.from, end)
         }
-        onCreateEvent(draft.name, draft.range.from, end)
     }
 
     /**
-     * The back-dated sheet's answer: create the event the form describes, guests joining for [days] more days. Inert
+     * The already-over sheet's answer: create the event the form describes, guests joining for [days] more days. Inert
      * unless the sheet is asking and [days] is one of its choices — a tap that outlived the sheet creates nothing. The
-     * sheet closes either way, so a create that fails returns to the form and the next Create asks again.
+     * sheet closes either way and leaves the form's own choice as it was, so a create that fails returns to the form
+     * and the next Create asks again.
      */
     fun onKeepOpenFor(days: Int) {
         val draft = local.value.create
         if (!draft.askingHowLong || days !in KEEP_OPEN_DAYS) return
         onKeepOpenDismiss()
         val end = display.creatableEnd(draft) ?: return
-        onCreateEvent(draft.name, draft.range.from, end, cutoffFormatter.openFor(days))
+        onCreateEvent(draft.name, draft.range.from, end, cutoffFormatter.openFor(days, end))
     }
 
     /** The back-dated sheet closed unchosen: the form stays exactly as the host left it, and nothing is created. */

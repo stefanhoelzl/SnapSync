@@ -71,6 +71,7 @@ private fun statusActions(dispatch: (UiIntent) -> Unit, range: RangeGestures) = 
         onName = { dispatch(UiIntent.CreateName(it)) },
         range = range,
         onCreate = { dispatch(UiIntent.ConfirmCreate) },
+        onKeepOpenChoose = { dispatch(UiIntent.KeepOpenChoose(it)) },
         onKeepOpenFor = { dispatch(UiIntent.KeepOpenFor(it)) },
         onKeepOpenDismiss = { dispatch(UiIntent.KeepOpenDismiss) },
     ),

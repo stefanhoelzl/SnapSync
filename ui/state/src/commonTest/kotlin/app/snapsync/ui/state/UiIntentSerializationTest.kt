@@ -22,6 +22,8 @@ class UiIntentSerializationTest {
     private val intents: List<UiIntent> = listOf(
         UiIntent.ConfirmCreate,
         UiIntent.CreateName("x"),
+        UiIntent.KeepOpenChoose(7),
+        UiIntent.KeepOpenChoose(null),
         UiIntent.KeepOpenFor(7),
         UiIntent.KeepOpenDismiss,
         UiIntent.RangeDay(LocalDate(2026, 6, 1)),

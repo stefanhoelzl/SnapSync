@@ -69,6 +69,11 @@
     <string name="keep_open_title">Dieses Event ist schon vorbei</string>
     <string name="keep_open_body">Andere können trotzdem noch beitreten und die Fotos teilen, die sie gemacht haben. Damit eure Fotos privat bleiben, bewahrt SnapSync sie nur für begrenzte Zeit auf. Wie lange sollen andere noch beitreten können?</string>
     <string name="keep_open_choice">%1$s · bis %2$s</string>
+    <string name="keep_open_question">Wie lange können andere beitreten?</string>
+    <string name="keep_open_when_it_ends">Bis zum Ende</string>
+    <string name="keep_open_chip">%1$s · %2$s</string>
+    <string name="keep_open_hint">Andere können bis %1$s noch beitreten und die Fotos teilen, die sie gemacht haben. Damit eure Fotos privat bleiben, bewahrt SnapSync sie nur für begrenzte Zeit auf.</string>
+    <string name="keep_open_hint_undated">Andere können auch nach dem Ende noch beitreten und die Fotos teilen, die sie gemacht haben. Damit eure Fotos privat bleiben, bewahrt SnapSync sie nur für begrenzte Zeit auf.</string>
     <string name="creating">Dein Event wird erstellt …</string>
 
     <string name="update_eyebrow">UPDATE NÖTIG</string>
