@@ -1,5 +1,6 @@
 {
   "eventWindowMaxSeconds": 2592000,
   "eventLifetimeSeconds": 2592000,
+  "eventStorageMaxSeconds": 5184000,
   "attestTokenTtlSeconds": 2592000
 }

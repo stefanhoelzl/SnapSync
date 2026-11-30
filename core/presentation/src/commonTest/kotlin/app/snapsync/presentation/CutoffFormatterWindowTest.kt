@@ -53,13 +53,26 @@ class CutoffFormatterWindowTest {
     }
 
     @Test
-    fun `an open-until date is whole days after now in instants and within the window the backend admits`() {
+    fun `an open-until date past the end is whole days after now in instants and within the window the backend admits`() {
         // Berlin falls back on 25 Oct 2026: seven days from 22 Oct 12:00 are 11:00 on the wall clock on 29 Oct, and
         // exactly 7 x 24 hours of real time — so the 30-day choice never exceeds the 30 days the backend allows.
         val f = CutoffFormatter(instants({ Instant.parse("2026-10-22T10:00:00Z") }), TimeZone.of("Europe/Berlin"))
-        assertEquals("2026-10-29T10:00:00Z", f.openFor(7).at.text())
-        assertEquals(LocalDateTime(2026, 10, 29, 11, 0), f.toLocal(f.openFor(7)))
-        val thirty = Instant.parse(f.openFor(30).at.text()) - Instant.parse("2026-10-22T10:00:00Z")
+        val ended = LocalDateTime(2026, 10, 4, 20, 0)
+        assertEquals("2026-10-29T10:00:00Z", f.openFor(7, ended).at.text())
+        assertEquals(LocalDateTime(2026, 10, 29, 11, 0), f.toLocal(f.openFor(7, ended)))
+        val thirty = Instant.parse(f.openFor(30, ended).at.text()) - Instant.parse("2026-10-22T10:00:00Z")
+        assertEquals(EventWindow.MAX.inWholeSeconds, thirty.inWholeSeconds)
+    }
+
+    @Test
+    fun `an open-until date of an event still ahead counts whole days from its end in instants`() {
+        // The end, 24 Oct 20:00 CEST, lies before the fall-back: thirty days later is 23 Nov 19:00 CET on the wall
+        // clock — exactly the 30 days after the end the backend admits.
+        val f = CutoffFormatter(instants({ Instant.parse("2026-10-01T10:00:00Z") }), TimeZone.of("Europe/Berlin"))
+        val end = LocalDateTime(2026, 10, 24, 20, 0)
+        assertEquals("2026-10-25T18:00:00Z", f.openFor(1, end).at.text())
+        assertEquals(LocalDateTime(2026, 11, 23, 19, 0), f.toLocal(f.openFor(30, end)))
+        val thirty = Instant.parse(f.openFor(30, end).at.text()) - Instant.parse(f.toCutoff(end).text())
         assertEquals(EventWindow.MAX.inWholeSeconds, thirty.inWholeSeconds)
     }
 }

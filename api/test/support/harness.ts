@@ -50,6 +50,7 @@ export const CONFIG = {
   appStoreUrl: "https://apps.apple.com/app/id6781692480",
   eventWindowMaxSeconds: 30 * 24 * 60 * 60,
   eventLifetimeSeconds: 30 * 24 * 60 * 60,
+  eventStorageMaxSeconds: 60 * 24 * 60 * 60,
   minAppVersion: "0.1",
   maintenance: false,
   databaseUrl: "",

@@ -1,5 +1,6 @@
 package app.snapsync.presentation
 
+import app.snapsync.control.Verifies
 import app.snapsync.domain.event.CreateResult
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
@@ -14,6 +15,8 @@ import app.snapsync.presentation.UiIntents.onIntent
 import app.snapsync.query.membership.MembershipShown
 import app.snapsync.testids.testEventId
 import app.snapsync.ui.state.JoinPhase
+import app.snapsync.ui.state.KeepOpenChoice
+import app.snapsync.ui.state.KeepOpenRow
 import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.RangeChoice
 import app.snapsync.ui.state.UiIntent
@@ -246,6 +249,87 @@ class RangeIntentsTest {
                 listOf(EventEnd(timestamp("2026-07-09T12:01:00Z")) to null),
                 created.map { it.ends to it.openUntil },
             )
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    @Verifies(
+        spec = "create-event",
+        requirement = "The host may let guests join for longer than the event lasts",
+        scenario = "A party kept open a week",
+    )
+    @Verifies(
+        spec = "create-event",
+        requirement = "The host may let guests join for longer than the event lasts",
+        scenario = "Without an end time no day is shown",
+    )
+    fun `a number of days chosen on the form keeps a coming event open that long after its end`() = runTest {
+        val created = mutableListOf<Created>()
+        host(backgroundScope, created = { n, s, e, o -> created += Created(n, s, e, o) }).testWithInternalState(this) {
+            runOnCreate()
+            containerHost.onIntent(UiIntent.CreateName("Party"))
+            testScheduler.runCurrent()
+            assertEquals(KeepOpenRow(null, listOf(1, 7, 14, 30).map { KeepOpenChoice(it, null) }), form().keepOpenRow)
+
+            containerHost.onIntent(UiIntent.KeepOpenChoose(7))
+            containerHost.onIntent(UiIntent.RangeDay(day(10)))
+            containerHost.onIntent(UiIntent.RangeDay(day(11)))
+            containerHost.onIntent(UiIntent.RangeUntilHour(20))
+            containerHost.onIntent(UiIntent.RangeUntilMinute(0))
+            testScheduler.runCurrent()
+            assertEquals(
+                KeepOpenRow(
+                    7,
+                    listOf(1 to day(12), 7 to day(18), 14 to day(25), 30 to LocalDate(2026, 8, 10)).map {
+                        KeepOpenChoice(it.first, it.second)
+                    },
+                ),
+                form().keepOpenRow,
+                "the choice kept, each beside the day it leads to after the end",
+            )
+
+            containerHost.onIntent(UiIntent.ConfirmCreate)
+            testScheduler.runCurrent()
+            assertNull(form().keepOpen, "no further question")
+            assertEquals(
+                listOf(EventEnd(timestamp("2026-07-11T20:00:00Z")) to OpenUntil(timestamp("2026-07-18T20:00:00Z"))),
+                created.map { it.ends to it.openUntil },
+            )
+            cancelAndIgnoreRemainingItems()
+        }
+    }
+
+    @Test
+    @Verifies(
+        spec = "create-event",
+        requirement = "The host may let guests join for longer than the event lasts",
+        scenario = "A range already over counts from now",
+    )
+    fun `a number of days chosen on the form for a range already over counts from now and skips the sheet`() = runTest {
+        val created = mutableListOf<Created>()
+        host(backgroundScope, created = { n, s, e, o -> created += Created(n, s, e, o) }).testWithInternalState(this) {
+            runOnCreate()
+            pastRange { testScheduler.runCurrent() }
+            containerHost.onIntent(UiIntent.KeepOpenChoose(2))
+            testScheduler.runCurrent()
+            assertNull(form().keepOpenRow.chosen, "a number the form does not offer is not taken")
+            containerHost.onIntent(UiIntent.KeepOpenChoose(7))
+            testScheduler.runCurrent()
+            assertEquals(day(16), form().keepOpenRow.choices.single { it.days == 7 }.until, "seven days from now")
+            containerHost.onIntent(UiIntent.ConfirmCreate)
+            testScheduler.runCurrent()
+            assertNull(form().keepOpen, "no sheet")
+            assertEquals(listOf(OpenUntil(timestamp("2026-07-16T12:00:00Z"))), created.map { it.openUntil })
+
+            // Back at "when it ends", Create asks again.
+            containerHost.onIntent(UiIntent.KeepOpenChoose(null))
+            containerHost.onIntent(UiIntent.ConfirmCreate)
+            testScheduler.runCurrent()
+            assertNotNull(form().keepOpen, "the sheet asks")
+            containerHost.onIntent(UiIntent.KeepOpenFor(14))
+            testScheduler.runCurrent()
+            assertNull(form().keepOpenRow.chosen, "the sheet's answer leaves the form's choice as it was")
             cancelAndIgnoreRemainingItems()
         }
     }

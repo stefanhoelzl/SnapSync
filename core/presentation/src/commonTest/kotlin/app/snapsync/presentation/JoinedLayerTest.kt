@@ -1,5 +1,6 @@
 package app.snapsync.presentation
 
+import app.snapsync.control.Verifies
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
@@ -199,6 +200,25 @@ class JoinedLayerTest {
             "the event's photos were deleted" to backDated.copy(deleted = true),
         )
         for ((case, config) in notWhen) assertNull(joined(backgroundScope, config).layer().joinableUntil, case)
+    }
+
+    @Test
+    @Verifies(
+        spec = "sync-status",
+        requirement = "An event kept open past its end says until when guests can join",
+        scenario = "An event kept open ahead of time",
+    )
+    fun `an event kept open past its end says until when others can join while it is still running`() = runTest {
+        // Clock: 2026-07-09T12:00Z. MEMBERSHIP runs to 2026-07-13, its host kept it open 7 days more.
+        val keptOpen = MEMBERSHIP.copy(openUntil = OpenUntil(timestamp("2026-07-20T00:00:00Z")))
+        assertEquals(
+            LocalDateTime.parse("2026-07-20T00:00"),
+            joined(backgroundScope, keptOpen).layer().joinableUntil,
+        )
+        assertNull(
+            joined(backgroundScope, MEMBERSHIP.copy(openUntil = OpenUntil(MEMBERSHIP.endsAt.at))).layer().joinableUntil,
+            "left at when it ends",
+        )
     }
 
     // ---- the invite --------------------------------------------------------------------------------

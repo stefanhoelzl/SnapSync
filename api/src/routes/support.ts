@@ -298,7 +298,11 @@ export async function gateEvent(db: Db, eventId: string, route: string): Promise
  *
  * `closedAt` is the stored stamp unless the caller derived one ([closedForOldBuilds]).
  */
-export function publicEvent(event: EventRow, closedAt: string | null = event.closedAt ?? null) {
+export function publicEvent(
+  event: EventRow,
+  storageMaxSeconds: number,
+  closedAt: string | null = event.closedAt ?? null,
+) {
   // `zone` stays off the wire too: only the event page reads it, and no app needs it.
   // `keyId` is on the wire only for an ENCRYPTED event, so a plain event's body is byte-identical to what
   // every installed build has always parsed.
@@ -323,7 +327,7 @@ export function publicEvent(event: EventRow, closedAt: string | null = event.clo
     ...(keyId ? { keyId } : {}),
     closedAt,
     completedAt: event.completedAt ?? null,
-    deletesAt: canonicalFromMs(deleteByMs(event)),
+    deletesAt: canonicalFromMs(deleteByMs(event, storageMaxSeconds)),
   };
 }
 

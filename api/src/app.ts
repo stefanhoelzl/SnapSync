@@ -117,8 +117,7 @@
 // event).
 //
 // The nightly sweep (run out-of-edge from GitHub Actions) is the ONLY
-// deleter. It reclaims an event past its derived delete-by (`max(createdAt, startsAt) + lifetimeSeconds`
-// — the guarantee) or EMPTY (ever joined, no member still present — opportunistic, since a leave whose
+// deleter. It reclaims an event past its derived delete-by (`deleteByMs` in `lifecycle.ts` — the guarantee) or EMPTY (ever joined, no member still present — opportunistic, since a leave whose
 // DELETE never landed keeps a membership present). No route reaps on touch, even past the deadline: that
 // is what makes a 404 a REAL deletion, and therefore safe as one of the two witnesses the client's
 // self-leave requires.

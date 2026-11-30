@@ -45,6 +45,7 @@ object UiContract : Contract<UiStateForContract, UiUnderTest>("Ui") {
     val EVERY_INTENT: List<KClass<out UiIntent>> = listOf(
         UiIntent.ConfirmCreate::class,
         UiIntent.CreateName::class,
+        UiIntent.KeepOpenChoose::class,
         UiIntent.KeepOpenFor::class,
         UiIntent.KeepOpenDismiss::class,
         UiIntent.RangeDay::class,
@@ -113,6 +114,7 @@ object UiContract : Contract<UiStateForContract, UiUnderTest>("Ui") {
                     calls(UiHandlers<UiState, UiIntent>::onLive)
                     calls(UiHandlers<UiState, UiIntent>::onIntent, UiIntent.ConfirmCreate::class)
                     calls(UiHandlers<UiState, UiIntent>::onIntent, UiIntent.CreateName::class)
+                    calls(UiHandlers<UiState, UiIntent>::onIntent, UiIntent.KeepOpenChoose::class)
                     calls(UiHandlers<UiState, UiIntent>::onIntent, UiIntent.KeepOpenFor::class)
                     calls(UiHandlers<UiState, UiIntent>::onIntent, UiIntent.KeepOpenDismiss::class)
                     calls(UiHandlers<UiState, UiIntent>::onIntent, UiIntent.RangeDay::class)

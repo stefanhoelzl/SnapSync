@@ -2,7 +2,8 @@
 // the Edge Script AND the out-of-edge nightly sweep decide an event's
 // fate by the SAME rules. Depends only on the row shape in db.ts — never on Hono, never on storage.
 //
-// Its fate is decided by its DEADLINE (`deleteByMs`, the guarantee: 30 days after its open-until date), by whether
+// Its fate is decided by its DEADLINE (`deleteByMs`, the guarantee: 30 days after its open-until date, and never
+// later than 60 days after its start or creation), by whether
 // it is FINISHED (every member still in it has shared and received everything, computed by the store — `db.ts`),
 // by its CLOCK (`clockMs`, 3 days after the latest of its open-until date, its last join and its last landing), and
 // by its memberships. `sweepVerdict` combines them (decision records `changes/early-event-completion`,
@@ -24,7 +25,10 @@
 import type { EventRow } from "./db.ts";
 
 /** The fields the lifetime derivation reads. A full {@link EventRow} satisfies it. */
-export type LifecycleFields = Pick<EventRow, "createdAt" | "openUntil" | "lifetimeSeconds">;
+export type LifecycleFields = Pick<
+  EventRow,
+  "createdAt" | "startsAt" | "openUntil" | "lifetimeSeconds"
+>;
 
 /**
  * When an event's data is deleted at the latest, in epoch ms — DERIVED on every
@@ -42,17 +46,27 @@ export type LifecycleFields = Pick<EventRow, "createdAt" | "openUntil" | "lifeti
  * Stamping the DURATION rather than the instant is what keeps the per-event value immutable against a
  * later configuration change while leaving this anchor policy in shared code, correctable without
  * rewriting a single stored row.
+ *
+ * A SECOND cap bounds it (decision record `changes/open-until-for-every-event`, D7): never later than
+ * [storageMaxSeconds] past `max(createdAt, startsAt)`, so an event kept open long after a long range does not hold
+ * its photos the stamped lifetime past that. Read live rather than stamped, because it bounds every row alike; it
+ * moves no deadline of an event whose open-until date lies within the window after its start or creation — every
+ * event no build before that change could create otherwise. An unparseable start counts from the creation.
  */
-export function deleteByMs(event: LifecycleFields): number {
+export function deleteByMs(event: LifecycleFields, storageMaxSeconds: number): number {
   const createdAtMs = Date.parse(event.createdAt ?? "");
-  const openUntilMs = Date.parse(event.openUntil ?? "");
-  const anchor = Number.isNaN(createdAtMs)
-    ? openUntilMs
-    : Number.isNaN(openUntilMs)
-    ? createdAtMs
-    : Math.max(createdAtMs, openUntilMs);
+  const anchor = laterOf(createdAtMs, Date.parse(event.openUntil ?? ""));
   if (Number.isNaN(anchor)) return Number.NaN;
-  return anchor + event.lifetimeSeconds * 1000;
+  const kept = anchor + event.lifetimeSeconds * 1000;
+  const started = laterOf(createdAtMs, Date.parse(event.startsAt ?? ""));
+  return Number.isNaN(started) ? kept : Math.min(kept, started + storageMaxSeconds * 1000);
+}
+
+/** The later of two instants, ignoring one that could not be parsed; `NaN` only when neither could. */
+function laterOf(aMs: number, bMs: number): number {
+  if (Number.isNaN(aMs)) return bMs;
+  if (Number.isNaN(bMs)) return aMs;
+  return Math.max(aMs, bMs);
 }
 
 /**
@@ -117,8 +131,9 @@ export function sweepVerdict(
   event: EventRow,
   counts: MembershipCounts,
   nowMs: number,
+  storageMaxSeconds: number,
 ): SweepVerdict {
-  const deleteBy = deleteByMs(event);
+  const deleteBy = deleteByMs(event, storageMaxSeconds);
   if (Number.isNaN(deleteBy)) return "drop"; // corrupt anchors — fail toward reclamation
   if (nowMs > deleteBy) return "drop";
   if (event.completedAt || counts.total === 0) return "keep";

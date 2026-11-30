@@ -21,6 +21,7 @@ const CONFIG = {
   host: "storage.invalid",
   accessKey: "k",
   eventLifetimeSeconds: 30 * 24 * 60 * 60,
+  eventStorageMaxSeconds: 60 * 24 * 60 * 60,
   maintenance: false,
 } as unknown as Config;
 

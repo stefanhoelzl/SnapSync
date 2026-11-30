@@ -43,28 +43,69 @@ const DEVLIST_PATH = `/api/v2/files/devices/${D}`;
 
 Deno.test("deleteByMs → anchors at max(createdAt, openUntil) and adds the stamped lifetime", () => {
   const day = 24 * 60 * 60;
+  const roomy = 60 * day; // a storage cap far enough out not to bind
   // A back-dated event kept open a week after its creation → anchored at the open-until date.
   assertEquals(
     deleteByMs({
       createdAt: "2026-07-01T00:00:00Z",
+      startsAt: "2026-06-20T00:00:00Z",
       openUntil: "2026-07-08T00:00:00Z",
       lifetimeSeconds: day,
-    }),
+    }, roomy),
     Date.parse("2026-07-09T00:00:00Z"),
   );
   // A row open until before its creation (no create admits it) → anchored at createdAt.
   assertEquals(
     deleteByMs({
       createdAt: "2026-07-01T00:00:00Z",
+      startsAt: "2026-05-20T00:00:00Z",
       openUntil: "2026-06-01T00:00:00Z",
       lifetimeSeconds: day,
-    }),
+    }, roomy),
     Date.parse("2026-07-02T00:00:00Z"),
   );
 });
 
+Deno.test("deleteByMs → never later than the storage cap past the later of the start and the creation", () => {
+  const day = 24 * 60 * 60;
+  // A 30-day event created at its start and kept open 30 days: the lifetime would run to 29 Sep, the cap ends it
+  // 60 days after its start.
+  const monthLong = {
+    createdAt: "2026-07-01T00:00:00Z",
+    startsAt: "2026-07-01T00:00:00Z",
+    openUntil: "2026-08-30T00:00:00Z",
+    lifetimeSeconds: 30 * day,
+  };
+  assertEquals(deleteByMs(monthLong, 60 * day), Date.parse("2026-08-30T00:00:00Z"));
+  // Created ahead of its start, the cap counts from the start, not the creation.
+  assertEquals(
+    deleteByMs({ ...monthLong, createdAt: "2026-06-01T00:00:00Z" }, 60 * day),
+    Date.parse("2026-08-30T00:00:00Z"),
+  );
+  // Back-dated, it counts from the creation — and a default or back-dated event keeps today's deadline.
+  const backDated = {
+    createdAt: "2026-07-01T00:00:00Z",
+    startsAt: "2026-05-08T00:00:00Z",
+    openUntil: "2026-07-31T00:00:00Z",
+    lifetimeSeconds: 30 * day,
+  };
+  assertEquals(deleteByMs(backDated, 60 * day), Date.parse("2026-08-30T00:00:00Z"));
+  // An unparseable start counts from the creation alone.
+  assertEquals(
+    deleteByMs({ ...monthLong, startsAt: "nope" }, 60 * day),
+    Date.parse("2026-08-30T00:00:00Z"),
+  );
+});
+
 Deno.test("deleteByMs → NaN when neither anchor parses", () => {
-  assert(Number.isNaN(deleteByMs({ createdAt: "nope", openUntil: "nope", lifetimeSeconds: 60 })));
+  assert(
+    Number.isNaN(
+      deleteByMs(
+        { createdAt: "nope", startsAt: "nope", openUntil: "nope", lifetimeSeconds: 60 },
+        120,
+      ),
+    ),
+  );
 });
 
 // ── The maintenance window (`docs/deployment.md`) ───────────────────────────────────────
@@ -371,6 +412,8 @@ Deno.test("devices → readAttestation tells absence from a stored key", async (
 // ── The clock and the sweep verdict (capability `event-lifetime`) ────────────────────────────────────
 
 const DAY = 24 * 60 * 60 * 1000;
+/** The storage cap, seconds past the later of the start and the creation — the deployment's 60 days. */
+const STORAGE_MAX_SECONDS = 60 * 24 * 60 * 60;
 const ROW = {
   eventId: "e",
   name: "e",
@@ -403,21 +446,38 @@ Deno.test("clockMs → 3 days after the open-until date, or after a later landin
 
 Deno.test("sweepVerdict → deadline drops; finished, emptiness or the clock completes; the rest keeps", () => {
   const joined = { total: 2, active: 1, finished: false, lastJoinedAt: null };
-  assertEquals(sweepVerdict(ROW, joined, ENDS + DAY), "keep");
-  assertEquals(sweepVerdict(ROW, { ...joined, finished: true }, ENDS + DAY), "complete");
-  assertEquals(sweepVerdict(ROW, joined, ENDS + 3 * DAY + 1), "complete");
+  assertEquals(sweepVerdict(ROW, joined, ENDS + DAY, STORAGE_MAX_SECONDS), "keep");
   assertEquals(
-    sweepVerdict(ROW, { ...joined, lastJoinedAt: "2026-06-08T00:00:00Z" }, ENDS + 3 * DAY + 1),
+    sweepVerdict(ROW, { ...joined, finished: true }, ENDS + DAY, STORAGE_MAX_SECONDS),
+    "complete",
+  );
+  assertEquals(sweepVerdict(ROW, joined, ENDS + 3 * DAY + 1, STORAGE_MAX_SECONDS), "complete");
+  assertEquals(
+    sweepVerdict(
+      ROW,
+      { ...joined, lastJoinedAt: "2026-06-08T00:00:00Z" },
+      ENDS + 3 * DAY + 1,
+      STORAGE_MAX_SECONDS,
+    ),
     "keep",
   );
-  assertEquals(sweepVerdict(ROW, { ...joined, total: 2, active: 0 }, ENDS - DAY), "complete");
+  assertEquals(
+    sweepVerdict(ROW, { ...joined, total: 2, active: 0 }, ENDS - DAY, STORAGE_MAX_SECONDS),
+    "complete",
+  );
   // Never joined: neither finished, emptiness nor the clock applies — it lives to its deadline.
   const never = { total: 0, active: 0, finished: false, lastJoinedAt: null };
-  assertEquals(sweepVerdict(ROW, never, ENDS + 10 * DAY), "keep");
+  assertEquals(sweepVerdict(ROW, never, ENDS + 10 * DAY, STORAGE_MAX_SECONDS), "keep");
   // Already completed: waits for the deadline.
-  assertEquals(sweepVerdict({ ...ROW, completedAt: "x" }, never, ENDS + 10 * DAY), "keep");
-  assertEquals(sweepVerdict(ROW, joined, ENDS + 30 * DAY + 1), "drop");
-  assertEquals(sweepVerdict({ ...ROW, createdAt: "x", openUntil: "y" }, joined, ENDS), "drop");
+  assertEquals(
+    sweepVerdict({ ...ROW, completedAt: "x" }, never, ENDS + 10 * DAY, STORAGE_MAX_SECONDS),
+    "keep",
+  );
+  assertEquals(sweepVerdict(ROW, joined, ENDS + 30 * DAY + 1, STORAGE_MAX_SECONDS), "drop");
+  assertEquals(
+    sweepVerdict({ ...ROW, createdAt: "x", openUntil: "y" }, joined, ENDS, STORAGE_MAX_SECONDS),
+    "drop",
+  );
 });
 
 // @Verifies(spec = "event-lifetime", requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest", scenario = "The latest day")
@@ -427,6 +487,29 @@ Deno.test("sweepVerdict → photos and joins right up to the deadline do not kee
   const late = new Date(deadline - 60 * 60 * 1000).toISOString();
   const busy = { ...ROW, lastLandedAt: late };
   const counts = { total: 5, active: 4, finished: false, lastJoinedAt: late };
-  assertEquals(sweepVerdict(busy, counts, deadline - 1), "keep");
-  assertEquals(sweepVerdict(busy, counts, deadline + 1), "drop");
+  assertEquals(sweepVerdict(busy, counts, deadline - 1, STORAGE_MAX_SECONDS), "keep");
+  assertEquals(sweepVerdict(busy, counts, deadline + 1, STORAGE_MAX_SECONDS), "drop");
+});
+
+// @Verifies(spec = "event-lifetime", requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest", scenario = "A month-long event kept open a month")
+Deno.test("sweepVerdict → a month-long event kept open a month is dropped 60 days after its start", () => {
+  // 1–31 July, created at its start, kept open 30 days: open until 30 August, busy to the last.
+  const month = {
+    ...ROW,
+    createdAt: "2026-07-01T00:00:00.000Z",
+    startsAt: "2026-07-01T00:00:00Z",
+    endsAt: "2026-07-31T00:00:00Z",
+    openUntil: "2026-08-30T00:00:00Z",
+  };
+  const deadline = Date.parse("2026-08-30T00:00:00Z"); // 60 days after the start, not 30 days after open-until
+  const late = new Date(deadline - 60 * 60 * 1000).toISOString();
+  const counts = { total: 5, active: 4, finished: false, lastJoinedAt: late };
+  assertEquals(
+    sweepVerdict({ ...month, lastLandedAt: late }, counts, deadline - 1, STORAGE_MAX_SECONDS),
+    "keep",
+  );
+  assertEquals(
+    sweepVerdict({ ...month, lastLandedAt: late }, counts, deadline + 1, STORAGE_MAX_SECONDS),
+    "drop",
+  );
 });

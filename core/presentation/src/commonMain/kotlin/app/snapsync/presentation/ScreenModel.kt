@@ -26,6 +26,7 @@ import app.snapsync.ui.state.CreateForm
 import app.snapsync.ui.state.CreateStep
 import app.snapsync.ui.state.JoinedEvent
 import app.snapsync.ui.state.KeepOpenChoice
+import app.snapsync.ui.state.KeepOpenRow
 import app.snapsync.ui.state.KeepOpenSheet
 import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.OutsideReach
@@ -154,8 +155,8 @@ internal class Display(
     fun today(): LocalDate = dates.nowLocal().date
 
     /**
-     * Until when guests can still join [joined]'s event, for an event created after its end (its open-until date lies
-     * past its end) while that date is still ahead of [now] and the event's photos are not deleted; `null` otherwise.
+     * Until when guests can still join [joined]'s event, for an event its host kept open past its end — whenever it was
+     * created — while that date is still ahead of [now] and the event's photos are not deleted; `null` otherwise.
      */
     fun joinableUntil(joined: Membership, now: Timestamp): LocalDateTime? = joined.event.openUntil
         ?.takeIf { joined !is Membership.Deleted && it.at > joined.event.range.end.at && it.at > now }
@@ -191,13 +192,18 @@ internal class Display(
             },
             canCreate = creatableEnd(draft) != null,
             maxDays = EventWindow.MAX.inWholeDays.toInt(),
-            keepOpen = if (draft.askingHowLong) keepOpen() else null,
+            keepOpenRow = KeepOpenRow(draft.keepOpenDays, keepOpenChoices(until)),
+            keepOpen = if (draft.askingHowLong) KeepOpenSheet(keepOpenChoices(until)) else null,
         )
     }
 
-    /** The back-dated sheet: each choice beside the day it keeps the event open until, from now. */
-    private fun keepOpen(): KeepOpenSheet =
-        KeepOpenSheet(KEEP_OPEN_DAYS.map { days -> KeepOpenChoice(days, dates.toLocal(dates.openFor(days)).date) })
+    /**
+     * Each number of days guests can join for, beside the day it leads to for a range ending at [end] — the form's row
+     * and the already-over sheet alike; no day while there is no end.
+     */
+    private fun keepOpenChoices(end: LocalDateTime?): List<KeepOpenChoice> = KEEP_OPEN_DAYS.map { days ->
+        KeepOpenChoice(days, end?.let { dates.toLocal(dates.openFor(days, it)).date })
+    }
 }
 
 /**

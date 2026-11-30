@@ -6,7 +6,6 @@ import app.snapsync.ports.FileArea
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.NetworkAccess
 import app.snapsync.ports.TransferNetwork
-import kotlin.time.Instant
 
 /**
  * **The device as mocks** (`docs/testing.md`, "Mocks"): one mock per external system, each holding what that system
@@ -35,11 +34,11 @@ open class MockDevice(
 ) {
     val clock = ClockMock()
 
-    /** The backend, judging an open-until date by the time this device plays — as a backend shares the wall clock. */
-    val backend = BackendMock(
-        Instant.parse(BackendMock.DEFAULT_CREATED_AT),
-        now = { clock.now },
-    )
+    /**
+     * The backend, judging an open-until date and stamping a creation by the time this device plays — as a backend
+     * shares the wall clock.
+     */
+    val backend = BackendMock(now = { clock.now })
     val disk = FileSystemMock()
 
     /** The library ingests the file the app staged on this device's disk, as a real library reads what it is handed. */

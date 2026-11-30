@@ -19,6 +19,7 @@ class UiIntentVocabularyTest {
     private fun kind(intent: UiIntent): String = when (intent) {
         UiIntent.ConfirmCreate -> "ConfirmCreate"
         is UiIntent.CreateName -> "CreateName"
+        is UiIntent.KeepOpenChoose -> "KeepOpenChoose"
         is UiIntent.KeepOpenFor -> "KeepOpenFor"
         UiIntent.KeepOpenDismiss -> "KeepOpenDismiss"
         is UiIntent.RangeDay -> "RangeDay"
@@ -81,6 +82,7 @@ class UiIntentVocabularyTest {
             listOf(
                 UiIntent.ConfirmCreate,
                 UiIntent.CreateName("Picnic"),
+                UiIntent.KeepOpenChoose(7),
                 UiIntent.KeepOpenFor(7),
                 UiIntent.KeepOpenDismiss,
                 UiIntent.RangeDay(day),

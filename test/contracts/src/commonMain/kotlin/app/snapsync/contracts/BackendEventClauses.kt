@@ -119,44 +119,6 @@ internal fun ClauseList<BackendState, EdgeSubject<BackendClient>>.eventClauses()
         assertAnswer<CreateEventReply.InvalidWindow>(s.create("Too long", endsAt = "2030-02-15T00:00:00Z"))
     }
 
-    // An event created after its end stays open until the date its host chose — at most
-    // the window after the later of its end and now; the backend reads its own clock, so the clause reads the wall's.
-    clause(
-        "CREATE_A_BACK_DATED_EVENT_IS_OPEN_UNTIL_THE_CHOSEN_DATE",
-        BackendState.SERVING,
-        covers = cells { backend(Routes.CreateEvent.ID, CreateEventReply.Created::class) },
-    ) { s ->
-        val openUntil = wholeSecondsFromNow(7.days)
-        val created = assertAnswer<CreateEventReply.Created>(
-            s.create("Last weekend", SEEDED_ENDED_STARTS_AT, SEEDED_ENDED_ENDS_AT, openUntil = openUntil),
-        ).event
-        assertSameInstant(openUntil, created.openUntil, "the date the host chose")
-        assertSameInstant(
-            (Instant.parse(openUntil) + 30.days).toString(),
-            created.deletesAt,
-            "deletesAt is openUntil + 30 days",
-        )
-    }
-
-    clause(
-        "CREATE_AN_OPEN_UNTIL_PAST_THE_WINDOW_IS_REFUSED_AS_THE_WINDOW",
-        BackendState.SERVING,
-        covers = cells { backend(Routes.CreateEvent.ID, CreateEventReply.InvalidWindow::class) },
-    ) { s ->
-        assertAnswer<CreateEventReply.InvalidWindow>(
-            s.create(
-                "Too long open",
-                SEEDED_ENDED_STARTS_AT,
-                SEEDED_ENDED_ENDS_AT,
-                openUntil = wholeSecondsFromNow(40.days),
-            ),
-        )
-        assertAnswer<CreateEventReply.InvalidWindow>(
-            s.create("Open before its end", openUntil = SEEDED_STARTS_AT),
-            "an event is open at least until its end",
-        )
-    }
-
     clause(
         "GET_AN_EXISTING_EVENT_IS_SERVED_WITH_ITS_WINDOW",
         BackendState.EVENT_EXISTS,
@@ -217,6 +179,69 @@ internal fun ClauseList<BackendState, EdgeSubject<BackendClient>>.eventClauses()
         )
         val minimum = assertNotNull(refused.appTooOldError.minAppVersion, "the backend names the minimum")
         assertTrue(Regex("""\d+\.\d+""").matches(minimum), "the minimum is an X.Y marketing version: $minimum")
+    }
+}
+
+/**
+ * The open-until date a create may ask for, and the deadline it leads to (decision records `changes/back-dated-events`,
+ * `changes/open-until-for-every-event`). Part of [BackendContract]'s clause list, a split for size only.
+ */
+internal fun ClauseList<BackendState, EdgeSubject<BackendClient>>.openUntilClauses() {
+    // An event created after its end stays open until the date its host chose — at most
+    // the window after the later of its end and now; the backend reads its own clock, so the clause reads the wall's.
+    clause(
+        "CREATE_A_BACK_DATED_EVENT_IS_OPEN_UNTIL_THE_CHOSEN_DATE",
+        BackendState.SERVING,
+        covers = cells { backend(Routes.CreateEvent.ID, CreateEventReply.Created::class) },
+    ) { s ->
+        val openUntil = wholeSecondsFromNow(7.days)
+        val created = assertAnswer<CreateEventReply.Created>(
+            s.create("Last weekend", SEEDED_ENDED_STARTS_AT, SEEDED_ENDED_ENDS_AT, openUntil = openUntil),
+        ).event
+        assertSameInstant(openUntil, created.openUntil, "the date the host chose")
+        assertSameInstant(
+            (Instant.parse(openUntil) + 30.days).toString(),
+            created.deletesAt,
+            "deletesAt is openUntil + 30 days",
+        )
+    }
+
+    // An event kept open long after a long range is deleted no later than the storage cap after the later of its start
+    // and its creation, not the lifetime after its open-until date (decision record
+    // `changes/open-until-for-every-event`, D7): a 30-day event ahead, kept open 30 days past its end.
+    clause(
+        "CREATE_A_LONG_EVENT_KEPT_OPEN_LONG_IS_DELETED_60_DAYS_AFTER_ITS_START",
+        BackendState.SERVING,
+        covers = cells { backend(Routes.CreateEvent.ID, CreateEventReply.Created::class) },
+    ) { s ->
+        val created = assertAnswer<CreateEventReply.Created>(
+            s.create("A month away", SEEDED_STARTS_AT, "2030-01-31T00:00:00Z", openUntil = "2030-03-02T00:00:00Z"),
+        ).event
+        assertSameInstant("2030-03-02T00:00:00Z", created.openUntil, "the date the host chose")
+        assertSameInstant(
+            (Instant.parse(SEEDED_STARTS_AT) + 60.days).toString(),
+            created.deletesAt,
+            "deletesAt is the start + 60 days, not openUntil + 30 days",
+        )
+    }
+
+    clause(
+        "CREATE_AN_OPEN_UNTIL_PAST_THE_WINDOW_IS_REFUSED_AS_THE_WINDOW",
+        BackendState.SERVING,
+        covers = cells { backend(Routes.CreateEvent.ID, CreateEventReply.InvalidWindow::class) },
+    ) { s ->
+        assertAnswer<CreateEventReply.InvalidWindow>(
+            s.create(
+                "Too long open",
+                SEEDED_ENDED_STARTS_AT,
+                SEEDED_ENDED_ENDS_AT,
+                openUntil = wholeSecondsFromNow(40.days),
+            ),
+        )
+        assertAnswer<CreateEventReply.InvalidWindow>(
+            s.create("Open before its end", openUntil = SEEDED_STARTS_AT),
+            "an event is open at least until its end",
+        )
     }
 }
 

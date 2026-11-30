@@ -825,8 +825,8 @@ sealed interface ShareCount {
 }
 
 /**
- * The create form: the name and the range the host has entered — kept by the app across a
- * failed create's round trip, and started over after a long absence — and what they make.
+ * The create form: the name, the range and how long guests can join, as the host has entered them — kept by the app
+ * across a failed create's round trip, and started over after a long absence — and what they make.
  */
 @Serializable
 data class CreateForm(
@@ -840,6 +840,8 @@ data class CreateForm(
     val canCreate: Boolean,
     /** The longest event window, in whole days — what the range's note states. */
     val maxDays: Int,
+    /** Until when guests can join: "when it ends", or a number of days the host chose. */
+    val keepOpenRow: KeepOpenRow,
     /**
      * The question a Create for a range that is already over asks first — how long guests have to join — or `null`
      * while it is not asked.
@@ -847,13 +849,23 @@ data class CreateForm(
     val keepOpen: KeepOpenSheet? = null,
 )
 
-/** The sheet that asks how long guests have to join an event created after its end: one [choices] each. */
+/**
+ * The form's question of until when guests can join: [chosen] days — `null` for "when it ends", the preset — out of
+ * [choices], the same ones the sheet offers.
+ */
+@Serializable
+data class KeepOpenRow(val chosen: Int?, val choices: List<KeepOpenChoice>)
+
+/** The sheet that asks how long guests have to join an event already over: one [choices] each. */
 @Serializable
 data class KeepOpenSheet(val choices: List<KeepOpenChoice>)
 
-/** Guests may join for [days] more days — until [until], the day the sheet names beside it. */
+/**
+ * Guests may join for [days] more days — until [until], the day named beside it; `null` while the form's end time is
+ * not set, so there is no day to name yet.
+ */
 @Serializable
-data class KeepOpenChoice(val days: Int, val until: LocalDate)
+data class KeepOpenChoice(val days: Int, val until: LocalDate?)
 
 /** What the create form asks for next, in the order it asks. */
 @Serializable

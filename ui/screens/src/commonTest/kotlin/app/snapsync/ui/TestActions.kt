@@ -45,9 +45,10 @@ internal fun testCreateActions(
     onName: (String) -> Unit = {},
     range: RangeGestures = testRangeGestures(),
     onCreate: () -> Unit = {},
+    onKeepOpenChoose: (Int?) -> Unit = {},
     onKeepOpenFor: (Int) -> Unit = {},
     onKeepOpenDismiss: () -> Unit = {},
-) = CreateActions(onName, range, onCreate, onKeepOpenFor, onKeepOpenDismiss)
+) = CreateActions(onName, range, onCreate, onKeepOpenChoose, onKeepOpenFor, onKeepOpenDismiss)
 
 internal fun testRangeGestures() = RangeGestures(
     onDay = {},

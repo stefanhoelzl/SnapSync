@@ -101,11 +101,14 @@ class CutoffFormatter(
         (until.toInstant(zone) - EventWindow.MAX).toLocalDateTime(zone)
 
     /**
-     * The open-until date of an event created now that guests may join for [days] more days (decision record
-     * `changes/back-dated-events`, D1). Added in INSTANTS, like [latestEnd]: the backend bounds it in seconds from its
-     * own now, and "30 local days" across a daylight-saving change is an hour more than the 30 days it admits.
+     * The open-until date of an event ending at [end], created now, that guests may join for [days] more days: counted
+     * from its end, or from now once that has passed, so no choice leads to a day already gone (decision record
+     * `changes/open-until-for-every-event`, D2). Added in INSTANTS, like [latestEnd]: the backend bounds it in seconds
+     * from the later of the end and its own now, and "30 local days" across a daylight-saving change is an hour more
+     * than the 30 days it admits.
      */
-    fun openFor(days: Int): OpenUntil = OpenUntil(Timestamp.of(now.now() + days.days))
+    fun openFor(days: Int, end: LocalDateTime): OpenUntil =
+        OpenUntil(Timestamp.of(maxOf(end.toInstant(zone), now.now()) + days.days))
 
     /** Whether `[from, until]` is no longer than the backend's event window — see [latestEnd]. */
     fun fitsEventWindow(from: LocalDateTime, until: LocalDateTime): Boolean =

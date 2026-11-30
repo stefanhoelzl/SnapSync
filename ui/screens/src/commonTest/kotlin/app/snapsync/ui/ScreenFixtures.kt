@@ -4,6 +4,8 @@ import app.snapsync.ui.state.AlbumHolds
 import app.snapsync.ui.state.CreateForm
 import app.snapsync.ui.state.CreateStep
 import app.snapsync.ui.state.JoinedEvent
+import app.snapsync.ui.state.KeepOpenChoice
+import app.snapsync.ui.state.KeepOpenRow
 import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.NetworkNotice
 import app.snapsync.ui.state.OutsideReach
@@ -108,6 +110,7 @@ internal val FRESH_CREATE_FORM = CreateForm(
     nextStep = CreateStep.Name,
     canCreate = false,
     maxDays = 30,
+    keepOpenRow = KeepOpenRow(chosen = null, choices = listOf(1, 7, 14, 30).map { KeepOpenChoice(it, until = null) }),
 )
 
 /** The create layer over a fresh draft — what a test about everything but the form shows. */

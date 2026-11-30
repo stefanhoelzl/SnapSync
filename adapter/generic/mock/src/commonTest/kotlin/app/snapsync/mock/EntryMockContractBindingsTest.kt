@@ -228,7 +228,7 @@ class EntryMockContractBindingsTest {
             UiIntent.RetryLoad, UiIntent.ConfirmJoin, UiIntent.ConfirmSwitch, UiIntent.RetryJoin, UiIntent.RetryMembershipRead,
             UiIntent.CancelJoin,
             UiIntent.CancelSwitch, UiIntent.SendDiagnostics("note", "screen"), UiIntent.KeepOpenFor(1),
-            UiIntent.KeepOpenDismiss,
+            UiIntent.KeepOpenDismiss, UiIntent.KeepOpenChoose(7),
         )
     }
 }

@@ -1,22 +1,14 @@
 package app.snapsync.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.snapsync.ui.components.resources.Res
@@ -84,17 +76,17 @@ fun AppShareRangeRow(
         // Compact enough that the three choices fit one row on a small phone in every shipped language; a large type
         // size still wraps them rather than clipping one.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            RangeChip(
+            AppChoiceChip(
                 label = stringResource(Res.string.share_range_event_start),
                 selected = choices.preset == RangeChoice.EVENT_START,
             ) { actions.onPreset(RangeChoice.EVENT_START) }
             if (fromNowOffered) {
-                RangeChip(
+                AppChoiceChip(
                     label = stringResource(Res.string.share_range_from_now),
                     selected = choices.preset == RangeChoice.FROM_NOW,
                 ) { actions.onPreset(RangeChoice.FROM_NOW) }
             }
-            RangeChip(
+            AppChoiceChip(
                 label = stringResource(Res.string.share_range_custom),
                 selected = choices.preset == RangeChoice.CUSTOM,
                 hint = stringResource(Res.string.share_range_change),
@@ -119,33 +111,6 @@ fun AppShareRangeRow(
             gestures = actions.gestures,
             onDismiss = actions.onDismiss,
             onConfirm = actions.onConfirm,
-        )
-    }
-}
-
-/**
- * One choice of the range: a selected chip is filled in the brand's container tone, the rest are outlined. Each is one
- * click target with the radio-button role and its selection stated — the choices are mutually exclusive. [hint] is
- * what the tap does, read out where the label alone does not say it (Custom opens the calendar).
- */
-@Composable
-private fun RangeChip(label: String, selected: Boolean, hint: String? = null, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val shape = CircleShape // 50% corners: a pill on a wider-than-tall chip
-    Box(
-        modifier = Modifier
-            .border(1.dp, if (selected) scheme.primary else scheme.outlineVariant, shape)
-            .background(if (selected) scheme.primaryContainer else scheme.surface, shape)
-            .clickable(onClickLabel = hint, role = Role.RadioButton, onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(horizontal = 11.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            ),
-            color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
         )
     }
 }

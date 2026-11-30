@@ -42,6 +42,7 @@ SECRETS = {
 POLICY = {
     "eventWindowMaxSeconds": 60,
     "eventLifetimeSeconds": 60,
+    "eventStorageMaxSeconds": 120,
     "attestTokenTtlSeconds": 60,
 }
 APPLE = {

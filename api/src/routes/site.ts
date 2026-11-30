@@ -294,7 +294,7 @@ export function siteRoutes({ fetchImpl, config, db, now }: RouteDeps, buildSha: 
     if (event.completedAt) {
       return serveEventPage(fetchImpl, config, c.req.method, 410, invalidFilling(origin));
     }
-    const deletesAt = canonicalFromMs(deleteByMs(event));
+    const deletesAt = canonicalFromMs(deleteByMs(event, config.eventStorageMaxSeconds));
     return serveEventPage(
       fetchImpl,
       config,

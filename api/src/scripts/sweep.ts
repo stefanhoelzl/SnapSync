@@ -13,7 +13,8 @@
 // phase leaves NOT living, and the event phase deletes their rows (by cascade) first — row before byte.
 //
 //   EVENT phase — each event gets one `sweepVerdict` (`lifecycle.ts`). DROP past its derived delete-by
-//     (`max(createdAt, openUntil) + lifetimeSeconds` — the GUARANTEE): one `DELETE`, the cascade takes
+//     (`deleteByMs`: the earlier of the lifetime past the open-until date and the storage cap past the start — the
+//     GUARANTEE): one `DELETE`, the cascade takes
 //     memberships, assets and resources. COMPLETE, only for an event someone joined, once it is FINISHED
 //     (past its open-until date, every member still in it has shared and received everything), EMPTY
 //     (nobody still present; dependable now that devices retry a leave until it lands) or past the CLOCK
@@ -176,7 +177,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepOutcome> {
     const at = now();
     for (const counts of await eventsWithCounts(tx, canonicalFromMs(at))) {
       const { event, total, active } = counts;
-      const verdict = sweepVerdict(event, counts, at);
+      const verdict = sweepVerdict(event, counts, at, config.eventStorageMaxSeconds);
       if (verdict === "keep") continue;
       // A completed event keeps its row but no longer lives: the byte phase below deletes its folder
       // exactly like a deleted one's (in a dry run nothing was deleted, and the id set stands in for that).

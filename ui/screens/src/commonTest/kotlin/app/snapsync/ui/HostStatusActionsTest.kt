@@ -390,7 +390,7 @@ class HostStatusActionsTest {
         rig.clock.instant = Instant.parse("2026-07-09T12:00:00Z") // the 8th is over
         onNodeWithText(str(Res.string.create_button)).performClick()
         awaitState(rig) { it.create?.form?.keepOpen != null }
-        onNode(hasText("7 days", substring = true)).performClick()
+        onNode(hasText("7 days · until", substring = true)).performClick()
         awaitFired(rig, "create:My Party:open-until:2026-07-16T12:00:00Z")
         awaitState(rig) { it.create?.form?.keepOpen == null }
     }

@@ -24,4 +24,5 @@ internal val FRESH_CREATE_FORM = CreateForm(
     nextStep = CreateStep.Name,
     canCreate = false,
     maxDays = 30,
+    keepOpenRow = KeepOpenRow(chosen = null, choices = listOf(1, 7, 14, 30).map { KeepOpenChoice(it, until = null) }),
 )

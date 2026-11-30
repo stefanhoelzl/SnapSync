@@ -117,14 +117,15 @@ unfinished again until they are done too.
 An event's photos SHALL be deleted from the server within about a day of whichever comes first: the event
 being finished; 3 days after the latest of its open-until date, the last time a device joined, and the moment
 its last photo arrived; or every member who joined having left. These SHALL apply only to an event someone
-has joined. In any case, the event and its photos SHALL be deleted 30 days after its open-until date; an event
-nobody ever joined lives until then. That latest moment SHALL be fixed at creation and SHALL NOT be extended by
+has joined. In any case, the event and its photos SHALL be deleted at the earlier of 30 days after its open-until
+date and 60 days after the later of its start and the moment it was created; an event nobody ever joined lives
+until then. That latest moment SHALL be fixed at creation and SHALL NOT be extended by
 anything afterwards, including a rename, a join or a photo arriving. From deletion on the event SHALL admit no
 one, and its invite SHALL lead to no photos. Deleting SHALL remove every photo shared to the event from the
 server, except a photo another still-existing event also holds. A member's leave SHALL count toward this even
 if it was made offline or while the service was failing, once the service takes it, without the member doing
 anything more. A member SHALL count as done only once the service has learned it from their phone: while their
-phone cannot tell it, the photos SHALL NOT be deleted on account of that member before the 3-day and 30-day limits
+phone cannot tell it, the photos SHALL NOT be deleted on account of that member before the 3-day and latest limits
 above, and SHALL be deleted as for any finished event once it has.
 
 #### Scenario: Everyone has everything
@@ -172,7 +173,13 @@ above, and SHALL be deleted as for any finished event once it has.
 
 #### Scenario: The latest day
 - **WHEN** an event keeps receiving photos and new members long after its open-until date
-- **THEN** its photos are deleted no later than 30 days after its open-until date
+- **THEN** its photos are deleted no later than 30 days after its open-until date, and no later than 60 days
+  after the later of its start and its creation
+
+#### Scenario: A month-long event kept open a month
+- **WHEN** a host creates on 1 July an event from 1 to 31 July, chooses 30 days, and it keeps receiving photos and
+  new members until the end of August
+- **THEN** its photos are deleted no later than 30 August, not 30 days after its open-until date
 
 #### Scenario: A rename does not extend the lifetime
 - **WHEN** a member renames an event after its range ended
@@ -207,6 +214,12 @@ open-until date. The open-until date SHALL NOT change which photos are shared; t
 - **WHEN** a host creates on Monday an event for Saturday's party, choosing 7 days, and shares the invite
 - **THEN** guests who scan it during the following week join and share their photos taken on Saturday, and
   receive everyone's
+
+#### Scenario: A party kept open before it starts
+- **WHEN** a host creates on Monday an event for Saturday 14:00 to 23:00, choosing 7 days, and every guest present
+  on Saturday has shared and received everything by Sunday morning
+- **THEN** the event's photos are kept, and guests who scan the invite until the following Saturday evening still
+  join, share their photos taken on Saturday, and receive everyone's
 
 #### Scenario: The host alone does not finish it
 - **WHEN** the host of a back-dated event has shared and received everything an hour after creating it

@@ -143,10 +143,10 @@ class CreateDraftTest {
         requirement = "A long absence starts a fresh draft",
         scenario = "Coming back sooner keeps the draft",
     )
-    fun `a return after 14 minutes keeps the name and the range as the host left them`() {
+    fun `a return after 14 minutes keeps the name, the range and how long guests can join as the host left them`() {
         val left = entered()
         val back = left.afterReturn(SHOWN.activation + 1, 14.minutes, LocalDateTime(2026, 7, 6, 18, 19))
-        assertEquals(left.name to left.range, back.name to back.range)
+        assertEquals(Triple(left.name, left.range, 7), Triple(back.name, back.range, back.keepOpenDays))
     }
 
     @Test
@@ -161,13 +161,38 @@ class CreateDraftTest {
         assertEquals(LocalDateTime(2026, 7, 6, 18, 20), back.range.from)
         assertEquals(LocalDate(2026, 7, 6), back.range.endDay)
         assertNull(back.range.untilTime)
+        assertNull(back.keepOpenDays, "guests joining when it ends")
         // ...and following the clock again.
         assertEquals(LocalDateTime(2026, 7, 6, 18, 25), back.followNow(LocalDateTime(2026, 7, 6, 18, 25)).range.from)
     }
 
-    /** A host who typed a name and chose a range, then left the app at 18:05. */
+    @Test
+    @Verifies(
+        spec = "create-event",
+        requirement = "The host may let guests join for longer than the event lasts",
+        scenario = "The choices show their days",
+    )
+    @Verifies(
+        spec = "create-event",
+        requirement = "The host may let guests join for longer than the event lasts",
+        scenario = "Changing the range keeps the choice",
+    )
+    fun `a choice of days follows the range's end and keeps its number`() {
+        val chosen = draft("Party", LocalDate(2026, 10, 11), LocalTime(20, 0)).copy(keepOpenDays = 7)
+        assertEquals(
+            listOf(1 to 12, 7 to 18, 14 to 25).map { (n, d) -> n to LocalDate(2026, 10, d) } +
+                (30 to LocalDate(2026, 11, 10)),
+            display.create(chosen).keepOpenRow.choices.map { it.days to it.until },
+        )
+        val later = chosen.choose(EventRange(from, LocalDate(2026, 10, 12), LocalTime(20, 0), endPending = false))
+        val row = display.create(later).keepOpenRow
+        assertEquals(7, row.chosen)
+        assertEquals(LocalDate(2026, 10, 19), row.choices.single { it.days == 7 }.until)
+    }
+
+    /** A host who typed a name, chose a range and 7 days, then left the app at 18:05. */
     private fun entered() = CreateDraft.fresh(SHOWN, LocalDateTime(2026, 7, 6, 18, 4))
-        .copy(name = "Party")
+        .copy(name = "Party", keepOpenDays = 7)
         .choose(EventRange(LocalDateTime(2026, 7, 6, 18, 4), LocalDate(2026, 7, 8), LocalTime(21, 0), false))
 
     private companion object {

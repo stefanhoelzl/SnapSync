@@ -61,6 +61,7 @@ Deno.test("readConfig: the secrets → Config, with every non-secret from the re
     // fields POST /events stamps onto each marker, so these values never reach an existing event.
     eventWindowMaxSeconds: D.eventWindowMaxSeconds,
     eventLifetimeSeconds: D.eventLifetimeSeconds,
+    eventStorageMaxSeconds: D.eventStorageMaxSeconds,
     // Deployment-resolved like every other non-secret, and OFF unless a deploy deliberately
     // publishes the maintenance bundle (`docs/deployment.md`).
     maintenance: false,
@@ -106,6 +107,7 @@ Deno.test("readSweepConfig: the storage key AND the store's credentials, and not
   assertEquals(c.attestTokenKey, "");
   assertEquals(c.zone, D.storage.zone); // the resolved deployment is still present
   assertEquals(c.eventLifetimeSeconds, D.eventLifetimeSeconds);
+  assertEquals(c.eventStorageMaxSeconds, D.eventStorageMaxSeconds);
 });
 
 Deno.test("readSweepConfig: a missing secret throws naming it", () => {
@@ -208,4 +210,9 @@ Deno.test("readConfig: a platform variable NEVER overrides a resolved value", ()
   assertEquals(config.apnsTopic, D.bundleId);
   assertEquals(config.eventWindowMaxSeconds, 30 * 24 * 60 * 60);
   assertEquals(config.eventLifetimeSeconds, 30 * 24 * 60 * 60);
+  // The storage cap is the window plus the lifetime: the latest open-until date a create may ask for.
+  assertEquals(
+    config.eventStorageMaxSeconds,
+    config.eventWindowMaxSeconds + config.eventLifetimeSeconds,
+  );
 });

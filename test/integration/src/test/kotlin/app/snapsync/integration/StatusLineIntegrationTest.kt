@@ -908,7 +908,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A back-dated event says until when guests can join",
+        requirement = "An event kept open past its end says until when guests can join",
         scenario = "A regular event",
     )
     fun a_regular_event_says_nothing_about_joining() = behaviour {
@@ -921,7 +921,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A back-dated event says until when guests can join",
+        requirement = "An event kept open past its end says until when guests can join",
         scenario = "The day has passed",
     )
     fun the_joinable_until_line_goes_once_its_day_has_passed() = behaviour {
@@ -1019,7 +1019,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A back-dated event says until when guests can join",
+        requirement = "An event kept open past its end says until when guests can join",
         scenario = "A back-dated event",
     )
     fun a_back_dated_event_says_until_when_guests_can_join() = behaviour(startAt = TWELFTH_OF_OCTOBER) {
