@@ -1192,6 +1192,8 @@ will read these keys later (that change's D1), so **a key, once shipped, keeps i
 - **Received** — `downloadAsset.downloadedAt`/`addedAt`/`addedBy` (downloads `13.sqm`), stamped by `ImportQueue`; told by
   `ReportReceivedPosition` through `DeliveredPhotos`, at most `DELIVERED_MAX` per report, marked once a report is recorded.
   Untold facts make a report due even at an unchanged position (`ReportDue`), so they do not wait for the next photo.
+  Every report runs in the one single-flight `ReceivedPositionReport`: read, send and mark are not atomic, and reports
+  side by side would each carry what none had marked yet (a burst of staged downloads sent each photo ~4.5×).
 
 The device context leads the fields on the line, before what the route adds. A join and a leave add nothing: their
 method and URL say who joined or left which event, and how. A **restart** — a byte upload that sends a photo from

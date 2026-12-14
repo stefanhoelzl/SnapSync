@@ -189,20 +189,22 @@ internal class JoinGate(
      */
     fun onConfirmSwitch() = runner.guarded(Guarded.SwitchLeave) {
         val p = pending.value?.takeIf { (it.phase as? JoinProgress.Detailed)?.step == JoinPhase.Detailed.Step.Ready }
-        val left = joinedId()
-        if (p != null && left != null) leaveFor(p, left)
+        if (p != null) leaveFor(p.eventId)
     }
 
     /**
-     * The switch's leave of [left] for [p]'s event. It answers nothing but the membership: the guard is held until it
-     * is gone — or the switch was given up, since a leave that cannot be written leaves the member joined — so a second
-     * tap asks for no second leave.
+     * The switch's leave of the joined event for [eventId]'s pending join — none when no event is joined. It answers
+     * nothing but the membership: this waits until it is gone — or the switch was given up, since a leave that cannot
+     * be written leaves the member joined — so a second tap asks for no second leave, and a quiet switch shows nothing
+     * of the join while the event is still joined (the leave first tells its event what was received, which can take a
+     * request's time).
      */
-    private suspend fun leaveFor(p: PendingJoin, left: EventId) {
+    private suspend fun leaveFor(eventId: EventId) {
+        val left = joinedId() ?: return
         local.update { it.copy(overlays = Overlays()) } // every overlay belongs to the layer being left
         commands.leave.fire(Unit)
         combine(reads.membership, pending) { joined, open ->
-            joined.held?.let { it.event.id } != left || open?.eventId != p.eventId
+            joined.held?.let { it.event.id } != left || open?.eventId != eventId
         }.first { it }
     }
 
@@ -278,8 +280,8 @@ internal class JoinGate(
         val verdict = requests.switch.answerTo(id)
         if (verdict == SwitchVerdict.Quiet && pending.value?.eventId == eventId) {
             log.i("joined event left without asking", "for" of eventId)
-            local.update { it.copy(overlays = Overlays()) } // every overlay belongs to the layer being left
-            commands.leave.fire(Unit)
+            // Awaited: shown while the event is still joined, the loaded invite IS the switch question.
+            leaveFor(eventId)
         }
     }
 

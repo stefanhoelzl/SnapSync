@@ -606,6 +606,7 @@ internal class BackendRouter(private val state: BackendState) : HttpTransport {
                 Routes.ReportReceived.TEMPLATE,
                 Access.GATED,
                 online = true,
+                hold = BackendCall.RECEIVED,
             ),
             Route(
                 Routes.EventFiles.ID,

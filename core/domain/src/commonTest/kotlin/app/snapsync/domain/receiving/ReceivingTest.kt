@@ -135,6 +135,26 @@ class ReceivingTest {
     }
 
     @Test
+    fun one_pass_tells_what_every_ask_it_covers_asked() {
+        val receives = ReceivingVerdict.of(active(), KeyPresence.NotNeeded)
+        fun plan(vararg asked: ReceivedAsk, receiving: ReceivingVerdict = receives) =
+            ReportPlan.of(asked.toSet(), receiving).let { it.first to it.receivesAgain }
+
+        assertEquals(ReportFirst.FACTS to false, plan(ReceivedAsk.FACTS))
+        assertEquals(ReportFirst.NONE to true, plan(ReceivedAsk.RECEIVES_AGAIN))
+        // A wake's end covers the facts; receiving again is told after it.
+        assertEquals(ReportFirst.WAKE_END to false, plan(ReceivedAsk.WAKE_END, ReceivedAsk.FACTS))
+        assertEquals(ReportFirst.WAKE_END to true, plan(ReceivedAsk.WAKE_END, ReceivedAsk.RECEIVES_AGAIN))
+        // Receiving again carries the facts itself: they are not told alone first.
+        assertEquals(ReportFirst.NONE to true, plan(ReceivedAsk.FACTS, ReceivedAsk.RECEIVES_AGAIN))
+        // A membership that stopped receiving meanwhile asks nothing again, and its facts are still told.
+        assertEquals(
+            ReportFirst.FACTS to false,
+            plan(ReceivedAsk.FACTS, ReceivedAsk.RECEIVES_AGAIN, receiving = ReceivingVerdict.SharesOnly),
+        )
+    }
+
+    @Test
     fun only_a_higher_position_or_a_change_of_word_is_reported() {
         fun at(position: Long) = ReceivedReport.Position(position)
         fun reported(found: ReceivedReport, last: ReceivedReport?) = assertIs<ReportDue.Report>(

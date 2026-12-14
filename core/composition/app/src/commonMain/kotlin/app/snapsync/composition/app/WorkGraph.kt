@@ -248,7 +248,7 @@ class WorkGraph(
             receiving.receivingOf,
             receiving.plan,
             receiving.stop,
-            receiving.report,
+            receivedReport,
             statuses,
         ),
         statuses,

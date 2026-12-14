@@ -102,7 +102,7 @@ internal class SingleFlight(private val runtime: Runtime) {
     private inner class Slot(private val flight: Flight) {
         private val triggers = LinkedHashSet<String>()
 
-        /** What the first request this pass covers asked — a yielded pass's request asked before this one's. */
+        /** What the requests this pass covers asked, joined in order — a yielded pass's asked before this one's. */
         private var asked: Any? = null
         private var waiters = 0
         val outcome = CompletableDeferred<Pass<Any?>>()
@@ -124,7 +124,7 @@ internal class SingleFlight(private val runtime: Runtime) {
         fun join(trigger: Trigger?, ask: Any?) {
             waiters++
             trigger?.let { triggers += it.names }
-            if (asked == null) asked = ask
+            asked = flight.sequence.joinedAsk(asked, ask)
         }
 
         fun absorb(yielded: Slot) {
@@ -132,7 +132,7 @@ internal class SingleFlight(private val runtime: Runtime) {
             absorbed += yielded
             waiters += yielded.waiters
             triggers += yielded.triggers
-            yielded.asked?.let { asked = it }
+            asked = flight.sequence.joinedAsk(yielded.asked, asked)
         }
 
         /** One waiter stopped waiting. A pass nobody waits for any more is not run, or stops. */

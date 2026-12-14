@@ -181,6 +181,55 @@ sealed interface ReceivedReport {
     }
 }
 
+/** What a received report is asked to tell; a pass covering several asks tells what they all asked ([ReportPlan]). */
+enum class ReceivedAsk {
+    /**
+     * A wake's end: what [ReceivedReport.dueFor] says is due — at once for a share-only membership, the held position
+     * once the event's range has ended, and before that the delivery facts alone. Covers [FACTS].
+     */
+    WAKE_END,
+
+    /** The untold delivery facts alone: after an import that ran outside a wake, and before a leave. */
+    FACTS,
+
+    /**
+     * A settings change turned receiving back on: position `0` at once, so a "receives nothing" its share-only phase
+     * left never lets the event finish before this device has the photos it now wants. Carries the untold facts too.
+     */
+    RECEIVES_AGAIN,
+}
+
+/** What one pass of the received report tells first ([ReportPlan.first]). */
+enum class ReportFirst {
+    /** What a wake's end owes ([ReceivedReport.dueFor]). */
+    WAKE_END,
+
+    /** The untold delivery facts alone. */
+    FACTS,
+
+    /** Nothing before [ReportPlan.receivesAgain]. */
+    NONE,
+}
+
+/**
+ * What one pass of the received report tells for every ask it covers: [first], then — when [receivesAgain] — position
+ * `0`, whose report carries the untold facts itself, so facts asked alongside it are not told on their own first.
+ */
+class ReportPlan private constructor(val first: ReportFirst, val receivesAgain: Boolean) {
+    companion object {
+        /** The plan for [asked], on a membership [receiving] judges: only one that receives asks again. */
+        fun of(asked: Set<ReceivedAsk>, receiving: ReceivingVerdict): ReportPlan {
+            val again = ReceivedAsk.RECEIVES_AGAIN in asked && receiving is ReceivingVerdict.Receives
+            val first = when {
+                ReceivedAsk.WAKE_END in asked -> ReportFirst.WAKE_END
+                ReceivedAsk.FACTS in asked && !again -> ReportFirst.FACTS
+                else -> ReportFirst.NONE
+            }
+            return ReportPlan(first, again)
+        }
+    }
+}
+
 /** What a wake's end tells its event of what this device received ([ReceivedReport.dueFor]). */
 enum class ReportScope {
     /** Nothing. */

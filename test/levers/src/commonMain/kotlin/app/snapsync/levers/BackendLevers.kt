@@ -130,6 +130,10 @@ enum class BackendCall(val key: String) {
     /** A page of the event's union — what every member shares — which the receiving read pages through. */
     @SerialName("union")
     UNION("union"),
+
+    /** A report of what this device received, and the delivery facts it carries. */
+    @SerialName("received")
+    RECEIVED("received"),
     ;
 
     companion object {

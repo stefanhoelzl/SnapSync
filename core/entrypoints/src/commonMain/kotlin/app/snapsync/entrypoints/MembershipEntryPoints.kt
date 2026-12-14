@@ -23,7 +23,6 @@ import app.snapsync.application.receiving.ForgetOtherEvents
 import app.snapsync.application.receiving.PlanReceiving
 import app.snapsync.application.receiving.ReceivingOf
 import app.snapsync.application.receiving.RecognizeReceivedPhotos
-import app.snapsync.application.receiving.ReportReceivedPosition
 import app.snapsync.application.receiving.StopReason
 import app.snapsync.application.receiving.StopReceiving
 import app.snapsync.application.sharing.CountOwnPhotos
@@ -44,6 +43,7 @@ import app.snapsync.domain.membership.RenameResult
 import app.snapsync.domain.membership.SettingsResult
 import app.snapsync.domain.membership.SwitchVerdict
 import app.snapsync.domain.push.PushTrigger
+import app.snapsync.domain.receiving.ReceivedAsk
 import app.snapsync.domain.receiving.ReceivingVerdict
 import app.snapsync.domain.receiving.UnionPage
 import app.snapsync.domain.receiving.UnionTrigger
@@ -121,7 +121,7 @@ class OnLeaveConfirmed(
     private val leaving: Leaving,
 ) : BackgroundEntryPoint<Unit>(runtime) {
     override suspend fun run(arg: Unit, on: Run) = on.steps {
-        isolated("delivery facts") { received.untold(on) }
+        isolated("delivery facts") { run(received, setOf(ReceivedAsk.FACTS)) }
         when (val left = required { leave() }) {
             is LeaveOutcome.Left -> required { leaving.run(left.evidence, on) }
             // Nothing ran: the member is fully joined, or never was.
@@ -280,7 +280,7 @@ class AfterSettings(
     private val receivingOf: ReceivingOf,
     private val plan: PlanReceiving,
     private val stop: StopReceiving,
-    private val report: ReportReceivedPosition,
+    private val received: ReceivedPositionReport,
     private val statuses: MembershipStatuses,
 ) {
     @OptIn(EntryPointCall::class)
@@ -294,7 +294,7 @@ class AfterSettings(
             // Receiving: the event hears it at once, so what a share-only phase told it never lets it finish early.
             is ReceivingVerdict.Receives -> {
                 detached { plan(receiving.receiving, UnionTrigger.RECONFIGURE) }
-                detached { report.receivesAgain(saved) }
+                detached { it.steps { run(received, setOf(ReceivedAsk.RECEIVES_AGAIN)) } }
             }
             ReceivingVerdict.SharesOnly -> isolated("stop receiving") { stop(StopReason.SharesOnly(saved)) }
             ReceivingVerdict.KeyLost -> Unit
@@ -449,7 +449,7 @@ class EndOfWake(
                 }
             }
         }
-        isolated("received report") { received.run(on) }
+        isolated("received report") { run(received, setOf(ReceivedAsk.WAKE_END)) }
     }
 }
 

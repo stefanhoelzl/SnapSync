@@ -2,7 +2,9 @@ package app.snapsync.integration
 
 import app.snapsync.control.Verifies
 import app.snapsync.control.behaviour.Expectations
+import app.snapsync.control.behaviour.Seen
 import app.snapsync.control.behaviour.behaviour
+import app.snapsync.levers.BackendCall
 import app.snapsync.levers.BackendFault
 import app.snapsync.levers.NetworkState
 import app.snapsync.levers.WorldEvent
@@ -95,6 +97,49 @@ class DeliveryContextIntegrationTest {
         }
     }
 
+    @Test
+    @Verifies(
+        spec = "privacy-security",
+        requirement = "The service records how photos are delivered",
+        scenario = "A photo travels from one member to another",
+    )
+    fun photos_that_land_together_are_each_told_once() = behaviour {
+        given {
+            joinedEvent()
+            step("$DEV_F's ${TOGETHER.joinToString()} on their way", act = {
+                publicBackend.foreignDevice(DEV_F, TOGETHER)
+                os.foreground()
+            }, until = {
+                event<WorldEvent.DownloadStarted>()
+                settled { true }
+            })
+        }
+
+        // Every staging asks for the facts while the first report is still unanswered: none may send what that one
+        // carries before it is marked told.
+        lateinit var first: Seen<WorldEvent.BackendReceived>
+        whenever {
+            backend.hold(BackendCall.RECEIVED)
+            downloadSession.finish()
+        }
+        then {
+            TOGETHER.forEach { asset -> event<WorldEvent.LibraryAssetCreated> { it.asset == imported(asset) } }
+            event<WorldEvent.BackendHeld> { it.call == BackendCall.RECEIVED }
+            first = event<WorldEvent.BackendReceived> { it.operation == REPORT_RECEIVED }
+            times(1) { event<WorldEvent.BackendReceived> { it.operation == REPORT_RECEIVED } }
+        }
+
+        // Answered, it is marked told; what it did not carry is told once more, and only that.
+        whenever { backend.release(BackendCall.RECEIVED) }
+        then {
+            val told = TOGETHER.filter { first.value.tellsArrival(it) }
+            (TOGETHER - told.toSet()).forEach { asset ->
+                times(1) { event<WorldEvent.BackendReceived> { it.tellsArrival(asset) } }
+            }
+            told.forEach { asset -> never<WorldEvent.BackendReceived> { it.tellsArrival(asset) } }
+        }
+    }
+
     /** A received report that tells when [asset] was downloaded and added to the library, and by which entry point. */
     private fun WorldEvent.BackendReceived.tellsArrival(asset: String) = operation == REPORT_RECEIVED &&
         body.orEmpty().let { text ->
@@ -112,6 +157,9 @@ class DeliveryContextIntegrationTest {
     private companion object {
         const val CONTEXT = "x-snapsync-context"
         const val REPORT_RECEIVED = "reportReceived"
+
+        /** Photos whose downloads finish in one go. */
+        val TOGETHER = listOf("FQ", "FR", "FS", "FT")
 
         /** What the composed app on the mock world says once the device turned restricted and Android-like. */
         val EXPECTED = listOf("access=full", "network=restricted", "low_power=1", "background=0")
