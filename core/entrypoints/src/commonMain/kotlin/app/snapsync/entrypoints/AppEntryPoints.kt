@@ -42,6 +42,7 @@ import app.snapsync.domain.mobiledata.MobileDataChoice
 import app.snapsync.domain.mobiledata.MobileDataOutcome
 import app.snapsync.domain.push.PushTailVerdict
 import app.snapsync.domain.push.PushTrigger
+import app.snapsync.domain.receiving.ReceivedAsk
 import app.snapsync.domain.receiving.TransferFacts
 import app.snapsync.domain.receiving.UnionTrigger
 import app.snapsync.domain.request.KeyRestoreRequest
@@ -275,7 +276,7 @@ class OnDownloadStaged(
     suspend fun requested() = runtime.detached("OnDownloadStaged") { on ->
         on.steps {
             run(importReceived, UnionTrigger.WAKE)
-            isolated("delivery facts") { received.untold(on) }
+            isolated("delivery facts") { run(received, setOf(ReceivedAsk.FACTS)) }
         }
     }
 }

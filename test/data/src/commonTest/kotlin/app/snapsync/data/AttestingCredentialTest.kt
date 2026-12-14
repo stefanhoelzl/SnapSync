@@ -432,6 +432,33 @@ class AttestingCredentialTest {
     }
 
     @Test
+    fun `refreshes queued behind a refusal attest once more - not once each`() = runTest {
+        // Measured in the request log: a refused phone's queued refreshes each minted again, one after the other — a
+        // challenge and a refused /attest/token per request the refusal had left waiting.
+        val c = Subject()
+        val gate = CompletableDeferred<Unit>()
+        c.client.challengeGate = gate
+        repeat(5) { c.client.mintAnswers += TokenIssuance.Refused(DeviceRefusal.DEVICE_MODIFIED, detail = null) }
+        val first = async { c.credential.refresh() }
+        runCurrent()
+        val waiters = List(4) { async { c.credential.refresh() } }
+        runCurrent()
+        val third = CompletableDeferred<Unit>()
+        c.client.challengeGate = third
+        gate.complete(Unit)
+        runCurrent()
+        third.complete(Unit)
+
+        assertEquals(RefreshRead.NotObtained(DeviceRefusal.DEVICE_MODIFIED), first.await())
+        assertEquals(
+            List(4) { RefreshRead.NotObtained(DeviceRefusal.DEVICE_MODIFIED) },
+            waiters.awaitAll(),
+            "every waiter is answered by the one refresh begun after it asked",
+        )
+        assertEquals(2, c.client.mintCalls, "the refresh running, and ONE begun after the others asked")
+    }
+
+    @Test
     fun `obtaining a token announces it - so a refused registration can be re-sent`() = runTest {
         val minted = Subject()
         val mints = mutableListOf<Unit>()

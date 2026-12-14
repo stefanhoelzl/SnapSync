@@ -24,7 +24,10 @@ import app.snapsync.data.sharing.BeforePublish
 import app.snapsync.data.sharing.SelectionState
 import app.snapsync.domain.membership.CheckCadence
 import app.snapsync.domain.membership.Membership
+import app.snapsync.domain.receiving.ReceivedAsk
 import app.snapsync.domain.receiving.ReceivingVerdict
+import app.snapsync.domain.receiving.ReportFirst
+import app.snapsync.domain.receiving.ReportPlan
 import app.snapsync.domain.receiving.ReportScope
 import app.snapsync.domain.receiving.UnionTrigger
 import app.snapsync.domain.sharing.PhotoGrant
@@ -194,45 +197,53 @@ class ForegroundReceiving(
 }
 
 /**
- * The end of a wake for what this device received: a share-only membership tells its event at once that it receives
- * nothing; one that receives tells, once the event's range has ended, how far it holds the others' photos — and before
- * that only the delivery facts of the photos it added ([ReportReceivedPosition]).
+ * What this device received, told its event ([ReportReceivedPosition]) — single-flight, every ask of it: a pass reads
+ * the untold delivery facts, sends them and marks them told, so two passes at once would each send what neither has
+ * marked yet. A burst of staged downloads, a wake's end and a leave that ask together make one more pass, told what
+ * they all asked ([joined], [ReportPlan]); it finds told what the running pass told. A wake's end in it reads the
+ * union once, however many wakes ended.
  */
+@OptIn(EntryPointCall::class)
 class ReceivedPositionReport(
     private val membership: MembershipBranch,
     private val receivingOf: ReceivingOf,
     private val holds: HoldsEverything,
     private val report: ReportReceivedPosition,
-) {
-    @OptIn(EntryPointCall::class)
-    suspend fun run(on: Run) = on.steps {
+) : AskedSequence<Set<ReceivedAsk>, Unit>("received-report") {
+    override fun joined(first: Set<ReceivedAsk>, then: Set<ReceivedAsk>): Set<ReceivedAsk> = first + then
+
+    override suspend fun pass(asked: Set<ReceivedAsk>, on: Run) = on.steps {
         membership(membership, Freshness.Cached) {
             active { joined ->
                 val receiving = required { receivingOf(joined) }
-                when (required { report.due(joined, receiving) }) {
-                    ReportScope.HELD -> required { reported(joined, receiving, on) }
-                    ReportScope.FACTS -> required { report.untold(joined, receiving) }
-                    ReportScope.NONE -> Unit
-                }
+                val plan = ReportPlan.of(asked, receiving)
+                required { first(joined, receiving, plan.first, on) }
+                required { again(joined, plan.receivesAgain) }
             }
         }
     }
 
-    /**
-     * The joined membership's untold delivery facts alone, told at once ([ReportReceivedPosition.untold]): after an
-     * import that ran outside a wake, and before a leave ends the membership they are told under.
-     */
-    @OptIn(EntryPointCall::class)
-    suspend fun untold(on: Run) = on.steps {
-        membership(membership, Freshness.Cached) {
-            active { joined -> required { report.untold(joined, required { receivingOf(joined) }) } }
+    private suspend fun first(joined: Membership.Active, receiving: ReceivingVerdict, first: ReportFirst, on: Run) =
+        when (first) {
+            ReportFirst.WAKE_END -> wakeEnd(joined, receiving, on)
+            ReportFirst.FACTS -> report.untold(joined, receiving)
+            ReportFirst.NONE -> Unit
         }
+
+    private suspend fun again(joined: Membership.Active, receivesAgain: Boolean) = when (receivesAgain) {
+        true -> report.receivesAgain(joined)
+        false -> Unit
     }
 
-    @OptIn(EntryPointCall::class)
-    private suspend fun reported(joined: Membership.Active, receiving: ReceivingVerdict, on: Run) = on.steps {
-        val held = required { holds(joined, receiving, UnionTrigger.RECEIVED_CHECK) }
-        required { report(joined, held) }
+    private suspend fun wakeEnd(joined: Membership.Active, receiving: ReceivingVerdict, on: Run) = on.steps {
+        when (required { report.due(joined, receiving) }) {
+            ReportScope.HELD -> {
+                val held = required { holds(joined, receiving, UnionTrigger.RECEIVED_CHECK) }
+                required { report(joined, held) }
+            }
+            ReportScope.FACTS -> required { report.untold(joined, receiving) }
+            ReportScope.NONE -> Unit
+        }
     }
 }
 

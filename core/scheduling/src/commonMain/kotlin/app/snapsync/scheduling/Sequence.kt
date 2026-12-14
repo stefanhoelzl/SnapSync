@@ -16,8 +16,11 @@ import app.snapsync.domain.program.InvalidProgramState
  * A [Sequence] is asked for with nothing; an [AskedSequence] with a value each request names.
  */
 sealed class SingleFlighted<R>(val key: String, val yieldsToJoin: Boolean) {
-    /** One pass, [on] the [Run] the runtime makes for it, for what the first request it covers [asked]. */
+    /** One pass, [on] the [Run] the runtime makes for it, for what the requests it covers [asked]. */
     internal abstract suspend fun passFor(asked: Any?, on: Run): R
+
+    /** What one pass is asked once a request asking [then] joins the requests that asked [first] — none for none. */
+    internal abstract fun joinedAsk(first: Any?, then: Any?): Any?
 }
 
 /** Single-flight work every request asks for alike. */
@@ -26,6 +29,9 @@ abstract class Sequence<R>(key: String, yieldsToJoin: Boolean = false) : SingleF
     abstract suspend fun pass(on: Run): R
 
     final override suspend fun passFor(asked: Any?, on: Run): R = pass(on)
+
+    /** Every request asks nothing. */
+    final override fun joinedAsk(first: Any?, then: Any?): Any? = null
 
     companion object {
         /** The pass's result, or [cut] for a pass that ended without one — what a waiter reads a cut pass as. */
@@ -38,12 +44,26 @@ abstract class Sequence<R>(key: String, yieldsToJoin: Boolean = false) : SingleF
 
 /**
  * Single-flight work each request asks for with a [Q] — why it asks, say, which the pass's work tells someone. A pass
- * is for what the FIRST request it covers asked: a pass a running one yielded to, the yielded pass's first.
+ * is for what the requests it covers asked, [joined] in the order they asked: a pass a running one yielded to, the
+ * yielded pass's requests first. By default the FIRST request's ask stands.
  */
 abstract class AskedSequence<Q : Any, R>(key: String, yieldsToJoin: Boolean = false) :
     SingleFlighted<R>(key, yieldsToJoin) {
-    /** One pass for what the first request it covers [asked], [on] the [Run] the runtime makes for it. */
+    /** One pass for what the requests it covers [asked], [on] the [Run] the runtime makes for it. */
     abstract suspend fun pass(asked: Q, on: Run): R
+
+    /**
+     * What one pass is asked once a request asking [then] joins requests that asked [first]: [first] by default. A
+     * sequence whose asks say what work is owed — not why it is read — answers what covers both.
+     */
+    open fun joined(first: Q, then: Q): Q = first
+
+    @Suppress("UNCHECKED_CAST") // every ask of this key came through [Steps.run] typed as a [Q]
+    final override fun joinedAsk(first: Any?, then: Any?): Any? = when {
+        first == null -> then
+        then == null -> first // a pass yielded to before its own request joined it
+        else -> joined(first as Q, then as Q)
+    }
 
     @Suppress("UNCHECKED_CAST") // every ask of this key came through [Steps.run] typed as a [Q]
     final override suspend fun passFor(asked: Any?, on: Run): R {

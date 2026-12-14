@@ -22,6 +22,7 @@ import app.snapsync.ports.Clock
 import app.snapsync.ports.WriteOutcome
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.concurrent.Volatile
 
 /**
  * The app's credential: it obtains the bearer token every gated request carries, keeps it alive, and recovers when the
@@ -31,8 +32,10 @@ import kotlinx.coroutines.sync.withLock
  * A refresh starts from the store of record ([CachedCredentialStore.reread]: the extension shares the item and may have
  * cleared it) and spends a renewal only when one is due ([RenewalVerdict]): an assertion by the key it attested with —
  * cheap, no vendor round-trip — and only when that yields no token, a full attestation with a new key
- * ([RenewalAnswerVerdict]). Refreshes are SERIALIZED: a rejected token `401`s every request in flight, and each asking
- * for a refresh of its own would aim a thundering herd at the vendor's throttled path.
+ * ([RenewalAnswerVerdict]). Refreshes are SERIALIZED and JOINED: a rejected token `401`s every request in flight, and
+ * each asking for a refresh of its own would aim a thundering herd at the vendor's throttled path. A refresh asked for
+ * while another waits or runs is answered by the first one that BEGAN after it asked — which read the store after
+ * whatever its caller cleared — so a refused attestation is tried once per burst, not once per waiter.
  *
  * Its verdicts publish into [status]; nothing here throws — what cannot be read, written or proved is a refresh that
  * obtained nothing, which the next wake retries.
@@ -45,6 +48,16 @@ class AttestingCredential @AppProcessOnly constructor(
     private val status: AttestationStatus,
 ) : Credential {
     private val refreshing = Mutex()
+
+    /** How many refreshes have begun — written under [refreshing], read by a caller as it asks. */
+    @Volatile
+    private var begun = 0L
+
+    /**
+     * What the last refresh that began came to — read and written under [refreshing]. Read only once one has begun
+     * ([joined]); before that it stands for nothing.
+     */
+    private var last: RefreshRead = RefreshRead.Fresh
     private val log = Log("AttestingCredential")
     private val obtainer = TokenObtainer(store, issuer, identity, status)
 
@@ -76,7 +89,8 @@ class AttestingCredential @AppProcessOnly constructor(
      */
     suspend fun refresh(): RefreshRead {
         val ticket = status.attempting()
-        val attempt = refreshing.withLock { refreshLocked() }
+        val asked = begun
+        val attempt = refreshing.withLock { joined(asked) }
         val usable = UsabilityVerdict.of(store.token().held(), now())
         status.settled(
             ticket,
@@ -85,6 +99,15 @@ class AttestingCredential @AppProcessOnly constructor(
             attempt.fault(),
         )
         return attempt
+    }
+
+    /** Under [refreshing]: what a refresh begun after this caller [asked] came to, or a refresh of its own. */
+    private suspend fun joined(asked: Long): RefreshRead = when (begun > asked) {
+        true -> last
+        false -> {
+            begun++
+            refreshLocked().also { last = it }
+        }
     }
 
     private suspend fun refreshLocked(): RefreshRead {

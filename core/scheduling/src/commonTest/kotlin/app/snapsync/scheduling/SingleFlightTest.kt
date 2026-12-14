@@ -213,8 +213,10 @@ class SingleFlightTest {
         assertIs<Pass.Cut>(b.await())
     }
 
-    /** An asked sequence whose passes wait for the test to [release] them, recording what each was asked. */
-    private class Asked(yields: Boolean = false) : AskedSequence<String, Unit>("asked", yields) {
+    /**
+     * An asked sequence whose passes wait for the test to [release] them, recording what each was asked.
+     */
+    private open class Asked(yields: Boolean = false) : AskedSequence<String, Unit>("asked", yields) {
         val passes = mutableListOf<String>()
         var gate = CompletableDeferred<Unit>()
 
@@ -227,6 +229,11 @@ class SingleFlightTest {
             gate.complete(Unit)
             gate = CompletableDeferred()
         }
+    }
+
+    /** An [Asked] whose pass is asked what every request it covers asked. */
+    private class Joining(yields: Boolean = false) : Asked(yields) {
+        override fun joined(first: String, then: String): String = "$first+$then"
     }
 
     private fun TestScope.ask(world: World, sequence: Asked, ask: String) =
@@ -260,5 +267,33 @@ class SingleFlightTest {
         asked.release()
         listOf(stalled, joiner).forEach { assertIs<Pass.Completed<*>>(it.await()) }
         assertEquals(listOf("push", "push"), asked.passes)
+    }
+
+    @Test
+    fun `a sequence that joins asks runs its pass for what every request it covers asked`() = runTest {
+        val world = World(this)
+        val asked = Joining()
+        val first = ask(world, asked, "push")
+        runCurrent()
+        val joiners = listOf("grant", "wake").map { ask(world, asked, it) }
+        runCurrent()
+        asked.release()
+        runCurrent()
+        asked.release()
+        (joiners + first).forEach { assertIs<Pass.Completed<*>>(it.await()) }
+        assertEquals(listOf("push", "grant+wake"), asked.passes)
+    }
+
+    @Test
+    fun `a pass a running one yielded to joins the yielded one's ask first`() = runTest {
+        val world = World(this)
+        val asked = Joining(yields = true)
+        val stalled = ask(world, asked, "push")
+        runCurrent()
+        val joiner = ask(world, asked, "grant")
+        runCurrent()
+        asked.release()
+        listOf(stalled, joiner).forEach { assertIs<Pass.Completed<*>>(it.await()) }
+        assertEquals(listOf("push", "push+grant"), asked.passes)
     }
 }

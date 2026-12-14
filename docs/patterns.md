@@ -189,7 +189,9 @@ by its key across the process:
   one ends, however many joined, and every joiner gets that pass's result. The pass's trigger names every joiner
   (`[OnHeartbeat+OnSilentPush]`).
 - An `AskedSequence`'s request is `run(sequence, ask)`, and its pass is for what the FIRST request it covers asked —
-  a pass a running one yielded to, the yielded pass's first. `Recognition`'s ask is why the app reads the union,
+  a pass a running one yielded to, the yielded pass's first — unless the sequence `joined`s the asks: then its pass
+  is for what every request it covers asked. `ReceivedPositionReport` joins: its asks say what is owed (a wake's
+  end, the delivery facts, receiving again), and a pass told only the first would drop what a joiner was owed. `Recognition`'s ask is why the app reads the union,
   which its read tells the backend (`privacy-security`, "The service records who reads an event's photo list"): a
   push wake's import says `push`, not `grant`.
 - A pass runs in the process scope, never in a waiter's. A waiter whose time is up **withdraws** without cancelling

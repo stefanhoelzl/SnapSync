@@ -81,7 +81,9 @@ class HoldsEverything(
  * "receives nothing" an earlier share-only phase left. Before the end, one that receives tells only the delivery facts
  * of the photos it added since its last report, under position `0` ([ReportScope.FACTS]), so they reach the service
  * while the event runs. Only what the backend has not recorded in this process is sent. Every doubt sends nothing, and
- * the next wake repeats.
+ * the next wake repeats. A report reads the untold facts, sends them and marks them told only once the backend recorded
+ * them: two at once would each send what neither had marked, so every call runs inside the one single-flight
+ * `ReceivedPositionReport` (`:core:entrypoints`).
  */
 class ReportReceivedPosition(
     private val reporter: ReceivedReporting,
