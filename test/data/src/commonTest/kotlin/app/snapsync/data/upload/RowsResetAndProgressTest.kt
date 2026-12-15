@@ -6,6 +6,7 @@ import app.snapsync.data.walkClock
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.CaptureDate
 import app.snapsync.domain.asset.ResourceRole
+import app.snapsync.domain.receiving.ReceivedMark
 import app.snapsync.domain.upload.AssetProgress
 import app.snapsync.domain.upload.CreatedJob
 import app.snapsync.domain.upload.DestinationPath
@@ -20,6 +21,7 @@ import app.snapsync.domain.upload.UploadKey
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.levers.WriteKind
 import app.snapsync.mock.DatabasesMock
+import app.snapsync.ports.DbResult
 import app.snapsync.testids.testEventId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +50,25 @@ class RowsResetAndProgressTest {
 
     private fun rowsOf(of: app.snapsync.domain.event.EventId): List<UploadRow> =
         assertIs<RowsRead.Read>(reads.rows(of)).rows
+
+    @Test
+    fun `both joins clear the mark record, so the new membership reads its names once again`() {
+        val marks = app.snapsync.data.sharing.AssetMarks(shared)
+        val noted = mapOf(
+            AssetId.parse("A")!! to ReceivedMark.Marked("q7eqrqa2qe"),
+            AssetId.parse("B")!! to ReceivedMark.Unmarked,
+        )
+        val ids = noted.keys
+
+        assertIs<DbResult.Ok<Unit>>(marks.record(noted))
+        assertEquals(noted, assertIs<DbResult.Ok<Map<AssetId, ReceivedMark>>>(marks.of(ids)).value)
+        assertEquals(StoreWrite.Written, reset.seed(event, emptyList()))
+        assertEquals(emptyMap(), assertIs<DbResult.Ok<Map<AssetId, ReceivedMark>>>(marks.of(ids)).value, "the seed")
+
+        marks.record(noted)
+        assertEquals(StoreWrite.Written, reset.purgeExcept(event))
+        assertEquals(emptyMap(), assertIs<DbResult.Ok<Map<AssetId, ReceivedMark>>>(marks.of(ids)).value, "the purge")
+    }
 
     @Test
     fun `a seed makes the listed resources an event's settled bare rows and purges every other event's`() {

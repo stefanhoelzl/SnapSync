@@ -7,11 +7,16 @@ import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.CaptureDate
 import app.snapsync.domain.asset.MediaKind
 import app.snapsync.domain.asset.PixelArea
+import app.snapsync.domain.receiving.ReceivedMark
 import app.snapsync.domain.sharing.PhotoAccess
 import app.snapsync.domain.time.Timestamp
 import app.snapsync.ports.GalleryAsset
+import app.snapsync.ports.GalleryAssetResources
+import app.snapsync.ports.GalleryResource
+import app.snapsync.ports.GalleryResourceHandle
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.PlatformAssetId
+import app.snapsync.ports.ResourceKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -29,7 +34,17 @@ class GalleryTranslationTest {
         isScreenRecording: Boolean = false,
         isEdited: Boolean = false,
         pixelArea: Long? = 12_000_000,
-    ) = GalleryAsset(PlatformAssetId(id), created, isScreenshot, isScreenRecording, isVideo, isEdited, pixelArea)
+        primaryFilename: String? = null,
+    ) = GalleryAsset(
+        PlatformAssetId(id),
+        created,
+        isScreenshot,
+        isScreenRecording,
+        isVideo,
+        isEdited,
+        pixelArea,
+        primaryFilename,
+    )
 
     @Test
     fun `a dated photo's facts are what the platform said`() {
@@ -67,6 +82,41 @@ class GalleryTranslationTest {
             "a video is never a still",
         )
     }
+
+    @Test
+    fun `a name among the facts is read for its mark, and none is unread`() {
+        assertEquals(ReceivedMark.Unread, asset().facts().mark, "an iPhone library read holds no name")
+        assertEquals(ReceivedMark.Unmarked, asset(primaryFilename = "IMG_1.HEIC").facts().mark)
+        assertEquals(
+            ReceivedMark.Marked("q7eqrqa2qe"),
+            asset(primaryFilename = "IMG_1.snapsync-q7eqrqa2qe (1).HEIC").facts().mark,
+            "Android's collision suffix keeps the mark",
+        )
+    }
+
+    @Test
+    fun `resources in hand give the primary's mark, never the live video's`() {
+        val resources = GalleryAssetResources(
+            asset(),
+            listOf(
+                GalleryResource(
+                    ResourceKind.PAIRED_VIDEO,
+                    "video/quicktime",
+                    "IMG_1.snapsync-abcdefghij.MOV",
+                    NoHandle,
+                ),
+                GalleryResource(ResourceKind.PHOTO, "image/heic", "IMG_1.snapsync-q7eqrqa2qe.HEIC", NoHandle),
+            ),
+        )
+        assertEquals(ReceivedMark.Marked("q7eqrqa2qe"), resources.facts().mark)
+        assertEquals(
+            ReceivedMark.Unmarked,
+            GalleryAssetResources(asset(), emptyList()).facts().mark,
+            "no primary, no mark",
+        )
+    }
+
+    private object NoHandle : GalleryResourceHandle
 
     @Test
     fun `only a full or a partial grant leaves something to read`() {

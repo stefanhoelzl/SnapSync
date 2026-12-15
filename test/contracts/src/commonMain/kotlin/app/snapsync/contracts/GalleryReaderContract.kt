@@ -288,6 +288,38 @@ object GalleryReaderContract : Contract<GalleryReaderState, SeededLibrary<Galler
         }
 
         clause(
+            "THE_FACTS_NAME_THE_ORIGINAL_OR_NOTHING",
+            GalleryReaderState.GRANTED_SEEDED,
+            covers = cells {
+                on<GalleryReader> {
+                    answers(GalleryReader::assets).withGenericLeaf(GalleryRead.Read::class)
+                    answers(GalleryReader::resources).withGenericLeaf(GalleryRead.Read::class)
+                }
+            },
+        ) { seeded ->
+            // The SnapSync mark is read from it (decision record `changes/keep-received-copies-out`): a name among the
+            // facts that is not the original's would hide a received photo's copy, or invent one.
+            val facts = assertIs<GalleryRead.Read<List<GalleryAsset>>>(
+                seeded.port.assets(filter("THE_FACTS_NAME_THE_ORIGINAL_OR_NOTHING")),
+            ).value.filter { it.id in seeded.ids }
+            val originals = assertIs<GalleryRead.Read<List<GalleryAssetResources>>>(seeded.port.resources(seeded.ids))
+                .value.associate { asset -> asset.asset.id to asset.resources.first { it.kind == ResourceKind.PHOTO } }
+            assertEquals(seeded.ids, facts.mapTo(mutableSetOf()) { it.id })
+            for (asset in facts) {
+                when (seeded.port.albumKind) {
+                    // A folder library (Android) holds the name among the facts: the mark costs no resource read.
+                    LibraryAlbumKind.FOLDER -> assertEquals(
+                        originals.getValue(asset.id).originalFilename,
+                        asset.primaryFilename,
+                        "a folder library's facts carry the original's name: ${asset.id}",
+                    )
+                    // A collection library (iOS) holds it only as a resource: no name is better than a guessed one.
+                    LibraryAlbumKind.COLLECTION -> assertNull(asset.primaryFilename, "${asset.id}")
+                }
+            }
+        }
+
+        clause(
             "READING_NOTHING_BY_ID_READS_NOTHING",
             GalleryReaderState.GRANTED_SEEDED,
             covers = cells {

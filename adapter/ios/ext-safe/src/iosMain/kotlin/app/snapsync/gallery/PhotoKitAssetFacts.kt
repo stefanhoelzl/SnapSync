@@ -32,6 +32,8 @@ internal fun PHAsset.toGalleryAsset(): GalleryAsset {
         isEdited = hasAdjustments,
         // Unknown or non-positive dimensions are unknown, never a zero area below every floor.
         pixelArea = (width * height).takeIf { width > 0 && height > 0 },
+        // A name is a PHAssetResource: a resource read, never a fact (the core reads it only where it decides).
+        primaryFilename = null,
     )
 }
 

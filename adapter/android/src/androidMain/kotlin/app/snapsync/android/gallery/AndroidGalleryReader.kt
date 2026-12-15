@@ -425,6 +425,8 @@ internal class MediaItem(
         isEdited = false,
         // Unknown when MediaStore has no dimensions: never read as tiny.
         pixelArea = if (width > 0 && height > 0) width.toLong() * height else null,
+        // MediaStore holds the name among the facts: no resource read.
+        primaryFilename = displayName,
     )
 
     /** The item's one original — a motion photo is one file — as the upload's resource. */

@@ -4,11 +4,15 @@ import app.snapsync.domain.asset.AssetFacts
 import app.snapsync.domain.asset.CaptureDate
 import app.snapsync.domain.asset.MediaKind
 import app.snapsync.domain.asset.RecordedAsset
+import app.snapsync.domain.receiving.ReceivedMark
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+
+private const val TOKEN = "q7eqrqa2qe"
+private const val OTHER_TOKEN = "abcdefghij"
 
 /** The one policy (capability `photo-sharing`): what a member contributes, decided for a read and for ledger rows. */
 class SelectionPolicyTest {
@@ -120,6 +124,67 @@ class SelectionPolicyTest {
         )
         val admitted = policy(received = setOf(id("ECHO")), denied = setOf(id("WA"))).admitRecorded(rows)
         assertEquals(listOf(id("KEPT")), admitted.map { it.assetId })
+    }
+
+    @Test
+    fun `a copy carrying the mark of a photo this device received is not shared, walked or selected`() {
+        val received = ReceivedMark.Marked(TOKEN)
+        val policy = policy(marks = setOf(TOKEN))
+        val photos = arrayOf(
+            asset("CAM"),
+            asset("COPY", mark = received),
+            asset("ELSEWHERE", mark = ReceivedMark.Marked(OTHER_TOKEN)),
+        )
+        assertEquals(listOf("CAM", "ELSEWHERE"), policy.admitted(*photos), "a walk")
+        assertEquals(listOf("CAM", "ELSEWHERE"), policy.admitted(*photos, selected = true), "a selection")
+    }
+
+    @Test
+    fun `a marked photo is a member's own while this device received nothing it marks`() {
+        val admitted = policy().admitted(asset("AIRDROPPED", mark = ReceivedMark.Marked(TOKEN)))
+        assertEquals(listOf("AIRDROPPED"), admitted)
+    }
+
+    @Test
+    fun `an unread name is never admitted while something was received, and asked for only where it decides`() {
+        val policy = policy(marks = setOf(TOKEN))
+        val walk = CandidateSet.Walked(
+            listOf(
+                asset("NAMELESS", mark = ReceivedMark.Unread),
+                asset("NAMELESS_SHOT", kind = MediaKind.SCREENSHOT, mark = ReceivedMark.Unread),
+                asset("NAMELESS_BEFORE", taken = "2026-05-31T23:59:59Z", mark = ReceivedMark.Unread),
+                asset("NAMED"),
+            ),
+            now,
+        )
+        assertEquals(setOf(id("NAMELESS")), policy.needingMark(walk), "only a photo every other rule admits")
+        assertEquals(
+            listOf("NAMED"),
+            assertIs<AdmissionVerdict.Discovered>(policy.admit(walk)).discovery.admitted.map { it.facts.assetId.value },
+        )
+        val read = walk.marked(mapOf(id("NAMELESS") to ReceivedMark.Unmarked))
+        assertEquals(emptySet(), policy.needingMark(read))
+        assertEquals(
+            listOf("NAMELESS", "NAMED"),
+            assertIs<AdmissionVerdict.Discovered>(policy.admit(read)).discovery.admitted.map { it.facts.assetId.value },
+        )
+        val shot = asset("PICKED_SHOT", kind = MediaKind.SCREENSHOT, mark = ReceivedMark.Unread)
+        val selected = CandidateSet.Selected(listOf(shot), now)
+        assertEquals(setOf(id("PICKED_SHOT")), policy.needingMark(selected), "a selection's origin rules stand down")
+    }
+
+    @Test
+    fun `no name is asked for while nothing was received, nor for a membership that shares nothing`() {
+        val walk = CandidateSet.Walked(listOf(asset("NAMELESS", mark = ReceivedMark.Unread)), now)
+        assertEquals(emptySet(), policy().needingMark(walk))
+        assertEquals(listOf("NAMELESS"), policy().admitted(asset("NAMELESS", mark = ReceivedMark.Unread)))
+        assertEquals(emptySet(), policy(Direction.DownloadOnly, marks = setOf(TOKEN)).needingMark(walk))
+    }
+
+    @Test
+    fun `a ledger row is judged by identity alone, its name is not on it`() {
+        val rows = listOf(RecordedAsset(id("COPY"), dated("2026-06-02T10:00:00Z")))
+        assertEquals(listOf(id("COPY")), policy(marks = setOf(TOKEN)).admitRecorded(rows).map { it.assetId })
     }
 
     @Test

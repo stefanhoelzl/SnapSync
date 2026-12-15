@@ -21,6 +21,12 @@ package app.snapsync.domain.receiving
  * source ref, never an id: it identifies WHICH shared photo this is without putting a device or asset id in a
  * name the user sees.
  *
+ * **The mark is also a sharing input.** The library can come to hold a received photo under a new identity — a
+ * gallery's copy or move, a restore from its recycle bin, a Photos duplicate (measured: it keeps this name) — which the
+ * import's record does not know. The selection policy refuses a photo whose mark is one of this device's received
+ * refs' ([app.snapsync.domain.sharing.NotReceivedCopy], decision record `changes/keep-received-copies-out`); a marked
+ * photo that reached the member another way is judged like any other.
+ *
  * **The token is a stored format.** Every photo marked by an earlier build is matched by recomputing [token] over
  * the union's refs, so changing the hash, its input string, its bit width or its alphabet silently stops every
  * existing mark from matching. `ReceivedPhotoNameTest` pins golden values for exactly that reason.

@@ -1,8 +1,8 @@
 package app.snapsync.data.upload
 
 import app.snapsync.data.identity.DeviceIdRead
-import app.snapsync.data.receiving.HandlesRead
 import app.snapsync.data.receiving.ReceivedPhotosRead
+import app.snapsync.data.receiving.ReceivedRead
 import app.snapsync.data.receiving.ReceivedReadiness
 import app.snapsync.data.receiving.RecognitionRead
 import app.snapsync.data.sharing.Library
@@ -45,7 +45,7 @@ class PassGateTest {
         override suspend fun recognition(event: EventId): RecognitionRead =
             (recognition ?: RecognitionRead.Recognised(Recognised(event))).also { asked += "recognised" }
 
-        override suspend fun handles(): HandlesRead = HandlesRead.Ok(emptySet())
+        override suspend fun received(): ReceivedRead = ReceivedRead.Ok(app.snapsync.domain.sharing.Received.NOTHING)
     }
 
     private class Admission(var answer: UploadAdmission = UploadAdmission.ADMIT) : UploaderAdmission {

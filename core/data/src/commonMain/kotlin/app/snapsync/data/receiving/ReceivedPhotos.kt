@@ -3,18 +3,20 @@ package app.snapsync.data.receiving
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.downloadDatabase
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.held
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.read
-import app.snapsync.data.receiving.ReceivedPhotos.Companion.handlesOf
+import app.snapsync.data.receiving.ReceivedPhotos.Companion.receivedIn
+import app.snapsync.data.receiving.ReceivedPhotos.Companion.receivedOf
 import app.snapsync.data.receiving.ReceivedPhotos.Companion.recognised
 import app.snapsync.data.receiving.ReceivedPhotos.Companion.recognitionOf
-import app.snapsync.data.receiving.ReceivedPhotos.Companion.suppressed
+import app.snapsync.data.receiving.RowStatements.refsOf
 import app.snapsync.data.receiving.db.DownloadDatabase
 import app.snapsync.data.receiving.db.DownloadStoreQueries
 import app.snapsync.data.store.StoreWrite
 import app.snapsync.data.store.Stored
-import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.receiving.MintsRecognised
+import app.snapsync.domain.receiving.ReceivedPhotoName
 import app.snapsync.domain.receiving.Recognised
+import app.snapsync.domain.sharing.Received
 import app.snapsync.ports.Databases
 import app.snapsync.ports.DbOpen
 import app.snapsync.ports.DbResult
@@ -24,9 +26,9 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * What every process reads of the photos this device RECEIVED through SnapSync — so that none of them is shared back
- * as the member's own — a received photo is never shared back: the suppression handles (each
- * received photo's library asset) and whether a membership's received photos have been recognised. A read type only:
- * neither implementation offers a write a sharing reader could reach.
+ * as the member's own: the suppression handles (each received photo's library asset), the mark token of each — which
+ * keeps a copy the library holds under a new identity out too — and whether a membership's received photos have been
+ * recognised. A read type only: neither implementation offers a write a sharing reader could reach.
  */
 interface ReceivedPhotosRead {
     /**
@@ -35,8 +37,11 @@ interface ReceivedPhotosRead {
      */
     suspend fun readiness(): ReceivedReadiness
 
-    /** Every received photo's library asset. Never "none" from a store it could not read. */
-    suspend fun handles(): HandlesRead
+    /**
+     * Every received photo, by the library asset its import created and by its mark token. Never "none" from a store
+     * it could not read.
+     */
+    suspend fun received(): ReceivedRead
 
     /** Whether [event]'s received photos have been recognised. Never "yes" from a store it could not read. */
     suspend fun recognition(event: EventId): RecognitionRead
@@ -53,11 +58,11 @@ sealed interface ReceivedReadiness {
     class Unavailable(val detail: String) : ReceivedReadiness
 }
 
-/** The received photos' library assets, or that the store could not say. */
-sealed interface HandlesRead {
-    class Ok(val ids: Set<AssetId>) : HandlesRead
+/** The received photos, or that the store could not say. */
+sealed interface ReceivedRead {
+    class Ok(val received: Received) : ReceivedRead
 
-    class Unavailable(val detail: String) : HandlesRead
+    class Unavailable(val detail: String) : ReceivedRead
 }
 
 /** Whether a membership's received photos have been recognised, as the store answered. */
@@ -78,7 +83,7 @@ class ReceivedPhotos(private val file: DownloadDatabaseFile) : ReceivedPhotosRea
     /** Always ready: a read-write open creates and migrates, so this process never finds the store at an old schema. */
     override suspend fun readiness(): ReceivedReadiness = ReceivedReadiness.Ready
 
-    override suspend fun handles(): HandlesRead = handlesOf(file.execute(::suppressed))
+    override suspend fun received(): ReceivedRead = receivedOf(file.execute(::receivedIn))
 
     override suspend fun recognition(event: EventId): RecognitionRead =
         recognitionOf(file.execute { q -> recognised(q, event) }, event)
@@ -99,16 +104,21 @@ class ReceivedPhotos(private val file: DownloadDatabaseFile) : ReceivedPhotosRea
 
     /** The reads both the app's and the extension's view of the download store share. */
     companion object {
-        internal fun suppressed(q: DownloadStoreQueries): Set<AssetId> =
-            q.suppressedLocalIds().executeAsList().flatMapTo(mutableSetOf()) { it.held() }
+        /** The received photos: their library assets, and the mark token of each ref that holds or held one. */
+        internal fun receivedIn(q: DownloadStoreQueries): Received = Received(
+            handles = q.suppressedLocalIds().executeAsList().flatMapTo(mutableSetOf()) { it.held() },
+            marks = q.receivedRefs { device, asset -> device.held() to asset.held() }.executeAsList()
+                .flatMap(::refsOf)
+                .mapTo(mutableSetOf(), ReceivedPhotoName::token),
+        )
 
         internal fun recognised(q: DownloadStoreQueries, event: EventId): Boolean = q.isRecognised(
             Stored.Valid(event),
         ).executeAsOne()
 
-        internal fun handlesOf(read: DbResult<Set<AssetId>>): HandlesRead = when (read) {
-            is DbResult.Ok -> HandlesRead.Ok(read.value)
-            is DbResult.Failed -> HandlesRead.Unavailable(read.detail)
+        internal fun receivedOf(read: DbResult<Received>): ReceivedRead = when (read) {
+            is DbResult.Ok -> ReceivedRead.Ok(read.value)
+            is DbResult.Failed -> ReceivedRead.Unavailable(read.detail)
         }
 
         @OptIn(MintsRecognised::class)
@@ -144,11 +154,11 @@ class ReceivedPhotosReader(private val databases: Databases) : ReceivedPhotosRea
         is Found.Failed -> ReceivedReadiness.Unavailable(found.detail)
     }
 
-    override suspend fun handles(): HandlesRead = when (val found = found()) {
-        is Found.Open -> handlesOf(found.read(::suppressed))
-        Found.Missing -> HandlesRead.Ok(emptySet())
-        Found.OldSchema -> HandlesRead.Unavailable(OLDER_SCHEMA)
-        is Found.Failed -> HandlesRead.Unavailable(found.detail)
+    override suspend fun received(): ReceivedRead = when (val found = found()) {
+        is Found.Open -> receivedOf(found.read(::receivedIn))
+        Found.Missing -> ReceivedRead.Ok(Received.NOTHING)
+        Found.OldSchema -> ReceivedRead.Unavailable(OLDER_SCHEMA)
+        is Found.Failed -> ReceivedRead.Unavailable(found.detail)
     }
 
     override suspend fun recognition(event: EventId): RecognitionRead = when (val found = found()) {

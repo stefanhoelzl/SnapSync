@@ -20,6 +20,7 @@ import app.snapsync.ports.LibraryChangeToken
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.PlatformAlbumId
 import app.snapsync.ports.PlatformAssetId
+import app.snapsync.ports.ResourceKind
 import app.snapsync.ports.SelectionSnapshot
 import app.snapsync.ports.WriteOutcome
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -171,7 +172,7 @@ internal class InMemoryGallery(private val state: LibraryState) : Gallery {
         // Narrowed by the lower bound only, as a platform that cannot express the upper one would: a superset is
         // what the port allows.
         return readable {
-            state.library.value.filter { capturedFrom(it.asset.created, filter.createdFrom) }.map { it.asset }
+            state.library.value.filter { capturedFrom(it.asset.created, filter.createdFrom) }.map { it.facts() }
         }
     }
 
@@ -180,7 +181,7 @@ internal class InMemoryGallery(private val state: LibraryState) : Gallery {
             GalleryRead.NotReadable
         } else {
             readable {
-                state.library.value.map { it.asset }.filter { it.id in ids }
+                state.library.value.map { it.facts() }.filter { it.id in ids }
             }
         }
 
@@ -292,6 +293,24 @@ internal class InMemoryGallery(private val state: LibraryState) : Gallery {
         from: Instant?,
     ): Boolean = from == null || (created != null && created >= from)
 
+    /**
+     * [this] asset's facts as the platform this library plays reads them: a folder library (Android) holds the primary's
+     * name among them, a collection library (iOS) does not — its name is a resource read.
+     */
+    private fun GalleryAssetResources.facts(): GalleryAsset = when (state.albumKind) {
+        LibraryAlbumKind.COLLECTION -> asset
+        LibraryAlbumKind.FOLDER -> GalleryAsset(
+            id = asset.id,
+            created = asset.created,
+            isScreenshot = asset.isScreenshot,
+            isScreenRecording = asset.isScreenRecording,
+            isVideo = asset.isVideo,
+            isEdited = asset.isEdited,
+            pixelArea = asset.pixelArea,
+            primaryFilename = resources.firstOrNull { it.kind != ResourceKind.PAIRED_VIDEO }?.originalFilename,
+        )
+    }
+
     private inline fun <T> readable(read: () -> T): GalleryRead<T> =
         if (state.access.value in READABLE) GalleryRead.Read(read()) else GalleryRead.NotReadable
 
@@ -304,6 +323,7 @@ internal class InMemoryGallery(private val state: LibraryState) : Gallery {
             isVideo = false,
             isEdited = false,
             pixelArea = null,
+            primaryFilename = null,
         ),
         // Each file under the name it was handed: the library stores what the app named it.
         request.files.map { GalleryResource(it.kind, it.contentType, it.name, InMemoryResource(id)) },

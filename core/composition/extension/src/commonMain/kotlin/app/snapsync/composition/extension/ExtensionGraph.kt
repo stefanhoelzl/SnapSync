@@ -31,7 +31,9 @@ import app.snapsync.data.mobiledata.MobileDataStore
 import app.snapsync.data.network.NetworkReadings
 import app.snapsync.data.process.StartedProcess
 import app.snapsync.data.receiving.ReceivedPhotosReader
+import app.snapsync.data.sharing.AssetMarks
 import app.snapsync.data.sharing.DenylistedAlbums
+import app.snapsync.data.sharing.EchoSuppression
 import app.snapsync.data.sharing.GalleryWalk
 import app.snapsync.data.sharing.ManifestRecord
 import app.snapsync.data.sharing.OwnPhotos
@@ -133,7 +135,7 @@ class ExtensionGraph(ports: ExtensionPorts, runtime: Runtime, process: ProcessGr
         SelectionSnapshots(),
         DenylistedAlbums(ports.gallery),
         clock,
-        received,
+        EchoSuppression(received, AssetMarks(records)),
     )
 
     /** The extension only ever ADDS its own photos to the event album: it holds no way to make one. */

@@ -49,6 +49,16 @@ membership's own-photo scope. Three measured platform facts shape the implementa
 
 Decision record: `openspec/changes/archive/2026-07-20-accept-limited-photo-access/` (`PROBE-FINDINGS.md` + `LIMITED-ACCESS-DESIGN.md`).
 
+## A Photos "Duplicate" keeps the original filename (measured)
+
+A Photos **Duplicate** creates a new asset — a new `localIdentifier`, the same capture date, no adjustments — whose
+`PHAssetResource.originalFilename` is the source's, SnapSync mark included (measured SE2/26.6, 2026-12-15: a rig
+`gallery add-moving` of `IMG_9901.snapsync-q7eqrqa2qe.JPG`, a hand-tapped Duplicate, then `gallery read --resources`
+listed both assets under that name). So a duplicated received photo is a copy the import's record does not know, and
+only its mark keeps it from being shared back (`changes/keep-received-copies-out`). The name is a resource read, never
+a `PHAsset` fact, which is why `PhotoKitAssetFacts` reports none and the core reads names only where it decides.
+Duplicate is a UI action with no API, so this fact has no port-contract clause: re-measure it by hand.
+
 ## Reading the Apple SDK from Linux (`klib dump-metadata`)
 
 **"I'd need a Mac to check that" is wrong for a whole class of questions.** The Kotlin/Native distribution ships

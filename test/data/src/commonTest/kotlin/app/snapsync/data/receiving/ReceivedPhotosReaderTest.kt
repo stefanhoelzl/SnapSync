@@ -3,6 +3,7 @@ package app.snapsync.data.receiving
 import app.snapsync.contracts.at
 import app.snapsync.data.receiving.db.DownloadDatabase
 import app.snapsync.data.store.StoreWrite
+import app.snapsync.domain.receiving.ReceivedPhotoName
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.mock.DatabasesMock
 import app.snapsync.ports.DbOpen
@@ -27,7 +28,7 @@ class ReceivedPhotosReaderTest {
     @Test
     fun `the extension suppresses what the app recorded, and sees the recognition it wrote`() = runTest {
         assertSame(ReceivedReadiness.Ready, extension.readiness(), "no store yet: nothing was received")
-        assertEquals(emptySet(), assertIs<HandlesRead.Ok>(extension.handles()).ids)
+        assertEquals(emptySet(), assertIs<ReceivedRead.Ok>(extension.received()).received.handles)
         assertSame(RecognitionRead.NotRecognised, extension.recognition(EVENT), "the app recognised nothing here")
 
         device.records.adopt(
@@ -37,9 +38,33 @@ class ReceivedPhotosReaderTest {
         assertSame(StoreWrite.Written, device.received.markRecognised(EVENT))
 
         assertSame(ReceivedReadiness.Ready, extension.readiness())
-        assertEquals(setOf(testAssetId("LOCAL-A")), assertIs<HandlesRead.Ok>(extension.handles()).ids)
+        assertEquals(setOf(testAssetId("LOCAL-A")), assertIs<ReceivedRead.Ok>(extension.received()).received.handles)
         assertIs<RecognitionRead.Recognised>(extension.recognition(EVENT))
         assertSame(RecognitionRead.NotRecognised, extension.recognition(OTHER_EVENT))
+    }
+
+    @Test
+    fun `the marks of every photo that is or was in the library are read, of every event`() = runTest {
+        device.sql(
+            "INSERT INTO downloadAsset (sourceDeviceId, sourceAssetId, state, creationDate, createdLocalId) " +
+                "VALUES ('${ANNA.value}', '${testAssetId("IMPORTED").value}', 'IMPORTED', '$DURING', '${testAssetId("LOCAL-I").value}')",
+            "INSERT INTO downloadAsset (sourceDeviceId, sourceAssetId, state, creationDate, createdLocalId) " +
+                "VALUES ('${ANNA.value}', '${testAssetId("UNCONFIRMED").value}', 'PENDING', '$DURING', '${testAssetId("LOCAL-U").value}')",
+            "INSERT INTO downloadAsset (sourceDeviceId, sourceAssetId, state, creationDate, createdLocalId) " +
+                "VALUES ('${ANNA.value}', '${testAssetId("PLANNED").value}', 'PENDING', '$DURING', NULL)",
+            "INSERT INTO downloadAsset (sourceDeviceId, sourceAssetId, state, creationDate, createdLocalId) " +
+                "VALUES ('${ANNA.value}', '${testAssetId("BROKEN").value}', 'UNIMPORTABLE', '$DURING', NULL)",
+        )
+        val expected = listOf("IMPORTED", "UNCONFIRMED").mapTo(mutableSetOf()) { ReceivedPhotoName.token(ref(it)) }
+        assertEquals(expected, assertIs<ReceivedRead.Ok>(device.received.received()).received.marks, "the app")
+        assertEquals(expected, assertIs<ReceivedRead.Ok>(extension.received()).received.marks, "the extension")
+    }
+
+    @Test
+    fun `no store is nothing received, neither handle nor mark`() = runTest {
+        val nothing = assertIs<ReceivedRead.Ok>(extension.received()).received
+        assertEquals(emptySet(), nothing.handles)
+        assertEquals(emptySet(), nothing.marks)
     }
 
     @Test
@@ -53,7 +78,7 @@ class ReceivedPhotosReaderTest {
 
         assertSame(RecognitionRead.NotRecognised, device.received.recognition(EVENT))
         assertSame(RecognitionRead.NotRecognised, extension.recognition(EVENT))
-        assertEquals(emptySet(), assertIs<HandlesRead.Ok>(device.received.handles()).ids)
+        assertEquals(emptySet(), assertIs<ReceivedRead.Ok>(device.received.received()).received.handles)
     }
 
     @OptIn(AppProcessOnly::class)
@@ -65,7 +90,7 @@ class ReceivedPhotosReaderTest {
                 DOWNLOADS_DB_NAME,
                 DownloadDatabase.Schema.at(
                     6,
-                    "INSERT INTO downloadAsset VALUES ('DEV-A', 'OLD', 'IMPORTED', '$DURING', 'LOCAL-OLD', 'E1')",
+                    "INSERT INTO downloadAsset VALUES ('${ANNA.value}', 'OLD', 'IMPORTED', '$DURING', 'LOCAL-OLD', 'E1')",
                 ),
                 readOnly = false,
             ),
@@ -73,29 +98,29 @@ class ReceivedPhotosReaderTest {
         val extension = ReceivedPhotosReader(databases.port())
 
         assertSame(ReceivedReadiness.OldSchema, extension.readiness())
-        assertIs<HandlesRead.Unavailable>(extension.handles(), "an older schema is no answer")
+        assertIs<ReceivedRead.Unavailable>(extension.received(), "an older schema is no answer")
         assertIs<RecognitionRead.Unavailable>(extension.recognition(EVENT))
         assertSame(ReceivedReadiness.OldSchema, extension.readiness(), "the extension migrated nothing")
 
-        ReceivedPhotos(DownloadDatabaseFile(databases.port())).handles() // the app's first use migrates it
+        ReceivedPhotos(DownloadDatabaseFile(databases.port())).received() // the app's first use migrates it
 
         assertSame(ReceivedReadiness.Ready, extension.readiness())
-        assertEquals(setOf(testAssetId("LOCAL-OLD")), assertIs<HandlesRead.Ok>(extension.handles()).ids)
+        assertEquals(setOf(testAssetId("LOCAL-OLD")), assertIs<ReceivedRead.Ok>(extension.received()).received.handles)
     }
 
     @Test
     fun `a store that will not open, or stops answering, is never read as nothing received`() = runTest {
         val refused = ReceivedPhotosReader(DatabasesMock(mapOf(DOWNLOADS_DB_NAME to DbOpen.Failed("locked"))).port())
         assertIs<ReceivedReadiness.Unavailable>(refused.readiness())
-        assertIs<HandlesRead.Unavailable>(refused.handles())
+        assertIs<ReceivedRead.Unavailable>(refused.received())
         assertIs<RecognitionRead.Unavailable>(refused.recognition(EVENT))
 
         device.received.markRecognised(EVENT)
         assertIs<RecognitionRead.Recognised>(extension.recognition(EVENT))
         device.databases.lock()
-        assertIs<HandlesRead.Unavailable>(extension.handles(), "held open, then its statements fail")
+        assertIs<ReceivedRead.Unavailable>(extension.received(), "held open, then its statements fail")
         assertIs<RecognitionRead.Unavailable>(extension.recognition(EVENT))
-        assertIs<HandlesRead.Unavailable>(device.received.handles())
+        assertIs<ReceivedRead.Unavailable>(device.received.received())
         assertIs<RecognitionRead.Unavailable>(device.received.recognition(EVENT))
         assertIs<StoreWrite.Failed>(device.received.markRecognised(EVENT))
         assertIs<StoreWrite.Failed>(device.received.withdrawRecognition(EVENT))

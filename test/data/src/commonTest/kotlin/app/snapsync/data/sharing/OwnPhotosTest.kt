@@ -2,13 +2,19 @@ package app.snapsync.data.sharing
 
 import app.snapsync.data.membership.event
 import app.snapsync.data.membership.share
-import app.snapsync.data.receiving.HandlesRead
+import app.snapsync.data.receiving.ReceivedRead
+import app.snapsync.data.store.LEDGER_DB_NAME
+import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.membership.Membership
+import app.snapsync.domain.receiving.ReceivedMark
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.DiscoverySource
+import app.snapsync.domain.sharing.Received
 import app.snapsync.domain.sharing.WalkBounds
+import app.snapsync.levers.WriteKind
 import app.snapsync.mock.LibraryAssets
+import app.snapsync.ports.DbResult
 import app.snapsync.ports.GalleryRead
 import app.snapsync.ports.LibraryGrant
 import kotlinx.coroutines.test.runTest
@@ -115,7 +121,7 @@ class OwnPhotosTest {
     @Test
     fun `a membership that shares nothing needs no record of what was received`() = runTest {
         val library = library()
-        library.received.handles = HandlesRead.Unavailable("locked")
+        library.received.read = ReceivedRead.Unavailable("locked")
 
         val read = library.own.discover(library.contribution(Direction.Neither))
         assertEquals(emptyList(), assertIs<DiscoveryRead.Discovered>(read).admittedIds())
@@ -126,7 +132,7 @@ class OwnPhotosTest {
         val library = library()
         val contribution = library.contribution()
 
-        library.received.handles = HandlesRead.Ok(ids("B").toSet())
+        library.received.read = ReceivedRead.Ok(Received(ids("B").toSet(), emptySet()))
 
         val read = assertIs<DiscoveryRead.Discovered>(library.own.discover(contribution))
         assertEquals(ids("A"), read.admittedIds(), "B landed as an import since the policy was derived")
@@ -137,7 +143,7 @@ class OwnPhotosTest {
         val library = library()
         val contribution = library.contribution()
 
-        library.received.handles = HandlesRead.Unavailable("locked")
+        library.received.read = ReceivedRead.Unavailable("locked")
 
         assertSame(DiscoveryRead.NotReadable, library.own.discover(contribution))
     }
@@ -176,7 +182,7 @@ class OwnPhotosTest {
         val counted = library.own.preview(range(from = "2026-07-10T00:00:00Z"))
         assertEquals(3, assertIs<PreviewRead.Counted>(counted).photos, "A, B and EARLY, though the event lies ahead")
 
-        library.received.handles = HandlesRead.Ok(ids("B").toSet())
+        library.received.read = ReceivedRead.Ok(Received(ids("B").toSet(), emptySet()))
         val echoed = library.own.preview(range(from = "2026-07-10T00:00:00Z"))
         assertEquals(2, assertIs<PreviewRead.Counted>(echoed).photos, "a photo this device received is not its own")
 
@@ -187,7 +193,7 @@ class OwnPhotosTest {
     @Test
     fun `a record of what was received that cannot be read lets nothing be read`() = runTest {
         val library = library()
-        library.received.handles = HandlesRead.Unavailable("locked")
+        library.received.read = ReceivedRead.Unavailable("locked")
         assertSame(DiscoveryRead.NotReadable, library.own.discover(library.contribution()))
         assertEquals(emptyList(), library.calls, "nothing of the library is read")
     }
@@ -218,5 +224,99 @@ class OwnPhotosTest {
 
         library.grant.value = LibraryGrant.DENIED
         assertSame(GalleryRead.NotReadable, library.own.resolve(ids("A").toSet()))
+    }
+
+    @Test
+    fun `a copy of a received photo under a new identity is no own photo, its name read once`() = runTest {
+        val copy = LibraryAssets.photo("C", DURING, listOf(LibraryAssets.primaryResource("IMG_1.$MARK.HEIC")))
+        val library = Library(photo, copy)
+        library.received.read = ReceivedRead.Ok(Received(ids("ORIGINAL").toSet(), setOf(TOKEN)))
+
+        val first = assertIs<DiscoveryRead.Discovered>(library.own.discover(library.contribution()))
+        assertEquals(ids("A"), first.admittedIds(), "the copy carries a received photo's mark")
+        assertEquals(listOf("resources([A, C])"), library.calls.filter { it.startsWith("resources") })
+
+        library.calls.clear()
+        val second = assertIs<DiscoveryRead.Discovered>(library.own.discover(library.contribution()))
+        assertEquals(ids("A"), second.admittedIds())
+        assertEquals(emptyList(), library.calls.filter { it.startsWith("resources") }, "the record answers")
+    }
+
+    @Test
+    fun `the preview and every other consumer of the read count the copy out too`() = runTest {
+        val copy = LibraryAssets.photo("C", DURING, listOf(LibraryAssets.primaryResource("IMG_1.$MARK.HEIC")))
+        val library = Library(photo, copy)
+        library.received.read = ReceivedRead.Ok(Received(emptySet(), setOf(TOKEN)))
+
+        assertEquals(1, assertIs<PreviewRead.Counted>(library.own.preview(range())).photos)
+    }
+
+    @Test
+    fun `a selection carries its names, so no name is read`() = runTest {
+        val copy = LibraryAssets.photo("C", DURING, listOf(LibraryAssets.primaryResource("IMG_1.$MARK.HEIC")))
+        val library = Library(photo, copy, grant = LibraryGrant.LIMITED)
+        library.select(photo, copy)
+        library.received.read = ReceivedRead.Ok(Received(emptySet(), setOf(TOKEN)))
+
+        val read = assertIs<DiscoveryRead.Discovered>(library.own.discover(library.contribution()))
+        assertEquals(ids("A"), read.admittedIds())
+        assertEquals(emptyList(), library.calls)
+    }
+
+    @Test
+    fun `nothing received reads no name at all`() = runTest {
+        val library = Library(photo, other)
+
+        val read = assertIs<DiscoveryRead.Discovered>(library.own.discover(library.contribution()))
+        assertEquals(ids("A", "B"), read.admittedIds())
+        assertEquals(emptyList(), library.calls.filter { it.startsWith("resources") })
+    }
+
+    @Test
+    fun `names that cannot be read admit nothing`() = runTest {
+        val library = Library(photo)
+        library.received.read = ReceivedRead.Ok(Received(emptySet(), setOf(TOKEN)))
+        library.resourcesReadable = false
+
+        assertSame(DiscoveryRead.NotReadable, library.own.discover(library.contribution()))
+    }
+
+    @Test
+    fun `a mark record that cannot be read has the names read instead`() = runTest {
+        val copy = LibraryAssets.photo("C", DURING, listOf(LibraryAssets.primaryResource("IMG_1.$MARK.HEIC")))
+        val library = Library(photo, copy)
+        library.received.read = ReceivedRead.Ok(Received(emptySet(), setOf(TOKEN)))
+        library.markDatabases.unreadable(LEDGER_DB_NAME)
+
+        val read = assertIs<DiscoveryRead.Discovered>(library.own.discover(library.contribution()))
+        assertEquals(ids("A"), read.admittedIds())
+        assertEquals(listOf("resources([A, C])"), library.calls.filter { it.startsWith("resources") })
+    }
+
+    @Test
+    fun `names that could not be recorded are read again, at a resource read's cost only`() = runTest {
+        val library = Library(photo)
+        library.received.read = ReceivedRead.Ok(Received(emptySet(), setOf(TOKEN)))
+        library.marks.of(emptySet()) // the record's first use creates it
+        library.markDatabases.fail(LEDGER_DB_NAME, "assetMark", WriteKind.INSERT, times = 1)
+
+        repeat(2) {
+            val read = assertIs<DiscoveryRead.Discovered>(library.own.discover(library.contribution()))
+            assertEquals(ids("A"), read.admittedIds())
+        }
+        assertEquals(listOf("resources([A])", "resources([A])"), library.calls.filter { it.startsWith("resources") })
+    }
+
+    @Test
+    fun `an unread name is no answer, and is not recorded`() {
+        val marks = Library().marks
+        val unread = mapOf(ids("A").single() to ReceivedMark.Unread)
+        assertIs<DbResult.Ok<Unit>>(marks.record(unread))
+        assertEquals(emptyMap(), assertIs<DbResult.Ok<Map<AssetId, ReceivedMark>>>(marks.of(unread.keys)).value)
+    }
+
+    private companion object {
+        const val TOKEN = "q7eqrqa2qe"
+        const val MARK = "snapsync-$TOKEN"
     }
 }

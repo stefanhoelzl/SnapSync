@@ -38,6 +38,23 @@ class SelectionPolicy private constructor(
     }
 
     /**
+     * The candidates of [set] whose name must be read before [admit] can judge them: an unread name, on a candidate
+     * every other rule that judges its source admits — the cost ladder's last rung, paid only for a photo that would
+     * otherwise be shared, and not at all while nothing was received. The read supplies their marks
+     * ([CandidateSet.marked]).
+     */
+    fun needingMark(set: CandidateSet): Set<AssetId> {
+        val by = when (set) {
+            is CandidateSet.Selected -> rules.filterNot { it.judgesWhatItIs }
+            else -> rules
+        }
+        val copies = by.filterIsInstance<NotReceivedCopy>()
+        val others = by.filterNot { it is NotReceivedCopy }
+        return set.assets.filter { asset -> copies.any { it.needsName(asset) } && others.all { it.admits(asset) } }
+            .mapTo(mutableSetOf()) { it.assetId }
+    }
+
+    /**
      * The [rows] this policy admits. A row records that the policy admitted its asset *when it was written*, and a
      * policy changes under it (a raised cutoff), so a row is asked again rather than trusted. Only the rules that need
      * no more than an id and a capture date speak; a row with no capture date is not admitted.
@@ -80,7 +97,8 @@ class SelectionPolicy private constructor(
             NoScreenRecordings,
             ImageFloor(SelectionCalibration.STANDARD.imageFloor),
             VideoFloor(SelectionCalibration.STANDARD.videoFloor),
-            NotEcho(inputs.received),
+            NotEcho(inputs.received.handles),
+            NotReceivedCopy(inputs.received.marks),
             NotInDenylistedAlbum(inputs.inDeniedAlbums),
         )
     }
@@ -93,8 +111,8 @@ class SelectionPolicy private constructor(
 class SelectionInputs(
     val direction: Direction,
     val range: CaptureRange,
-    /** Photos this device received through SnapSync — echo suppression. */
-    val received: Set<AssetId>,
+    /** What this device received through SnapSync — echo suppression, by identity and by mark. */
+    val received: Received,
     /** Photos in a denylisted album; empty unless the library itself is walked. */
     val inDeniedAlbums: Set<AssetId>,
 )

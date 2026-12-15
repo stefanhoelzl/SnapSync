@@ -1,18 +1,21 @@
 package app.snapsync.data.sharing
 
 import app.snapsync.data.membership.share
-import app.snapsync.data.receiving.HandlesRead
 import app.snapsync.data.receiving.ReceivedPhotosRead
+import app.snapsync.data.receiving.ReceivedRead
 import app.snapsync.data.receiving.ReceivedReadiness
 import app.snapsync.data.receiving.RecognitionRead
+import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.sharing.CaptureRange
 import app.snapsync.domain.sharing.Direction
+import app.snapsync.domain.sharing.Received
 import app.snapsync.domain.sharing.WalkBounds
 import app.snapsync.domain.time.Timestamp
 import app.snapsync.mock.ClockMock
+import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.inMemoryGallery
 import app.snapsync.ports.AssetFilter
 import app.snapsync.ports.Gallery
@@ -70,6 +73,7 @@ internal class Library(
     /** Every read asked, in order — `assets(from..until)`, `resources([ids])`, `albums`, `albumMembers(title from)`. */
     val calls = mutableListOf<String>()
     var assetsReadable = true
+    var resourcesReadable = true
 
     /** The titles whose members cannot be read. */
     var unreadableMembers = emptySet<String>()
@@ -82,7 +86,7 @@ internal class Library(
 
         override suspend fun resources(ids: Set<PlatformAssetId>): GalleryRead<List<GalleryAssetResources>> {
             calls += "resources(${ids.map { it.value }})"
-            return gallery.resources(ids)
+            return if (resourcesReadable) gallery.resources(ids) else GalleryRead.NotReadable
         }
 
         override suspend fun albums(): GalleryRead<List<GalleryAlbum>> {
@@ -110,9 +114,22 @@ internal class Library(
     }
 
     /** What this device received: nothing, unless a test says otherwise. */
-    val received = Received()
+    val received = ScriptedReceived()
 
-    val own = OwnPhotos(reader, counted, selection, DenylistedAlbums(reader), wallClock, received)
+    /** The database the mark record is kept in — its faults a test's to arm. */
+    val markDatabases = DatabasesMock()
+
+    /** The mark record the photos read names into. */
+    val marks = AssetMarks(SharedDatabase(markDatabases.port(), legacy = null))
+
+    val own = OwnPhotos(
+        reader,
+        counted,
+        selection,
+        DenylistedAlbums(reader),
+        wallClock,
+        EchoSuppression(received, marks),
+    )
 
     /** The member picks [photos] — the selection the observer reads under a partial grant. */
     suspend fun select(vararg photos: GalleryAssetResources) {
@@ -138,16 +155,16 @@ internal fun GalleryRead<List<GalleryAssetResources>>.resolvedIds(): List<String
 }
 
 /**
- * The received photos as a sharing reader sees them: the handles [handles] answers, and whether the membership's are
+ * The received photos as a sharing reader sees them: what [read] answers, and whether the membership's are
  * recognised — [recognition], not yet unless a test says so. Never written.
  */
-internal class Received(
-    var handles: HandlesRead = HandlesRead.Ok(emptySet()),
+internal class ScriptedReceived(
+    var read: ReceivedRead = ReceivedRead.Ok(Received.NOTHING),
     var recognition: RecognitionRead = RecognitionRead.NotRecognised,
 ) : ReceivedPhotosRead {
     override suspend fun readiness(): ReceivedReadiness = ReceivedReadiness.Ready
 
-    override suspend fun handles(): HandlesRead = handles
+    override suspend fun received(): ReceivedRead = read
 
     override suspend fun recognition(event: EventId): RecognitionRead = recognition
 }
