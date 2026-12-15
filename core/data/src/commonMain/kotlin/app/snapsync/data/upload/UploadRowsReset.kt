@@ -14,6 +14,7 @@ import app.snapsync.ports.DbResult
  * **The join's reset of the upload rows** — the reset family, which names its event because the join it belongs to runs
  * before the joined membership is saved, and applies no precedence. A row of any other event is already inert (every
  * read is scoped to the joined one), so purging it is housekeeping: a purge that fails costs space, never an upload.
+ * Both resets clear the mark record ([AssetMarks]) with them: the new membership's window reads its names once again.
  */
 class UploadRowsReset(private val db: SharedDatabase) {
 
@@ -27,6 +28,7 @@ class UploadRowsReset(private val db: SharedDatabase) {
             database.ledgerQueries.transaction {
                 database.ledgerQueries.purgeExcept(event.value)
                 database.ledgerQueries.deleteEvent(event.value)
+                database.assetMarkQueries.clearMarks()
                 stored.forEach {
                     database.ledgerQueries.insert(
                         event.value, UploadKeyText.of(it.key), Stored.Valid(it.key.asset), LedgerState.COMPLETED,
@@ -51,6 +53,7 @@ class UploadRowsReset(private val db: SharedDatabase) {
             database.ledgerQueries.transaction {
                 database.ledgerQueries.purgeExcept(event.value)
                 database.ledgerQueries.requeueRequested(event.value)
+                database.assetMarkQueries.clearMarks()
             }
         },
     )

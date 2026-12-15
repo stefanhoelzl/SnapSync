@@ -79,7 +79,7 @@ sealed interface SelectionState {
 
     class Read(val assets: List<GalleryAssetResources>) : SelectionState {
         /** The selected assets' facts, for admission. */
-        fun facts(): List<AssetFacts> = assets.map { it.asset.facts() }
+        fun facts(): List<AssetFacts> = assets.map { it.facts() }
 
         /** The selected assets' resources, in hand. */
         fun resources(): AssetResources = SnapshotResources(assets)

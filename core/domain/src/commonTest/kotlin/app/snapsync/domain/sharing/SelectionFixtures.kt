@@ -7,6 +7,7 @@ import app.snapsync.domain.asset.MediaKind
 import app.snapsync.domain.asset.PixelArea
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
+import app.snapsync.domain.receiving.ReceivedMark
 import app.snapsync.domain.time.Timestamp
 import kotlin.time.Instant
 
@@ -32,12 +33,14 @@ internal fun asset(
     kind: MediaKind = MediaKind.PHOTO,
     edited: Boolean = false,
     pixels: Long? = 12_000_000,
+    mark: ReceivedMark = ReceivedMark.Unmarked,
 ): AssetFacts = AssetFacts(
     assetId = id(name),
     captureDate = taken?.let { CaptureDate.Dated(ts(it)) } ?: CaptureDate.Undated,
     kind = kind,
     isEdited = edited,
     pixelArea = PixelArea.of(pixels),
+    mark = mark,
 )
 
 /** The policy of a member sharing [range], with [received] photos and photos in [denied] albums. */
@@ -46,4 +49,5 @@ internal fun policy(
     range: CaptureRange = RANGE,
     received: Set<AssetId> = emptySet(),
     denied: Set<AssetId> = emptySet(),
-): SelectionPolicy = SelectionPolicy.of(SelectionInputs(direction, range, received, denied))
+    marks: Set<String> = emptySet(),
+): SelectionPolicy = SelectionPolicy.of(SelectionInputs(direction, range, Received(received, marks), denied))

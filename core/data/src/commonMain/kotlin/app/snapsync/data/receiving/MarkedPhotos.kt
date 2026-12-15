@@ -1,16 +1,15 @@
 package app.snapsync.data.receiving
 
 import app.snapsync.data.gallery.GalleryTranslation.assetId
+import app.snapsync.data.gallery.GalleryTranslation.mark
 import app.snapsync.data.gallery.GalleryTranslation.platformId
-import app.snapsync.data.gallery.GalleryTranslation.role
 import app.snapsync.data.gallery.PhotoGrants
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.read
 import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.data.sharing.SelectionState
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.CaptureDate
-import app.snapsync.domain.asset.ResourceRole
-import app.snapsync.domain.receiving.ReceivedPhotoName
+import app.snapsync.domain.receiving.ReceivedMark
 import app.snapsync.domain.receiving.RecognitionWindow
 import app.snapsync.domain.sharing.ReadPlan
 import app.snapsync.ports.AssetFilter
@@ -20,10 +19,10 @@ import app.snapsync.ports.GalleryReader
 
 /**
  * The library's SnapSync-marked photos: what a recognition pass reads to recognise photos an earlier install received,
- * by the mark each one's filename carries ([ReceivedPhotoName]). Candidates are narrowed by the pass's window alone,
- * never an exact capture date: a received photo's date can drift from the union's (Android fills it from the file's
- * EXIF), and a missed candidate is a duplicate download. Assets in `known` — the ones the store already records — are
- * never read.
+ * by the mark each one's filename carries ([ReceivedMark]). Candidates are narrowed by the pass's window alone,
+ * never an exact capture date: a received photo's date can drift from the union's (Android fills it from the
+ * file's EXIF), and a missed candidate is a duplicate download. Assets in `known` — the ones the store already
+ * records — are never read.
  *
  * What is read follows the grant, by the read plan sharing takes ([ReadPlan], `changes/selection-is-the-walk`):
  * - **full grant** — one facts read of the whole library narrowed to the window, then ONE batched resource read for
@@ -74,7 +73,7 @@ class MarkedPhotos(private val gallery: GalleryReader, private val selection: Se
 
     private suspend fun resourcesOf(ids: Set<AssetId>): MarkedRead =
         when (val read = gallery.resources(ids.mapTo(linkedSetOf()) { it.platformId() })) {
-            is GalleryRead.Read -> MarkedRead.Found(read.value.mapNotNull { it.mark() }.toMap())
+            is GalleryRead.Read -> MarkedRead.Found(read.value.mapNotNull { it.marked() }.toMap())
             GalleryRead.NotReadable -> MarkedRead.Found(emptyMap())
         }
 
@@ -84,13 +83,11 @@ class MarkedPhotos(private val gallery: GalleryReader, private val selection: Se
         inWindow: (CaptureDate) -> Boolean,
     ): Map<String, AssetId> = assets
         .filter { it.asset.id.assetId() !in known && inWindow(CaptureDate.of(it.asset.created)) }
-        .mapNotNull { it.mark() }
+        .mapNotNull { it.marked() }
         .toMap()
 
-    private fun GalleryAssetResources.mark(): Pair<String, AssetId>? =
-        resources.firstOrNull { it.kind.role() == ResourceRole.PRIMARY }?.let { primary ->
-            ReceivedPhotoName.tokenOf(primary.originalFilename)?.let { it to asset.id.assetId() }
-        }
+    private fun GalleryAssetResources.marked(): Pair<String, AssetId>? =
+        (mark() as? ReceivedMark.Marked)?.let { it.token to asset.id.assetId() }
 }
 
 /** The marked photos found, by token, or that the library could not be read. */

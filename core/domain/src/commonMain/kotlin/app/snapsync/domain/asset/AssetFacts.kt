@@ -1,5 +1,6 @@
 package app.snapsync.domain.asset
 
+import app.snapsync.domain.receiving.ReceivedMark
 import kotlin.jvm.JvmInline
 
 /**
@@ -17,7 +18,15 @@ class AssetFacts(
      */
     val isEdited: Boolean,
     val pixelArea: PixelArea,
-)
+    /** The SnapSync mark its primary filename carries — or [ReceivedMark.Unread] where the read held no name. */
+    val mark: ReceivedMark,
+) {
+    /** These facts with the [mark] a later read of the name found. */
+    fun marked(mark: ReceivedMark): AssetFacts = AssetFacts(assetId, captureDate, kind, isEdited, pixelArea, mark)
+
+    /** These facts with the mark [marks] found for this asset — its own where they name none. */
+    fun marked(marks: Map<AssetId, ReceivedMark>): AssetFacts = marked(marks[assetId] ?: mark)
+}
 
 /**
  * What kind of media an asset is: a photo or a video, or the screen's own capture of either — which resolution floor

@@ -15,6 +15,7 @@ import app.snapsync.domain.device.DeviceId
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.sharing.AdmissionVerdict
 import app.snapsync.domain.sharing.CandidateSet
+import app.snapsync.domain.sharing.Received
 import app.snapsync.domain.sharing.SelectionInputs
 import app.snapsync.domain.sharing.SelectionPolicy
 import app.snapsync.domain.sharing.WalkBounds
@@ -470,7 +471,7 @@ class WorldInspectorController(
                 SelectionInputs(
                     joined.share.direction,
                     it,
-                    received = emptySet(),
+                    received = Received.NOTHING,
                     inDeniedAlbums = if (walked) DenylistedAlbums(reads).members(it.from) else emptySet(),
                 ),
             )

@@ -82,6 +82,9 @@ class MigrationPinTest {
         // Not merged yet: an upload row keeps when and by which entry point it was found (change `delivery-record`).
         "ledger/app/snapsync/data/store/db/20.sqm" to
             "93223c34752f3b5770555b5e2fc2554c5dcb37d5e740b247a0e8ccffe8520951",
+        // Not merged yet: the mark record, each photo's name read once (change `keep-received-copies-out`).
+        "ledger/app/snapsync/data/store/db/21.sqm" to
+            "96636a85f7aa728a2da2a9f1abc1b6b8927b879185005aad96be523aba7565ce",
     )
 
     @Test

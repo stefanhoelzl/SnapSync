@@ -17,7 +17,9 @@ import app.snapsync.data.links.LinkReading
 import app.snapsync.data.links.OpenedInvites
 import app.snapsync.data.process.FootprintReading
 import app.snapsync.data.process.StartedProcess
+import app.snapsync.data.sharing.AssetMarks
 import app.snapsync.data.sharing.DenylistedAlbums
+import app.snapsync.data.sharing.EchoSuppression
 import app.snapsync.data.sharing.GalleryWalk
 import app.snapsync.data.sharing.MemoizedWalk
 import app.snapsync.data.sharing.OwnPhotos
@@ -132,7 +134,7 @@ class AppGraph(
         selection = selection,
         albums = DenylistedAlbums(ports.gallery),
         clock = services.wallClock,
-        received = receiving.received,
+        echoes = EchoSuppression(receiving.received, AssetMarks(services.sharedDatabase)),
     )
 
     /** The membership's use cases, queries and branch. */

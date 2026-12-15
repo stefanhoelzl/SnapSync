@@ -26,6 +26,11 @@ class GalleryAsset(
     val isEdited: Boolean,
     /** Its width times its height in pixels, or `null` when the platform reports no dimensions. */
     val pixelArea: Long?,
+    /**
+     * Its primary resource's original filename where the platform holds it among these properties (Android's
+     * `DISPLAY_NAME`) — `null` where only a resource read gives it (an iPhone's library: a name is a `PHAssetResource`).
+     */
+    val primaryFilename: String?,
 )
 
 /** An asset with its original resources, each of a [ResourceKind]: a resource of no kind is never reported. */

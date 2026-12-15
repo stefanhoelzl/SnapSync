@@ -1,0 +1,13 @@
+-- `assetMark` — the mark each photo's primary filename carries, as read once (21.sqm): the cost ladder's last rung paid
+-- at most once per photo. Read by the photos a read needs, written as each batch of names is read.
+
+selectMarks:
+SELECT assetId, token FROM assetMark WHERE assetId IN ?;
+
+recordMark:
+INSERT INTO assetMark (assetId, token) VALUES (:assetId, :token)
+ON CONFLICT (assetId) DO UPDATE SET token = excluded.token;
+
+-- The join's purge: a new membership reads its window's names again, once.
+clearMarks:
+DELETE FROM assetMark;

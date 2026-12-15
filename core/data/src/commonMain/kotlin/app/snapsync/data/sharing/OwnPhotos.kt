@@ -1,8 +1,7 @@
 package app.snapsync.data.sharing
 
 import app.snapsync.data.gallery.PhotoGrants
-import app.snapsync.data.receiving.HandlesRead
-import app.snapsync.data.receiving.ReceivedPhotosRead
+import app.snapsync.data.receiving.ReceivedRead
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.membership.Membership
@@ -13,6 +12,7 @@ import app.snapsync.domain.sharing.CaptureRange
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.Discovery
 import app.snapsync.domain.sharing.ReadPlan
+import app.snapsync.domain.sharing.Received
 import app.snapsync.domain.sharing.SelectionInputs
 import app.snapsync.domain.sharing.SelectionPolicy
 import app.snapsync.domain.sharing.WalkBounds
@@ -31,10 +31,9 @@ import app.snapsync.ports.GalleryReader
  * there is no path to a walk: the selection is the gallery. The upload extension never reads a selection, so under a
  * partial grant its plan is that nothing can be read.
  *
- * Echo suppression is read here too, from [received] — the photos this device received through SnapSync, which are
- * never the member's own: a record of them that cannot be read lets nothing be read, so nothing is admitted. A read is
- * admitted by what was received **as of after it**: an import stores its handle before its photo can be seen, so only
- * a record read after the photos covers every one of them — an import that lands while they are read included.
+ * Echo suppression is read here too, from [echoes] — the photos this device received through SnapSync, which are
+ * never the member's own, by identity and by mark: a record of them that cannot be read lets nothing be read, so
+ * nothing is admitted ([EchoSuppression]).
  */
 class OwnPhotos(
     private val gallery: GalleryReader,
@@ -42,7 +41,7 @@ class OwnPhotos(
     private val selection: SelectionSnapshots,
     private val albums: DenylistedAlbums,
     private val clock: WallClock,
-    private val received: ReceivedPhotosRead,
+    private val echoes: EchoSuppression,
 ) {
 
     /** What [membership] contributes now: its policy, and the read it is to be applied to. */
@@ -58,21 +57,21 @@ class OwnPhotos(
     suspend fun contribution(
         direction: Direction,
         range: CaptureRange,
-    ): Contribution = when (val handles = received.handles()) {
-        is HandlesRead.Ok -> contribution(direction, range, handles.ids)
-        is HandlesRead.Unavailable -> Contribution(
-            SelectionInputs(direction, range, emptySet(), emptySet()),
+    ): Contribution = when (val read = echoes.received()) {
+        is ReceivedRead.Ok -> contribution(direction, range, read.received)
+        is ReceivedRead.Unavailable -> Contribution(
+            SelectionInputs(direction, range, Received.NOTHING, emptySet()),
             ReadPlan.NotReadable,
         )
     }
 
-    private suspend fun contribution(direction: Direction, range: CaptureRange, handles: Set<AssetId>): Contribution {
+    private suspend fun contribution(direction: Direction, range: CaptureRange, received: Received): Contribution {
         val plan = plan()
         val denied = when (plan.readsAlbums(direction)) {
             true -> albums.members(range.from)
             false -> emptySet()
         }
-        return Contribution(SelectionInputs(direction, range, handles, denied), plan)
+        return Contribution(SelectionInputs(direction, range, received, denied), plan)
     }
 
     /**
@@ -90,11 +89,12 @@ class OwnPhotos(
 
     /**
      * One read of the member's photos, admitted by [contribution]'s policy as of what was received after the read — a
-     * policy that shares nothing admits nothing, with no need to know what was received.
+     * policy that shares nothing admits nothing, with no need to know what was received. The names the policy needs
+     * are read before it admits; names that could not be read leave nothing readable.
      */
     suspend fun discover(contribution: Contribution): DiscoveryRead {
         val read = read(contribution)
-        return when (val verdict = contribution.admit(read.candidates, received.handles())) {
+        return when (val verdict = echoes.admitted(contribution, read)) {
             is AdmissionVerdict.Discovered -> DiscoveryRead.Discovered(verdict.discovery, read.resources)
             AdmissionVerdict.NotReadable -> DiscoveryRead.NotReadable
         }
@@ -148,16 +148,16 @@ class Contribution internal constructor(
     val policy: SelectionPolicy = SelectionPolicy.of(inputs)
 
     /**
-     * [candidates], admitted by the policy knowing [received] as what this device has received by now — a record that
-     * cannot be read admits nothing. A policy that shares nothing admits nothing, needing no record at all.
+     * The policy knowing [received] as what this device has received by now — `null` when that record cannot be read,
+     * which admits nothing. A policy that shares nothing is itself, needing no record at all.
      */
-    internal fun admit(candidates: CandidateSet, received: HandlesRead): AdmissionVerdict = when (policy.contributes) {
-        false -> policy.admit(candidates)
+    internal fun judgedBy(received: ReceivedRead): SelectionPolicy? = when (policy.contributes) {
+        false -> policy
         true -> when (received) {
-            is HandlesRead.Ok -> SelectionPolicy.of(
-                SelectionInputs(inputs.direction, inputs.range, received.ids, inputs.inDeniedAlbums),
-            ).admit(candidates)
-            is HandlesRead.Unavailable -> AdmissionVerdict.NotReadable
+            is ReceivedRead.Ok -> SelectionPolicy.of(
+                SelectionInputs(inputs.direction, inputs.range, received.received, inputs.inDeniedAlbums),
+            )
+            is ReceivedRead.Unavailable -> null
         }
     }
 }

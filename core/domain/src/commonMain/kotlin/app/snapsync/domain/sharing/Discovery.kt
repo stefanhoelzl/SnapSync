@@ -2,6 +2,7 @@ package app.snapsync.domain.sharing
 
 import app.snapsync.domain.asset.AssetFacts
 import app.snapsync.domain.asset.AssetId
+import app.snapsync.domain.receiving.ReceivedMark
 import app.snapsync.domain.time.Timestamp
 import kotlin.jvm.JvmInline
 
@@ -53,20 +54,42 @@ sealed interface ReadPlan<out S> {
 
 /** A read's candidates, before admission — as the [ReadPlan] produced them, with the moment the read began. */
 sealed interface CandidateSet {
+    /** The photos read — none for a read that read nothing. */
+    val assets: List<AssetFacts>
+
     /** The library, walked within the policy's capture dates. */
-    class Walked(val assets: List<AssetFacts>, val takenAt: Timestamp) : CandidateSet
+    class Walked(override val assets: List<AssetFacts>, val takenAt: Timestamp) : CandidateSet {
+        override fun marked(
+            marks: Map<AssetId, ReceivedMark>,
+        ): CandidateSet = Walked(assets.map { it.marked(marks) }, takenAt)
+    }
 
     /** The member's hand-picked selection. */
-    class Selected(val assets: List<AssetFacts>, val takenAt: Timestamp) : CandidateSet
+    class Selected(override val assets: List<AssetFacts>, val takenAt: Timestamp) : CandidateSet {
+        override fun marked(
+            marks: Map<AssetId, ReceivedMark>,
+        ): CandidateSet = Selected(assets.map { it.marked(marks) }, takenAt)
+    }
 
     /**
      * Nothing was read, and none needed to be: the membership shares nothing, so whatever the grant, the read is the
      * whole of what it shares from — none of its photos — and admits a counted empty set.
      */
-    class NothingShared(val takenAt: Timestamp) : CandidateSet
+    class NothingShared(val takenAt: Timestamp) : CandidateSet {
+        override val assets: List<AssetFacts> get() = emptyList()
+
+        override fun marked(marks: Map<AssetId, ReceivedMark>): CandidateSet = this
+    }
 
     /** Nothing could be read; no admitted set can be stated. */
-    data object NotReadable : CandidateSet
+    data object NotReadable : CandidateSet {
+        override val assets: List<AssetFacts> get() = emptyList()
+
+        override fun marked(marks: Map<AssetId, ReceivedMark>): CandidateSet = this
+    }
+
+    /** These candidates with the [marks] a read of their names found; every other candidate as it was. */
+    fun marked(marks: Map<AssetId, ReceivedMark>): CandidateSet
 }
 
 /** Where a [Discovery]'s photos came from. */

@@ -52,7 +52,10 @@ class DownloadMigrationTest {
         )
         val e1 = testEventId(E1)
 
-        assertEquals(setOf(testAssetId("LOCAL-IMP")), assertIs<HandlesRead.Ok>(store.received.handles()).ids)
+        assertEquals(
+            setOf(testAssetId("LOCAL-IMP")),
+            assertIs<ReceivedRead.Ok>(store.received.received()).received.handles,
+        )
         assertEquals(setOf(testAssetId("LOCAL-IMP")), store.counts.importedOf(e1).ok())
         assertEquals(1, store.counts.counts(e1).ok().imported)
         assertEquals(2, store.counts.counts(e1).ok().stillArriving, "the untagged row is no event's")
@@ -132,7 +135,7 @@ class DownloadMigrationTest {
         )
         assertEquals(
             setOf(testAssetId("LOCAL-IMP"), testAssetId("LOCAL-UNC")),
-            assertIs<HandlesRead.Ok>(store.received.handles()).ids,
+            assertIs<ReceivedRead.Ok>(store.received.received()).received.handles,
         )
         assertEquals(listOf("LOCAL-UNC"), store.releases.unconfirmed().ok().map { it.createdLocalId.value })
         assertEquals(1, store.counts.counts(testEventId(E1)).ok().imported)

@@ -6,10 +6,10 @@ import app.snapsync.data.identity.AppDeviceIdentity
 import app.snapsync.data.identity.DeviceIdRead
 import app.snapsync.data.receiving.DownloadRead
 import app.snapsync.data.receiving.EventUnion
-import app.snapsync.data.receiving.HandlesRead
 import app.snapsync.data.receiving.MarkedPhotos
 import app.snapsync.data.receiving.MarkedRead
 import app.snapsync.data.receiving.ReceivedPhotos
+import app.snapsync.data.receiving.ReceivedRead
 import app.snapsync.data.receiving.RecognitionPasses
 import app.snapsync.data.receiving.RecognitionRead
 import app.snapsync.data.receiving.RecognitionRecords
@@ -97,9 +97,9 @@ class RecognizeReceivedPhotos(
             false -> known(foreign)
         }
 
-        private suspend fun known(foreign: ForeignPhotos): Ended = when (val handles = photos.handles()) {
-            is HandlesRead.Ok -> searched(foreign, marked.inWindow(window(foreign), handles.ids))
-            is HandlesRead.Unavailable -> Ended.Failed(page, handles.detail)
+        private suspend fun known(foreign: ForeignPhotos): Ended = when (val received = photos.received()) {
+            is ReceivedRead.Ok -> searched(foreign, marked.inWindow(window(foreign), received.received.handles))
+            is ReceivedRead.Unavailable -> Ended.Failed(page, received.detail)
         }
 
         private suspend fun searched(foreign: ForeignPhotos, found: MarkedRead): Ended = when (found) {
@@ -241,11 +241,15 @@ class WithholdRecognition(
     }
 
     private suspend fun active(active: Membership.Active, selection: SelectionState.Read) = when (
-        val handles = photos.handles()
+        val read = photos.received()
     ) {
-        is HandlesRead.Ok -> withheld(active, marked.among(selection, handles.ids).size)
+        // A marked photo whose mark is a received one's is known already: the policy keeps it out by its mark.
+        is ReceivedRead.Ok -> withheld(
+            active,
+            marked.among(selection, read.received.handles).keys.count { it !in read.received.marks },
+        )
         // A store that cannot be read withholds too: sharing waits for a pass that can.
-        is HandlesRead.Unavailable -> withheld(active, unknown = 1)
+        is ReceivedRead.Unavailable -> withheld(active, unknown = 1)
     }
 
     private suspend fun withheld(active: Membership.Active, unknown: Int) = when (unknown) {

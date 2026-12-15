@@ -5,6 +5,7 @@ import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.MediaKind
 import app.snapsync.domain.asset.PixelArea
 import app.snapsync.domain.asset.RecordedAsset
+import app.snapsync.domain.receiving.ReceivedMark
 
 /**
  * One rule of the [SelectionPolicy]: a predicate over an asset's [AssetFacts].
@@ -48,12 +49,33 @@ class InRange(val range: CaptureRange) : RecordedRule {
 }
 
 /**
- * Echo suppression: not a photo this device received through SnapSync. Re-uploading one would send a foreign photo back
- * into the event.
+ * Echo suppression: not a photo this device received through SnapSync, by the identity its import gave it. Re-uploading
+ * one would send a foreign photo back into the event. The same photo under a new identity is [NotReceivedCopy]'s.
  */
 class NotEcho(private val received: Set<AssetId>) : RecordedRule {
     override fun admits(asset: AssetFacts): Boolean = asset.assetId !in received
     override fun admits(row: RecordedAsset): Boolean = row.assetId !in received
+    override val judgesWhatItIs: Boolean get() = false
+}
+
+/**
+ * Not a copy of a photo this device received: an asset whose name carries the mark of one of [marks] is that received
+ * photo, held by the library under a new identity [NotEcho] cannot know (decision record
+ * `changes/keep-received-copies-out`). A name not read yet is admitted only when nothing was received — no mark could
+ * match it; otherwise the read must read it first ([SelectionPolicy.needingMark]), and an unread one is never admitted.
+ *
+ * Not a [RecordedRule]: a ledger row carries no name. A walk that refuses the photo departs its row.
+ */
+class NotReceivedCopy(private val marks: Set<String>) : SelectionRule {
+    override fun admits(asset: AssetFacts): Boolean = when (val mark = asset.mark) {
+        ReceivedMark.Unmarked -> true
+        is ReceivedMark.Marked -> mark.token !in marks
+        ReceivedMark.Unread -> marks.isEmpty()
+    }
+
+    /** Whether [asset]'s name must be read before this rule can judge it. */
+    fun needsName(asset: AssetFacts): Boolean = asset.mark == ReceivedMark.Unread && marks.isNotEmpty()
+
     override val judgesWhatItIs: Boolean get() = false
 }
 

@@ -218,6 +218,13 @@ suppressedLocalIds:
 SELECT createdLocalId FROM downloadAsset
 WHERE createdLocalId IS NOT NULL;
 
+-- The ref of every received photo that is or was in the library — the suppression set's photos, by ref: their mark
+-- tokens keep a copy the library holds under a NEW identity out of the upload universe too (decision record
+-- `changes/keep-received-copies-out`). A ref planned, staged or unimportable has no photo in the library to copy.
+receivedRefs:
+SELECT sourceDeviceId, sourceAssetId FROM downloadAsset
+WHERE createdLocalId IS NOT NULL OR state = 'IMPORTED';
+
 -- The created local id of every IMPORTED photo of ONE event, for the event album's gather (capability
 -- `event-album`): `eventRef` is what says a photo is in that event's union — every reconcile writes it for the whole
 -- foreign union, and an adoption for the event it adopts for — so the gather needs no union read of its own. An

@@ -19,6 +19,7 @@ import app.snapsync.data.store.AssetIdColumnAdapter
 import app.snapsync.data.store.DeviceIdColumnAdapter
 import app.snapsync.data.store.EventAlbumIdColumnAdapter
 import app.snapsync.data.store.EventIdColumnAdapter
+import app.snapsync.data.store.db.AssetMark
 import app.snapsync.data.store.db.EventAlbum
 import app.snapsync.data.store.db.EventCheck
 import app.snapsync.data.store.db.LedgerDatabase
@@ -108,6 +109,7 @@ private val LEDGER = ProductionSchema(
     database = {
         LedgerDatabase(
             it,
+            AssetMark.Adapter(assetIdAdapter = AssetIdText),
             EventAlbum.Adapter(
                 eventIdAdapter = EventIdText,
                 albumLocalIdAdapter = EventAlbumIdColumnAdapter,

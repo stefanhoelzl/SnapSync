@@ -55,7 +55,7 @@ class OwnPhotoResources(private val photos: OwnPhotos) {
     }
 
     private fun walked(assets: List<GalleryAssetResources>): List<WalkedResource> = assets.flatMap { asset ->
-        val facts = asset.asset.facts()
+        val facts = asset.facts()
         asset.resources.map { resource ->
             WalkedResource(
                 FoundResource(

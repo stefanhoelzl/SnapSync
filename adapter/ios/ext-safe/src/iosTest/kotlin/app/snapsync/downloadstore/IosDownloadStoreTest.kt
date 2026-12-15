@@ -2,9 +2,9 @@ package app.snapsync.downloadstore
 
 import app.snapsync.data.receiving.DOWNLOADS_DB_NAME
 import app.snapsync.data.receiving.DownloadDatabaseFile
-import app.snapsync.data.receiving.HandlesRead
 import app.snapsync.data.receiving.ReceivedPhotos
 import app.snapsync.data.receiving.ReceivedPhotosReader
+import app.snapsync.data.receiving.ReceivedRead
 import app.snapsync.data.receiving.RecognitionRead
 import app.snapsync.data.receiving.db.DownloadDatabase
 import app.snapsync.databases.IosDatabases
@@ -67,7 +67,7 @@ class IosDownloadStoreTest {
     fun `the database file lands where the container says`() {
         withTempDirectory { dir ->
             // The driver opens lazily, so the file appears on first use rather than at construction.
-            runBlocking { app(dir).handles() }
+            runBlocking { app(dir).received() }
 
             assertTrue(fileExists("$dir/downloads.db"))
         }
@@ -76,7 +76,7 @@ class IosDownloadStoreTest {
     @Test
     fun `the download store is a separate file from the ledger`() {
         withTempDirectory { dir ->
-            runBlocking { app(dir).handles() }
+            runBlocking { app(dir).received() }
 
             assertFalse(
                 fileExists("$dir/ledger.db"),
@@ -110,12 +110,12 @@ class IosDownloadStoreTest {
     fun `the suppression view reads the local ids the app recorded`() {
         withTempDirectory { dir ->
             runBlocking {
-                app(dir).handles()
+                app(dir).received()
                 received(dir, created = "local-identifier-1")
 
                 assertEquals(
                     setOf(testAssetId("local-identifier-1")),
-                    assertIs<HandlesRead.Ok>(ReceivedPhotosReader(IosDatabases(dir)).handles()).ids,
+                    assertIs<ReceivedRead.Ok>(ReceivedPhotosReader(IosDatabases(dir)).received()).received.handles,
                     "an empty suppression set makes the upload cycle re-upload every photo this device " +
                         "downloaded from the event it downloaded them from",
                 )
@@ -127,12 +127,12 @@ class IosDownloadStoreTest {
     fun `an asset this device never imported suppresses nothing`() {
         withTempDirectory { dir ->
             runBlocking {
-                app(dir).handles()
+                app(dir).received()
                 received(dir, created = null)
 
                 assertEquals(
                     emptySet(),
-                    assertIs<HandlesRead.Ok>(ReceivedPhotosReader(IosDatabases(dir)).handles()).ids,
+                    assertIs<ReceivedRead.Ok>(ReceivedPhotosReader(IosDatabases(dir)).received()).received.handles,
                     "a planned-but-not-imported asset has no local id to suppress",
                 )
             }

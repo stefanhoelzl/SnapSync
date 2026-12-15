@@ -3,6 +3,7 @@ package app.snapsync.data.store
 import app.cash.sqldelight.EnumColumnAdapter
 import app.cash.sqldelight.db.SqlDriver
 import app.snapsync.data.store.SharedDatabase.Companion.sharedDatabaseOver
+import app.snapsync.data.store.db.AssetMark
 import app.snapsync.data.store.db.EventAlbum
 import app.snapsync.data.store.db.EventCheck
 import app.snapsync.data.store.db.LedgerDatabase
@@ -98,6 +99,7 @@ class SharedDatabase(databases: Databases, legacy: LegacyCopy?) {
          */
         fun sharedDatabaseOver(driver: SqlDriver): LedgerDatabase = LedgerDatabase(
             driver,
+            assetMarkAdapter = AssetMark.Adapter(assetIdAdapter = AssetIdColumnAdapter),
             eventAlbumAdapter = EventAlbum.Adapter(
                 eventIdAdapter = EventIdColumnAdapter,
                 albumLocalIdAdapter = EventAlbumIdColumnAdapter,

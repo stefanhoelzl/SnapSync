@@ -81,6 +81,11 @@ import kotlin.test.assertTrue
 @OptIn(EntryPointCall::class, MintsConfirmedNotJoined::class, MintsCreatedJob::class, MintsEndedJob::class)
 class UploadUseCasesTest {
 
+    private companion object {
+        const val COPY_TOKEN = "q7eqrqa2qe"
+        const val COPY_NAME = "snapsync-$COPY_TOKEN.JPG"
+    }
+
     private val world = SessionWorld()
     private val library = Library(LibraryAssets.photo("A1", DURING))
     private val resources = OwnPhotoResources(library.own)
@@ -149,6 +154,25 @@ class UploadUseCasesTest {
         assertEquals(listOf(key("A1")), gone.diff.departed)
         record(world.event, gone)
         assertNull(rowOf("A1"))
+    }
+
+    @Test
+    fun `a received photo's copy an earlier build shared departs at the next walk and gets no job`() = runTest {
+        val copy = Library(LibraryAssets.photo("A1", DURING, listOf(LibraryAssets.primaryResource("IMG.$COPY_NAME"))))
+        copy.received.read = app.snapsync.data.receiving.ReceivedRead.Ok(
+            app.snapsync.domain.sharing.Received(emptySet(), setOf(COPY_TOKEN)),
+        )
+        val walkCopy = WalkOwnPhotos(copy.own, world.reads, OwnPhotoResources(copy.own))
+        world.joined()
+        shared("A1") // the row an earlier build recorded for the copy, as build 2671 did
+
+        val walked = walkCopy(world.event, copy.contribution())
+
+        assertEquals(emptyList(), walked.diff.fresh)
+        assertEquals(listOf(world.key("A1")), walked.diff.departed, "it leaves the manifest this pass")
+        record(world.event, walked)
+        assertNull(world.row("A1"))
+        assertEquals(emptyList(), plan(world.event, copy.contribution().policy).rows, "no job is planned for it")
     }
 
     @Test
@@ -652,7 +676,9 @@ class UploadUseCasesTest {
 
     @Test
     fun `a contribution is derived with the photos this device received suppressed`() = runTest {
-        library.received.handles = app.snapsync.data.receiving.HandlesRead.Ok(setOf(AssetId.parse("A1")!!))
+        library.received.read = app.snapsync.data.receiving.ReceivedRead.Ok(
+            app.snapsync.domain.sharing.Received(setOf(AssetId.parse("A1")!!), emptySet()),
+        )
         world.joined()
         val contribution = DeriveContribution(library.own)(app.snapsync.data.membership.active())
 

@@ -1,11 +1,14 @@
 package app.snapsync.feature.support
 
 import app.snapsync.data.gallery.GalleryTranslation.assetId
+import app.snapsync.data.sharing.AssetMarks
 import app.snapsync.data.sharing.Contribution
 import app.snapsync.data.sharing.DenylistedAlbums
+import app.snapsync.data.sharing.EchoSuppression
 import app.snapsync.data.sharing.GalleryWalk
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.sharing.SelectionSnapshots
+import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.event.EventEnd
@@ -16,6 +19,7 @@ import app.snapsync.domain.sharing.CaptureRange
 import app.snapsync.domain.sharing.CaptureRangeVerdict
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.time.Timestamp
+import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.LibraryAssets
 import app.snapsync.mock.PhotoLibraryMock
 import app.snapsync.ports.AssetFilter
@@ -117,10 +121,20 @@ class OwnLibrary(
     val gallery = ObservedGallery(mock.port())
     val selection = SelectionSnapshots()
     private val wallClock = WallClock(clock)
+
+    /** The mark record the photos read names into. */
+    val marks = AssetMarks(SharedDatabase(DatabasesMock().port(), legacy = null))
     val photos = ownPhotos(gallery)
 
     private fun ownPhotos(port: GalleryReader) =
-        OwnPhotos(port, GalleryWalk(port, wallClock), selection, DenylistedAlbums(port), wallClock, received)
+        OwnPhotos(
+            port,
+            GalleryWalk(port, wallClock),
+            selection,
+            DenylistedAlbums(port),
+            wallClock,
+            EchoSuppression(received, marks),
+        )
 
     fun add(vararg assets: GalleryAssetResources) = assets.forEach(mock::add)
 

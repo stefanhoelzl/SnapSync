@@ -1,10 +1,13 @@
 package app.snapsync.rig
 
 import app.snapsync.data.receiving.ReceivedPhotosReader
+import app.snapsync.data.sharing.AssetMarks
 import app.snapsync.data.sharing.DenylistedAlbums
+import app.snapsync.data.sharing.EchoSuppression
 import app.snapsync.data.sharing.GalleryWalk
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.sharing.SelectionSnapshots
+import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.ResourceRole
@@ -12,6 +15,7 @@ import app.snapsync.levers.CensusView
 import app.snapsync.levers.GalleryView
 import app.snapsync.levers.SeedKind
 import app.snapsync.levers.SeedOutcome
+import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.LibraryAssets
 import app.snapsync.mock.MockManifestAsset
 import app.snapsync.mock.MockManifestResource
@@ -97,7 +101,11 @@ private suspend fun MockWorld.mockOwnPhotos(): OwnPhotos {
         DenylistedAlbums(library.port()),
         clock,
         // What this device received, as the extension reads it: read-only, never created or migrated here.
-        ReceivedPhotosReader(device.databases.inspectorPort()),
+        EchoSuppression(
+            ReceivedPhotosReader(device.databases.inspectorPort()),
+            // A mark record of its own: an inspector reads the names it needs and writes nothing into the device's.
+            AssetMarks(SharedDatabase(DatabasesMock().port(), legacy = null)),
+        ),
     )
 }
 

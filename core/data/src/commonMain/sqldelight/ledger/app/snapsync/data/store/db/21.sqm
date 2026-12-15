@@ -1,0 +1,15 @@
+import app.snapsync.data.store.Stored;
+import app.snapsync.domain.asset.AssetId;
+
+-- v21 -> v22: the mark record — what each photo's primary filename says of the SnapSync mark, where reading the name is
+-- a resource read (an iPhone's library), so a photo's name is read once and never again (decision record
+-- `changes/keep-received-copies-out`, D5). `token` is the mark's token, NULL for a name that carries none. A photo's
+-- original filename never changes for its id, so a row stays true; the join clears the table with the event-scoped rows.
+--
+-- A new table: no row of an earlier build is read or changed.
+-- DOWNGRADE: an earlier build names the table in no statement, so it reads and writes the database as before.
+
+CREATE TABLE assetMark (
+    assetId TEXT AS Stored<AssetId> NOT NULL PRIMARY KEY,
+    token   TEXT
+);

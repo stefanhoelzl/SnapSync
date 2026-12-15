@@ -699,6 +699,7 @@ private class AssetDto(
             isVideo = isVideo,
             isEdited = isEdited,
             pixelArea = pixelArea,
+            primaryFilename = null,
         ),
         resources.map {
             GalleryResource(

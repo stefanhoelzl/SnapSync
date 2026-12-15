@@ -42,6 +42,7 @@ object LibraryAssets {
                 isVideo = isVideo,
                 isEdited = isEdited,
                 pixelArea = pixelWidth * pixelHeight,
+                primaryFilename = null,
             ),
             resources.map { GalleryResource(it.kind, it.contentType, it.originalFilename, InMemoryResource(id)) },
         )
