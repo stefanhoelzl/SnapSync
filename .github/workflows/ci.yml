@@ -341,7 +341,7 @@ jobs:
 
   # ── The platforms: build · test · journeys ───────────────────────────────────────────────────────────────────────
 
-  # The signed device archive (macos-26, GM Xcode). It compiles the shipping iosArm64 framework, Swift, entitlements and
+  # The signed device archive (xcode-27, GM Xcode). It compiles the shipping iosArm64 framework, Swift, entitlements and
   # signing, so it IS the device gate — and on a delivering run it is the delivery source. Signing on every push is
   # deliberate: a signing or entitlement break must fail before merge, not on main's delivery.
   #
@@ -369,7 +369,7 @@ jobs:
     env:
       SNAPSYNC_CHANNEL: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && 'release' || 'dev' }}
       SENTRY_DSN: ${{ (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && secrets.SENTRY_DSN || '' }}
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       # fetch-tags so the marketing-version computation below can see the release tags (vX.Y).
       - uses: actions/checkout@v7.0.1
@@ -487,7 +487,7 @@ jobs:
           APP="$RUNNER_TEMP/SnapSync.xcarchive/Products/Applications/SnapSync.app"
           python3 scripts/check-weak-links.py "$APP" "$APP/Extensions/BackgroundUploadExtension.appex"
       # The platform-bound tests, on this same runner after the archive (`docs/testing.md`, "Where each test runs"):
-      # every module's `iosTest` on a booted simulator (iOS 26 runtime on macos-26) — the iOS adapters and their
+      # every module's `iosTest` on a booted simulator (iOS 27 runtime on xcode-27) — the iOS adapters and their
       # contract bindings on the unentitled test executable (IOS_SIM_KEXE), and the native SQLite drivers behind the
       # storage contracts. Here rather than in a job of their own: together with the archive they take ~8 min, under
       # `journeys (ios)`, so the critical path does not move and a push holds one macOS runner fewer (the account gets
@@ -638,7 +638,7 @@ jobs:
       matrix:
         include:
           - platform: ios
-            runs-on: macos-26
+            runs-on: xcode-27
           - platform: android
             runs-on: ubuntu-26.04
     runs-on: ${{ matrix.runs-on }}
@@ -852,7 +852,7 @@ jobs:
   ios-deliver:
     needs: ci
     if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       # Needed for iosApp/ExportOptions.plist (the export method + signing style).
       - uses: actions/checkout@v7.0.1
@@ -928,7 +928,7 @@ jobs:
           echo "WHATS_NEW=$NOTE" >> "$GITHUB_ENV"
       # Upload + note are ONE atomic publish: codemagic's `publish` uploads, waits for the build to become
       # discoverable, and attaches the beta test info. No --testflight / submit flag: no beta-review submission and no
-      # group assignment. macos-26's python3 is PEP-668 externally-managed, so `pipx run` gives it its own venv.
+      # group assignment. xcode-27's python3 is PEP-668 externally-managed, so `pipx run` gives it its own venv.
       - name: Upload to TestFlight with the release note
         env:
           APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.ASC_KEY_ID }}
