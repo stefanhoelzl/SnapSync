@@ -25,7 +25,7 @@ class SimulatorDriver(private val shell: Shell) {
             .getValue("devices").jsonObject
         return devices.keys.filter { ".SimRuntime.iOS-" in it }
             .sortedWith(
-                compareByDescending<String> { version(it)[0] }.thenByDescending { version(it).getOrElse(1) { 0 } },
+                compareByDescending<String> { version(it).firstOrNull() ?: 0 }.thenByDescending { version(it).getOrElse(1) { 0 } },
             )
             .firstNotNullOfOrNull { runtime ->
                 devices.getValue(runtime).jsonArray.map { it.jsonObject }
@@ -102,7 +102,9 @@ class SimulatorDriver(private val shell: Shell) {
         within,
     )
 
-    private fun version(runtime: String): List<Int> = runtime.substringAfterLast("iOS-").split('-').map { it.toInt() }
+    /** `iOS-27-2` is 27.2; a runtime for one device model ends in that model (`iOS-27-2-iPhone19-…`), which is no version. */
+    private fun version(runtime: String): List<Int> =
+        runtime.substringAfterLast("iOS-").split('-').map { it.toIntOrNull() }.takeWhile { it != null }.filterNotNull()
 
     companion object {
         const val IPHONE = "iPhone 17"
