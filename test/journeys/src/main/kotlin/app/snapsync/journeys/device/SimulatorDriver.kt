@@ -24,9 +24,7 @@ class SimulatorDriver(private val shell: Shell) {
         val devices = Json.parseToJsonElement(simctl(SHORT, "list", "-j", "devices", "available")).jsonObject
             .getValue("devices").jsonObject
         return devices.keys.filter { ".SimRuntime.iOS-" in it }
-            .sortedWith(
-                compareByDescending<String> { version(it).firstOrNull() ?: 0 }.thenByDescending { version(it).getOrElse(1) { 0 } },
-            )
+            .sortedWith(compareByDescending<String> { version(it, 0) }.thenByDescending { version(it, 1) })
             .firstNotNullOfOrNull { runtime ->
                 devices.getValue(runtime).jsonArray.map { it.jsonObject }
                     .firstOrNull { it["name"]?.jsonPrimitive?.content == IPHONE }?.get("udid")?.jsonPrimitive?.content
@@ -102,9 +100,12 @@ class SimulatorDriver(private val shell: Shell) {
         within,
     )
 
-    /** `iOS-27-2` is 27.2; a runtime for one device model ends in that model (`iOS-27-2-iPhone19-…`), which is no version. */
-    private fun version(runtime: String): List<Int> =
-        runtime.substringAfterLast("iOS-").split('-').map { it.toIntOrNull() }.takeWhile { it != null }.filterNotNull()
+    /**
+     * Part [at] of the iOS version [runtime] names: `iOS-27-2` is 27, then 2. A runtime for one device model ends in
+     * that model (`iOS-27-2-iPhone19-…`), which is no version; a part it does not name is 0.
+     */
+    private fun version(runtime: String, at: Int): Int =
+        runtime.substringAfterLast("iOS-").split('-').getOrNull(at)?.toIntOrNull() ?: 0
 
     companion object {
         const val IPHONE = "iPhone 17"
