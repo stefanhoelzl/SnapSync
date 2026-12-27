@@ -2,6 +2,7 @@ package app.snapsync.data.upload
 
 import app.snapsync.data.mobiledata.MobileDataStore
 import app.snapsync.domain.event.EventId
+import app.snapsync.domain.upload.TransferEnd
 import app.snapsync.domain.upload.UploadKey
 import app.snapsync.format.UploadKeyText
 import app.snapsync.ports.CreateOutcome
@@ -10,25 +11,47 @@ import app.snapsync.ports.TransferSession
 import app.snapsync.ports.TransferSource
 import app.snapsync.ports.UploadTarget
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
  * **A session transfer made, and its row recorded requested, in one step** a cancellation cannot split: a transfer the
  * session made is recorded before the pass can end, or the next top-up would make it again. It goes over the network
- * the member's mobile-data choice allows, read at each create.
+ * the member's mobile-data choice allows, read at each create. A transfer that ended before its row was recorded told
+ * its end too early for the row to take it ([EarlyEnds]): a landing is recorded here, right after.
  */
 class SessionCreate(
     private val session: TransferSession,
     private val network: MobileDataStore,
     private val record: JobRecord,
+    private val early: EarlyEnds,
 ) {
+    /** Held from a transfer's making until its row is recorded, and by [locked] for what must see both or neither. */
+    private val making = Mutex()
+
     /** [upload] sent from [source] with [headers]. */
     suspend fun made(upload: SessionUpload, source: TransferSource, headers: Map<String, String>): Made =
         withContext(NonCancellable) {
-            val target = UploadTarget(upload.request.url, headers, network.transferNetwork())
-            val outcome = session.create(source, target, upload.tag)
-            Made(outcome, record.created(upload.event, upload.key, outcome, upload.request.destination))
+            making.withLock { recorded(upload, source, headers) }
         }
+
+    /** [work] while no transfer is being made. */
+    suspend fun <T> locked(work: suspend () -> T): T = making.withLock { work() }
+
+    private suspend fun recorded(upload: SessionUpload, source: TransferSource, headers: Map<String, String>): Made {
+        val target = UploadTarget(upload.request.url, headers, network.transferNetwork())
+        early.making(upload.tag)
+        val outcome = session.create(source, target, upload.tag)
+        val answer = record.created(upload.event, upload.key, outcome, upload.request.destination)
+        settled(upload)
+        return Made(outcome, answer)
+    }
+
+    private fun settled(upload: SessionUpload): Unit = when (early.landed(upload.tag)) {
+        true -> record.ended(upload.event, upload.key, TransferEnd.LANDED).let { }
+        false -> Unit
+    }
 }
 
 /** What the session answered a create, and what recording that answer came to. */

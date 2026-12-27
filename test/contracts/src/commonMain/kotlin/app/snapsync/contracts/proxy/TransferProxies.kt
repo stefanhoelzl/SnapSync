@@ -78,6 +78,7 @@ internal class TransferSessionProxy(private val inner: TransferSession, log: Cal
     private val r = log.recorder("TransferSession")
 
     override val takesResources get() = r.answer("takesResources", inner.takesResources)
+    override val endsWithTheProcess get() = r.answer("endsWithTheProcess", inner.endsWithTheProcess)
     override suspend fun create(source: TransferSource, target: UploadTarget, tag: String) =
         r.answer("create", inner.create(source, target, tag))
     override suspend fun live() = r.returns("live", inner.live())

@@ -91,7 +91,8 @@ internal class SessionWorld(takesResources: Boolean = false) {
     val sealing = UploadSealing(membership, keys, identity, FileCipher(crypto, files))
     val export = UploadExport(library, files, sealing, staged)
     val standings = UploadStandings(BackendGateway(exchangeOver(transport), ScriptedCredential("T1")))
-    val create = SessionCreate(session, mobileDataAnswering { network }, record)
+    val early = EarlyEnds()
+    val create = SessionCreate(session, mobileDataAnswering { network }, record, early)
     val fromFiles = FileUploads(staged, digests, export, standings, create)
     val held = Held(token = token(30))
     val names = FileNameCipher(crypto)
@@ -107,7 +108,8 @@ internal class SessionWorld(takesResources: Boolean = false) {
     /** How the names the joined event serves are read — this device's listing reads through it. */
     val served = ServedNames(keys, names)
     val tier = SessionTier(session, requests, sealing, create, fromFiles)
-    val ends = SessionEnds(session, staged, record)
+    val ends = SessionEnds(session, staged, record, early)
+    val lost = LostTransfers(session, reads, create, early, record)
     val sweep = StagingSweep(files, staged, reads, session, fromFiles)
 
     val event = active().event.id
@@ -247,12 +249,17 @@ internal class RecordingSession(override val takesResources: Boolean) : Transfer
     val cancelled = mutableListOf<Transfer>()
     var answer = CreateOutcome.CREATED
     var live: List<Transfer> = emptyList()
+    override var endsWithTheProcess = takesResources
+
+    /** What happens before a create answers — a transfer that ends at once. */
+    var beforeAnswering: (tag: String) -> Unit = {}
 
     @CompositionOnly
     override fun inbound(handlers: TransferHandlers) = Unit
 
     override suspend fun create(source: TransferSource, target: UploadTarget, tag: String): CreateOutcome {
         made += Made(source, target, tag)
+        beforeAnswering(tag)
         return answer
     }
 

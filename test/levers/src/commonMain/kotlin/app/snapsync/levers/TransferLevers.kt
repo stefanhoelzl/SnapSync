@@ -81,6 +81,12 @@ interface UploadSessionLevers {
      */
     suspend fun inProcess(on: Boolean)
 
+    /**
+     * Whether every transfer the app starts from here on fails before the session has even answered that it started, as
+     * one does on an Android phone without a network.
+     */
+    suspend fun failAtOnce(on: Boolean)
+
     @OptIn(ExperimentalRpcApi::class)
     companion object : LeverService<UploadSessionLevers>(
         UploadSessionLevers::class,

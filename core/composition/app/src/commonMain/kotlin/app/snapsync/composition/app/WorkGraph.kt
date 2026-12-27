@@ -88,7 +88,8 @@ class WorkGraph(
         uploader.layers.publish,
     )
 
-    private val uploadOwn: UploadOwn = UploadOwn(topUp, walkAndPublish, grant)
+    private val uploadOwn: UploadOwn =
+        UploadOwn(membership.query, uploader.returnLost, topUp, walkAndPublish, grant)
 
     val prelude: Prelude = Prelude(services.membership, services.eventKeyStore, backend.refreshAttestation)
 

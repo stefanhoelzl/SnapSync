@@ -240,6 +240,7 @@ object TransferSessionContract : Contract<TransferSessionState, SessionUnderTest
             covers = cells {
                 on<TransferSession> {
                     answers(TransferSession::takesResources).with(true)
+                    answers(TransferSession::endsWithTheProcess).with(true)
                     answers(TransferSession::create).with(CreateOutcome.CREATED)
                 }
             },
@@ -247,6 +248,7 @@ object TransferSessionContract : Contract<TransferSessionState, SessionUnderTest
             val id = "TAKES_RESOURCES_AND_FILES_LANDS_BOTH"
             val file = assertNotNull(subject.fileSource, "a binding that reaches this state can make a file source")
             assertTrue(subject.session.takesResources, "the library's own resource is what it takes")
+            assertTrue(subject.session.endsWithTheProcess, "a library resource is streamed by the app's own process")
             val resource = path(id, UPLOAD_ACCEPT, n = 1)
             val sealed = path(id, UPLOAD_ACCEPT, n = 2)
             val source = subject.usable(key(id, n = 1))
@@ -269,12 +271,14 @@ object TransferSessionContract : Contract<TransferSessionState, SessionUnderTest
             covers = cells {
                 on<TransferSession> {
                     answers(TransferSession::takesResources).with(false)
+                    answers(TransferSession::endsWithTheProcess).with(false)
                     answers(TransferSession::create).with(CreateOutcome.CREATED)
                 }
             },
         ) { subject ->
             val id = "TAKES_FILES_LANDS_A_FILE"
             assertFalse(subject.session.takesResources, "the photo's bytes are exported to a file first")
+            assertFalse(subject.session.endsWithTheProcess, "the operating system sends it, app or no app")
             val source = subject.usable(key(id))
             assertIs<TransferSource.File>(source, "what it takes is a file")
             val route = path(id, UPLOAD_ACCEPT)

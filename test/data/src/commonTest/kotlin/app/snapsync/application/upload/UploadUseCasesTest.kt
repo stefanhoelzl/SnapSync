@@ -503,6 +503,20 @@ class UploadUseCasesTest {
     }
 
     @Test
+    fun `an upload that failed before its row was recorded is returned for the joined event, and none without one`() = runTest {
+        val returnLost = ReturnLostUploads(world.lost)
+        world.joined()
+        world.session.beforeAnswering = { world.ends.finished(world.event, SessionEnd(it, TransferFailure("network"))) }
+        world.tier.create(world.event, world.discovered(), SessionWorld.From)
+
+        returnLost(null)
+        assertIs<UploadRow.Requested>(world.row())
+
+        returnLost(world.joinedAs)
+        assertIs<UploadRow.Discovered>(world.row())
+    }
+
+    @Test
     fun `in-flight rows the backend already stores are settled, and nothing is asked with none in flight`() = runTest {
         world.joined()
         val listing =
