@@ -1,34 +1,9 @@
-import app.snapsync.model.AssetId;
-import app.snapsync.model.DownloadState;
-
--- THE BASELINE: `downloads.db` at v5, from nothing. Migrations before 5.sqm were squashed into this file when the
--- schema became derived from the migrations alone (`deriveSchemaFromMigrations`): a fresh install runs this and every
--- later migration; a device at v5 or later never runs it. Extracted verbatim from the shipped v5 snapshot, plus the
--- column types SQLDelight maps (it strips them from the SQL it runs). Never edit it — `MigrationPinTest`.
-
-CREATE TABLE downloadAsset (
-    sourceDeviceId TEXT NOT NULL,
-    sourceAssetId  TEXT AS AssetId NOT NULL,
-    state          TEXT AS DownloadState NOT NULL,
-    creationDate   TEXT NOT NULL,
-    createdLocalId TEXT AS AssetId, eventId TEXT,
-    PRIMARY KEY (sourceDeviceId, sourceAssetId)
-);
-
-CREATE TABLE downloadResource (
-    sourceDeviceId TEXT NOT NULL,
-    sourceAssetId  TEXT AS AssetId NOT NULL,
-    resourceKey    TEXT NOT NULL,
-    url            TEXT NOT NULL,
-    role           TEXT NOT NULL,
-    contentType    TEXT NOT NULL,
-    originalFilename TEXT NOT NULL,
-    stagedPath     TEXT,
-    -- 1 once this resource's download has been SENT to the OS (a background URLSession task exists).
-    -- Combined with `stagedPath IS NULL` it means "in flight" — the download analogue of the upload
-    -- ledger's REQUESTED. Superseded implicitly once `stagedPath` becomes non-null.
-    enqueued       INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (sourceDeviceId, sourceAssetId, resourceKey)
-);
-
-CREATE INDEX downloadAsset_createdLocalId ON downloadAsset(createdLocalId);
+-- v4 -> v5: every row learns which event's union it was last seen in, so the joined screen's received count is this
+-- membership's and not every foreign photo the device ever imported (capability `sync-status`). Rows start untagged;
+-- the next reconcile of the current event tags its union's rows, settled ones included.
+--
+-- Edited after it shipped, against `MigrationPinTest`'s rule: builds 0.6 to 0.8 had the squashed v5 baseline here,
+-- which no phone older than v5 could run (2.sqm says why), and no later migration can fix a statement that fails
+-- first. This is 0.4's own migration again. It leaves the schema the baseline left, so a device already past it, and a
+-- fresh install, hold the same tables.
+ALTER TABLE downloadAsset ADD COLUMN eventId TEXT;

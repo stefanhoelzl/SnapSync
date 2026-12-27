@@ -1,0 +1,39 @@
+import app.snapsync.model.AssetId;
+import app.snapsync.model.DownloadState;
+
+-- THE BASELINE: `downloads.db` at v3, from nothing — the version 0.1 to 0.3 created, so the oldest a phone holds. A
+-- fresh install runs this and every later migration; a device at v3 or later never runs it. Taken from the shipped
+-- schema (`v0.3:adapter/generic/app/src/commonMain/sqldelight/download/app/snapsync/downloadstore/db/DownloadStore.sq`),
+-- plus the column types SQLDelight maps (it strips them from the SQL it runs).
+--
+-- The baseline was v5 (0.4's) for builds 0.6 to 0.8, on the premise that every device had run 0.4. A phone installs
+-- updates nobody opens: one last opened before v5 updated straight to 0.8, ran the baseline over the tables it
+-- already had, and could neither receive nor share (SNAPSYNC-83). A baseline may only rise past a version once no
+-- phone can still hold it (`PENDING_CLEANUPS.md`).
+
+CREATE TABLE downloadAsset (
+    sourceDeviceId TEXT NOT NULL,
+    sourceAssetId  TEXT AS AssetId NOT NULL,
+    state          TEXT AS DownloadState NOT NULL,
+    creationDate   TEXT NOT NULL,
+    createdLocalId TEXT AS AssetId,
+    PRIMARY KEY (sourceDeviceId, sourceAssetId)
+);
+
+CREATE TABLE downloadResource (
+    sourceDeviceId TEXT NOT NULL,
+    sourceAssetId  TEXT AS AssetId NOT NULL,
+    resourceKey    TEXT NOT NULL,
+    url            TEXT NOT NULL,
+    role           TEXT NOT NULL,
+    contentType    TEXT NOT NULL,
+    originalFilename TEXT NOT NULL,
+    stagedPath     TEXT,
+    -- 1 once this resource's download has been SENT to the OS (a background URLSession task exists).
+    -- Combined with `stagedPath IS NULL` it means "in flight" — the download analogue of the upload
+    -- ledger's REQUESTED. Superseded implicitly once `stagedPath` becomes non-null.
+    enqueued       INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (sourceDeviceId, sourceAssetId, resourceKey)
+);
+
+CREATE INDEX downloadAsset_createdLocalId ON downloadAsset(createdLocalId);

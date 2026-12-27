@@ -36,7 +36,7 @@ import kotlin.time.Instant
 // format that build wrote and deleted by the layer of the build that moved it.
 //
 // Every format cites the source it copies, `<tag>:<path>:<line>`. The tags are the releases that shipped each version:
-// ledger.db v12 and downloads.db v5 are 0.4's, v13 and v7 0.5's, v15 and v9 0.6's.
+// downloads.db v3 is 0.1's to 0.3's; ledger.db v12 and downloads.db v5 are 0.4's, v13 and v7 0.5's, v15 and v9 0.6's.
 //
 // Each layer is deleted with the shim that reads it (`PENDING_CLEANUPS.md`), and squashing a chain folds the layers
 // below its new baseline into the new baseline's.
@@ -257,31 +257,40 @@ internal class OlderInstalls(private val world: MockWorld) {
     /** What the build at downloads.db [version] wrote on top of what it found — applied as the build passes [version]. */
     private fun downloadsLayer(version: Long, db: Tables, now: Held, inFlight: MutableList<String>) {
         when (version) {
-            // 0.4's: a received photo tagged with the event whose union last served it, and a planned resource that
-            // names no event (v0.4:domain/services/src/commonMain/sqldelight/download/app/snapsync/services/downloads/db/DownloadStore.sq:49,82);
-            // its transfers in flight, described with no event.
+            // 0.1's to 0.3's: a received photo that names no event, and a planned resource whose staged file is named by
+            // the path it had in the container
+            // (v0.3:adapter/generic/app/src/commonMain/sqldelight/download/app/snapsync/downloadstore/db/DownloadStore.sq:8,26,
+            // v0.3:adapter/ios/app-only/src/iosMain/kotlin/app/snapsync/download/IosStagedBytes.kt:48); its transfers in
+            // flight, described with no event.
             DOWNLOADS_BASELINE -> {
-                val tags = now.downloads.of(
-                    "eventRef",
-                ).associate { (it["sourceDeviceId"] to it["sourceAssetId"]) to it["eventId"] }
-                now.downloads.of("downloadAsset").forEach { row ->
+                now.downloads.of("downloadAsset").forEach { db.insert("downloadAsset", it - DELIVERY_FACTS) }
+                now.downloads.of("downloadResource").forEach { row ->
                     db.insert(
-                        "downloadAsset",
-                        row - DELIVERY_FACTS + ("eventId" to tags[row["sourceDeviceId"] to row["sourceAssetId"]]),
+                        "downloadResource",
+                        row - "eventId" + ("stagedPath" to row["stagedPath"]?.let { "$CONTAINER/$it" }),
                     )
                 }
-                now.downloads.of("downloadResource").forEach { db.insert("downloadResource", it - "eventId") }
                 inFlight += startedWithNoEvent()
             }
+            // 0.4's: 4.sqm tagged a received photo with the event whose union last served it
+            // (v0.4:domain/services/src/commonMain/sqldelight/download/app/snapsync/services/downloads/db/DownloadStore.sq:49).
+            ZERO_FOUR_DOWNLOADS -> now.downloads.of("eventRef").forEach {
+                db.write(
+                    "UPDATE downloadAsset SET eventId = ? WHERE sourceDeviceId = ? AND sourceAssetId = ?",
+                    it["eventId"],
+                    it["sourceDeviceId"],
+                    it["sourceAssetId"],
+                )
+            }
             // 5.sqm: where each event's union was last read to.
-            DOWNLOADS_BASELINE + 1 -> now.downloads.of(
+            ZERO_FOUR_DOWNLOADS + 1 -> now.downloads.of(
                 "unionCursor",
             ).forEach { db.insert("unionCursor", it - "othersDeclared") }
             // 7.sqm: the memberships whose received photos were recognised.
-            DOWNLOADS_BASELINE + 3 -> now.downloads.of("recognised").forEach { db.insert("recognised", it) }
+            ZERO_FOUR_DOWNLOADS + 3 -> now.downloads.of("recognised").forEach { db.insert("recognised", it) }
             // 8.sqm: each union's declared total — this device's own declaration in it, which 11.sqm drops: what the
             // others declared now stands for it.
-            DOWNLOADS_BASELINE + 4 -> now.downloads.of("unionCursor").forEach {
+            ZERO_FOUR_DOWNLOADS + 4 -> now.downloads.of("unionCursor").forEach {
                 db.write("UPDATE unionCursor SET declared = ? WHERE eventId = ?", it["othersDeclared"], it["eventId"])
             }
             else -> Unit
@@ -289,7 +298,8 @@ internal class OlderInstalls(private val world: MockWorld) {
     }
 
     /**
-     * The downloads in flight, as 0.4 started them: described by source device, source asset and resource key alone
+     * The downloads in flight, as 0.4 and the builds before it started them: described by source device, source asset and
+     * resource key alone
      * (v0.4:domain/services/src/commonMain/kotlin/app/snapsync/services/downloads/DownloadJobs.kt:31,36). Answers their
      * source assets.
      */
@@ -395,8 +405,14 @@ internal class OlderInstalls(private val world: MockWorld) {
         /** 13.sqm: the ledger.db version whose build moved the shared records out of their legacy homes. */
         const val RECORDS_MOVED = 14L
 
-        /** 4.sqm: the oldest downloads.db the chain builds — 0.4's. */
-        const val DOWNLOADS_BASELINE = 5L
+        /** 2.sqm: the oldest downloads.db the chain builds — 0.1's to 0.3's. */
+        const val DOWNLOADS_BASELINE = 3L
+
+        /** 4.sqm: 0.4's downloads.db. */
+        const val ZERO_FOUR_DOWNLOADS = 5L
+
+        /** The shared area's own path, which 0.3 stored in front of a staged file's. */
+        const val CONTAINER = "/private/var/mobile/Containers/Shared/AppGroup/0"
 
         /** A share range longer than any this build admits (`EventWindow.MAX`, 30 days). */
         val REFUSED_RANGE = 40.days

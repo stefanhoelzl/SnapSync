@@ -132,7 +132,7 @@ A 0.4 phone that updates straight to a newer build in the middle of an event sti
 version gate refused, which updates later. Once the sweep shows no kept device below 0.5 (this section's unlock), no
 such membership is live.
 
-**Covered by** `AppUpdateIntegrationTest`'s cases at ledger.db v12 and downloads.db v5–v6, over `OlderInstalls.kt`'s
+**Covered by** `AppUpdateIntegrationTest`'s cases at ledger.db v12 and downloads.db v3–v6, over `OlderInstalls.kt`'s
 `LEDGER_BASELINE` and `DOWNLOADS_BASELINE` layers.
 
 - **Parked ledger rows.**
@@ -149,10 +149,10 @@ such membership is live.
 - **3-field download task tags.**
   - **What:** `TransferTag.parse` (`core/data/.../receiving/DownloadTransfers.kt`, `FIELDS` from three) reads tags
     written by a transfer that ≤0.4 started.
-  - **Covered by:** the update test's downloads.db v5–v6 cases, whose received photo in flight finishes under 0.4's tag
+  - **Covered by:** the update test's downloads.db v3–v6 cases, whose received photo in flight finishes under 0.4's tag
     (`OlderInstalls.kt`, `startedWithNoEvent`).
   - **Remove:** it and its cases in `TransferTagTest`, and `startedWithNoEvent`. Squash the downloads chain to a v7
-    baseline in the same PR, or the v5–v6 cases lose that photo.
+    baseline in the same PR, or the v3–v6 cases lose that photo.
 - **Download rows with an empty event.**
   - **What:** rows planned before 6.sqm, handled in:
     - `StagingFolder.Legacy` (`core/domain/.../receiving/Transfers.kt`), which `StagedPath.of` stages in the root,
@@ -168,6 +168,22 @@ such membership is live.
     so only an install older than 0.4 left one.
   - **Remove:** add a downloads migration that deletes the `eventId = ''` rows, then drop the tolerance. With
     the parked ledger rows gone too, delete `Stored.Empty` (see that entry).
+
+### Phones last opened before 0.4 (app)
+A phone installs updates nobody opens, so its databases can be older than every release it skipped. The version gate
+never sees such a phone, and the request log only once it is opened. Builds 0.6 to 0.8 assumed none was left: such a
+phone could neither receive nor share after the update (SNAPSYNC-83, one phone, December 2026).
+
+- **What:**
+  - `downloads.db`: the chain starts at v3 (`2.sqm`, `3.sqm`, `4.sqm` in
+    `core/data/src/commonMain/sqldelight/download/`), what 0.1 to 0.3 created.
+  - `ledger.db`: `11.sqm` first drops the upload rows a ledger older than v12 holds, which starts over.
+- **Covered by:** `PreZeroFourUpdateTest` (both databases as 0.3 created them) and `AppUpdateIntegrationTest`'s
+  downloads.db v3–v4 cases, over `OlderInstalls.kt`'s `DOWNLOADS_BASELINE` layer.
+- **Unlock condition:** this section's, and no phone can be expected to still hold such a database. The request log
+  cannot show that, so removing it accepts that a phone unopened since before 0.4 must reinstall.
+- **Remove:** squash the downloads chain to its next baseline (the entry above names v7), drop `DROP TABLE IF EXISTS`
+  from the ledger's baseline, and delete `PreZeroFourUpdateTest` and the layer.
 
 ### Leave without `?received` (api, optional)
 - **What:** `api/src/routes/shared.ts` reads an absent `received` as "no", so a 0.4 leave always records `left`,
