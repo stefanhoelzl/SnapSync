@@ -1,7 +1,7 @@
 import app.snapsync.domain.asset.AssetId;
 import app.snapsync.domain.receiving.DownloadState;
 
--- THE SCHEMA IS THE MIGRATION CHAIN (`deriveSchemaFromMigrations`): `4.sqm` is the baseline at v5, and each later
+-- THE SCHEMA IS THE MIGRATION CHAIN (`deriveSchemaFromMigrations`): `2.sqm` is the baseline at v3, and each later
 -- `<n>.sqm` moves it one version on. A fresh install runs the whole chain, so it and an upgraded device cannot
 -- disagree. This file holds the queries only; what the tables MEAN is described here.
 --

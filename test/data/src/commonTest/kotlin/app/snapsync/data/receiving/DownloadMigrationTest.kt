@@ -14,8 +14,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 /**
- * The download store's migrations (capability `receiving-photos`), from the shape the oldest device holds (v6),
- * entered through the port so the store's own open runs the chain — the path an upgrading phone takes. The rows that
+ * The download store's migrations (capability `receiving-photos`), from v6 on — what an older phone holds is
+ * `PreZeroFourUpdateTest`'s — entered through the port so the store's own open runs the chain — the path an upgrading phone takes. The rows that
  * matter are the suppression handles: a migration that lost an imported row's `createdLocalId` would let that photo
  * echo back into the event. That every migration also runs on each platform's own SQLite is `DatabasesContract`'s
  * `DOWNLOADS_SCHEMA_MIGRATES_FROM_ITS_FIRST_VERSION`.

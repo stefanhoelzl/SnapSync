@@ -1,7 +1,15 @@
--- THE BASELINE: `ledger.db` as every device holds it at v12 (0.4's schema), from nothing. Migrations before 12.sqm
--- were squashed into this file when the schema became derived from the migrations alone
--- (`deriveSchemaFromMigrations`): a fresh install runs this and every later migration; a device at v12 or later
--- never runs it. Extracted verbatim from the shipped v12 snapshot. Never edit it — `MigrationPinTest`.
+-- THE BASELINE: `ledger.db` at v12 (0.4's schema). Migrations before 12.sqm were squashed into this file when the
+-- schema became derived from the migrations alone (`deriveSchemaFromMigrations`): a fresh install runs this and every
+-- later migration; a device at v12 or later never runs it. Extracted verbatim from the shipped v12 snapshot.
+--
+-- A device OLDER than v12 runs it too: a phone last opened before 0.4 updates straight to this build. Its upload rows
+-- are dropped and the ledger starts over — they are rebuildable, the next walk records every photo again, and no
+-- promise is made that an update avoids a repeated upload (capability `photo-sharing`). Dropping the table drops its
+-- index with it; `ledgerRow` was the only table before v12. Added after this file shipped, against
+-- `MigrationPinTest`'s rule: without it the baseline failed over the table such a phone holds, and no later migration
+-- can fix a statement that fails first. What it leaves is unchanged, for a fresh install and every device past it.
+
+DROP TABLE IF EXISTS ledgerRow;
 
 CREATE TABLE ledgerRow (
     key TEXT NOT NULL PRIMARY KEY,

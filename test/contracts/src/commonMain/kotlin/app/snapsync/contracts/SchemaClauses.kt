@@ -162,10 +162,10 @@ private val DOWNLOADS = ProductionSchema(
     },
     queries = { it.downloadStoreQueries },
     statements = DownloadStoreStatements,
-    firstVersion = 5,
+    firstVersion = 3,
     // Ids as a device stores them: the backend issues every device and event id as a canonical UUID.
     firstRow = "INSERT INTO downloadAsset VALUES ('00000000-0000-4000-8000-00000000000a', 'OLD', 'IMPORTED', '', " +
-        "'LOCAL-OLD', '00000000-0000-4000-8000-00000000000e')",
+        "'LOCAL-OLD')",
 )
 
 /** [production] at its oldest migrated-from version, as a schema the port can create: those tables, holding a row. */

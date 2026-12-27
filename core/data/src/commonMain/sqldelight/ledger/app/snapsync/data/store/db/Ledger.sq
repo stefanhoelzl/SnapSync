@@ -1,10 +1,10 @@
 import app.snapsync.model.AssetId;
 import app.snapsync.domain.upload.LedgerState;
 
--- THE SCHEMA IS THE MIGRATION CHAIN (`deriveSchemaFromMigrations`): `11.sqm` is the baseline every device holds at
--- v12, and each later `<n>.sqm` moves it one version on. A fresh install runs the whole chain, so it and an upgraded
--- device cannot disagree — there is no second route to keep in step. This file holds the queries only; what the
--- tables MEAN is described here, because the chain says only how they came to be.
+-- THE SCHEMA IS THE MIGRATION CHAIN (`deriveSchemaFromMigrations`): `11.sqm` is the baseline at v12 (an older
+-- ledger starts over there), and each later `<n>.sqm` moves it one version on. A fresh install runs the whole chain,
+-- so it and an upgraded device cannot disagree — there is no second route to keep in step. This file holds the queries
+-- only; what the tables MEAN is described here, because the chain says only how they came to be.
 --
 -- `ledgerRow` — one row per resource this device has seen for the joined event.
 -- - THE ROW BELONGS TO ONE EVENT (12.sqm; change `event-scoped-local-state`). Each event holds its own bytes, so a

@@ -30,7 +30,7 @@ kotlin {
 // The shared database, `ledger.db` (`docs/architecture.md`, "Storage"): the one database both processes open
 // read-write.
 // Its schema is its migration chain and nothing else (`deriveSchemaFromMigrations`): a fresh install runs the whole
-// chain from the baseline (`11.sqm`, the oldest version a device holds, squashed), an upgrading device runs the files
+// chain from the baseline (`11.sqm`, squashed; an older ledger starts over there), an upgrading device runs the files
 // from its version on.
 // - A SHIPPED MIGRATION IS NEVER EDITED: every `.sqm` is pinned by digest in `:test:architecture`'s `MigrationPinTest`.
 // - A migration keeps its rows: the store's migration suites, each entering the database at its version through the
@@ -52,7 +52,7 @@ sqldelight {
         }
         // The download store, `downloads.db` (`docs/architecture.md`, "Storage"): receiving's record of the others'
         // photos, which the app alone writes and migrates and the upload extension opens read-only. The same rules as
-        // above: its schema is its chain from the baseline `4.sqm`, every `.sqm` pinned (`MigrationPinTest`).
+        // above: its schema is its chain from the baseline `2.sqm`, every `.sqm` pinned (`MigrationPinTest`).
         create("DownloadDatabase") {
             packageName.set("app.snapsync.data.receiving.db")
             srcDirs.setFrom("src/commonMain/sqldelight/download")

@@ -30,8 +30,15 @@ class MigrationPinTest {
 
     /** Every migration, by its path under its root in [chains], and the SHA-256 of its bytes. */
     private val pins = mapOf(
+        // The v3 baseline and 0.4's own two migrations, back after the chain had been squashed past phones still older
+        // than v5, which could then not update (SNAPSYNC-83; 2.sqm and 4.sqm say why). 4.sqm is re-pinned: it was that
+        // squashed baseline.
+        "download/app/snapsync/data/receiving/db/2.sqm" to
+            "145e54506ecb5a1cf1e21c4816728754ba5189b74b6b284355355eca718700c5",
+        "download/app/snapsync/data/receiving/db/3.sqm" to
+            "50f8bae2ea31ebca93cb454848cada0f6dfb579a19588d556def9f1434d23b3e",
         "download/app/snapsync/data/receiving/db/4.sqm" to
-            "7aac4e93ed9dd1aa515699afd8f8f7ff8598183f653a5b9be77481bce169ffd8",
+            "cd7b26e4d9f639ec9eb0b80a128962a892d65d627ae956a601e750cbbc0bac92",
         "download/app/snapsync/data/receiving/db/5.sqm" to
             "c11a859ee1880006b5dd325b5c76c535df9cbc5535d2dd3d9d652dfc2c060bfa",
         // Re-pinned after it shipped: its `DROP COLUMN` failed on Android 11–13's SQLite, which no later migration can
@@ -56,8 +63,10 @@ class MigrationPinTest {
         // Not merged yet: a received photo keeps its delivery facts until reported (change `delivery-record`).
         "download/app/snapsync/data/receiving/db/13.sqm" to
             "5a53cdea66de2fa74a907584bb9264a54caf177fe804416a78308272cd001df0",
+        // Re-pinned after it shipped: it failed over the table a phone older than v12 still holds; it now drops it first
+        // and leaves the same schema (the file says why).
         "ledger/app/snapsync/data/store/db/11.sqm" to
-            "bc378a8aecf83363863d1742286af7021f0c4d3ba591d09c194e010963763548",
+            "d5088b991219f6c22bcc1596f825d441a33094d607972e2e7de6e56b50ab048c",
         "ledger/app/snapsync/data/store/db/12.sqm" to
             "124dfb8345efa5745dff8df5a584933f86cb9bb0f6c8700d0b61ed7d2c5321b5",
         "ledger/app/snapsync/data/store/db/13.sqm" to
