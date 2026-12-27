@@ -1,7 +1,7 @@
 # iosApp: the Xcode host
 
 The Xcode project: the app target and the `BackgroundUploadExtension` target. **Not a Gradle project.** The Swift
-shells and the project compile **only on macOS CI** (`macos-26`) or through the `ssh-mac-build` skill; there is no
+shells and the project compile **only on macOS CI** (`xcode-27`) or through the `ssh-mac-build` skill; there is no
 Swift toolchain on this machine. Structure and rationale: `docs/architecture.md` §11. The Kotlin roots' rules are in
 `app/ios/AGENTS.md`, the adapters' in `adapter/ios/AGENTS.md`.
 

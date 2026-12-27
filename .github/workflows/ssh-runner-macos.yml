@@ -2,7 +2,7 @@
 # Run `ssh-runner init --update` after changing the config, then commit and push:
 # the workflow that runs is the one on GitHub, not the one in your working tree.
 # ssh-runner-template: 8
-# ssh-runner-config: e77f0e8931ba476a
+# ssh-runner-config: e9f8dd73a05f875f
 name: ssh-runner macos
 run-name: ssh-runner macos ${{ inputs.session_id }}
 
@@ -22,7 +22,7 @@ on:
       runs_on:
         description: Runner image.
         required: false
-        default: "macos-26"
+        default: "xcode-27"
         type: string
       stop_after:
         description: Hard maximum session length, minutes.

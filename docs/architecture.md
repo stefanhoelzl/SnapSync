@@ -2125,7 +2125,7 @@ You cannot build or run any of this on Linux. Use the proxy:
 
 - `./gradlew compileIosMainKotlinMetadata` — **Linux-runnable** compile of `iosMain`/`commonMain`
   (+ cinterop) for both modules; catches iOS-only Kotlin breakage without a Mac.
-- The Swift shells and the Xcode project compile **only on macOS CI** (`macos-26`); there is no
+- The Swift shells and the Xcode project compile **only on macOS CI** (`xcode-27`); there is no
   Swift toolchain locally, so they cannot be built or run on this machine. The extension shell is
   verified on device (real-s3-upload, build 70) — keep edits to it minimal and lean on CI.
 

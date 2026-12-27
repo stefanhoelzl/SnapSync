@@ -14,7 +14,7 @@ Guards did not scale because guards are opt-in: they cover what someone remember
 WHY PYTHON. The jobs that resolve do not share a toolchain (ci.yml's `ios-build` installs Java only;
 `api-test` and `deploy.yml`'s `api` job install Deno only; `metadata` neither), so neither runtime can be the
 single resolver without forcing a toolchain into a job that deliberately lacks it. Stdlib-only Python3 is
-present on `ubuntu-26.04`, on `macos-26` (`ios-build` already runs it there with no setup step) and on every
+present on `ubuntu-26.04`, on `xcode-27` (`ios-build` already runs it there with no setup step) and on every
 dev machine. Stdlib-only also sidesteps the PEP-668 externally-managed caveat ci.yml records, which concerns
 `pip install`, not imports.
 

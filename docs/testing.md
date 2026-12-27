@@ -25,7 +25,7 @@ Main decision record: `changes/archive/2026-08-27-establish-testing-architecture
 | command | what it is |
 |---|---|
 | `./gradlew build` | **The canonical check.** Compiles every target, runs every JVM test and every gate. Needs no display. Needs `deno` on `PATH`. |
-| `./gradlew iosPlatformTest` | The **platform-bound** iOS tests (every module's `iosTest`) on the simulator. macOS only (CI `macos-26`, or `ssh-mac-build`). |
+| `./gradlew iosPlatformTest` | The **platform-bound** iOS tests (every module's `iosTest`) on the simulator. macOS only (CI `xcode-27`, or `ssh-mac-build`). |
 | `./gradlew androidPlatformTest` | The **platform-bound** Android tests (every module's `androidDeviceTest`) on a Gradle-managed emulator it boots itself. Needs KVM and the SDK. |
 | `./gradlew compileIosMainKotlinMetadata` | Linux proxy for the iOS source sets. A **compile, not coverage**. Never describe it as a test. |
 | `cd api && deno task test` | The backend suite. Offline by construction. |
