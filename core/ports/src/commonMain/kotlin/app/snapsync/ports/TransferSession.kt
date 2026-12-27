@@ -13,6 +13,12 @@ interface TransferSession : Port, EventPort<TransferHandlers> {
     /** Whether [create] also takes a library resource directly; otherwise it sends files only. */
     val takesResources: Boolean
 
+    /**
+     * Whether the transfers run in the app's process and end with it, as Android's do. Then a transfer that is not
+     * [live] has ended and its end was told; where the operating system runs them, its end may still be on its way.
+     */
+    val endsWithTheProcess: Boolean
+
     /** Start a transfer of [source] to [target], tagged [tag] — the tag every later report carries. */
     suspend fun create(source: TransferSource, target: UploadTarget, tag: String): CreateOutcome
 

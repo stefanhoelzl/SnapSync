@@ -10,6 +10,7 @@ import app.snapsync.application.upload.DeriveContribution
 import app.snapsync.application.upload.PlanTopUp
 import app.snapsync.application.upload.ReconcileUploader
 import app.snapsync.application.upload.RecordWalk
+import app.snapsync.application.upload.ReturnLostUploads
 import app.snapsync.application.upload.WalkOwnPhotos
 import app.snapsync.data.gallery.GrantRead
 import app.snapsync.data.sharing.Contribution
@@ -25,6 +26,7 @@ import app.snapsync.domain.upload.UploadPass
 import app.snapsync.domain.upload.UploaderArming
 import app.snapsync.domain.upload.UploaderChange
 import app.snapsync.entrypoints.MembershipEntryPoints.membership
+import app.snapsync.query.membership.MembershipQuery
 import app.snapsync.scheduling.Delivery
 import app.snapsync.scheduling.InboundEntryPoint
 import app.snapsync.scheduling.Run
@@ -152,16 +154,21 @@ class SettleShare(
 }
 
 /**
- * **This device's own photos, as a wake uploads them**: top up first, so the photos already known move before a walk
- * the operating system may cut; then walk and publish, under a full grant only — under a partial grant the selection is
+ * **This device's own photos, as a wake uploads them**: the uploads whose transfer is gone returned to needing a job,
+ * so they are sent again with the rest; then top up, so the photos already known move before a walk the operating
+ * system may cut; then walk and publish, under a full grant only — under a partial grant the selection is
  * the scope, and a selection change walks it as its own work; then top up again for what the walk recorded.
  */
 class UploadOwn(
+    private val membership: MembershipQuery,
+    private val returnLost: ReturnLostUploads,
     private val topUp: TopUp,
     private val walkAndPublish: WalkAndPublish,
     private val grant: GrantRead,
 ) : Sequence<UploadPass>("upload-own") {
+    @OptIn(EntryPointCall::class)
     override suspend fun pass(on: Run) = on.steps {
+        isolated("lost uploads") { returnLost(membership.active()) }
         // A cut pass says nothing about whether work remains, so it does.
         val first = run(topUp).orIfCut(UploadPass.WORK_LEFT)
         val walked = when (grant.access()) {

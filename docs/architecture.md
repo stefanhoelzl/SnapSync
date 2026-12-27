@@ -1944,8 +1944,10 @@ attestation refresh), then only the work its event is about, and then the **wake
 time**, then the end of the wake once both have ended; neither's failure stops the other, and an import stalled in the
 library holds no upload back: `ImportReceived` (import staged downloads — it **yields to a join**, so an import stalled
 on a photo-library transaction never holds a new request back; the stalled import runs on, claimed, `outliving` its
-pass), and `UploadOwn` (`TopUp` — create jobs for the known `DISCOVERED` rows the policy admits now, until the platform
-refuses — then `WalkAndPublish`, the walk → manifest publish, full grant only, then a top-up again when the walk
+pass), and `UploadOwn` (`ReturnLostUploads` — the requested rows whose transfer is gone need a job again: one that
+failed before its row was recorded (`EarlyEnds`), and, where the transfers end with the app's process (Android), one
+the session no longer holds (`LostTransfers`; SNAPSYNC-82) — then `TopUp` — create jobs for the known
+`DISCOVERED` rows the policy admits now, until the platform refuses — then `WalkAndPublish`, the walk → manifest publish, full grant only, then a top-up again when the walk
 recorded rows). Under a partial grant the walk
 is a selection change's own work, and the top-up resolves from the in-memory selection snapshot (withheld while it is
 unread). A request while a pass runs **joins** it: the sequence makes exactly one more pass, however many joined, and

@@ -318,6 +318,9 @@ class UploadSessionMock(
      */
     @Volatile internal var inProcess = false
 
+    /** Whether every transfer fails before `create` has answered ([UploadSessionLevers.failAtOnce]). */
+    @Volatile internal var failsAtOnce = false
+
     /** The drain reports the session has made — the count a relaunch is told it arrived after. */
     @Volatile internal var drains = 0
     internal val live = mutableListOf<Live>()
@@ -342,6 +345,8 @@ class UploadSessionMock(
          * resource; a background `URLSession` sends files only. Read as the process composes, as the session it is.
          */
         override val takesResources: Boolean = inProcess
+
+        override val endsWithTheProcess: Boolean get() = inProcess
 
         /**
          * The process listens. In a session that lives in the process ([inProcess]), a transfer still live was the
@@ -377,7 +382,15 @@ class UploadSessionMock(
             }
             if (!accepted) return CreateOutcome.LIMIT_EXCEEDED
             watcher.told(WorldEvent.SessionTransferCreated(tag))
+            if (failsAtOnce) failed(tag)
             return CreateOutcome.CREATED
+        }
+
+        /** The end first, then the transfer gone — the Android adapter's order. */
+        private fun failed(tag: String) {
+            watcher.told(WorldEvent.SessionTransferEnded(tag, TransferEnd.failed(NO_NETWORK)))
+            handlers.require("a transfer's end").onFinished.deliver(FinishedTransfer(tag, TransferFailure(NO_NETWORK)))
+            locked { live.removeAll { it.tag == tag } }
         }
 
         override suspend fun live(): List<Transfer> =
@@ -453,6 +466,9 @@ class UploadSessionMock(
 
         /** The failure an in-process transfer ends with when its process does — the Android adapter's. */
         const val ENDED_WITH_THE_PROCESS = "cancelled"
+
+        /** The failure a transfer ends with on a device without a network. */
+        const val NO_NETWORK = "network"
     }
 }
 
@@ -461,6 +477,10 @@ class UploadSessionOperator internal constructor(private val mock: UploadSession
 
     override suspend fun inProcess(on: Boolean) {
         mock.inProcess = on
+    }
+
+    override suspend fun failAtOnce(on: Boolean) {
+        mock.failsAtOnce = on
     }
 
     /**

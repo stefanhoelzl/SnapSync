@@ -91,6 +91,7 @@ import java.util.concurrent.TimeUnit
     Never(handler = "onBackgroundEvents"),
     Never(handler = "onEventsDrained"),
     Never(member = "takesResources", answer = "false"),
+    Never(member = "endsWithTheProcess", answer = "false"),
 )
 class AndroidUpload(
     context: Context,
@@ -130,6 +131,9 @@ class AndroidUpload(
 
     /** A library item is streamed from MediaStore; an encrypted event's sealed file is sent from disk like it. */
     override val takesResources: Boolean = true
+
+    /** Run in this process; [finish] tells an end before the transfer leaves [live]. */
+    override val endsWithTheProcess: Boolean = true
 
     /** Register the core's handlers, then report what a previous process left unfinished — each as a failure. */
     @CompositionOnly

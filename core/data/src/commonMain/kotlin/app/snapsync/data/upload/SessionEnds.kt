@@ -19,6 +19,7 @@ class SessionEnds(
     private val session: TransferSession,
     private val staged: StagedFiles,
     private val record: JobRecord,
+    private val early: EarlyEnds,
 ) {
     private val log = Log("SessionEnds")
 
@@ -40,7 +41,14 @@ class SessionEnds(
     private fun recorded(event: EventId, tag: String, ended: TransferEnd): FinishedAnswer =
         when (val key = UploadKeyText.parse(tag)) {
             null -> FinishedAnswer.Unknown(tag)
-            is UploadKey -> FinishedAnswer.Recorded(record.ended(event, key, ended))
+            is UploadKey -> known(event, key, tag, ended)
+        }
+
+    /** An end told before its row was recorded requested is held for whoever records it; any other is recorded now. */
+    private fun known(event: EventId, key: UploadKey, tag: String, ended: TransferEnd): FinishedAnswer =
+        when (early.holds(tag, ended)) {
+            true -> FinishedAnswer.Early
+            false -> FinishedAnswer.Recorded(record.ended(event, key, ended))
         }
 
     /**
@@ -75,6 +83,9 @@ class SessionEnd(val tag: String, val failure: TransferFailure?)
 sealed interface FinishedAnswer {
     /** The end was recorded on the transfer's row — [recorded] is what the ledger made of it. */
     class Recorded(val recorded: RowTransition) : FinishedAnswer
+
+    /** The transfer ended before its row was recorded requested: its end is held ([EarlyEnds]). */
+    data object Early : FinishedAnswer
 
     /** The transfer's tag spells no upload key: no row is its. */
     data class Unknown(val tag: String) : FinishedAnswer

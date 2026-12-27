@@ -43,7 +43,10 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * app.
  */
 @OptIn(ExperimentalForeignApi::class)
-@NeverAnswers(Never(member = "takesResources", answer = "true"))
+@NeverAnswers(
+    Never(member = "takesResources", answer = "true"),
+    Never(member = "endsWithTheProcess", answer = "true"),
+)
 class IosUrlSessionUploadPlatform internal constructor(
     private val log: Log,
     sessionIdentifier: String,
@@ -56,6 +59,8 @@ class IosUrlSessionUploadPlatform internal constructor(
         this(log, sessionIdentifier, cap, SystemUploadSessionApi(Log("urlSessionUpload")))
 
     override val takesResources: Boolean = false
+
+    override val endsWithTheProcess: Boolean = false
 
     private val handlers = AtomicReference<TransferHandlers?>(null)
 

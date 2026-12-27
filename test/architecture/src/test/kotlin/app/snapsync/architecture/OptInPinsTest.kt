@@ -106,9 +106,9 @@ class OptInPinsTest {
         ),
         "/core/entrypoints/src/commonMain/kotlin/app/snapsync/entrypoints/UploadEntryPoints.kt" to mapOf(
             "EntryPointCall" to Pin(
-                10,
+                11,
                 "the app's upload sequences — the top-up, the walk and publish (its declining branch too), the wake's " +
-                    "own uploads, the end of a wake's settle — and the uploaders' reconcile call the upload and " +
+                    "own uploads and its return of the lost ones, the end of a wake's settle — and the uploaders' reconcile call the upload and " +
                     "sharing use cases, and the placement before a job places own photos",
             ),
         ),

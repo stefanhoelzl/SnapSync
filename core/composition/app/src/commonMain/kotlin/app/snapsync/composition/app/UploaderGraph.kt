@@ -3,6 +3,7 @@ package app.snapsync.composition.app
 import app.snapsync.application.upload.CreateJobs
 import app.snapsync.application.upload.ReconcileUploader
 import app.snapsync.application.upload.RecordFinishedUpload
+import app.snapsync.application.upload.ReturnLostUploads
 import app.snapsync.application.upload.SettleStoredUploads
 import app.snapsync.application.upload.StopUploads
 import app.snapsync.composition.process.ProcessGraph
@@ -11,8 +12,10 @@ import app.snapsync.data.gallery.GrantRead
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.upload.AppUploaderAdmission
 import app.snapsync.data.upload.DeviceListing
+import app.snapsync.data.upload.EarlyEnds
 import app.snapsync.data.upload.ExtensionRegistrar
 import app.snapsync.data.upload.FileUploads
+import app.snapsync.data.upload.LostTransfers
 import app.snapsync.data.upload.OsUploader
 import app.snapsync.data.upload.SessionCreate
 import app.snapsync.data.upload.SessionEnds
@@ -72,7 +75,8 @@ class UploaderGraph(
     )
 
     private val staged: StagedFiles = StagedFiles(process.files)
-    private val create: SessionCreate = SessionCreate(ports.uploadSession, services.mobileData, layers.record)
+    private val early: EarlyEnds = EarlyEnds()
+    private val create: SessionCreate = SessionCreate(ports.uploadSession, services.mobileData, layers.record, early)
     private val fromFiles: FileUploads = FileUploads(
         staged,
         StagedDigests(process.files, process.crypto, staged),
@@ -88,7 +92,11 @@ class UploaderGraph(
     val createJobs: CreateJobs = CreateJobs(layers.rows, tier, layers.resources, layers.walkRecord, layers.recent)
 
     /** How the session's transfers end, and what a leave cancels. */
-    val ends: SessionEnds = SessionEnds(ports.uploadSession, staged, layers.record)
+    val ends: SessionEnds = SessionEnds(ports.uploadSession, staged, layers.record, early)
+
+    /** The uploads whose transfer is gone, returned to needing a job at every wake. */
+    val returnLost: ReturnLostUploads =
+        ReturnLostUploads(LostTransfers(ports.uploadSession, layers.rows, create, early, layers.record))
 
     /** The staged files no transfer outlived, swept at the foreground. */
     val sweep: StagingSweep = StagingSweep(process.files, staged, layers.rows, ports.uploadSession, fromFiles)
