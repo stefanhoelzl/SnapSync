@@ -6,7 +6,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
-/** `assetsd`'s own log lines, verbatim from run 37004211450 (`log … --style compact`), trimmed only where they ran on. */
+/**
+ * `assetsd`'s own log lines, verbatim from run 37004211450 (`log … --style compact`), trimmed only where they ran on;
+ * `dasd`'s and the unreadable one from an iOS 27.2 simulator (2026-12-28), `dasd`'s carrying that run's id.
+ */
 class PhotoMigrationsTest {
 
     @Test
@@ -30,6 +33,19 @@ class PhotoMigrationsTest {
     fun a_completion_seen_before_its_submission_still_counts() {
         // `log show` and `log stream` overlap; the order they are read in is not the order they happened.
         assertEquals(State.SETTLED, after(COMPLETE_SYSTEM, STAT, SUBMIT_SYSTEM))
+    }
+
+    @Test
+    fun the_schedulers_completion_counts_where_assetsds_own_cannot_be_read() {
+        // iOS 27: `log show` answers for `assetsd`'s completion only `<compose failure [shared UUID]>` (2026-12-28).
+        val past = arrayOf(SUBMIT_SYSTEM, SUBMIT_SYNDICATION, UNREADABLE, SCHEDULER_COMPLETE_SYSTEM)
+        assertEquals(State.WAITING, after(*past))
+        assertEquals(State.SETTLED, after(*past, SCHEDULER_COMPLETE_SYSTEM.replace(SYSTEM, SYNDICATION)))
+    }
+
+    @Test
+    fun a_task_the_scheduler_cancelled_is_not_a_completion() {
+        assertEquals(State.WAITING, after(SUBMIT_SYSTEM, SCHEDULER_CANCELED_SYSTEM))
     }
 
     @Test
@@ -95,5 +111,11 @@ class PhotoMigrationsTest {
             "<BGNonRepeatingSystemTask: $SYNDICATION>"
         const val COMPLETE_SYSTEM = "2026-10-02 12:12:03.270 Df assetsd[17291:f190] " +
             "[com.apple.BackgroundSystemTasks:BGSTFramework] Marking task <BGNonRepeatingSystemTask: $SYSTEM> complete"
+        const val UNREADABLE = "2026-12-28 15:50:21.654 Df assetsd[13984:19b78] " +
+            "[com.apple.BackgroundSystemTasks:BGSTFramework] <compose failure [shared UUID]>"
+        const val SCHEDULER_COMPLETE_SYSTEM = "2026-12-28 15:50:21.656 Df dasd[13757:19b5c] " +
+            "[com.apple.duetactivityscheduler:lifecycle] COMPLETED <_DASActivity: \"$SYSTEM:7EB363\", Maintenance, 60s"
+        const val SCHEDULER_CANCELED_SYSTEM = "2026-12-28 15:44:49.706 Df dasd[13757:ab5d] " +
+            "[com.apple.duetactivityscheduler:lifecycle] CANCELED $SYSTEM:0012CA at priority 5"
     }
 }

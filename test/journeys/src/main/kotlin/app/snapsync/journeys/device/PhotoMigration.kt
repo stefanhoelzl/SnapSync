@@ -23,13 +23,23 @@ import kotlin.time.TimeSource
  *     Submitting task request for background migration with identifier com.apple.assetsd.migration.16777230.3098355
  *     Marking task <BGNonRepeatingSystemTask: com.apple.assetsd.migration.16777230.3098355> complete
  *
+ * The completion is also read from the scheduler, `dasd`, because the stored log can lose `assetsd`'s: on iOS 27
+ * `log show` prints many of `assetsd`'s lines — every completion, and every line of the category the `stat:` line below
+ * belongs to — as `<compose failure [shared UUID]>`, which no predicate matches, while `log stream` still prints them
+ * (measured on xcode-27, iOS 27.2, 2026-12-28). A migration that completed before the stream attached was then
+ * awaited to the bound (run 52187887985, both attempts). `dasd`'s own line reads back; a task it ran but `assetsd`
+ * handed back unfinished is `CANCELED` there, never `COMPLETED`:
+ *
+ *     COMPLETED <_DASActivity: "com.apple.assetsd.migration.16777229.1614762:7EB363", Maintenance, 60s, …
+ *
  * The Syndication library is CREATED fresh and submits a task too; it is logged, never awaited (nothing measured shows
  * it holding the system library's writes). Which id is the system library's is read from the one library whose schema
  * was upgraded: its migration logs `stat: st_dev=… st_ino=…`. Read AFTER the first write has returned: by then the
  * library has opened, so every task it will submit has been submitted, and none submitted means none pending.
  *
  * A device CI restored already settled upgrades no library — its system library is current — yet may still submit a
- * task; with no upgraded library to name the system one, every submitted task is awaited.
+ * task, and on iOS 27 a `stat:` line logged before the stream attached cannot be read; with no upgraded library to name
+ * the system one, every submitted task is awaited.
  *
  * Fed THIS boot's lines only ([pastLogArguments]): a settled device's stored log still holds its settle boot's, and on
  * a loaded runner it can hold that boot's stat line and submission WITHOUT the completion its settle saw live (run
@@ -53,15 +63,15 @@ class PhotoMigrations {
             if (m.groupValues[1] !in submitted) submitted += m.groupValues[1]
             return
         }
-        COMPLETE.find(line)?.let { completed += it.groupValues[1] }
+        (COMPLETE.find(line) ?: SCHEDULER_COMPLETE.find(line))?.let { completed += it.groupValues[1] }
     }
 
     fun verdict(): Verdict {
         if (submitted.isEmpty()) return Verdict(State.SETTLED, "no background migration was submitted")
         if (upgraded.isEmpty()) {
-            // No library's schema was upgraded on this boot — a device CI restored already settled — yet a migration was
-            // submitted, and which library it is cannot be told. Awaited, every one: a wait is bounded, while a write
-            // during the system library's migration fails a clause.
+            // No library's schema is known to have been upgraded on this boot, yet a migration was submitted, and which
+            // library it is cannot be told. Awaited, every one: a wait is bounded, while a write during the system
+            // library's migration fails a clause.
             val pending = submitted.filter { it !in completed }
             return if (pending.isEmpty()) {
                 Verdict(State.SETTLED, "no library was upgraded and every submitted migration completed: $submitted")
@@ -88,9 +98,10 @@ class PhotoMigrations {
     data class Verdict(val state: State, val why: String)
 
     companion object {
-        /** `log`'s predicate: `assetsd`'s migration lines alone, so the log daemon's cost stays negligible. */
-        const val PREDICATE = "process == \"assetsd\" AND (eventMessage CONTAINS \"com.apple.assetsd.migration.\" " +
-            "OR eventMessage CONTAINS \"stat: st_dev=\")"
+        /** `log`'s predicate: the migrations' own lines alone, so the log daemon's cost stays negligible. */
+        const val PREDICATE = "(process == \"assetsd\" AND (eventMessage CONTAINS \"com.apple.assetsd.migration.\" " +
+            "OR eventMessage CONTAINS \"stat: st_dev=\")) OR (process == \"dasd\" AND " +
+            "eventMessage CONTAINS \"COMPLETED <_DASActivity\" AND eventMessage CONTAINS \"com.apple.assetsd.migration.\")"
         private const val PREFIX = "com.apple.assetsd.migration."
         private val STAT = Regex("""stat: st_dev=(\d+) st_ino=(\d+)""")
         private val SUBMIT = Regex(
@@ -98,6 +109,9 @@ class PhotoMigrations {
         )
         private val COMPLETE = Regex(
             """Marking task <BGNonRepeatingSystemTask: (com\.apple\.assetsd\.migration\.[\d.]+\d)> complete""",
+        )
+        private val SCHEDULER_COMPLETE = Regex(
+            """COMPLETED <_DASActivity: "(com\.apple\.assetsd\.migration\.[\d.]+\d):""",
         )
     }
 }
