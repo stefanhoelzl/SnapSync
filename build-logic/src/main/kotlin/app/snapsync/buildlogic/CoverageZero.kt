@@ -2,7 +2,6 @@ package app.snapsync.buildlogic
 
 import org.w3c.dom.Element
 import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * The ZERO coverage gate's judgement (`docs/architecture.md`, "Coverage"), pure so it is tested without Gradle: given
@@ -85,7 +84,7 @@ object CoverageZero {
         glue: List<Glue> = emptyList(),
         composeGlue: Map<String, Map<Int, ComposeGlue.LineGlue>> = emptyMap(),
     ): Verdict {
-        val root = parse(report)
+        val root = parseKoverReport(report)
         val judgement = Judgement(sources, sitesByLine(glue), composeGlue, fullyRun(root))
         root.children("package").forEach(judgement::judgePackage)
         return judgement.verdict(shapeProblems(root))
@@ -107,12 +106,12 @@ object CoverageZero {
      */
     fun unreachable(report: String, glue: List<Glue>): Excusal {
         val judgement = Judgement(emptyMap(), sitesByLine(glue), emptyMap(), emptySet())
-        parse(report).children("package").forEach(judgement::judgePackage)
+        parseKoverReport(report).children("package").forEach(judgement::judgePackage)
         return judgement.excusal()
     }
 
     /** Two sites on one line (a throw's block on it, and the arm into another throw's) are excused together. */
-    private fun sitesByLine(glue: List<Glue>): Map<Pair<String, Int>, Glue> =
+    internal fun sitesByLine(glue: List<Glue>): Map<Pair<String, Int>, Glue> =
         glue.groupBy { it.file to it.line }.mapValues { (_, sites) ->
             sites.reduce { a, b ->
                 a.copy(
@@ -270,11 +269,6 @@ object CoverageZero {
         }
     }
 
-    private fun parse(report: String): Element = DocumentBuilderFactory.newInstance().apply {
-        // The report names Kover's DTD; reading it would reach the network.
-        setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
-    }.newDocumentBuilder().parse(report.byteInputStream()).documentElement
-
     /** Per source file name, the simple names of the composable FUNCTIONS the bytecode holds (lambdas excluded). */
     private fun composableMethods(pkg: Element): Map<String, Set<String>> =
         pkg.children("class")
@@ -303,10 +297,3 @@ object CoverageZero {
 
     private val PACKAGE = Regex("""^\s*package\s+([\w.]+)""")
 }
-
-private fun Element.children(tag: String): List<Element> {
-    val nodes = childNodes
-    return (0 until nodes.length).map { nodes.item(it) }.filterIsInstance<Element>().filter { it.tagName == tag }
-}
-
-private fun Element.int(attr: String) = getAttribute(attr).ifEmpty { "0" }.toInt()

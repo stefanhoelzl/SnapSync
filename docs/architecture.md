@@ -654,7 +654,12 @@ integrationCoverage { goal(instructions = 95, branches = 85) }
   and the gap to the goal. A measurement that moves between two runs of the same code is a flaky test to fix, never a
   margin. Of what the zero gate excuses (below), only a throw of `InvalidProgramState` is excused here, through the
   SAME reading (`CoverageZero.unreachable`) — taken out of the totals, so "make the state an `InvalidProgramState`"
-  ends a branch for both gates alike; the compiler glue is not, since a percentage absorbs it.
+  ends a branch for both gates alike; the compiler glue is not, since a percentage absorbs it. What
+  kotlinx-serialization's plugin writes INTO a `@Serializable` class — its deserialization constructor and `write$Self` —
+  leaves the totals too, covered and missed alike (`SerializationGlue.generated`, read from the bytecode): it is
+  generated code like SQLDelight's or the wire's, but sits in a class a person wrote, on its header line, where a
+  package skip cannot reach it. In `:ui:state` it was most of the module's branches, so it both held the measurement
+  down and hid what a person wrote. The zero gate leaves none of it out: the unit tests still cover it.
   The wiring modules are held at 100/100, the suite being the test written for them, and the entry points too.
 - **`skipped(reason, packages)`: the one way to leave something out**, its reason read in review. WHERE it stands
   decides what it skips: at the top of the block, the module from every measurement; inside `unit { }` or `integration { }`, only
