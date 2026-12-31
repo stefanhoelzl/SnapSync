@@ -9,6 +9,8 @@ import app.snapsync.domain.asset.PixelArea
 import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.receiving.ReceivedMark
 import app.snapsync.format.AssetIdText
+import app.snapsync.inbound.Field.Companion.of
+import app.snapsync.inbound.Log
 import app.snapsync.ports.GalleryAsset
 import app.snapsync.ports.GalleryAssetResources
 import app.snapsync.ports.PlatformAssetId
@@ -17,11 +19,23 @@ import app.snapsync.ports.ResourceKind
 // The gallery's vocabulary as the selection speaks it — translations, never decisions.
 
 object GalleryTranslation {
+    private val log = Log("GalleryTranslation")
+
     /** The app's id for the asset the platform calls [this] ([AssetIdText]). */
     fun PlatformAssetId.assetId(): AssetId = AssetIdText.fromPlatform(value)
 
-    /** The platform's id of the asset the app calls [this]. */
-    fun AssetId.platformId(): PlatformAssetId = PlatformAssetId(AssetIdText.platform(this))
+    /**
+     * The platform's ids of the assets the app calls [this]. One the encoding never minted names no asset the library
+     * could hold: it is left out, and said so.
+     */
+    fun Collection<AssetId>.platformIds(): Set<PlatformAssetId> =
+        mapNotNullTo(linkedSetOf()) { id -> AssetIdText.platform(id)?.let(::PlatformAssetId) }
+            .also { named -> missed(size - named.size) }
+
+    private fun missed(count: Int) = when (count > 0) {
+        true -> log.unlabelled.w("ids that name no asset of the library left out", "ids" of count)
+        false -> Unit
+    }
 
     /** What the platform says the asset is — its mark unread where the facts carry no name. */
     fun GalleryAsset.facts(): AssetFacts = facts(ReceivedMark.of(primaryFilename))

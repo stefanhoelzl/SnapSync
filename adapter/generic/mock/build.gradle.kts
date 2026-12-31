@@ -90,6 +90,8 @@ kotlin {
             implementation(project(":core:composition:extension"))
             // The handler a process's start registers, which these tests deliver a report through (`OnMetricReport`).
             implementation(project(":core:entrypoints"))
+            // The use case an entry point is built over (`OnBackgroundTest`).
+            implementation(project(":core:application"))
         }
     }
 }

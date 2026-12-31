@@ -88,7 +88,9 @@ class GalleryReport(
         // membership is a policy this route must be able to READ too: the deny-everything narrowing is what keeps a
         // download-only member off a whole-library walk. The operator reads the POLICY here, over the photos the device
         // received as the app reads them; the album denylist is read as the app reads it.
-        val range = longestRangeFrom(CaptureCutoff(TimestampText.parse(cutoff)))
+        val range = longestRangeFrom(
+            CaptureCutoff(requireNotNull(TimestampText.parse(cutoff)) { "the cutoff is no instant: $cutoff" }),
+        )
         val direction = if (includesUpload) Direction.UploadOnly else Direction.DownloadOnly
         val contribution = photos.contribution(direction, range)
         val mark = TimeSource.Monotonic.markNow()

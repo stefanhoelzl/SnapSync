@@ -18,7 +18,7 @@ import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.membership.MintsEnrolled
 import app.snapsync.domain.membership.Share
-import app.snapsync.domain.service.ServiceFault
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.sharing.CaptureRange
 import app.snapsync.domain.sharing.CaptureRangeVerdict
 
@@ -56,7 +56,7 @@ class EnrollDevice(
             EnrollFact.Admitted -> EnrollOutcome.Enrolled(Enrolled(admitted.membership))
             EnrollFact.EventOver -> EnrollOutcome.EventOver
             EnrollFact.Unverified -> EnrollOutcome.Unverified
-            is EnrollFact.Failed -> EnrollOutcome.Failed(fact.fault)
+            is EnrollFact.Failed -> EnrollOutcome.Failed(fact.cause)
         }
 
     private suspend fun keyed(choice: JoinChoice, share: Share): AdmitOutcome =
@@ -71,7 +71,10 @@ class EnrollDevice(
             is MembershipRead.Joined -> held(held.membership, active)
             // A membership this build refuses is no membership to keep: the join replaces it. Any other could not be
             // read now, and the join fails rather than guess.
-            is MembershipRead.Unavailable -> if (held.refused) identified(active, key) else EnrollOutcome.Failed()
+            is MembershipRead.Unavailable -> when (held.refused) {
+                true -> identified(active, key)
+                false -> EnrollOutcome.Failed(FailureCause.OnDevice)
+            }
         }
 
     private fun held(held: Membership, wanted: Membership.Active): AdmitOutcome =
@@ -83,7 +86,7 @@ class EnrollDevice(
     private suspend fun identified(active: Membership.Active, key: KeyToKeep): AdmitOutcome =
         when (val id = identity.id()) {
             is DeviceIdRead.Ok -> Admitted(active, id.value, key)
-            is DeviceIdRead.Unavailable -> EnrollOutcome.Failed()
+            is DeviceIdRead.Unavailable -> EnrollOutcome.Failed(FailureCause.OnDevice)
         }
 }
 
@@ -110,7 +113,7 @@ sealed interface EnrollOutcome {
 
     /** This device is a member of another event: nothing was sent — a switch leaves first. */
     data object JoinedElsewhere : NotEnrolled {
-        override val answer = JoinCommit.Failed()
+        override val answer = JoinCommit.Failed(FailureCause.OnDevice)
     }
 
     /** The event admits nobody any more. */
@@ -130,14 +133,14 @@ sealed interface EnrollOutcome {
 
     /** The chosen range breaks the share-range rule. */
     data object InvalidRange : NotEnrolled {
-        override val answer = JoinCommit.Failed()
+        override val answer = JoinCommit.Failed(FailureCause.OnDevice)
     }
 
     /**
-     * Not enrolled: the membership could not be read, this device could not name itself, or the server said no. [fault]
-     * is how the service failed — `null` when it was not the cause.
+     * Not enrolled, for [cause]: the membership could not be read, this device could not name itself, or the server
+     * did not admit it.
      */
-    data class Failed(val fault: ServiceFault? = null) : NotEnrolled {
-        override val answer = JoinCommit.Failed(fault)
+    data class Failed(val cause: FailureCause) : NotEnrolled {
+        override val answer = JoinCommit.Failed(cause)
     }
 }

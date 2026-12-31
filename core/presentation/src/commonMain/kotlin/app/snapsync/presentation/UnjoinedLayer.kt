@@ -3,9 +3,8 @@ package app.snapsync.presentation
 import app.snapsync.domain.event.CreateResult
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.request.RequestId
-import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.PhotoGrant
-import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.LatestRefresh
 import app.snapsync.presentation.JoinedLayer.message
 import app.snapsync.presentation.JoinedLayer.shown
 import app.snapsync.presentation.RangeResolution.resolve
@@ -47,8 +46,7 @@ object UnjoinedLayer {
         choices: Choices,
         permission: PhotoGrant,
         network: NetworkNotice?,
-        refusal: DeviceRefusal?,
-        attestFault: ServiceFault?,
+        verified: LatestRefresh,
         display: Display,
     ): Reduced =
         // A pending interactive join outranks the create layer (a switch whose leave already ran also
@@ -56,7 +54,7 @@ object UnjoinedLayer {
         if (pending != null) {
             joiningLayer(pending, transient, choices, permission, network, display)
         } else {
-            createLayer(create, transient, network, refusal, attestFault)
+            createLayer(create, transient, network, verified)
         }
 
     /** The join gate over [pending]: its phase, the choices it offers and what it says. */
@@ -98,8 +96,7 @@ object UnjoinedLayer {
         create: Creation,
         transient: ScreenMessage?,
         network: NetworkNotice?,
-        refusal: DeviceRefusal?,
-        attestFault: ServiceFault?,
+        verified: LatestRefresh,
     ): Reduced {
         // The passing word on a link that opened nothing is carried apart from the failure and the network: it shows
         // above
@@ -112,12 +109,12 @@ object UnjoinedLayer {
         // tells a refused phone before it tries: below a failure, which for a refused phone IS the refusal, and above
         // the
         // scan hint. Create stays available.
-        val refused = refusal?.message
+        val refused = verified.refusal?.message
         val layer = when (val creation = create.status) {
             is RequestStatus.InFlight -> Layer.CreatingEvent
             is RequestStatus.Done -> Layer.CreateEvent(
                 create.form,
-                creation.value.message(refused, attestFault.takeIf { refused == null }) ?: refused,
+                creation.value.message(verified) ?: refused,
                 network,
                 passing = transient,
             )
@@ -142,19 +139,15 @@ object UnjoinedLayer {
         if (mine == null) status else RequestStatus.InFlight(mine)
 
     /**
-     * A failed create in words. [refused] is the attestation's refusal, if it gave one: a create refused for this
-     * phone's
-     * credential says why, and without a verdict — the attempt to verify got no answer — it is the unreachable server.
+     * What the create screen says of a create that did not mint. One refused for this phone's credential is told what
+     * the latest attempt to verify it came to: the refusal, or how the service failed — and, without either, that the
+     * create failed.
      */
-    /** What the create screen says of a create that did not mint: [refused] is the phone's refusal, when it has one. */
-    internal fun CreateResult.message(
-        refused: ScreenMessage?,
-        attestFault: ServiceFault?,
-    ): ScreenMessage? = when (this) {
+    internal fun CreateResult.message(verified: LatestRefresh): ScreenMessage? = when (this) {
         is CreateResult.Created -> null
         CreateResult.InvalidName -> ScreenMessage.CREATE_NAME_REFUSED
         CreateResult.InvalidWindow -> ScreenMessage.CREATE_DATES_REFUSED
-        CreateResult.Unverified -> refused ?: attestFault?.message ?: ScreenMessage.CREATE_FAILED
+        CreateResult.Unverified -> verified.refusal?.message ?: verified.fault?.message ?: ScreenMessage.CREATE_FAILED
         is CreateResult.Failed -> fault.message
     }
 }

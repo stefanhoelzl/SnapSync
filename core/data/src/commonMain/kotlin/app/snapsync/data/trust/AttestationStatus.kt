@@ -1,60 +1,38 @@
 package app.snapsync.data.trust
 
-import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.trust.AttestationHealthVerdict
+import app.snapsync.domain.trust.AttestationState
 import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.LatestRefresh
+import app.snapsync.domain.trust.RefreshTicket
 import app.snapsync.ports.AttestationChain
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlin.concurrent.Volatile
-import kotlin.concurrent.atomics.AtomicLong
-import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
-import kotlin.jvm.JvmInline
 
 /**
  * What the app's credential has learnt, as the screen and the reports read it — read-model cells the attesting
  * credential writes, derived and never authority (the token in the store is): a relaunch rebuilds them from its first
  * refresh.
  *
- * [attested] and [refusal] are **bracketed per refresh**: cleared when one begins, set when it ends, so an outcome from
- * an earlier wake is never the first frame of a later foreground (`SNAPSYNC-20`; decision record
- * `2026-08-25-correct-attestation-health-surfacing`). The refusal's facts are not: a report opened while a refresh runs
- * must still find them.
- *
- * Only the refresh that began LAST may publish: refreshes overlap (a wake's own, and a rejected call's recovery), and
- * one that judged a token fresh before a rejection dropped it would otherwise overwrite the refusal the recovery
- * found. An outdated verdict is discarded; the later refresh publishes its own.
+ * Its [state] is one cell, moved by the domain's transitions ([AttestationState]): a reader never sees one refresh's
+ * health beside another's refusal, and an outdated refresh settles nothing. The refusal's facts are apart: a report
+ * opened while a refresh runs must still find them.
  */
-@OptIn(ExperimentalAtomicApi::class)
 class AttestationStatus : RefusalRead {
-    private val attestedCell = MutableStateFlow(true)
-    private val refusalCell = MutableStateFlow<DeviceRefusal?>(null)
-    private val faultCell = MutableStateFlow<ServiceFault?>(null)
+    private val cell = MutableStateFlow(AttestationState.INITIAL)
     private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    private val latest = AtomicLong(0)
 
     @Volatile
     private var facts: RefusalFacts? = null
 
-    /**
-     * Whether this device holds a usable token: `false` only when the token is unusable AND the latest refresh could
-     * not obtain one ([AttestationHealthVerdict]). The one fact the status screen surfaces.
-     */
-    val attested: StateFlow<Boolean> = attestedCell.asStateFlow()
-
-    /** Why the service refused this phone at the latest refresh — `null` when it did not, or gave no answer. */
-    val refusal: StateFlow<DeviceRefusal?> = refusalCell.asStateFlow()
-
-    /**
-     * How the service failed the latest refresh — `null` when it answered, or none was asked: a member whose proof
-     * could not be renewed because SnapSync failed is told SnapSync's condition, never that this device cannot be
-     * verified (decision record `changes/tell-service-faults`).
-     */
-    val fault: StateFlow<ServiceFault?> = faultCell.asStateFlow()
+    /** Whether this phone can prove itself, and what the latest refresh came to — what the status screen surfaces. */
+    val state: StateFlow<AttestationState> = cell.asStateFlow()
 
     /**
      * Emits whenever a NEW token is obtained — a first mint, a re-attestation and every renewal alike. What must be
@@ -65,29 +43,12 @@ class AttestationStatus : RefusalRead {
     /** The latest refused attestation's facts, for a report sent from "Report this", or `null` once one succeeded. */
     override fun refusalFacts(): RefusalFacts? = facts
 
-    /** A refresh begins: the previous verdict is gone, and this refresh's [RefreshTicket] may settle. */
-    internal fun attempting(): RefreshTicket {
-        attestedCell.value = true
-        refusalCell.value = null
-        faultCell.value = null
-        return RefreshTicket(latest.incrementAndFetch())
-    }
+    /** A refresh begins: what the previous one came to is gone, and this refresh's [RefreshTicket] may settle. */
+    internal fun attempting(): RefreshTicket = cell.updateAndGet { it.attempting() }.ticket
 
     /** The refresh holding [ticket] ended — published only when no refresh began after it. */
-    internal fun settled(
-        ticket: RefreshTicket,
-        health: AttestationHealthVerdict,
-        refusal: DeviceRefusal?,
-        fault: ServiceFault?,
-    ) =
-        when (latest.load() == ticket.number) {
-            true -> {
-                attestedCell.value = health == AttestationHealthVerdict.Attested
-                refusalCell.value = refusal
-                faultCell.value = fault
-            }
-            false -> Unit
-        }
+    internal fun settled(ticket: RefreshTicket, health: AttestationHealthVerdict, latest: LatestRefresh) =
+        cell.update { it.settled(ticket, health, latest) }
 
     internal fun refused(reason: DeviceRefusal, detail: String?, chain: PresentedChain?) {
         facts = RefusalFacts(reason, detail, chain)
@@ -98,10 +59,6 @@ class AttestationStatus : RefusalRead {
         changes.tryEmit(Unit)
     }
 }
-
-/** Which refresh is publishing: the order refreshes began in. */
-@JvmInline
-internal value class RefreshTicket(val number: Long)
 
 /** The latest refused attestation's facts, as a bug report reads them — `null` while none is recorded. */
 interface RefusalRead {

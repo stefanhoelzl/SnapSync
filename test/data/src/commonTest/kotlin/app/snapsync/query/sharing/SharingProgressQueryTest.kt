@@ -28,7 +28,10 @@ import app.snapsync.domain.upload.StoredBytes
 import app.snapsync.domain.upload.UploadKey
 import app.snapsync.mock.ClockMock
 import app.snapsync.testids.testAssetId
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -54,18 +57,18 @@ class SharingProgressQueryTest {
 
     private fun ids(vararg names: String): Set<AssetId> = names.mapTo(mutableSetOf(), ::testAssetId)
 
-    private fun TestScope.query() = SharingProgressQuery(
+    /** The query as state, as the composition shares it (`SharedState`). */
+    private fun TestScope.query(): StateFlow<SharingProgressRead> = SharingProgressQuery(
         foreground,
         r.device.shared.changes,
         r.device.membership,
         UploadProgress(r.device.shared),
         admitted,
-        backgroundScope,
-    )
+    ).progress.stateIn(backgroundScope, SharingStarted.WhileSubscribed(), SharingProgressRead.NotYetRead)
 
     /** The query, followed as a screen follows it, the app in front. */
-    private fun TestScope.followed(): SharingProgressQuery = query().also {
-        it.state.launchIn(backgroundScope)
+    private fun TestScope.followed(): StateFlow<SharingProgressRead> = query().also {
+        it.launchIn(backgroundScope)
         foreground.entered()
         runCurrent()
     }
@@ -100,18 +103,18 @@ class SharingProgressQueryTest {
         val unfollowed = query()
         foreground.entered()
         runCurrent()
-        assertEquals(SharingProgressRead.NotYetRead, unfollowed.state.value)
+        assertEquals(SharingProgressRead.NotYetRead, unfollowed.value)
     }
 
     @Test
     fun `read rows beside an uncounted total are not read yet`() = runTest {
         shared("A")
         val query = followed()
-        assertEquals(SharingProgressRead.NotYetRead, query.state.value, "the total is not counted")
+        assertEquals(SharingProgressRead.NotYetRead, query.value, "the total is not counted")
 
         admitted.counted(ids("A"))
         runCurrent()
-        assertEquals(read(shared = 1, total = 1, handedOver = 0), query.state.value)
+        assertEquals(read(shared = 1, total = 1, handedOver = 0), query.value)
     }
 
     @Test
@@ -121,7 +124,7 @@ class SharingProgressQueryTest {
         discovered("D")
         admitted.counted(ids("A", "B", "C", "D"))
 
-        assertEquals(read(shared = 1, total = 4, handedOver = 1), followed().state.value)
+        assertEquals(read(shared = 1, total = 4, handedOver = 1), followed().value)
     }
 
     @Test
@@ -129,11 +132,11 @@ class SharingProgressQueryTest {
         shared("A")
         admitted.counted(ids("A", "B"))
         val query = followed()
-        assertEquals(read(shared = 1, total = 2, handedOver = 0), query.state.value)
+        assertEquals(read(shared = 1, total = 2, handedOver = 0), query.value)
 
         handedOver("B")
         runCurrent()
-        assertEquals(read(shared = 1, total = 2, handedOver = 1), query.state.value)
+        assertEquals(read(shared = 1, total = 2, handedOver = 1), query.value)
     }
 
     @Test
@@ -146,11 +149,11 @@ class SharingProgressQueryTest {
         val elsewhere = sharedOver(r.device.databases)
         handedOver(WalkRecord(elsewhere, walkClock), RowTransitions(elsewhere), "B")
         runCurrent()
-        assertEquals(read(shared = 1, total = 2, handedOver = 0), query.state.value, "not yet told")
+        assertEquals(read(shared = 1, total = 2, handedOver = 0), query.value, "not yet told")
 
         ChangedElsewhere(r.device.shared, r.file).changed(LEDGER_DB_NAME)
         runCurrent()
-        assertEquals(read(shared = 1, total = 2, handedOver = 1), query.state.value)
+        assertEquals(read(shared = 1, total = 2, handedOver = 1), query.value)
     }
 
     @Test
@@ -163,11 +166,11 @@ class SharingProgressQueryTest {
 
         handedOver("B")
         runCurrent()
-        assertEquals(read(shared = 1, total = 2, handedOver = 0), query.state.value, "away: not read")
+        assertEquals(read(shared = 1, total = 2, handedOver = 0), query.value, "away: not read")
 
         foreground.entered()
         runCurrent()
-        assertEquals(read(shared = 1, total = 2, handedOver = 1), query.state.value)
+        assertEquals(read(shared = 1, total = 2, handedOver = 1), query.value)
     }
 
     @Test
@@ -175,24 +178,24 @@ class SharingProgressQueryTest {
         shared("A")
         admitted.counted(ids("A"))
         val query = followed()
-        val good = query.state.value
+        val good = query.value
 
         r.device.databases.unreadable(LEDGER_DB_NAME, on = true)
         r.device.shared.changes.announce()
         runCurrent()
-        assertEquals(good, query.state.value)
+        assertEquals(good, query.value)
     }
 
     @Test
     fun `no membership counts a zero, not an unread`() = runTest {
         admitted.counted(emptySet())
-        assertEquals(read(shared = 0, total = 0, handedOver = 0), followed().state.value)
+        assertEquals(read(shared = 0, total = 0, handedOver = 0), followed().value)
     }
 
     @Test
     fun `a membership that cannot be read counts no one's rows`() = runTest {
         r.device.databases.lock()
         admitted.counted(emptySet())
-        assertEquals(read(shared = 0, total = 0, handedOver = 0), followed().state.value)
+        assertEquals(read(shared = 0, total = 0, handedOver = 0), followed().value)
     }
 }

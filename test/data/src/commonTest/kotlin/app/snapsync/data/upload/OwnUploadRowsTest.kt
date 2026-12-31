@@ -46,7 +46,7 @@ class OwnUploadRowsTest {
     private val event = testEventId("E1")
     private val other = testEventId("E2")
 
-    private val captured = CaptureDate.Dated(TimestampText.parse("2026-07-01T10:00:00Z"))
+    private val captured = CaptureDate.Dated(TimestampText.parse("2026-07-01T10:00:00Z")!!)
     private val detail = RowDetail(captured, "image/heic", "IMG_0001.HEIC")
 
     private fun key(asset: String, role: ResourceRole = ResourceRole.PRIMARY) =

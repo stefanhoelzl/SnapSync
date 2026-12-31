@@ -1,6 +1,6 @@
 package app.snapsync.data.album
 
-import app.snapsync.data.gallery.GalleryTranslation.platformId
+import app.snapsync.data.gallery.GalleryTranslation.platformIds
 import app.snapsync.data.gallery.PhotoGrants
 import app.snapsync.domain.album.AlbumAdd
 import app.snapsync.domain.album.AlbumContents
@@ -48,7 +48,7 @@ class AlbumFiling(private val gallery: GalleryReader) {
      * it no longer holds is skipped, one already there is left as it is.
      */
     suspend fun add(album: EventAlbumId, assets: List<AssetId>): AlbumAdd =
-        when (gallery.addToAlbum(PlatformAlbumId(album.value), assets.mapTo(linkedSetOf()) { it.platformId() })) {
+        when (gallery.addToAlbum(PlatformAlbumId(album.value), assets.platformIds())) {
             WriteOutcome.Ok -> AlbumAdd.Added
             is WriteOutcome.Failed -> AlbumAdd.NotAdded
         }

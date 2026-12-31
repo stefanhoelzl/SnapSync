@@ -1,7 +1,7 @@
 package app.snapsync.data.sharing
 
 import app.snapsync.data.gallery.GalleryTranslation.facts
-import app.snapsync.data.gallery.GalleryTranslation.platformId
+import app.snapsync.data.gallery.GalleryTranslation.platformIds
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetFacts
 import app.snapsync.domain.asset.AssetId
@@ -29,7 +29,7 @@ interface AssetResources {
 /** Resources read from the gallery by id, one batched request for every admitted asset. */
 class GalleryResources(private val gallery: GalleryReader) : AssetResources {
     override suspend fun of(ids: Set<AssetId>): GalleryRead<List<GalleryAssetResources>> =
-        gallery.resources(ids.mapTo(linkedSetOf()) { it.platformId() })
+        gallery.resources(ids.platformIds())
 }
 
 /** What a walk of the library produced. */

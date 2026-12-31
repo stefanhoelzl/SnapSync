@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import app.snapsync.contracts.UiUnderTest
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.album.AlbumContents
 import app.snapsync.domain.event.CreateResult
@@ -88,7 +89,11 @@ import app.snapsync.domain.sharing.CaptureRangeVerdict
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgressRead
+import app.snapsync.domain.trust.AttestationHealthVerdict
+import app.snapsync.domain.trust.AttestationState
 import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.LatestRefresh
+import app.snapsync.domain.trust.NoToken
 import app.snapsync.domain.version.Store
 import app.snapsync.domain.version.VersionRefusal
 import app.snapsync.format.InviteLinkText
@@ -200,14 +205,14 @@ private const val SOURCE = "StatusScreenTour.kt"
 private const val ABOVE_THE_SHEET_PX = 5f
 
 private val MEMBERSHIP: Membership = run {
-    val start = EventStart(TimestampText.parse("2026-07-04T18:00:00Z"))
-    val end = EventEnd(TimestampText.parse("2026-07-20T18:00:00Z"))
+    val start = EventStart(TimestampText.parse("2026-07-04T18:00:00Z")!!)
+    val end = EventEnd(TimestampText.parse("2026-07-20T18:00:00Z")!!)
     val event = Event(
         id = EventId.parse(JOINED_ID)!!,
         name = (EventName.of("Anna’s Birthday") as EventNameVerdict.Ok).name,
         range = (EventRange.of(start, end) as EventRangeVerdict.Ok).range,
         openUntil = null,
-        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")),
+        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")!!),
         encryption = Encryption.Plain,
         members = null,
     )
@@ -221,12 +226,12 @@ private val OTHER_EVENT = JoinDetails.Found(
         name = (EventName.of("Anna’s Wedding") as EventNameVerdict.Ok).name,
         range = (
             EventRange.of(
-                EventStart(TimestampText.parse("2026-07-04T18:00:00Z")),
-                EventEnd(TimestampText.parse("2026-07-20T18:00:00Z")),
+                EventStart(TimestampText.parse("2026-07-04T18:00:00Z")!!),
+                EventEnd(TimestampText.parse("2026-07-20T18:00:00Z")!!),
             ) as EventRangeVerdict.Ok
             ).range,
         openUntil = null,
-        deletesAt = DeletesAt(TimestampText.parse("2026-08-03T18:00:00Z")),
+        deletesAt = DeletesAt(TimestampText.parse("2026-08-03T18:00:00Z")!!),
         encryption = Encryption.Plain,
         members = null,
     ),
@@ -361,9 +366,7 @@ abstract class StatusScreenTour {
                 creation = creations.status,
                 versionRefusal = MutableStateFlow(refusal),
                 verification = DeviceVerification(
-                    attested = MutableStateFlow(true),
-                    refusal = MutableStateFlow(deviceRefusal),
-                    fault = MutableStateFlow(null),
+                    attestation = MutableStateFlow(attestationOf(deviceRefusal)),
                     service = MutableStateFlow(null),
                 ),
                 foreground = MutableStateFlow(ForegroundReturn.NONE),
@@ -396,7 +399,7 @@ abstract class StatusScreenTour {
                 create = command { r: CreateRequest ->
                     answered(r.id, creations, CreateResult.Failed(ServiceFault.UNREACHABLE))
                 },
-                join = command { r: JoinRequest -> answered(r.id, statuses.join, JoinCommit.Failed()) },
+                join = command { r: JoinRequest -> answered(r.id, statuses.join, JoinCommit.Failed(FailureCause.OnDevice)) },
                 platform = PlatformCommands(
                     share = command { _: ShareRequest -> },
                     requestAccess = command { _: Unit -> },
@@ -773,3 +776,10 @@ abstract class StatusScreenTour {
         waitForIdle()
     }
 }
+
+/** A credential that is held, though the service refused this phone last for [refusal] — `null`: it refused nothing. */
+private fun attestationOf(refusal: DeviceRefusal?): AttestationState = AttestationState.INITIAL.settled(
+    AttestationState.INITIAL.ticket,
+    AttestationHealthVerdict.Attested,
+    refusal?.let { LatestRefresh.Missed(NoToken.Refused(it)) } ?: LatestRefresh.Held,
+)

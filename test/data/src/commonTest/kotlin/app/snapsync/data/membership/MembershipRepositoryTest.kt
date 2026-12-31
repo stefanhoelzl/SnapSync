@@ -2,8 +2,11 @@
 
 package app.snapsync.data.membership
 
+import app.snapsync.data.store.LEDGER_DB_NAME
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.Stored
+import app.snapsync.data.store.StoredDate
+import app.snapsync.data.store.db.LedgerDatabase
 import app.snapsync.data.store.use
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.event.DeletesAt
@@ -23,6 +26,8 @@ import app.snapsync.domain.sharing.Direction
 import app.snapsync.format.TimestampText
 import app.snapsync.levers.WriteKind
 import app.snapsync.mock.DatabasesMock
+import app.snapsync.ports.DbOpen
+import app.snapsync.ports.DbResult
 import app.snapsync.testids.testEventId
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -82,6 +87,12 @@ class MembershipRepositoryTest {
         assertIs<MembershipRead.Unavailable>(legacy.read())
     }
 
+    /** Runs [statement] on the shared database, as a corrupt file would hold it. */
+    private fun sql(statement: String) {
+        val open = assertIs<DbOpen.Opened>(device.port().open(LEDGER_DB_NAME, LedgerDatabase.Schema, readOnly = false))
+        assertIs<DbResult.Ok<*>>(open.database.execute { it.execute(null, statement, 0) })
+    }
+
     /** The membership row as written raw, each date as [dates] give it — a row a build of the past may have left. */
     private fun stored(
         id: Stored<EventId> = Stored.Valid(testEventId(EVENT)),
@@ -95,11 +106,11 @@ class MembershipRepositoryTest {
             it.membershipQueries.saveMembership(
                 eventId = id,
                 name = name,
-                minPhotoDate = CaptureCutoff(TimestampText.parse(from)),
-                startsAt = EventStart(TimestampText.parse(start)),
-                endsAt = EventEnd(TimestampText.parse(end)),
-                maxPhotoDate = CaptureCeiling(TimestampText.parse(until)),
-                deletesAt = DeletesAt(TimestampText.parse("2026-08-21T18:00:00Z")),
+                minPhotoDate = StoredDate.Read(CaptureCutoff(TimestampText.parse(from)!!)),
+                startsAt = StoredDate.Read(EventStart(TimestampText.parse(start)!!)),
+                endsAt = StoredDate.Read(EventEnd(TimestampText.parse(end)!!)),
+                maxPhotoDate = StoredDate.Read(CaptureCeiling(TimestampText.parse(until)!!)),
+                deletesAt = StoredDate.Read(DeletesAt(TimestampText.parse("2026-08-21T18:00:00Z")!!)),
                 direction = Direction.Both,
                 saveToAlbum = AlbumChoice.LibraryOnly,
                 membersActive = 3,
@@ -157,6 +168,17 @@ class MembershipRepositoryTest {
         }
     }
 
+    @Test
+    fun `a stored date that is no instant makes the row unreadable, and a join replaces it`() {
+        for (column in listOf("minPhotoDate", "startsAt", "endsAt", "maxPhotoDate", "deletesAt", "openUntil")) {
+            stored()
+            sql("UPDATE membership SET $column = 'not a date'")
+            assertTrue(assertIs<MembershipRead.Unavailable>(repository.read(), column).refused, column)
+        }
+        assertEquals(EnterResult.Entered(active()), repository.enter(enrolled()))
+        assertEquals(MembershipRead.Joined(active()), repository.read())
+    }
+
     // capability `join-event`, "An unknown range shares nothing": a row this build refuses holds nothing a join could lose,
     // and keeping it would leave the member unable to join any event.
     @Test
@@ -187,6 +209,21 @@ class MembershipRepositoryTest {
         val fresh = MembershipRepository(sharedOver(device))
         fresh.reload()
         assertIs<MembershipRead.Unavailable>(fresh.state.value, "with nothing conclusive yet, unavailable it is")
+    }
+
+    @Test
+    fun `of two reloads at once the newer read stands`() {
+        val overtaking = OvertakenDatabases(device.port())
+        val raced = MembershipRepository(SharedDatabase(overtaking, Copied))
+        assertIs<MembershipRead.NotJoined>(raced.state.value)
+
+        // Between the first reload's read and what it publishes: a join is written, and another reload shows it.
+        overtaking.afterNextStatement = {
+            raced.enter(enrolled())
+            raced.reload()
+        }
+        raced.reload()
+        assertEquals(MembershipRead.Joined(active()), raced.state.value, "never back to not joined")
     }
 
     @Test
@@ -300,7 +337,7 @@ class MembershipRepositoryTest {
         checks.stamp(
             EventCheck.STATE,
             testEventId(EVENT),
-            TimestampText.parse("2026-07-22T12:00:00Z"),
+            TimestampText.parse("2026-07-22T12:00:00Z")!!,
         )
 
         val left = assertIs<LeaveResult.Left>(repository.leave())

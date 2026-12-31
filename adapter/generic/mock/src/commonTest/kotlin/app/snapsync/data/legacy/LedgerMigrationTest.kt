@@ -150,10 +150,10 @@ private fun membershipFile(eventId: String): Files = inMemoryFiles().apply {
     val config = LegacyMembership(
         testEventId(eventId),
         name = "Anna's Birthday",
-        minPhotoDate = CaptureCutoff(TimestampText.parse("2026-07-06T14:32:11Z")),
-        maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-08-05T14:32:11Z")),
-        endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")),
-        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")),
+        minPhotoDate = CaptureCutoff(TimestampText.parse("2026-07-06T14:32:11Z")!!),
+        maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-08-05T14:32:11Z")!!),
+        endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")!!),
+        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")!!),
     )
     write(FileArea.SHARED, LegacyRecords.CONFIG_FILE_NAME, LegacyFiles.config(config))
 }

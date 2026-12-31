@@ -4,6 +4,7 @@ import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.network.NetworkAccess
 import app.snapsync.domain.request.OwnPage
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.time.Timestamp
 import app.snapsync.domain.trust.DeviceRefusal
@@ -28,6 +29,13 @@ internal val NetworkAccess.notice: NetworkNotice?
         is NetworkAccess.Online -> null
         NetworkAccess.Offline -> NetworkNotice.OFFLINE
         NetworkAccess.Blocked -> NetworkNotice.BLOCKED
+    }
+
+/** The condition of SnapSync's service the member is told [this] as — `null` when the service was not the cause. */
+internal val FailureCause.told: ServiceFault?
+    get() = when (this) {
+        is FailureCause.Service -> fault
+        FailureCause.Answered, FailureCause.OnDevice -> null
     }
 
 /** How the member is told [this] failure of SnapSync's service. */

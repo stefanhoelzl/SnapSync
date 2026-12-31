@@ -374,7 +374,7 @@ class DeletionLedgerTest {
      * `OnCredentialChanged`, the join's step), the decision the domain's (`PushRegistrationVerdict`, `PushTailVerdict`).
      * Network: a feature class that launched its own collection, held the grace rule inside it and was the screen's read
      * model too, bundled with the counts poller. The rule is the domain's (`NetworkNotice`), the watch scheduling's
-     * (`GatedWatch`), what is told data's (`NetworkStatus`), the screen's read a query (`NetworkStatusQuery`).
+     * (`SettledWatch`), what is told data's (`NetworkStatus`), the screen's read a query (`NetworkStatusQuery`).
      * Mobile data: a service holding a `StateFlow` seeded at composition, set from a lambda in the command door and
      * handed to the transfers as function references. The choice is the domain's (`MobileDataChoice`), its store data's
      * (`MobileDataStore`), a change a request (`OnMobileDataChanged`, `SetMobileData`) answered on a status.

@@ -1,5 +1,6 @@
 package app.snapsync.buildlogic.detekt
 
+import io.gitlab.arturbosch.detekt.test.TestConfig
 import io.gitlab.arturbosch.detekt.test.lint
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,6 +90,25 @@ class LayerRulesTest {
             """.trimIndent(),
         )
         assertEquals(2, findings.size, findings.map { it.message }.toString())
+    }
+
+    @Test
+    fun `a flow shared or a lock held outside the runtime is a finding, except a listed class's own lock`() {
+        val code = """
+            class Mutex(val locked: Boolean = false)
+            fun stateIn(scope: String) = scope
+            fun shareIn(scope: String) = scope
+            fun launchIn(scope: String) = scope
+            class Store { val lock = Mutex() }
+            class Other { val lock = Mutex() }
+            fun run() {
+                stateIn("a")
+                shareIn("a")
+                launchIn("a")
+            }
+        """.trimIndent()
+        assertEquals(5, CoroutinesInScheduling().lint(code).size)
+        assertEquals(4, CoroutinesInScheduling(TestConfig("ownLock" to listOf("Store"))).lint(code).size)
     }
 
     @Test

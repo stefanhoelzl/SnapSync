@@ -32,7 +32,7 @@ class StagingSweep(
      * being exported or handed to the session, so a file about to be sent is never taken for unclaimed.
      */
     suspend fun releaseUnclaimed(event: EventId?) =
-        fromFiles.locked { sweep(event, session.live().mapNotNullTo(HashSet()) { it.tag }) }
+        fromFiles.alone { sweep(event, session.live().mapNotNullTo(HashSet()) { it.tag }) }
 
     private suspend fun sweep(event: EventId?, sending: Set<String>) =
         when (val listed = files.list(FileArea.SHARED, UPLOAD_STAGING_DIR)) {

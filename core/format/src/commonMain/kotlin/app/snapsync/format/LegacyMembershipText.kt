@@ -150,7 +150,7 @@ object LegacyMembershipText {
 
     private fun stringOf(element: JsonElement): String? = (element as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-    private fun timestampOf(element: JsonElement): Timestamp? = stringOf(element)?.let(TimestampText::parseOrNull)
+    private fun timestampOf(element: JsonElement): Timestamp? = stringOf(element)?.let(TimestampText::parse)
 
     private fun openUntilOf(element: JsonElement): OpenUntil? = timestampOf(element)?.let(::OpenUntil)
 

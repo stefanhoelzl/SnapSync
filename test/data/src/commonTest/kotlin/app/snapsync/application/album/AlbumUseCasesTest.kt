@@ -172,7 +172,7 @@ class AlbumUseCasesTest {
 
     private fun found(asset: String, at: String) = FoundResource(
         UploadKey.of(AssetId.parse(asset)!!, ResourceRole.PRIMARY, "IMG.HEIC"),
-        RowDetail(CaptureDate.Dated(TimestampText.parse(at)), "image/heic", "IMG.HEIC"),
+        RowDetail(CaptureDate.Dated(TimestampText.parse(at)!!), "image/heic", "IMG.HEIC"),
     )
 
     private fun ownAlbumPhotos(library: AlbumLibrary = AlbumLibrary()) =

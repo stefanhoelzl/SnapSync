@@ -89,6 +89,7 @@ flowchart LR
   adapter_generic_app --> test_edge
   adapter_generic_app --> test_verifies
   adapter_generic_mock --> adapter_generic_app
+  adapter_generic_mock --> core_application
   adapter_generic_mock --> core_composition_extension
   adapter_generic_mock --> core_composition_process
   adapter_generic_mock --> core_data
@@ -224,6 +225,7 @@ flowchart LR
   core_data --> core_format
   core_data --> core_inbound
   core_data --> core_ports
+  core_data --> core_scheduling
   core_data --> core_wire
   core_entrypoints --> core_application
   core_entrypoints --> core_data

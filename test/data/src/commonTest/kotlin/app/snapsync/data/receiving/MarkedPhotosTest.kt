@@ -70,7 +70,7 @@ class MarkedPhotosTest {
         }
 
     @Test
-    fun `nothing in the window reads no resource, and a library or resources it cannot read find no mark`() = runTest {
+    fun `nothing in the window reads no resource, and a library or resources it cannot read are not readable`() = runTest {
         val library = Library()
         val marked = MarkedPhotos(library.reader, library.selection)
         assertEquals(emptyMap(), assertIs<MarkedRead.Found>(marked.inWindow(window, emptySet())).byToken)
@@ -83,10 +83,10 @@ class MarkedPhotosTest {
         val blind = object : GalleryReader by noResources.reader {
             override suspend fun resources(ids: Set<PlatformAssetId>) = GalleryRead.NotReadable
         }
-        assertEquals(
-            emptyMap(),
-            assertIs<MarkedRead.Found>(MarkedPhotos(blind, noResources.selection).inWindow(window, emptySet())).byToken,
-            "a miss downloads it again, never harms",
+        assertSame(
+            MarkedRead.NotReadable,
+            MarkedPhotos(blind, noResources.selection).inWindow(window, emptySet()),
+            "names it could not read are not photos without a mark",
         )
     }
 

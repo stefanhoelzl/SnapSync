@@ -46,6 +46,7 @@ import app.snapsync.domain.request.RequestId
 import app.snapsync.domain.request.SettingsRequest
 import app.snapsync.domain.request.ShareRequest
 import app.snapsync.domain.request.SwitchRequest
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.CaptureRange
 import app.snapsync.domain.sharing.SharingProgressRead
@@ -184,7 +185,7 @@ internal class TestRequests {
 internal class TestCommands(
     private val leave: () -> Unit = {},
     private val create: suspend (CreateRequest) -> CreateResult? = { null },
-    private val commitJoin: suspend (JoinChoice) -> JoinCommit? = { _ -> JoinCommit.Failed() },
+    private val commitJoin: suspend (JoinChoice) -> JoinCommit? = { _ -> JoinCommit.Failed(FailureCause.OnDevice) },
     private val share: (url: String, title: String) -> Unit = { _, _ -> },
     private val requestAccess: () -> Unit = {},
     private val openSettings: () -> Unit = {},
@@ -224,7 +225,11 @@ internal class TestCommands(
             requests.answer(r.id, requests.creation, CreateResult.Failed(ServiceFault.UNREACHABLE)) { create(r) }
         },
         join = command { r: JoinRequest ->
-            requests.answer(r.id, requests.statuses.join, JoinCommit.Failed()) { commitJoin(r.choice) }
+            requests.answer(
+                r.id,
+                requests.statuses.join,
+                JoinCommit.Failed(FailureCause.OnDevice),
+            ) { commitJoin(r.choice) }
         },
         platform = PlatformCommands(
             share = command { r: ShareRequest -> share(r.text.raw, r.title) },
@@ -242,7 +247,11 @@ internal class TestCommands(
             requests.answer(r.id, requests.statuses.settings, SettingsResult.NotCurrent) { reconfigure(r.choice) }
         },
         rename = command { r: RenameRequest ->
-            requests.answer(r.id, requests.statuses.rename, RenameResult.Failed()) { rename(r.event, r.name) }
+            requests.answer(
+                r.id,
+                requests.statuses.rename,
+                RenameResult.Failed(FailureCause.OnDevice),
+            ) { rename(r.event, r.name) }
         },
         switch = command { r: SwitchRequest ->
             requests.answer(r.id, requests.statuses.switch, SwitchVerdict.Ask) { switch(r.invite) }

@@ -6,18 +6,21 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.snapsync.data.store.SharedDatabase.Companion.sharedDatabaseOver
 import app.snapsync.data.store.db.LedgerDatabase
+import app.snapsync.domain.program.InvalidProgramState
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.inbound.Log
 import app.snapsync.inbound.LogLevel
 import app.snapsync.inbound.LogLine
 import app.snapsync.inbound.LogWriter
 import app.snapsync.mock.DatabasesMock
+import app.snapsync.ports.Databases
 import app.snapsync.ports.DbOpen
 import app.snapsync.ports.DbResult
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 /**
@@ -83,6 +86,20 @@ class OwnedDatabaseTest {
             listOf("database" to "stuck.db", "from" to 1L, "to" to 2L),
             report.fields.take(3).map { it.name to it.value },
         )
+    }
+
+    @Test
+    fun `a read-write open answered as only a read-only one may be is a broken port, never a failed store`() {
+        for (answer in listOf(DbOpen.Missing, DbOpen.OldSchema)) {
+            val broken = object : Databases by device.port() {
+                override fun open(name: String, schema: SqlSchema<QueryResult.Value<Unit>>, readOnly: Boolean): DbOpen =
+                    answer
+            }
+            val over = object : OwnedDatabase<Unit>(broken, "broken.db", Unmigratable(1)) {
+                override fun over(driver: SqlDriver) = Unit
+            }
+            assertFailsWith<InvalidProgramState>("$answer") { over.execute { } }
+        }
     }
 
     @Test

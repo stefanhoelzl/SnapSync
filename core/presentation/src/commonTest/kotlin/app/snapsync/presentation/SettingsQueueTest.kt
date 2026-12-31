@@ -20,10 +20,10 @@ import app.snapsync.ui.state.JoinedSurface
 import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.SwitchTo
 import app.snapsync.ui.state.UiIntent
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
@@ -45,12 +45,11 @@ private val MEMBERSHIP = TestMembership(
 private val SETTLED = SharingProgressRead.Read(SharingProgress(shared = 0, total = 0, handedOver = 0))
 
 /**
- * The settings' one queue (capability `manage-membership`): every settings act runs after the ones before it, on the
- * container's own scope. These pin what the queue does with an act that throws, and with an act whose membership —
- * or whose question — is gone by the time its turn comes. `StatusContainerHostSurfacesTest` owns what the settings
- * apply.
+ * The settings' one order (capability `manage-membership`): every settings act runs after the ones before it have
+ * ended. These pin what follows an act that throws, and what becomes of an act whose membership — or whose question —
+ * is gone by the time its turn comes. `StatusContainerHostSurfacesTest` owns what the settings apply.
  *
- * The queue's worker runs on the container's scope, here the test's, so each act runs exactly at [runCurrent].
+ * The container runs on the test's scheduler, so each act runs exactly at [runCurrent].
  */
 class SettingsQueueTest {
 
@@ -67,7 +66,7 @@ class SettingsQueueTest {
         }
     }
 
-    private fun host(world: World, scope: CoroutineScope) = testHost(
+    private fun TestScope.host(world: World) = testHost(
         testQueries(
             FixedSync(SETTLED),
             MutableStateFlow(PhotoGrant.FULL),
@@ -76,7 +75,7 @@ class SettingsQueueTest {
             network = AlwaysOnline,
             mobileData = AlwaysAllowed,
         ),
-        scope,
+        backgroundScope,
         cutoffFormatter = CutoffFormatter(
             now = instants({ Instant.parse("2026-07-09T12:00:00Z") }),
             zone = TimeZone.UTC,
@@ -84,13 +83,13 @@ class SettingsQueueTest {
         commands = world.saved.door,
         shareableCount = noQueries,
         joinDetails = unanswered,
-        reduction = Dispatchers.Default,
+        reduction = StandardTestDispatcher(testScheduler),
     )
 
     @Test
     fun `the settings opened after the membership ended open nothing`() = runTest {
         val world = World().apply { config.value = null }
-        val host = host(world, backgroundScope)
+        val host = host(world)
 
         host.onIntent(UiIntent.OpenReconfigure)
         runCurrent()
@@ -105,7 +104,7 @@ class SettingsQueueTest {
     @Test
     fun `a change whose membership ended before its turn applies nothing`() = runTest {
         val world = World()
-        val host = host(world, backgroundScope)
+        val host = host(world)
         host.onIntent(UiIntent.OpenReconfigure)
         runCurrent()
 
@@ -118,9 +117,30 @@ class SettingsQueueTest {
     }
 
     @Test
+    fun `an act that failed holds up none after it`() = runTest {
+        val world = World()
+        val apply = world.saved.handedOver
+        var failures = 0
+        world.saved.handedOver = { request ->
+            if (request is SettingsRequest && failures++ == 0) error("the door failed")
+            apply(request)
+        }
+        val host = host(world)
+        host.onIntent(UiIntent.OpenReconfigure)
+        runCurrent()
+
+        host.onIntent(UiIntent.SaveToAlbum(SwitchTo.ON))
+        host.onIntent(UiIntent.ReceiveOn(SwitchTo.OFF))
+        runCurrent()
+
+        assertEquals(2, failures, "the second change was asked for too")
+        assertEquals(1, world.reconfigured.size, "and only the first was lost")
+    }
+
+    @Test
     fun `stop sharing tapped after keep sharing applies nothing`() = runTest {
         val world = World()
-        val host = host(world, backgroundScope)
+        val host = host(world)
         host.onIntent(UiIntent.OpenReconfigure)
         runCurrent()
         host.onIntent(UiIntent.ShareOn(SwitchTo.OFF))
@@ -136,7 +156,7 @@ class SettingsQueueTest {
     @Test
     fun `stop sharing after the membership ended applies nothing`() = runTest {
         val world = World()
-        val host = host(world, backgroundScope)
+        val host = host(world)
         host.onIntent(UiIntent.OpenReconfigure)
         runCurrent()
         host.onIntent(UiIntent.ShareOn(SwitchTo.OFF))
@@ -153,7 +173,7 @@ class SettingsQueueTest {
     @Test
     fun `settings left open when the event's photos are deleted give way to the status`() = runTest {
         val world = World()
-        val host = host(world, backgroundScope)
+        val host = host(world)
         host.onIntent(UiIntent.OpenReconfigure)
         runCurrent()
         host.screen.first { (it.layer as? Layer.Joined)?.surface is JoinedSurface.Reconfigure }

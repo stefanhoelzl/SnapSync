@@ -44,7 +44,7 @@ internal class StoredRows {
         foundAt: String?,
         foundBy: String?,
     ): Mapped {
-        val discovered = foundAt?.let(TimestampText::parseOrNull)?.let { Discovery(it, foundBy) }
+        val discovered = foundAt?.let(TimestampText::parse)?.let { Discovery(it, foundBy) }
         val detail = RowDetail(TimestampText.captureDate(creationDate), contentType, originalFilename, discovered)
         return Mapped(key, UploadKeyText.parse(key)?.let { row(it, state, detail, destinationPath) })
     }

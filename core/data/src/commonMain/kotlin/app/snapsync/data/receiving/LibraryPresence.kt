@@ -1,7 +1,7 @@
 package app.snapsync.data.receiving
 
 import app.snapsync.data.gallery.GalleryTranslation.assetId
-import app.snapsync.data.gallery.GalleryTranslation.platformId
+import app.snapsync.data.gallery.GalleryTranslation.platformIds
 import app.snapsync.data.gallery.PhotoGrants
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.read
 import app.snapsync.data.sharing.SelectionSnapshots
@@ -37,7 +37,7 @@ class LibraryPresence(private val gallery: GalleryReader, private val selection:
         }
 
     private suspend fun fetched(ids: Set<AssetId>): Map<AssetId, AssetPresence> =
-        when (val read = gallery.assetsById(ids.mapTo(linkedSetOf()) { it.platformId() })) {
+        when (val read = gallery.assetsById(ids.platformIds())) {
             is GalleryRead.Read -> read.value.mapTo(mutableSetOf()) { it.id.assetId() }
                 .let { found -> ids.associateWith { AssetPresence.inLibrary(it in found) } }
             GalleryRead.NotReadable -> ids.associateWith { AssetPresence.UNKNOWN }

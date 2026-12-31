@@ -108,6 +108,9 @@ class OnSilentPush(runtime: Runtime, private val prelude: Prelude, …) : Backgr
 - **A use case's outcome carries what the member is told.** A refusal is one case of a sealed group whose `answer` is
   the request's answer (`EnrollOutcome.NotEnrolled.answer: JoinCommit`), so an entry point branches only on whether the
   operation went ahead, and the mapping is the use case's — unit-tested with it.
+- **A failure always says why** (`FailureCause`): the service failed (and how), it answered "no", or this phone could
+  not. `ServiceFault.toldAs` is the condition told of an answer nothing could be done with. Neither is ever `null` or
+  defaulted, so a new failure cannot be told as nothing.
 - A member's request is answered on its **status** (section 13): the entry point's first step is
   `ensure("answer") { status.settle(id, …) }`, so a run that ends early still answers, and the step that knows the
   outcome writes it with `done`.
@@ -356,9 +359,9 @@ A value's text — on the wire, in a store, in a JSON file — is the boundary's
 
 | format | the one place | |
 |---|---|---|
-| a timestamp's text (`yyyy-MM-dd'T'HH:mm:ss'Z'`) | `TimestampText` (`:core:format`) | `format`, `parse`, `parseOrNull`, and an asset's `captureDate`/`captureText` |
+| a timestamp's text (`yyyy-MM-dd'T'HH:mm:ss'Z'`) | `TimestampText` (`:core:format`) | `format`, `parse` (`null` for a text that is none), and an asset's `captureDate`/`captureText` |
 | a value in a JSON document | the document's own `XText` object in `:core:format` (`InviteLinkText`, `LegacyMembershipText`, `FootprintTrailText`) | a total decoder over the parsed tree: a typed catch of the library's failure, a value for every answer, never a throw |
-| a value in a database column | a `ColumnAdapter` per type (`data/store/DomainColumnAdapters.kt`) | wired once per database; the `.sq` column names its type (`TEXT AS EventId`) |
+| a value in a database column | a `ColumnAdapter` per type (`data/store/DomainColumnAdapters.kt`) | wired once per database; the `.sq` column names its type (`TEXT AS EventId`); a date reads as a `StoredDate`, so a text that is none makes its row unreadable and never throws |
 
 `:core:format` holds the formats the layers on both sides of the data layer need: a dependency on it hands over
 nothing but formats — no DTO, no port, no store. A column's Kotlin type lives in the `CREATE TABLE` of a migration,
@@ -620,16 +623,21 @@ private val kind = push.kind                                                   /
 ```
 *Gate:* `ConstructorsTouchNoPort`.
 
-**Two runs that must not overlap name an exclusion.** When work runs is scheduling's: the run that keeps a state holds
-the `Exclusion` from the step that starts keeping it, and releases it in an `ensure` step, so however it ends; work
-that would take the state runs `unlessHeld`, skipped — and logged — while it is held, waited for by a holder. Today the
-membership change: a join holds it from the key on, the sweep of a failed leave's leftovers yields to it.
+**Two runs that must not overlap name an exclusion.** When work runs is scheduling's: the run that keeps a state takes
+its own `turn` at the `Exclusion` in the step that starts keeping it, and releases that turn in an `ensure` step, so
+however it ends — and a run cancelled while it still waited releases nobody else's; work
+that would take the state runs `unlessHeld`, skipped — and logged — while it is held, waited for by a holder;
+work that must run waits its turn `alone`. The membership change: a join holds it from the key on, the sweep of a failed leave's leftovers yields to it. The staged
+files, and the making of a transfer: a sweep that must see a file and its transfer together, or neither, waits `alone`.
+Callers of one piece of work already under way — a credential's refresh — join it and take its answer (`JoinedWork`); one
+cancelled midway answers nobody, and a waiter makes its own.
 ```kotlin
-ensure("membership change") { change.release() }
-required { change.hold() }
+val turn = change.turn()
+ensure("membership change") { turn.release() }
+required { turn.take() }
 isolated("leftover key") { change.unlessHeld("leftover key") { keys.forget(none) } }
 ```
-*Gate:* `ExclusionTest`.
+*Gate:* `ExclusionTest`, `JoinedWorkTest`; no other `Mutex` but a listed class's own (`CoroutinesInScheduling`'s `ownLock`).
 
 **The one development port.** Production reads a development control only through `DevControls`. Its production
 adapter answers the inert values forever, and `@NeverAnswers` declares every answer it never gives; the only adapter
@@ -648,7 +656,8 @@ the same variability where nothing describes it. *Gate:* `DevControlsContainment
 | Data holds no `if`; a `when` only over a subject, every case named, used as an expression | detekt `DataShape` (`:core:data`) |
 | Only an entry point calls a use case | `EntryPointCall` + `OptInPinsTest` |
 | A step is one call | detekt `OneCallPerStep` (`:core:entrypoints`) |
-| Only the runtime starts coroutines | detekt `CoroutinesInScheduling` (`inbound`, `entrypoints`, `domain`, `data`, `application`, `query`) |
+| Only the runtime starts coroutines, shares a flow as state or holds a turn | detekt `CoroutinesInScheduling` (every core module but `scheduling`; `ownLock` lists the classes whose lock guards only their own state) |
+| Data reaches scheduling for its turns only | `DataTakesTurnsTest` |
 | Behaviour crosses as an interface, never a function-typed field, `fun interface` or alias | detekt `NoFunctionTypes` (every core module) |
 | A function lives on its type | detekt `NoTopLevelFunctions` (every core module; the composing functions excepted) |
 | A constructor touches no port | detekt `ConstructorsTouchNoPort` (`inbound`, `scheduling`, `domain`, `data`, `application`, `query`, `entrypoints`, `presentation`, the composition) |
@@ -665,7 +674,7 @@ the same variability where nothing describes it. *Gate:* `DevControlsContainment
 | The composition layer is wiring: graph classes of `val`s built by constructor calls, no branch, `lazy` or lambda, one composing function per process | `CompositionIsWiringTest` + the `composition` tier |
 | Nothing the shipped upload extension links opts into `@AppProcessOnly` | `ExtensionSafetyTest` |
 | No OS completion handler is stored in a field | `OsHandlerContainmentTest` |
-| Two runs that must not overlap name an `Exclusion` | `ExclusionTest` |
+| Two runs that must not overlap name an `Exclusion`; callers of work under way join it | `ExclusionTest`, `JoinedWorkTest` |
 | Production reads development controls only through `DevControls` | `DevControlsContainmentTest` + `NeverAnswersCheck` |
 | Every line through `Log`, its event a literal | `EventNameLiteralTest` |
 | Every core module has no uncovered line | `coverageZero` (credit per `alsoCoveredBy` in each module's `coverage { }`) |

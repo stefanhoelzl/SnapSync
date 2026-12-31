@@ -34,7 +34,7 @@ import app.snapsync.domain.report.ReportOutcome
 import app.snapsync.domain.request.LinkOutcome
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.SharingProgressRead
-import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.AttestationState
 import app.snapsync.domain.version.VersionRefusal
 import app.snapsync.entrypoints.OnCredentialChanged
 import app.snapsync.entrypoints.OnMembershipChanged
@@ -213,8 +213,8 @@ class AppGraph(
     val uploadDrains: SessionDrains = SessionDrains()
     val downloadDrains: SessionDrains = SessionDrains()
 
-    /** The foreground-gated network watch and what it tells the member. */
-    val network: NetworkGraph = NetworkGraph(runtime, ports.network)
+    /** The network, seen while the app is in front, and what it tells the member. */
+    val network: NetworkGraph = NetworkGraph(ports.network, foreground)
 
     /** The registration a delivered token, a new credential and a join run. */
     val pushRegister: RegisterPush = RegisterPush(services.pushTokens, services.pushRecord, backend.push)
@@ -314,13 +314,11 @@ class AppGraph(
     // ── What the status host and the control channel read of the graph, as values ──────────────────────────────────
     val joinDetails: JoinDetailsLookup get() = membershipLayers.joinDetails
     val membership: StateFlow<MembershipShown> get() = membershipLayers.query.shown
-    val sharingProgress: StateFlow<SharingProgressRead> get() = status.sharing.state
-    val downloadProgress: StateFlow<DownloadProgress> get() = receiving.progress.progress
+    val sharingProgress: StateFlow<SharingProgressRead> get() = status.sharing
+    val downloadProgress: StateFlow<DownloadProgress> get() = receiving.progress
     val serviceFault: StateFlow<ServiceFault?> get() = backend.serviceConditions.fault
     val foregroundReturns: StateFlow<ForegroundReturn> get() = foreground.returns
     val inFront: StateFlow<InFront> get() = foreground.inFront
     val versionRefusal: StateFlow<VersionRefusal?> get() = backend.versionGate.refusal
-    val attested: StateFlow<Boolean> get() = backend.attestationStatus.attested
-    val refusal: StateFlow<DeviceRefusal?> get() = backend.attestationStatus.refusal
-    val attestationFault: StateFlow<ServiceFault?> get() = backend.attestationStatus.fault
+    val attestation: StateFlow<AttestationState> get() = backend.attestationStatus.state
 }

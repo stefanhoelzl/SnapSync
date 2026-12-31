@@ -237,10 +237,10 @@ private fun joining(eventId: app.snapsync.domain.event.EventId): Membership.Acti
     val config = LegacyMembership(
         eventId = eventId,
         name = "Lake weekend",
-        minPhotoDate = CaptureCutoff(TimestampText.parse("2026-01-01T00:00:00Z")),
-        maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-01-31T00:00:00Z")),
-        endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")),
-        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")),
+        minPhotoDate = CaptureCutoff(TimestampText.parse("2026-01-01T00:00:00Z")!!),
+        maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-01-31T00:00:00Z")!!),
+        endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")!!),
+        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")!!),
     )
     val read = MembershipRepository(SharedStore().apply { persist(config) }.db).state.value
     return (read as MembershipRead.Joined).membership as Membership.Active

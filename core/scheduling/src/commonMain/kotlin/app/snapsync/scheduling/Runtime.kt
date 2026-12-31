@@ -90,10 +90,10 @@ class Runtime(
 
     /**
      * The process scope every run is launched in: supervised, on the composition lane, labelling each task with its
-     * run's trigger. Public only for the old zones' own launches, which phase 4 moves under entry points and sequences;
-     * no new code launches in it (`CoroutinesInScheduling`).
+     * run's trigger. This layer's alone: every other starts work through an entry point, a step or what the composition
+     * follows (`CoroutinesInScheduling`).
      */
-    val scope = CoroutineScope(
+    internal val scope = CoroutineScope(
         SupervisorJob(parent) + labelling(lane, threadLabel) +
             CoroutineExceptionHandler { context, failure ->
                 when (failure) {

@@ -6,6 +6,7 @@ import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.domain.membership.Enrolled
 import app.snapsync.domain.membership.JoinCommit
 import app.snapsync.domain.membership.Membership
+import app.snapsync.domain.service.FailureCause
 
 /** Enter the membership the server admitted this device to: the row that makes this device joined. */
 class EnterMembership(private val membership: MembershipRepository) {
@@ -33,6 +34,6 @@ sealed interface EnterOutcome {
 
     /** Nothing was written. The server's enrolment stands: a join is retried, never undone. */
     data object Failed : NotEntered {
-        override val answer = JoinCommit.Failed()
+        override val answer = JoinCommit.Failed(FailureCause.OnDevice)
     }
 }

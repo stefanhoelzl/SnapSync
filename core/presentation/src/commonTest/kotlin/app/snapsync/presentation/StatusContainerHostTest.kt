@@ -15,6 +15,7 @@ import app.snapsync.domain.invite.RendersInvite
 import app.snapsync.domain.membership.JoinChoice
 import app.snapsync.domain.membership.JoinCommit
 import app.snapsync.domain.request.CreateRequest
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
@@ -22,6 +23,7 @@ import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgress
 import app.snapsync.domain.sharing.SharingProgressRead
+import app.snapsync.domain.trust.AttestationState
 import app.snapsync.domain.trust.DeviceRefusal
 import app.snapsync.presentation.JoinGateRules.settled
 import app.snapsync.presentation.JoinedLayer.message
@@ -323,7 +325,7 @@ private fun host(
     requester: SpyRequester = SpyRequester(),
     configFake: FakeConfig = FakeConfig(),
     loadJoinDetails: suspend (String) -> JoinDetails = { JoinDetails.Unanswered(ServiceFault.UNREACHABLE) },
-    commitJoin: suspend (JoinChoice) -> JoinCommit = { _ -> JoinCommit.Failed() },
+    commitJoin: suspend (JoinChoice) -> JoinCommit = { _ -> JoinCommit.Failed(FailureCause.OnDevice) },
     leave: () -> Unit = {},
     verification: DeviceVerification = testVerification(),
     commands: TestCommands = TestCommands(
@@ -356,7 +358,7 @@ private fun TestScope.firstJoinGate(
     permission: PhotoGrant,
     requester: SpyRequester,
     configFake: FakeConfig = FakeConfig(null),
-    commitJoin: suspend (JoinChoice) -> JoinCommit = { _ -> JoinCommit.Failed() },
+    commitJoin: suspend (JoinChoice) -> JoinCommit = { _ -> JoinCommit.Failed(FailureCause.OnDevice) },
     // Counts details fetches — a switch's post-leave derivation must re-use the load, never re-run it.
     onLoad: () -> Unit = {},
     leave: () -> Unit = {},
@@ -1289,7 +1291,7 @@ class StatusContainerHostTest {
             permission = FakePermissionSource(PhotoGrant.FULL),
             configFake = FakeConfig(null),
             loadJoinDetails = { found("Anna's Birthday", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT) },
-            commitJoin = { _ -> JoinCommit.Failed() },
+            commitJoin = { _ -> JoinCommit.Failed(FailureCause.OnDevice) },
         ).testWithInternalState(this) {
             runOnCreate()
             containerHost.onInvite(invited(testEventId(EVENT_ID), null))
@@ -1972,7 +1974,7 @@ class StatusContainerHostTest {
             requester,
             commitJoin = { _ ->
                 commits++
-                JoinCommit.Failed()
+                JoinCommit.Failed(FailureCause.OnDevice)
             },
         ).testWithInternalState(this) {
             runOnCreate()
@@ -2005,7 +2007,7 @@ class StatusContainerHostTest {
             requester,
             commitJoin = { _ ->
                 commits++
-                JoinCommit.Failed()
+                JoinCommit.Failed(FailureCause.OnDevice)
             },
         ).testWithInternalState(this) {
             runOnCreate()
@@ -2145,13 +2147,13 @@ class StatusContainerHostTest {
         // Without this, a device whose token died shows "Syncing…" forever while every upload 401s. The
         // engine retries and loses nothing — but nothing ever arrives either, and nothing says so.
         val source = FakeSharingProgress()
-        val attested = MutableStateFlow(true)
+        val attested = MutableStateFlow(verified(attested = true))
         host(source, backgroundScope, verification = testVerification(attested)).testWithInternalState(this) {
             runOnCreate()
             source.progress = snapshot(pending = 5, completed = 0, total = 5)
             expectShown(syncing(up = Arrow.PULSING, counts = counts(0 to 5)))
 
-            attested.value = false // a renewal was attempted while the app was open — and it failed
+            attested.value = verified(attested = false) // a renewal was attempted while the app was open — and it failed
 
             expectShown(joined(SyncHealth.Unattested()))
             cancelAndIgnoreRemainingItems()
@@ -2163,14 +2165,14 @@ class StatusContainerHostTest {
         // This is why a user should essentially never see it: opening the app IS a wake, and every wake
         // renews. The state exists to catch the case where that renewal keeps failing.
         val source = FakeSharingProgress()
-        val attested = MutableStateFlow(false)
+        val attested = MutableStateFlow(verified(attested = false))
         host(source, backgroundScope, verification = testVerification(attested)).testWithInternalState(this) {
             // The initial state is already Unattested (asserted by the test above), so nothing is emitted
             // until the flag flips — Orbit only re-emits on a CHANGE.
             runOnCreate()
             source.progress = snapshot(pending = 5, completed = 0, total = 5)
 
-            attested.value = true // the next wake renewed successfully
+            attested.value = verified(attested = true) // the next wake renewed successfully
 
             expectShown(syncing(up = Arrow.PULSING, counts = counts(0 to 5)))
             cancelAndIgnoreRemainingItems()
@@ -2187,7 +2189,7 @@ class StatusContainerHostTest {
             source,
             backgroundScope,
             permission = permission,
-            verification = testVerification(MutableStateFlow(false)),
+            verification = testVerification(MutableStateFlow(verified(attested = false))),
         )
             .testWithInternalState(this) {
                 // Starts Unattested (no token, granted permission); revoking access must OUTRANK it.
@@ -2217,7 +2219,7 @@ class StatusContainerHostJoinGateTest {
             SpyRequester(),
             commitJoin = { _ ->
                 commits++
-                JoinCommit.Failed()
+                JoinCommit.Failed(FailureCause.OnDevice)
             },
         ).testWithInternalState(this) {
             runOnCreate()
@@ -2613,7 +2615,7 @@ class StatusContainerHostRefusalTest {
         creator: SpyCreator = SpyCreator(),
         scope: CoroutineScope,
         foreground: MutableStateFlow<ForegroundReturn> = MutableStateFlow(ForegroundReturn.NONE),
-        refusal: MutableStateFlow<DeviceRefusal?> = MutableStateFlow(null),
+        verification: MutableStateFlow<AttestationState> = MutableStateFlow(verified()),
     ): StatusContainerHost {
         val config = FakeConfig(null)
         val created = MutableStateFlow(creation)
@@ -2633,7 +2635,7 @@ class StatusContainerHostRefusalTest {
                     eventKey = config.keys,
                     creation = created,
                     foreground = foreground,
-                    verification = testVerification(refusal = refusal),
+                    verification = testVerification(verification),
                     requests = commands.requests.flows,
                     network = AlwaysOnline,
                     mobileData = AlwaysAllowed,
@@ -2653,7 +2655,8 @@ class StatusContainerHostRefusalTest {
     @Test
     fun `a refused phone is told why on the front screen before it taps anything in place of the scan hint`() = runTest {
         for (reason in DeviceRefusal.entries) {
-            val host = createHost(Creating.Idle, scope = backgroundScope, refusal = MutableStateFlow(reason))
+            val host =
+                createHost(Creating.Idle, scope = backgroundScope, verification = MutableStateFlow(refused(reason)))
             val told = createLayerAt(fixedCutoffFormatter(), error = reason.message)
             assertEquals(shownAs(told), host.screen.value)
         }
@@ -2661,10 +2664,10 @@ class StatusContainerHostRefusalTest {
 
     @Test
     fun `a refusal the service stops making leaves the scan hint`() = runTest {
-        val refusal = MutableStateFlow<DeviceRefusal?>(DeviceRefusal.DEVICE_UNVERIFIABLE)
-        createHost(Creating.Idle, scope = backgroundScope, refusal = refusal).testWithInternalState(this) {
+        val phone = MutableStateFlow(refused(DeviceRefusal.DEVICE_UNVERIFIABLE))
+        createHost(Creating.Idle, scope = backgroundScope, verification = phone).testWithInternalState(this) {
             runOnCreate()
-            refusal.value = null
+            phone.value = verified()
             expectShown(shownAs(createLayerAt(fixedCutoffFormatter(), error = null)))
             cancelAndIgnoreRemainingItems()
         }
@@ -2674,7 +2677,11 @@ class StatusContainerHostRefusalTest {
     fun `a create refused for this phone says why - and without a verdict that the server could not be reached`() = runTest {
         val unverified = Creating.answered(CreateResult.Unverified)
         val told =
-            createHost(unverified, scope = backgroundScope, refusal = MutableStateFlow(DeviceRefusal.APP_NOT_GENUINE))
+            createHost(
+                unverified,
+                scope = backgroundScope,
+                verification = MutableStateFlow(refused(DeviceRefusal.APP_NOT_GENUINE)),
+            )
         assertEquals(
             shownAs(createLayerAt(fixedCutoffFormatter(), error = ScreenMessage.APP_NOT_GENUINE)),
             told.screen.value,
@@ -2698,7 +2705,7 @@ class StatusContainerHostRefusalTest {
             loadJoinDetails = { found("Anna's Birthday", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT) },
             // Refused, then — the service having stopped refusing — accepted on the Retry.
             commitJoin = { _ -> if (joins++ == 0) JoinCommit.Unverified else JoinCommit.Committed },
-            verification = testVerification(refusal = MutableStateFlow(DeviceRefusal.DEVICE_MODIFIED)),
+            verification = testVerification(MutableStateFlow(refused(DeviceRefusal.DEVICE_MODIFIED))),
         ).testWithInternalState(this) {
             runOnCreate()
             containerHost.onInvite(invited(testEventId(EVENT_ID), null))
@@ -2764,19 +2771,18 @@ class StatusContainerHostRefusalTest {
     fun `a joined phone the service refuses is told the cause on the cannot-verify line`() = runTest {
         // Capability `sync-status`: a definite refusal names its cause; the line without a verdict names none.
         val source = FakeSharingProgress(SharingProgressRead.NotYetRead)
-        val attested = MutableStateFlow(true)
-        val refusal = MutableStateFlow<DeviceRefusal?>(null)
+        val attested = MutableStateFlow(verified(attested = true))
         host(
             source,
             backgroundScope,
-            verification = testVerification(attested, refusal),
+            verification = testVerification(attested),
         ).testWithInternalState(this) {
             runOnCreate()
             source.progress = snapshot(pending = 5, completed = 0, total = 5)
             expectShown(syncing(up = Arrow.PULSING, counts = counts(0 to 5)))
-            attested.value = false
+            attested.value = verified(attested = false)
             expectShown(joined(SyncHealth.Unattested()))
-            refusal.value = DeviceRefusal.DEVICE_MODIFIED
+            attested.value = refused(DeviceRefusal.DEVICE_MODIFIED, attested = false)
             expectShown(joined(SyncHealth.Unattested(RefusalCause.DEVICE_MODIFIED)))
             cancelAndIgnoreRemainingItems()
         }

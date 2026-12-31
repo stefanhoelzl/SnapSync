@@ -72,11 +72,11 @@ class EncryptedTransfersTest {
     private fun joined(keyId: String?) = LegacyMembership(
         eventId = testEventId(EVENT),
         name = "Secret",
-        minPhotoDate = CaptureCutoff(TimestampText.parse("2026-01-01T00:00:00Z")),
-        maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-01-31T00:00:00Z")),
+        minPhotoDate = CaptureCutoff(TimestampText.parse("2026-01-01T00:00:00Z")!!),
+        maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-01-31T00:00:00Z")!!),
         keyId = keyId,
-        endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")),
-        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")),
+        endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")!!),
+        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")!!),
     )
 
     /** One member's device: its files, its kept key, its membership. */

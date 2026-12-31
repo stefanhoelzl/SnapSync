@@ -7,20 +7,15 @@ import app.snapsync.domain.membership.JoinCommit
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.LatestRefresh
 import app.snapsync.presentation.JoinGateRules.details
 import app.snapsync.presentation.JoinGateRules.failedPhase
 import app.snapsync.presentation.JoinGateRules.failedService
 import app.snapsync.presentation.JoinGateRules.maintenanceWait
 import app.snapsync.presentation.JoinedLayer.message
-import app.snapsync.presentation.JoinedLayer.shown
 import app.snapsync.presentation.UnjoinedLayer.message
 import app.snapsync.query.membership.JoinDetails
 import app.snapsync.ui.state.JoinPhase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -45,24 +40,11 @@ internal val RETRYABLE_STEPS =
 
 object JoinGateRules {
     /**
-     * The service is being updated: it says when asking again is worth it, so the details load again by themselves then
-     * —
-     * Retry stays offered meanwhile (decision record `changes/tell-service-faults`, D3). Bounded ([maintenanceWait]),
-     * and
-     * only while [pending] still shows that failed load: [reload] runs once, or never. `null` for any other load.
+     * How long to wait before the details load again by themselves — `null` when they do not: only a service that is
+     * being updated says when asking again is worth it (decision record `changes/tell-service-faults`, D3).
      */
-    internal fun CoroutineScope.reloadWhileUpdating(
-        loaded: Loaded,
-        pending: StateFlow<PendingJoin?>,
-        reload: () -> Unit,
-    ): Job? {
-        val failed = loaded.failed?.takeIf { it.fault == ServiceFault.UPDATING } ?: return null
-        val shown = pending.value
-        return launch {
-            delay(maintenanceWait(failed.retryAfterSeconds))
-            if (pending.value === shown) reload()
-        }
-    }
+    internal fun reloadAfter(loaded: Loaded): Duration? =
+        loaded.failed?.takeIf { it.fault == ServiceFault.UPDATING }?.let { maintenanceWait(it.retryAfterSeconds) }
 
     /** [loaded] shown on [eventId]'s pending join — only while it is still the active pending target. */
     internal fun PendingJoin?.showing(
@@ -87,14 +69,13 @@ object JoinGateRules {
         detailed: JoinProgress.Detailed,
         commit: JoinCommit,
         joined: Membership?,
-        refusal: DeviceRefusal?,
-        attestFault: ServiceFault?,
+        verified: LatestRefresh,
     ): PendingJoin? = when {
         this?.eventId != p.eventId -> this
         commit == JoinCommit.Committed || joined?.let { it.event.id } == p.eventId -> null
         else -> p.copy(
-            phase = failedPhase(commit, detailed.event, refusal),
-            service = failedService(commit, refusal, attestFault),
+            phase = failedPhase(commit, detailed.event, verified.refusal),
+            service = failedService(commit, verified),
         )
     }
 
@@ -122,12 +103,11 @@ object JoinGateRules {
      * of a proof, with no refusal to tell — how the service failed to give one. `null` when the service was not the
      * cause.
      */
-    internal fun failedService(commit: JoinCommit, refusal: DeviceRefusal?, attestFault: ServiceFault?): ServiceFault? =
-        when (commit) {
-            is JoinCommit.Failed -> commit.fault
-            JoinCommit.Unverified if refusal == null -> attestFault
-            else -> null
-        }
+    internal fun failedService(commit: JoinCommit, verified: LatestRefresh): ServiceFault? = when (commit) {
+        is JoinCommit.Failed -> commit.cause.told
+        JoinCommit.Unverified -> verified.fault
+        else -> null
+    }
 
     /**
      * How long a details load waits before asking a service that is being updated again: what it suggested, bounded so

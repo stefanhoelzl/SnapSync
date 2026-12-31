@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 
 /**
  * **This device's membership** (`docs/architecture.md`, "Storage") — the `membership` row of the shared database, and
@@ -63,10 +64,11 @@ class MembershipRepository(private val db: SharedDatabase) {
 
     /**
      * Re-read the membership into [state]. A read that could not be made keeps the last conclusive one: at an entry's
-     * cadence a passing failure would otherwise drop a good membership from the screen.
+     * cadence a passing failure would otherwise drop a good membership from the screen. The read is
+     * made inside the update, so of two reloads at once the one overtaken reads again and never shows an older row.
      */
     fun reload() {
-        held.value.value = afterReload(held.value.value, read())
+        held.value.update { shown -> afterReload(shown, read()) }
     }
 
     /** Enter [enrolled]'s membership — only while this device holds none. */

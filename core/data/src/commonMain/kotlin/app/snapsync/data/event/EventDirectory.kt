@@ -4,7 +4,7 @@ import app.snapsync.data.Parsed
 import app.snapsync.data.Parsed.Companion.instant
 import app.snapsync.data.Parsed.Companion.then
 import app.snapsync.data.backend.BackendGateway
-import app.snapsync.data.backend.ServiceFaults
+import app.snapsync.data.backend.ReplyFailures
 import app.snapsync.data.crypto.MetaCipher
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.Event
@@ -57,7 +57,7 @@ class EventDirectory(private val gateway: BackendGateway, private val cipher: Me
         // The service is being updated: it says when asking again is worth it.
         is Maintenance -> EventLookupFact.Unanswered(ServiceFault.UPDATING, reply.retryAfter.trim().toLongOrNull())
         is ClientError, is ServerIssue, is NoAnswer ->
-            EventLookupFact.Unanswered(ServiceFaults.of(reply) ?: ServiceFault.UNREACHABLE)
+            EventLookupFact.Unanswered(ReplyFailures.fault(reply))
     }
 
     private fun EventDetails.fact(id: EventId, naming: Naming): EventLookupFact {
@@ -87,7 +87,7 @@ class EventDirectory(private val gateway: BackendGateway, private val cipher: Me
         name = name,
         range = range,
         // Not a fact a membership rests on: an unreadable one costs only the "guests can join until" line.
-        openUntil = TimestampText.parseOrNull(openUntil)?.let(::OpenUntil),
+        openUntil = TimestampText.parse(openUntil)?.let(::OpenUntil),
         deletesAt = DeletesAt(deletesAt),
         encryption = EncryptionText.parse(keyId),
         members = MemberCounts(members.active, members.`final`, members.waiting),

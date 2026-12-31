@@ -52,6 +52,7 @@ import app.snapsync.domain.request.RenameRequest
 import app.snapsync.domain.request.RequestId
 import app.snapsync.domain.request.SettingsRequest
 import app.snapsync.domain.request.SwitchRequest
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.upload.UploaderChange
 import app.snapsync.entrypoints.MembershipEntryPoints.membership
 import app.snapsync.inbound.Field.Companion.of
@@ -80,7 +81,7 @@ class OnJoinConfirmed(
 ) : BackgroundEntryPoint<JoinRequest>(runtime) {
     override suspend fun run(arg: JoinRequest, on: Run) = on.steps {
         statuses.join.begun(arg.id)
-        ensure("answer") { statuses.join.settle(arg.id, JoinCommit.Failed()) }
+        ensure("answer") { statuses.join.settle(arg.id, JoinCommit.Failed(FailureCause.OnDevice)) }
         when (val admitted = required { enroll.admit(arg.choice) }) {
             is Admitted -> required { enrolling.run(arg.id, admitted, on) }
             is EnrollOutcome.NotEnrolled -> required { statuses.join.done(arg.id, admitted.answer) }
@@ -105,7 +106,7 @@ class Enrolling(
                 is EnrollOutcome.Enrolled -> required { joining.run(id, enrolled.evidence, on) }
                 is EnrollOutcome.NotEnrolled -> required { statuses.join.done(id, enrolled.answer) }
             }
-            is KeepOutcome.Refused -> required { statuses.join.done(id, JoinCommit.Failed()) }
+            is KeepOutcome.Refused -> required { statuses.join.done(id, JoinCommit.Failed(FailureCause.OnDevice)) }
         }
     }
 }
@@ -180,7 +181,7 @@ class OnRenameRequested(
 ) : BackgroundEntryPoint<RenameRequest>(runtime) {
     override suspend fun run(arg: RenameRequest, on: Run) = on.steps {
         statuses.rename.begun(arg.id)
-        ensure("answer") { statuses.rename.settle(arg.id, RenameResult.Failed()) }
+        ensure("answer") { statuses.rename.settle(arg.id, RenameResult.Failed(FailureCause.OnDevice)) }
         membership(membership, Freshness.Cached) {
             active { joined ->
                 val renamed = required { rename(joined, arg.event, arg.name) }
@@ -206,8 +207,9 @@ class Joining(
 ) {
     @OptIn(EntryPointCall::class)
     suspend fun run(id: RequestId, enrolled: Enrolled, on: Run) = on.steps {
-        ensure("membership change") { change.release() }
-        required { change.hold() }
+        val turn = change.turn()
+        ensure("membership change") { turn.release() }
+        required { turn.take() }
         // The share set before the membership: no cycle ever sees the new membership over the previous one's ledger.
         required { shareSet(enrolled.membership) }
         // The photos an earlier install received are recognised before any uploader sees the membership — against

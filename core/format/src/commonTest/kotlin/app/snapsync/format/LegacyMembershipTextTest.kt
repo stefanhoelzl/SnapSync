@@ -20,7 +20,7 @@ import kotlin.test.assertIs
 class LegacyMembershipTextTest {
     private val eventId = "8d4f0b6e-1a2b-4c3d-9e8f-0a1b2c3d4e5f"
 
-    private fun at(text: String) = TimestampText.parse(text)
+    private fun at(text: String) = TimestampText.parse(text)!!
 
     private val minimal = LegacyMembership(
         eventId = EventId.parse(eventId)!!,

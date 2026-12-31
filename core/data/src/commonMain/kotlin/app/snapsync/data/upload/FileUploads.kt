@@ -6,9 +6,8 @@ import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.CreateOutcome
 import app.snapsync.ports.TransferSource
+import app.snapsync.scheduling.Exclusion
 import app.snapsync.wire.api.Routes
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * **A session upload sent from its staged file** — exported (and sealed) afresh when no attempt left one, hashed, and
@@ -25,15 +24,15 @@ class FileUploads(
     private val log = Log("FileUploads")
 
     /**
-     * Held from a file's export until its transfer exists (or the file is released), and by [locked] for the sweep — so
+     * Held from a file's export until its transfer exists (or the file is released), and by [alone] for the sweep — so
      * the sweep never takes an exported file whose transfer is about to be made for unclaimed. It also keeps a staged
      * file in place while the session is handed it: an iOS background session raises an exception no Kotlin catch
      * stops for a file it cannot read, and its adapter's check before is safe only because nothing deletes meanwhile.
      */
-    private val staging = Mutex()
+    private val staging = Exclusion("staged files")
 
     /** [upload] sent from its staged file, sealed into it as [order] says, or plain for none. */
-    suspend fun sent(upload: SessionUpload, order: SealOrder?): CreateAnswer = staging.withLock {
+    suspend fun sent(upload: SessionUpload, order: SealOrder?): CreateAnswer = staging.alone {
         when (val placed = staged.located(staged.path(upload.tag))) {
             Placement.Unplaced -> CreateAnswer.Failed("the shared area cannot hold the staged file")
             is Placement.At -> when (val digest = digests.kept(upload.tag)) {
@@ -44,7 +43,7 @@ class FileUploads(
     }
 
     /** [work] while no staged file is being exported or handed to the session. */
-    suspend fun <T> locked(work: suspend () -> T): T = staging.withLock { work() }
+    suspend fun <T> alone(work: suspend () -> T): T = staging.alone { work() }
 
     private suspend fun fresh(upload: SessionUpload, path: String, order: SealOrder?): CreateAnswer =
         when (exported(upload, path, order)) {

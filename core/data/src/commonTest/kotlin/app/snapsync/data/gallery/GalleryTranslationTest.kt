@@ -2,7 +2,7 @@ package app.snapsync.data.gallery
 
 import app.snapsync.data.gallery.GalleryTranslation.assetId
 import app.snapsync.data.gallery.GalleryTranslation.facts
-import app.snapsync.data.gallery.GalleryTranslation.platformId
+import app.snapsync.data.gallery.GalleryTranslation.platformIds
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.CaptureDate
 import app.snapsync.domain.asset.MediaKind
@@ -135,8 +135,14 @@ class GalleryTranslationTest {
     fun `an asset's id finds the platform's asset again`() {
         for (platform in listOf("ABC-1/L0/001", "42", "a_b~c")) {
             val id: AssetId = PlatformAssetId(platform).assetId()
-            assertEquals(PlatformAssetId(platform), id.platformId(), platform)
+            assertEquals(setOf(PlatformAssetId(platform)), setOf(id).platformIds(), platform)
         }
         assertEquals("ABC-1_L0_001", PlatformAssetId("ABC-1/L0/001").assetId().value, "the app's id is canonical")
+    }
+
+    @Test
+    fun `an id that names no asset of the library is left out of what is asked`() {
+        val named = PlatformAssetId("42")
+        assertEquals(setOf(named), listOf(named.assetId(), AssetId.parse("a~")!!).platformIds())
     }
 }

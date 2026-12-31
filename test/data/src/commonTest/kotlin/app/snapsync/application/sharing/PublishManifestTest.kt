@@ -81,11 +81,11 @@ class PublishManifestTest {
             listOf(
                 FoundResource(
                     UploadKey.of(AssetId.parse("A1")!!, ResourceRole.PRIMARY, "IMG.JPG"),
-                    RowDetail(CaptureDate.Dated(TimestampText.parse(DURING)), "image/jpeg", "IMG.JPG"),
+                    RowDetail(CaptureDate.Dated(TimestampText.parse(DURING)!!), "image/jpeg", "IMG.JPG"),
                 ),
                 FoundResource(
                     UploadKey.of(AssetId.parse("A1")!!, ResourceRole.LIVE, "IMG.MOV"),
-                    RowDetail(CaptureDate.Dated(TimestampText.parse(DURING)), "video/quicktime", "IMG.MOV"),
+                    RowDetail(CaptureDate.Dated(TimestampText.parse(DURING)!!), "video/quicktime", "IMG.MOV"),
                 ),
             ),
         )

@@ -17,7 +17,7 @@ import app.snapsync.domain.request.LinkOutcome
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgressRead
-import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.AttestationState
 import app.snapsync.domain.version.Store
 import app.snapsync.domain.version.VersionRefusal
 import app.snapsync.presentation.JoinedLayer.shown
@@ -88,22 +88,15 @@ class EventKeyView(
     val invite: InviteRead,
 )
 
-/**
- * The attestation's verdict, as the screen reads it: its halves travel together.
- *
- * [attested] is false only when this device's token is UNUSABLE (absent, unreadable, or expired) and the refresh could
- * not obtain one. Never false for a token merely due for renewal — that one still authorizes every upload, and saying
- * otherwise told a member sharing was paused with six days of token left (`SNAPSYNC-20`). [refusal] is why the service
- * refused this phone at the latest attempt to verify it, or `null` when it did not.
- */
+/** This phone's verification and the service's condition, as the screen reads them. */
 class DeviceVerification(
-    val attested: StateFlow<Boolean>,
-    val refusal: StateFlow<DeviceRefusal?>,
     /**
-     * How SnapSync's service failed the latest attempt to verify this phone — the same bracket as [attested]: a proof
-     * the service could not renew is told as the service's condition, never as this device being unverifiable.
+     * What the app has learnt of its credential, as one value ([AttestationState]). Its health is unattested only when
+     * this device's token is UNUSABLE (absent, unreadable, or expired) and the refresh could not obtain one — never for
+     * a token merely due for renewal: that one still authorizes every upload, and saying otherwise told a member sharing
+     * was paused with six days of token left (`SNAPSYNC-20`).
      */
-    val fault: StateFlow<ServiceFault?>,
+    val attestation: StateFlow<AttestationState>,
     /**
      * How SnapSync's service failed the latest request of any kind, or `null` while it answers — what the joined
      * screen's service line tells while photos wait. Forgotten at each opening, so an older failure is never the

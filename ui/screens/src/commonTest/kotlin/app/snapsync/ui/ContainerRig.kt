@@ -62,6 +62,7 @@ import app.snapsync.domain.request.RequestId
 import app.snapsync.domain.request.SettingsRequest
 import app.snapsync.domain.request.ShareRequest
 import app.snapsync.domain.request.SwitchRequest
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
@@ -70,7 +71,11 @@ import app.snapsync.domain.sharing.CaptureRangeVerdict
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgressRead
+import app.snapsync.domain.trust.AttestationHealthVerdict
+import app.snapsync.domain.trust.AttestationState
 import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.LatestRefresh
+import app.snapsync.domain.trust.NoToken
 import app.snapsync.domain.version.Store
 import app.snapsync.domain.version.VersionRefusal
 import app.snapsync.format.InviteLinkText
@@ -206,9 +211,7 @@ internal class ContainerRig(
             creation = creation,
             versionRefusal = MutableStateFlow(refusal),
             verification = DeviceVerification(
-                attested = MutableStateFlow(true),
-                refusal = MutableStateFlow(deviceRefusal),
-                fault = MutableStateFlow(null),
+                attestation = MutableStateFlow(attestationOf(deviceRefusal)),
                 service = MutableStateFlow(null),
             ),
             network = object : NetworkStatusQuery {
@@ -247,7 +250,7 @@ internal class ContainerRig(
             },
             join = command { r: JoinRequest ->
                 record("commitJoin:${r.choice.event.id}:${r.choice.direction}:${r.choice.album}")
-                answered(r.id, statuses.join, JoinCommit.Failed())
+                answered(r.id, statuses.join, JoinCommit.Failed(FailureCause.OnDevice))
             },
             platform = PlatformCommands(
                 share = command { r: ShareRequest -> record("share:${r.text.raw}") },
@@ -401,14 +404,14 @@ internal fun ComposeUiTest.completeForm(rig: ContainerRig, name: String) {
 
 /** An active membership of the event [id] named [name], `[from, until]`, sharing all of it both ways. */
 internal fun joinedTo(id: String, name: String, from: String, until: String): Membership {
-    val start = EventStart(TimestampText.parse(from))
-    val end = EventEnd(TimestampText.parse(until))
+    val start = EventStart(TimestampText.parse(from)!!)
+    val end = EventEnd(TimestampText.parse(until)!!)
     val event = Event(
         id = testEventId(id),
         name = (EventName.of(name) as EventNameVerdict.Ok).name,
         range = (EventRange.of(start, end) as EventRangeVerdict.Ok).range,
         openUntil = null,
-        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")),
+        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")!!),
         encryption = Encryption.Plain,
         members = null,
     )
@@ -435,3 +438,10 @@ private class ShownMembership(private val config: StateFlow<Membership?>) : Stat
 
     private fun shown(held: Membership?): MembershipShown = held?.let { MembershipShown.Held(it) } ?: MembershipShown.None
 }
+
+/** A credential that is held, though the service refused this phone last for [refusal] — `null`: it refused nothing. */
+private fun attestationOf(refusal: DeviceRefusal?): AttestationState = AttestationState.INITIAL.settled(
+    AttestationState.INITIAL.ticket,
+    AttestationHealthVerdict.Attested,
+    refusal?.let { LatestRefresh.Missed(NoToken.Refused(it)) } ?: LatestRefresh.Held,
+)

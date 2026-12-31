@@ -56,6 +56,8 @@ import kotlinx.datetime.LocalDateTime
 import org.orbitmvi.orbit.OrbitContainer
 import org.orbitmvi.orbit.OrbitContainerHost
 import org.orbitmvi.orbit.orbitContainer
+import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration
 
 class StatusContainerHost(
     // Everything this container reduces over (see [ScreenQueries]): values observed and folded into `UiState`, while
@@ -80,7 +82,7 @@ class StatusContainerHost(
     // read the system clock here, which the through-ports law forbids. Production wires the `Clock` port (now, and the
     // zone read once); tests pass a fixed instant and zone.
     private val cutoffFormatter: CutoffFormatter,
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
     // The lane presentation reduces on — the CPU lane (`docs/architecture.md`, "Concurrency and failure"): Orbit's
     // event
     // loop, kept off the composition lane so a blocked platform call there never freezes the screen. Named by the
@@ -97,15 +99,12 @@ class StatusContainerHost(
     private val creationStatus = queries.creation
     private val invites = queries.invites
     private val downloadSource = queries.receiving
-    private val attested = queries.verification.attested
-    private val refusal = queries.verification.refusal
-    private val attestFault = queries.verification.fault
+    private val attestation = queries.verification.attestation
     private val serviceFault = queries.verification.service
 
-    // The attestation's verdict and the service's condition travel as one input, so the reduction below keeps its
+    // What the credential came to and the service's condition travel as one input, so the reduction below keeps its
     // arity.
-    private val trust: Flow<Trust> =
-        combine(attested, refusal, attestFault, serviceFault) { a, r, f, s -> Trust(a, r, f, s) }
+    private val trust: Flow<Trust> = combine(attestation, serviceFault, ::Trust)
 
     /** The join in progress: the gate's own cell — set by an opened invite, cleared by a commit or a cancel. */
     private val pending = MutableStateFlow<PendingJoin?>(null)
@@ -144,9 +143,17 @@ class StatusContainerHost(
         ),
     )
 
+    /**
+     * What an intent's waits are timed by: the container's own scope — a lane, whose timers are the process's. Orbit runs
+     * an intent on no lane, where a wait would run on the library's own timer.
+     */
+    private val clock: CoroutineContext = scope.coroutineContext.minusKey(Job)
+
     /** How the screen's parts run their work on this container: as intents, or as guarded ones. */
     private val runner = object : IntentRunner {
         override fun intent(block: suspend () -> Unit): Job = this@StatusContainerHost.intent { block() }
+
+        override suspend fun pause(time: Duration) = withContext(clock) { delay(time) }
 
         override fun guarded(command: Guarded, block: suspend () -> Unit) = guardedIntent(command, block)
 
@@ -154,22 +161,21 @@ class StatusContainerHost(
     }
 
     /** The screen's own cells, shared by its parts. */
-    private val cells = ScreenCells(local, pending, ids, runner, scope)
+    private val cells = ScreenCells(local, pending, ids, runner)
 
     /** The join gate ([JoinGate]): an opened invite, the event it names, a first join or a switch. */
     private val gate = JoinGate(
         cells,
-        GateReads(membership, permission, keyPresence, refusal, attestFault),
+        GateReads(membership, permission, keyPresence, attestation),
         ranges,
         commands,
         requests,
         joinDetails,
-        scope,
     )
 
     /** The event's settings, applied as they change ([SettingsChanges]). */
     internal val settings: SettingsChanges =
-        SettingsChanges(cells, membership, commands, requests, cutoffFormatter, albumContents, scope)
+        SettingsChanges(cells, membership, commands, requests, cutoffFormatter, albumContents)
 
     /** Trying again to read the membership ([MembershipRetry]). */
     internal val retry: MembershipRetry = MembershipRetry(cells, commands, requests)
@@ -190,7 +196,7 @@ class StatusContainerHost(
     internal val access: AccessAsks = AccessAsks(runner, commands)
 
     /** The one place a brief word shows, until it clears or is tapped ([NoticeSlot]). */
-    private val notices = NoticeSlot(cells, scope)
+    private val notices = NoticeSlot(cells)
 
     /** A bug report and the word on what became of it ([ReportFlow]). */
     private val report = ReportFlow(cells, commands, requests, notices)
@@ -290,11 +296,9 @@ class StatusContainerHost(
                     permission.value,
                     syncSource.value,
                     downloadSource.value,
-                    attested.value,
+                    attestation.value,
                     network.access.value,
                     mobileData.value,
-                    refusal.value,
-                    attestFault.value,
                     serviceFault.value,
                     inviteRead.invite(),
                 ),
@@ -349,8 +353,8 @@ class StatusContainerHost(
                 ) { joined, permission, sync, download, trust, access, mobileData, pending, creation, rename, refusal, local, now ->
                     render(
                         Observed(
-                            joined, permission, sync, download, trust.attested, access, mobileData,
-                            trust.refusal, trust.attestFault, trust.serviceFault, inviteRead.invite(),
+                            joined, permission, sync, download, trust.attestation, access, mobileData,
+                            trust.serviceFault, inviteRead.invite(),
                         ),
                         Interaction(pending, creation, rename, refusal),
                         local,

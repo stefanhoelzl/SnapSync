@@ -2,6 +2,7 @@ package app.snapsync.presentation
 
 import app.snapsync.domain.membership.RenameResult
 import app.snapsync.domain.request.RequestId
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.presentation.RenameRequests.renameOf
 import app.snapsync.query.RequestStatus
 import kotlin.test.Test
@@ -18,12 +19,12 @@ class RenameRequestsTest {
         assertEquals(RenameStatus.InFlight, renameOf(RequestStatus.InFlight(mine), mine))
         assertEquals(RenameStatus.Succeeded, renameOf(RequestStatus.Done(mine, RenameResult.Renamed), mine))
         assertEquals(
-            RenameStatus.Failed(RenameFailureReason.INVALID_NAME),
+            RenameStatus.Failed(RenameFailure.InvalidName),
             renameOf(RequestStatus.Done(mine, RenameResult.InvalidName), mine),
         )
         assertEquals(
-            RenameStatus.Failed(RenameFailureReason.SERVER),
-            renameOf(RequestStatus.Done(mine, RenameResult.Failed()), mine),
+            RenameStatus.Failed(RenameFailure.Unanswered(FailureCause.OnDevice)),
+            renameOf(RequestStatus.Done(mine, RenameResult.Failed(FailureCause.OnDevice)), mine),
         )
     }
 

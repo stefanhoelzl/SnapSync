@@ -15,11 +15,13 @@ kotlin {
             implementation(project(":core:ports"))
             implementation(project(":core:wire"))
             implementation(project(":core:inbound"))
+            // Taking turns, and nothing else of it (`DataTakesTurnsTest`): `Exclusion` and `JoinedWork`.
+            implementation(project(":core:scheduling"))
             // A timestamp's text: the store's date columns spell it.
             implementation(project(":core:format"))
             // The SQLDelight runtime: the shared database below, generated from its migration chain.
             api(libs.sqldelight.runtime)
-            // The read-model cells it keeps (`StateFlow`) and the lock a refresh serializes on.
+            // The read-model cells it keeps (`StateFlow`), and the lock three classes guard their own state with.
             api(libs.coroutines.core)
             // The device's time zone a bug report names (`DeviceConditionsRead`): the clock answers it as a `TimeZone`.
             implementation(libs.kotlinx.datetime)

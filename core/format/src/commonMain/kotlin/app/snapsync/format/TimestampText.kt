@@ -24,14 +24,11 @@ object TimestampText {
             "T${p(dt.hour, 2)}:${p(dt.minute, 2)}:${p(dt.second, 2)}Z"
     }
 
-    /** The timestamp [text] names — any ISO-8601 instant, truncated to its second; a text that names none throws. */
-    fun parse(text: String): Timestamp = Timestamp.of(Instant.parse(text))
-
-    /** The timestamp [text] names, or `null` when it names none. */
-    fun parseOrNull(text: String): Timestamp? = Instant.parseOrNull(text)?.let(Timestamp::of)
+    /** The timestamp [text] names — any ISO-8601 instant, truncated to its second — or `null` when it names none. */
+    fun parse(text: String): Timestamp? = Instant.parseOrNull(text)?.let(Timestamp::of)
 
     /** The capture date a library's [text] records: [CaptureDate.Undated] when it is empty or names no instant. */
-    fun captureDate(text: String): CaptureDate = parseOrNull(text)?.let(CaptureDate::Dated) ?: CaptureDate.Undated
+    fun captureDate(text: String): CaptureDate = parse(text)?.let(CaptureDate::Dated) ?: CaptureDate.Undated
 
     /** [date]'s text as a library record carries it — the inverse of [captureDate]: empty when it is undated. */
     fun captureText(date: CaptureDate): String = when (date) {

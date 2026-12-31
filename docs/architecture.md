@@ -75,7 +75,7 @@ tests' `:test:verifies`, inside `commonTest.dependencies` only (an annotation th
 format ──▶ domain        wire (nothing)        inbound (nothing)
 ports ──▶ inbound, domain
 scheduling ──▶ inbound, ports, domain
-data ──▶ domain, ports, wire, inbound, format
+data ──▶ domain, ports, wire, inbound, format, scheduling (its turns only)
 application, query ──▶ domain, data, inbound, format
 presentation ──▶ domain, query, inbound, :ui:state
 entrypoints ──▶ inbound, scheduling, domain, ports, application, data, query, presentation, :ui:state
@@ -94,8 +94,8 @@ proves it:
 | `wire` | the backend's HTTP shapes, generated from `api/openapi.yaml` | nothing | 19 / 20 (`core`) | generated; `BackendContract` |
 | `inbound` | how work **enters**: the four inbound kinds, their handles, the `Trigger`, the structured `Log`, the opt-in markers (`@InboundImplementation`, `@CompositionOnly`, `@AppProcessOnly`) | nothing | 19 / 20 (`core`) | the opt-ins; unit coverage zero-miss |
 | `ports` | every port interface, the event ports' `*Handlers` bundles, and the ports' data vocabulary — nothing else | `inbound`, `domain` | 19 / 20 (`core`) | `PortsHoldInterfacesOnlyTest`, `PortBundleTest`, the contracts (`docs/testing.md`) |
-| `scheduling` | how work **runs**, not knowing the work: the `Runtime`, the entry-point bases, `Run`/`Steps`, single-flight `Sequence`s, `Observation`, `Exclusion`, `SessionDrains`, `ScreenDisplay`, `RootScopeFailures` | `inbound`, `ports`, `domain` | 7 / 9 (`scheduling`) | `CoroutinesInScheduling` (only this layer starts coroutines) |
-| `data` | the repositories over the ports and the backend's protocol over the transport — translation, never a decision: every branch is a domain verdict's, as an exhaustive `when` used as an expression | `domain`, `ports`, `wire`, `inbound`, `format` | 4 / 4 (`data`) | `DataShape`, `StoreWritesAnnounceTest` |
+| `scheduling` | how work **runs**, not knowing the work: the `Runtime`, the entry-point bases, `Run`/`Steps`, single-flight `Sequence`s, `Observation`, `SettledWatch`, `SharedState`, `Exclusion`, `JoinedWork`, `SessionDrains`, `ScreenDisplay`, `RootScopeFailures` | `inbound`, `ports`, `domain` | 7 / 9 (`scheduling`) | `CoroutinesInScheduling` (only this layer starts coroutines, shares a flow or holds a turn) |
+| `data` | the repositories over the ports and the backend's protocol over the transport — translation, never a decision: every branch is a domain verdict's, as an exhaustive `when` used as an expression | `domain`, `ports`, `wire`, `inbound`, `format`, and of `scheduling` its turns | 4 / 4 (`data`) | `DataShape`, `StoreWritesAnnounceTest`, `DataTakesTurnsTest` |
 | `application` | one use case per operation a trigger runs, called only by an entry point (`EntryPointCall`), never by another use case | `domain`, `data`, `inbound`, `format` | 4 / 4 (`application`) | the `EntryPointCall` opt-in |
 | `query` | what the screen reads, never written: the query states, the lookups, the request statuses | `domain`, `data`, `inbound`, `format` | 5 / 5 (`query`) | `QueryReadOnlyTest` |
 | `presentation` | the UI-state reduction: `StatusContainerHost` and its parts, mapping the domain into `UiState` | `domain`, `query`, `inbound`, `:ui:state` | 5 / 5 (`presentation`) | the compiler (no `application`, `entrypoints` or `data` edge) |
@@ -231,10 +231,11 @@ every rule once, with its gate.
 
 | law | gate | why |
 |---|---|---|
-| Only the runtime starts coroutines; work a run does not await is `detached` | `CoroutinesInScheduling` | a launch past the runtime escapes its label, its background-time hold and its containment |
+| Only the runtime starts coroutines and shares a flow as state (`SharedState`); work a run does not await is `detached` | `CoroutinesInScheduling` | a launch past the runtime escapes its label, its background-time hold and its containment |
 | A step is one call: `required`, `isolated`, `child`, `ensure`, `detached` blocks each hold one statement | `OneCallPerStep` | the step's name is what it does, so the list reads as the trigger's overview |
 | Work several triggers ask for runs single-flight (`Sequence`) | `SingleFlightTest` | one more pass however many join; a waiter whose time is up withdraws without cancelling others |
-| Two runs that must not overlap name an `Exclusion`: the holder releases it in an `ensure` step, work that yields skips and says so | `ExclusionTest` + **review** | when work runs is scheduling's; a mutex in the old services (`MembershipTransition`, retired) hid the rule in a feature |
+| Two runs that must not overlap name an `Exclusion`: the run that holds it releases its own `turn` in an `ensure` step, work that yields skips and says so, work that must run waits its turn `alone`; callers of work already under way join it (`JoinedWork`) | `ExclusionTest`, `JoinedWorkTest` + `CoroutinesInScheduling` (no `Mutex` outside this layer but a class's own, `ownLock`) | when work runs is scheduling's; a mutex in the old services (`MembershipTransition`, retired) hid the rule in a feature |
+| Data reaches scheduling for its turns — `Exclusion`, `JoinedWork` — and nothing else | `DataTakesTurnsTest` | a store two runs reach must take turns; when and on what lane work runs is still not data's |
 | The lanes are the app's only source of timers and threads; the main thread is named only by allowlisted platform-UI adapters | `TestsWaitOnEventsTest`, `MainLaneContainmentTest` | a host that owns the lanes owns the app's time, so tests wait on events, never on time |
 | A delivery the platform makes once is persisted before its entry point returns | **review** | after the callback returns, the process's runtime is not ours to assume |
 | No OS completion handler is stored in a mutable field: it rides its delivery as a `Completion`, answered once | `OsHandlerContainmentTest` + `EntryPointTest` | a stored handler is answered twice or never |
@@ -375,9 +376,9 @@ now (`DeletionLedgerTest` keeps it dead).
 | | only a composition registers handlers | `ListenDoorTest`, `@CompositionOnly` |
 | | an entry point orders and never decides, and calls no port | `EntryPointShape`, `EntryPointsCallNoPortTest` |
 | | host-first assembly | `EntryIntegrationTest`, `OsCompletionIntegrationTest` |
-| steps & scheduling | only the runtime starts coroutines | `CoroutinesInScheduling` |
+| steps & scheduling | only the runtime starts coroutines, shares a flow or holds a turn | `CoroutinesInScheduling` |
 | | one call per step | `OneCallPerStep` |
-| | single flight; the exclusion | `SingleFlightTest`, `ExclusionTest` |
+| | single flight; the exclusion; joined work; data takes turns only | `SingleFlightTest`, `ExclusionTest`, `JoinedWorkTest`, `DataTakesTurnsTest` |
 | | lanes own time and threads | `TestsWaitOnEventsTest`, `MainLaneContainmentTest` |
 | | completions ride their delivery; OS-callback state is confined | `OsHandlerContainmentTest`, `ConfinementGateTest` |
 | errors & containment | only `InvalidProgramState` is thrown, with a literal reason | `OnlyInvalidProgramStateThrows`, `InvalidProgramStateBecause` |
@@ -2016,11 +2017,12 @@ SE2), so:
 - The denylisted-album lookup is asked only under a full grant (it can only answer the empty set otherwise).
 - The status counts are read only while a screen follows them and the app is in front (`AppForeground.whileInFront`):
   away, a commit reads nothing, and each return reads afresh.
-- The network is watched only while foregrounded: `ForegroundWork` starts the network's `ForegroundNetwork` and
-  `OnBackground` stops it, so the `NetworkMonitor` port's cold flow — read through data's
-  `NetworkReadings`, and the platform's monitor behind it — runs only while a screen shows the result. The watch is
-  scheduling's `GatedWatch` (latest-wins); when a reading is told is the domain's `NetworkNotice` (a missing network
-  after its grace, its return at once), and what is told is data's `NetworkStatus` (`Online` whenever stopped).
+- The network is watched only while foregrounded: data's `NetworkSightings` follows `AppForeground` and collects the
+  `NetworkMonitor` port's cold flow — through `NetworkReadings`, and the platform's monitor behind it — while the app is
+  in front; away, it says `NotWatched`. Where the app is decides it, so no start and stop can run out of order. One
+  watch follows it for the life of the process, scheduling's `SettledWatch` (latest-wins); when a reading is told is
+  the domain's `NetworkNotice` (a missing network after its grace, its return at once), and what is told is data's
+  `NetworkStatus` (`Online` at once when not watched).
   Presentation reads it as the query `NetworkStatusQuery`: the access to show and `returned`, the moment a shown
   notice clears, which `OnNetworkReturned` follows (capability `sync-status`; decision record
   `changes/tell-when-offline`, D1–D2). `Online` carries whether the network is restricted (mobile data, a hotspot,

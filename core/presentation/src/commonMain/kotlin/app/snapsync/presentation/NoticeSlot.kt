@@ -4,10 +4,8 @@ import app.snapsync.presentation.ScreenCells.Companion.editOverlays
 import app.snapsync.ui.state.LinkNotice
 import app.snapsync.ui.state.Overlays
 import app.snapsync.ui.state.ReportNotice
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The one place on the screen where a brief word shows — what became of a sent report, or that a page did not open —
@@ -15,7 +13,7 @@ import kotlinx.coroutines.launch
  * stays its own few seconds. The automatic clear is a timer here, not in the UI, so the reduction stays the one place
  * a flag changes.
  */
-internal class NoticeSlot(private val cells: ScreenCells, private val scope: CoroutineScope) {
+internal class NoticeSlot(private val cells: ScreenCells) {
     private val local = cells.local
     private var clear: Job? = null
 
@@ -30,8 +28,8 @@ internal class NoticeSlot(private val cells: ScreenCells, private val scope: Cor
     fun show(notice: Notice) {
         local.editOverlays { it.holding(notice) }
         clear?.cancel()
-        clear = scope.launch {
-            delay(NOTICE_MILLIS)
+        clear = cells.runner.intent {
+            cells.runner.pause(NOTICE)
             local.editOverlays { it.holding(null) }
         }
     }
@@ -49,4 +47,4 @@ internal class NoticeSlot(private val cells: ScreenCells, private val scope: Cor
 }
 
 /** How long a brief word stays: long enough to read, then gone. */
-private const val NOTICE_MILLIS = 4_000L
+private val NOTICE = 4.seconds

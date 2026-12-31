@@ -263,8 +263,8 @@ class CreateFlowTest {
         assertEquals(
             Triple(
                 "My Party",
-                EventStart(TimestampText.parse("2026-07-06T12:00:00Z")),
-                EventEnd(TimestampText.parse("2026-07-08T13:00:00Z")),
+                EventStart(TimestampText.parse("2026-07-06T12:00:00Z")!!),
+                EventEnd(TimestampText.parse("2026-07-08T13:00:00Z")!!),
             ),
             rig.created.single(),
         )
@@ -318,8 +318,8 @@ class CreateFlowTest {
         assertEquals(
             Triple(
                 "Dinner",
-                EventStart(TimestampText.parse("2026-07-06T12:00:00Z")),
-                EventEnd(TimestampText.parse("2026-07-06T13:00:00Z")),
+                EventStart(TimestampText.parse("2026-07-06T12:00:00Z")!!),
+                EventEnd(TimestampText.parse("2026-07-06T13:00:00Z")!!),
             ),
             rig.created.single(),
         )
@@ -335,7 +335,7 @@ class CreateFlowTest {
         onNodeWithText(str(Res.string.create_button)).performClick()
         awaitFired(rig, "create:My Party")
         onNodeWithText("6 Jul 2026, 12:00").assertExists()
-        assertEquals(EventStart(TimestampText.parse("2026-07-06T12:00:00Z")), rig.created.single().second)
+        assertEquals(EventStart(TimestampText.parse("2026-07-06T12:00:00Z")!!), rig.created.single().second)
     }
 
     @Test
@@ -518,7 +518,7 @@ class CreateFlowTest {
             completeForm(rig, "My Party")
             onNodeWithText(str(Res.string.create_button)).performClick()
             awaitFired(rig, "create:My Party")
-            assertEquals(EventStart(TimestampText.parse("2026-07-06T12:00:00Z")), rig.created.single().second)
+            assertEquals(EventStart(TimestampText.parse("2026-07-06T12:00:00Z")!!), rig.created.single().second)
         }
 
     @Test

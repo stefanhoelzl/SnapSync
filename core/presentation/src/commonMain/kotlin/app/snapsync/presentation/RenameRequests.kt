@@ -2,7 +2,7 @@ package app.snapsync.presentation
 
 import app.snapsync.domain.membership.RenameResult
 import app.snapsync.domain.request.RequestId
-import app.snapsync.domain.service.ServiceFault
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.presentation.JoinedLayer.shown
 import app.snapsync.query.RequestStatus
 import kotlinx.coroutines.flow.StateFlow
@@ -16,23 +16,22 @@ internal sealed interface RenameStatus {
 
     data object Succeeded : RenameStatus
 
-    /** [fault] is how the service failed, on [RenameFailureReason.SERVER]; `null` when it answered. */
-    data class Failed(val reason: RenameFailureReason, val fault: ServiceFault? = null) : RenameStatus
+    data class Failed(val why: RenameFailure) : RenameStatus
 }
 
 /**
  * Why a rename failed, so the dialog shows the right copy. There is deliberately no reason for a missing event: a lone
  * "not found" is one witness that the event is gone, and giving it copy would give it a meaning.
  */
-internal enum class RenameFailureReason {
+internal sealed interface RenameFailure {
     /** The server refused the name: blank once trimmed, or too long. */
-    INVALID_NAME,
+    data object InvalidName : RenameFailure
 
-    /** No answer, or any other. */
-    SERVER,
+    /** Anything else, for [cause]. */
+    data class Unanswered(val cause: FailureCause) : RenameFailure
 
     /** The service answered that the event's photos were deleted: the event is over. */
-    EVENT_OVER,
+    data object EventOver : RenameFailure
 }
 
 object RenameRequests {
@@ -50,9 +49,9 @@ object RenameRequests {
 
     private fun RenameResult.shown(): RenameStatus = when (this) {
         RenameResult.Renamed -> RenameStatus.Succeeded
-        RenameResult.InvalidName -> RenameStatus.Failed(RenameFailureReason.INVALID_NAME)
-        is RenameResult.Failed -> RenameStatus.Failed(RenameFailureReason.SERVER, fault)
-        RenameResult.EventOver -> RenameStatus.Failed(RenameFailureReason.EVENT_OVER)
+        RenameResult.InvalidName -> RenameStatus.Failed(RenameFailure.InvalidName)
+        is RenameResult.Failed -> RenameStatus.Failed(RenameFailure.Unanswered(cause))
+        RenameResult.EventOver -> RenameStatus.Failed(RenameFailure.EventOver)
     }
 
     /** The answer to the member's own request [mine], once it arrives. */

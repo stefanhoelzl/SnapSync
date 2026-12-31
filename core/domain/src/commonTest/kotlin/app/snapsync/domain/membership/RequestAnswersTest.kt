@@ -1,6 +1,6 @@
 package app.snapsync.domain.membership
 
-import app.snapsync.domain.service.ServiceFault
+import app.snapsync.domain.service.FailureCause
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -17,7 +17,7 @@ class RequestAnswersTest {
             listOf(
                 JoinCommit.Committed,
                 JoinCommit.EventOver,
-                JoinCommit.Failed(),
+                JoinCommit.Failed(FailureCause.OnDevice),
                 JoinCommit.Unverified,
                 JoinCommit.WrongLink,
             ).map { it.kind() },
@@ -26,17 +26,14 @@ class RequestAnswersTest {
         assertEquals(listOf("Restored", "NothingChanged", "Failed"), RestoreAnswer.entries.map { it.name })
         assertEquals(
             listOf("Renamed", "InvalidName", "Failed", "EventOver"),
-            listOf(RenameResult.Renamed, RenameResult.InvalidName, RenameResult.Failed(), RenameResult.EventOver)
+            listOf(
+                RenameResult.Renamed,
+                RenameResult.InvalidName,
+                RenameResult.Failed(FailureCause.Answered),
+                RenameResult.EventOver,
+            )
                 .map { it.kind() },
         )
-    }
-
-    @Test
-    fun `a failure carries how the service failed, and none when it was not the cause`() {
-        assertEquals(null, JoinCommit.Failed().fault)
-        assertEquals(ServiceFault.UPDATING, JoinCommit.Failed(ServiceFault.UPDATING).fault)
-        assertEquals(null, RenameResult.Failed().fault)
-        assertEquals(ServiceFault.TROUBLE, RenameResult.Failed(ServiceFault.TROUBLE).fault)
     }
 
     private fun JoinCommit.kind(): String = when (this) {

@@ -18,6 +18,7 @@ import app.snapsync.domain.event.KeyMaterial
 import app.snapsync.domain.event.MakesEventKey
 import app.snapsync.domain.event.MemberCounts
 import app.snapsync.domain.event.OpenUntil
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.format.Hmac
 import app.snapsync.format.SealedMetaFormat
@@ -89,10 +90,10 @@ class EventDirectoryTest {
         with(found.event) {
             assertEquals(testEventId(ID), id)
             assertEquals("Lake weekend", name.text)
-            assertEquals(TimestampText.parse("2026-07-14T18:00:00Z"), range.start.at)
-            assertEquals(TimestampText.parse("2026-07-21T18:00:00Z"), range.end.at)
-            assertEquals(OpenUntil(TimestampText.parse("2026-07-28T18:00:00Z")), openUntil)
-            assertEquals(TimestampText.parse("2026-08-21T18:00:00Z"), deletesAt.at)
+            assertEquals(TimestampText.parse("2026-07-14T18:00:00Z")!!, range.start.at)
+            assertEquals(TimestampText.parse("2026-07-21T18:00:00Z")!!, range.end.at)
+            assertEquals(OpenUntil(TimestampText.parse("2026-07-28T18:00:00Z")!!), openUntil)
+            assertEquals(TimestampText.parse("2026-08-21T18:00:00Z")!!, deletesAt.at)
             assertEquals(Encryption.Encrypted(EventKeyId("k1")), encryption)
             assertEquals(MemberCounts(3, 1, 2), members)
         }
@@ -208,7 +209,7 @@ class EventDirectoryTest {
         )) {
             answering(answer)
             assertEquals(
-                RenameFact.Unanswered(fault),
+                RenameFact.Unanswered(fault?.let { FailureCause.Service(it) } ?: FailureCause.Answered),
                 rename.rename(testEventId(ID), app.snapsync.data.membership.name("x")),
                 "$answer",
             )
@@ -319,7 +320,7 @@ class EventDirectoryTest {
         val foreign = MetaCipher(fakeCrypto()).seal(otherKey, SealedMetaFormat.recordNamed("Not this event"))
         answering(found(sealedDetails(record = foreign)))
         assertEquals(
-            RenameFact.Unanswered(ServiceFault.UNREACHABLE),
+            RenameFact.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE)),
             rename.renameSealed(testEventId(ID), app.snapsync.data.membership.name("x"), key),
         )
         assertEquals(listOf("GET"), transport.requests.map { it.method })
@@ -337,7 +338,7 @@ class EventDirectoryTest {
                 transport.requests.clear()
                 answering(answer)
                 assertEquals(
-                    RenameFact.Unanswered(fault),
+                    RenameFact.Unanswered(fault?.let { FailureCause.Service(it) } ?: FailureCause.Answered),
                     rename.renameSealed(testEventId(ID), app.snapsync.data.membership.name("x"), key),
                     "$answer",
                 )
@@ -368,7 +369,7 @@ class EventDirectoryTest {
     fun `a sealed rename refused or unread on its first read, or of a row with no name at all`() = runTest {
         answering(text(400, "bad"))
         assertEquals(
-            RenameFact.Unanswered(fault = null),
+            RenameFact.Unanswered(FailureCause.Answered),
             rename.renameSealed(testEventId(ID), app.snapsync.data.membership.name("x"), key),
         )
         transport.answer = { request ->
@@ -387,7 +388,7 @@ class EventDirectoryTest {
     fun `a renamed event's echo with no readable name and no key is an answer the app does not understand`() =
         runTest {
             answering(changed(name = null, sealedMeta = sealed("x"), keyId = key.id.value))
-            assertEquals(RenameFact.Unanswered(ServiceFault.UNREACHABLE), renamedPlain("x"))
+            assertEquals(RenameFact.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE)), renamedPlain("x"))
         }
 
     @OptIn(KeyMaterial::class)

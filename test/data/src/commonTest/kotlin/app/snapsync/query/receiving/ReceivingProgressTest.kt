@@ -13,7 +13,10 @@ import app.snapsync.domain.membership.ConfirmedDeletion
 import app.snapsync.domain.membership.MintsConfirmedDeletion
 import app.snapsync.domain.receiving.UnionTrigger
 import app.snapsync.mock.ClockMock
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -33,19 +36,18 @@ class ReceivingProgressTest {
     private val foreground = AppForeground(ClockMock().port())
 
     /** The progress over [receiver], followed as a screen follows it, the app in front. */
-    private fun TestScope.followed(receiver: Receiver = r): ReceivingProgress {
-        val progress = ReceivingProgress(
-            receiver.counts,
-            receiver.device.membership,
-            foreground,
-            receiver.file.changes,
-            backgroundScope,
-        )
-        progress.progress.launchIn(backgroundScope)
+    private fun TestScope.followed(receiver: Receiver = r): StateFlow<DownloadProgress> {
+        val progress = state(receiver)
+        progress.launchIn(backgroundScope)
         foreground.entered()
         runCurrent()
         return progress
     }
+
+    /** The progress over [receiver] as state, as the composition shares it (`SharedState`), followed by nobody yet. */
+    private fun TestScope.state(receiver: Receiver = r): StateFlow<DownloadProgress> =
+        ReceivingProgress(receiver.counts, receiver.device.membership, foreground, receiver.file.changes).progress
+            .stateIn(backgroundScope, SharingStarted.WhileSubscribed(), DownloadProgress.UNREAD)
 
     private suspend fun planned(declared: Int, listed: List<String> = emptyList()) {
         val membership = r.joined()
@@ -60,13 +62,13 @@ class ReceivingProgressTest {
 
     @Test
     fun `nothing is read before a screen follows it, and nothing joined reads nothing`() = runTest {
-        val unfollowed = ReceivingProgress(r.counts, r.device.membership, foreground, r.file.changes, backgroundScope)
+        val unfollowed = state()
         foreground.entered()
         runCurrent()
-        assertEquals(DownloadProgress.UNREAD, unfollowed.progress.value)
-        assertFalse(unfollowed.progress.value.read)
+        assertEquals(DownloadProgress.UNREAD, unfollowed.value)
+        assertFalse(unfollowed.value.read)
 
-        assertEquals(DownloadProgress.UNREAD, followed().progress.value, "not joined")
+        assertEquals(DownloadProgress.UNREAD, followed().value, "not joined")
     }
 
     @Test
@@ -75,7 +77,7 @@ class ReceivingProgressTest {
 
         assertEquals(
             DownloadProgress(downloaded = 0, total = 1, inFlight = 1, awaited = 2),
-            followed().progress.value,
+            followed().value,
         )
     }
 
@@ -83,12 +85,12 @@ class ReceivingProgressTest {
     fun `a change to the download store is read again at once`() = runTest {
         r.joined()
         val progress = followed()
-        assertEquals(DownloadProgress(downloaded = 0, total = 0), progress.progress.value)
+        assertEquals(DownloadProgress(downloaded = 0, total = 0), progress.value)
 
         planned(declared = 1, listed = listOf("A"))
         runCurrent()
 
-        assertEquals(DownloadProgress(downloaded = 0, total = 1, inFlight = 1), progress.progress.value)
+        assertEquals(DownloadProgress(downloaded = 0, total = 1, inFlight = 1), progress.value)
     }
 
     @Test
@@ -100,11 +102,11 @@ class ReceivingProgressTest {
 
         planned(declared = 1, listed = listOf("A"))
         runCurrent()
-        assertEquals(DownloadProgress(downloaded = 0, total = 0), progress.progress.value, "away: not read")
+        assertEquals(DownloadProgress(downloaded = 0, total = 0), progress.value, "away: not read")
 
         foreground.entered()
         runCurrent()
-        assertEquals(DownloadProgress(downloaded = 0, total = 1, inFlight = 1), progress.progress.value)
+        assertEquals(DownloadProgress(downloaded = 0, total = 1, inFlight = 1), progress.value)
     }
 
     @Test
@@ -117,21 +119,21 @@ class ReceivingProgressTest {
         )
         r.device.membership.markDeleted(active(), ConfirmedDeletion(membership.event.id))
 
-        assertEquals(DownloadProgress(downloaded = 0, total = 0), followed().progress.value)
+        assertEquals(DownloadProgress(downloaded = 0, total = 0), followed().value)
     }
 
     @Test
     fun `a read that fails keeps the last good value`() = runTest {
         r.joined()
         val progress = followed()
-        val good = progress.progress.value
+        val good = progress.value
 
         r.unreadable()
         r.file.changes.announce()
         runCurrent()
-        assertEquals(good, progress.progress.value)
+        assertEquals(good, progress.value)
 
         val locked = Receiver().apply { device.databases.lock() }
-        assertEquals(DownloadProgress.UNREAD, followed(locked).progress.value, "the membership cannot be read")
+        assertEquals(DownloadProgress.UNREAD, followed(locked).value, "the membership cannot be read")
     }
 }

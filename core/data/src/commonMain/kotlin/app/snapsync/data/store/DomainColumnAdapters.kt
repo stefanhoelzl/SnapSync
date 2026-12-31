@@ -97,15 +97,31 @@ object DeviceIdColumnAdapter : StoredIdColumnAdapter<DeviceId>() {
     override fun text(value: DeviceId) = value.value
 }
 
+/**
+ * What a date column held, as it was read: the date it spells, or the text that spells none — which a build never
+ * wrote, so the file is damaged. A reader refuses the row ([app.snapsync.data.Parsed]); nothing is guessed for it.
+ */
+sealed interface StoredDate<out T : Any> {
+    /** The column spells a date. */
+    data class Read<out T : Any>(val value: T) : StoredDate<T>
+
+    /** The column holds [text], which names no instant. Written back as it was read. */
+    data class Unreadable(val text: String) : StoredDate<Nothing>
+}
+
 /** A date role's column: its timestamp's canonical text ([TimestampText]). Each role says how it wraps a timestamp. */
-abstract class TimestampColumnAdapter<T : Any> : ColumnAdapter<T, String> {
+abstract class TimestampColumnAdapter<T : Any> : ColumnAdapter<StoredDate<T>, String> {
     protected abstract fun wrap(at: Timestamp): T
 
     protected abstract fun unwrap(value: T): Timestamp
 
-    override fun decode(databaseValue: String): T = wrap(TimestampText.parse(databaseValue))
+    override fun decode(databaseValue: String): StoredDate<T> =
+        TimestampText.parse(databaseValue)?.let { StoredDate.Read(wrap(it)) } ?: StoredDate.Unreadable(databaseValue)
 
-    override fun encode(value: T): String = TimestampText.format(unwrap(value))
+    override fun encode(value: StoredDate<T>): String = when (value) {
+        is StoredDate.Read -> TimestampText.format(unwrap(value.value))
+        is StoredDate.Unreadable -> value.text
+    }
 }
 
 object CaptureCutoffColumnAdapter : TimestampColumnAdapter<CaptureCutoff>() {

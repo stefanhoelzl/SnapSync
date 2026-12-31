@@ -88,7 +88,7 @@ class StatusContainerHostNetworkTest {
                 MutableStateFlow(config).held(),
                 creation = MutableStateFlow(creation),
                 download = MutableStateFlow(download),
-                verification = testVerification(MutableStateFlow(attested)),
+                verification = testVerification(MutableStateFlow(verified(attested))),
                 network = network,
                 mobileData = object : MobileDataQuery {
                     override fun current() = if (mobileData) MobileDataChoice.ALLOWED else MobileDataChoice.WIFI_ONLY
