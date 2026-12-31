@@ -21,8 +21,6 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNull
-import kotlin.test.assertSame
 
 /** What each delivery the platform opens the app with becomes, read at the boundary: an invite, or nothing. */
 class LinkReadingTest {
@@ -48,28 +46,32 @@ class LinkReadingTest {
         Log.install(emptyList())
     }
 
+    private fun opened(read: LinkRead): InviteLinkVerdict.Invite =
+        assertIs<InviteLinkVerdict.Invite>(assertIs<LinkRead.Opens>(read).invite)
+
     private fun logged(): String = lines.single { it.tag == "LinkReading" }.text()
 
     @Test
     fun `a link is read whole - its fragment intact`() {
         val url = InviteLinkText.format(InviteLink(event, null)).raw
-        val read = assertIs<InviteLinkVerdict.Invite>(reading.inviteIn(LinkDelivery.Link("onLaunchActivity", url)))
+        val read = opened(reading.read(LinkDelivery.Link("onLaunchActivity", url)))
         assertEquals(event, read.link.event)
     }
 
     @Test
     fun `a link that is no invite is read as none`() {
-        val read = reading.inviteIn(LinkDelivery.Link("onLaunchActivity", "https://example.com/elsewhere"))
-        assertSame(InviteLinkVerdict.NotAnInvite, read)
+        val read = reading.read(LinkDelivery.Link("onLaunchActivity", "https://example.com/elsewhere"))
+        assertEquals(LinkRead.Opens(InviteLinkVerdict.NotAnInvite), read)
     }
 
     @Test
     fun `an install referrer that carries an invite opens it - and one that carries none opens nothing`() {
         val invite = InviteLinkText.format(InviteLink(event, null)).raw
-        val read = reading.inviteIn(LinkDelivery.InstallReferrer("installReferrer", invite.substringAfter('#')))
-        assertEquals(event, assertIs<InviteLinkVerdict.Invite>(read).link.event)
-        assertNull(
-            reading.inviteIn(
+        val read = reading.read(LinkDelivery.InstallReferrer("installReferrer", invite.substringAfter('#')))
+        assertEquals(event, opened(read).link.event)
+        assertEquals(
+            LinkRead.OpensNothing,
+            reading.read(
                 LinkDelivery.InstallReferrer("installReferrer", "utm_source=google-play&utm_medium=organic"),
             ),
         )
@@ -77,9 +79,9 @@ class LinkReadingTest {
 
     @Test
     fun `a delivery that is not a link - or carries no url - opens nothing`() {
-        assertNull(reading.inviteIn(LinkDelivery.NotALink("onSceneContinueActivity", "x")))
-        assertNull(reading.inviteIn(LinkDelivery.NotALink("onCreate", null)))
-        assertNull(reading.inviteIn(LinkDelivery.NoUrl("onLaunchActivity")))
+        assertEquals(LinkRead.OpensNothing, reading.read(LinkDelivery.NotALink("onSceneContinueActivity", "x")))
+        assertEquals(LinkRead.OpensNothing, reading.read(LinkDelivery.NotALink("onCreate", null)))
+        assertEquals(LinkRead.OpensNothing, reading.read(LinkDelivery.NoUrl("onLaunchActivity")))
     }
 
     @Test
@@ -88,7 +90,7 @@ class LinkReadingTest {
         val secret = invite.substringAfterLast('#').substringAfterLast('=')
         listOf(invite, invite.dropLast(4)).forEach { url ->
             lines.clear()
-            reading.inviteIn(LinkDelivery.Link("onLaunchActivity", url))
+            reading.read(LinkDelivery.Link("onLaunchActivity", url))
             assertContains(logged(), event.toString())
             assertFalse(secret.dropLast(4) in logged(), "'$url' left its key in '${logged()}'")
         }
@@ -96,7 +98,7 @@ class LinkReadingTest {
 
     @Test
     fun `the line of a link that is no invite names its length - never its text`() {
-        reading.inviteIn(LinkDelivery.Link("onLaunchActivity", "https://example.com/elsewhere"))
+        reading.read(LinkDelivery.Link("onLaunchActivity", "https://example.com/elsewhere"))
         assertEquals("delivered hook=onLaunchActivity from=link of 29 characters opens=no invite", logged())
     }
 }

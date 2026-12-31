@@ -8,12 +8,12 @@ import app.snapsync.data.backend.Credential
 import app.snapsync.data.backend.DeliveryContext
 import app.snapsync.data.backend.TokenRead
 import app.snapsync.data.backend.VersionIgnored
-import app.snapsync.data.trust.TokenText
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.trust.BearerToken
 import app.snapsync.domain.upload.UploadKey
 import app.snapsync.format.ResourceRoleText
+import app.snapsync.format.TokenText
 import app.snapsync.format.UploadKeyText
 import app.snapsync.ports.HttpRequest
 import app.snapsync.ports.HttpResult
@@ -154,8 +154,8 @@ fun backendCell(operationId: String, outcome: KClass<out Reply>): String {
 
 /**
  * A key the binding attests with, in the proofs its backend verifies: an Android device's software KeyMint attestation
- * for the real `api/` (what the local rig's `any` policy accepts — the route and its verifier, never hardware trust), or
- * the in-memory integrity's proofs for the backend mock.
+ * for the real `api/` (what the local rig's `any` policy accepts — the route and its verifier, never hardware trust),
+ * or the in-memory integrity's proofs for the backend mock.
  */
 interface Attester {
     /** The key's proof over [challenge] — what a mint sends. */
@@ -194,7 +194,9 @@ interface BackendSetup {
     /** An ENCRYPTED event under [keyId], named by the sealed record [sealedMeta]; answers its id. */
     suspend fun createEncryptedEvent(keyId: String, sealedMeta: String): String
 
-    /** [body] sent as [asset]'s [role] into [eventId] under [filename], as an uploader addresses it; the HTTP status. */
+    /**
+     * [body] sent as [asset]'s [role] into [eventId] under [filename], as an uploader addresses it; the HTTP status.
+     */
     suspend fun uploadNamed(
         eventId: String,
         deviceId: String,

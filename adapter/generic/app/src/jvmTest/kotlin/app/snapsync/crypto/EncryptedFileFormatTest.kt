@@ -3,8 +3,8 @@ package app.snapsync.crypto
 import app.snapsync.data.crypto.EdgeSeal
 import app.snapsync.data.crypto.EventKeyIds
 import app.snapsync.data.crypto.FileCipher
-import app.snapsync.data.crypto.OpenOutcome
-import app.snapsync.data.crypto.SealOutcome
+import app.snapsync.data.crypto.OpenRead
+import app.snapsync.data.crypto.SealWrite
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.FileBinding
 import app.snapsync.domain.asset.ResourceRole
@@ -168,10 +168,10 @@ class EncryptedFileFormatTest {
             )
             val plain = pattern(v.num("plaintextLength")) { it * 7 + 3 }
             val cipher = FileCipher(drawing(v.str("salt").hex(), v.str("noncePrefix").hex()), files)
-            assertEquals(SealOutcome.Sealed, cipher.seal(key, binding, area, write("plain$i", plain), "sealed$i"))
+            assertEquals(SealWrite.Sealed, cipher.seal(key, binding, area, write("plain$i", plain), "sealed$i"))
             val sealed = read("sealed$i")
             assertPinned(sealed.copyOfRange(EncryptedFileFormat.PREFIX_LENGTH, sealed.size), v)
-            assertEquals(OpenOutcome.Opened, cipher.open(key, binding, area, "sealed$i", "opened$i"))
+            assertEquals(OpenRead.Opened, cipher.open(key, binding, area, "sealed$i", "opened$i"))
             assertContentEquals(plain, read("opened$i"))
         }
     }
@@ -222,7 +222,7 @@ class EncryptedFileFormatTest {
                 "t$n",
                 byteArrayOf(EncryptedFileFormat.VERSION) + EncryptedFileFormat.keyIdOf(eventKey, jcaHmac) + tinkWritten,
             )
-            assertEquals(OpenOutcome.Opened, cipher.open(key, binding, area, "t$n", "o$n"), "Tink's $n bytes open")
+            assertEquals(OpenRead.Opened, cipher.open(key, binding, area, "t$n", "o$n"), "Tink's $n bytes open")
             assertContentEquals(plain, read("o$n"))
         }
     }
@@ -234,11 +234,11 @@ class EncryptedFileFormatTest {
         val cipher = FileCipher(JcaCrypto(), files)
         cipher.seal(eventKey, primary, area, write("plain", pattern(200_000) { it }), "sealed")
         val sealed = read("sealed")
-        fun opens(bytes: ByteArray, key: IdentifiedKey = eventKey, boundTo: FileBinding = primary): OpenOutcome {
+        fun opens(bytes: ByteArray, key: IdentifiedKey = eventKey, boundTo: FileBinding = primary): OpenRead {
             write("case", bytes)
             File(dir, "out").delete()
             return cipher.open(key, boundTo, area, "case", "out").also {
-                if (it != OpenOutcome.Opened) {
+                if (it != OpenRead.Opened) {
                     assertTrue(
                         !File(dir, "out").exists() && !File(dir, "out.part").exists(),
                         "nothing written for $it",
@@ -246,23 +246,23 @@ class EncryptedFileFormatTest {
                 }
             }
         }
-        assertIs<OpenOutcome.Damaged>(
+        assertIs<OpenRead.Damaged>(
             opens(sealed.copyOf().also { it[sealed.size - 100] = (it[sealed.size - 100] + 1).toByte() }),
         )
         val boundary = EncryptedFileFormat.HEAD_LENGTH + EncryptedFileFormat.ciphertextSegmentLength(0)
-        assertIs<OpenOutcome.Damaged>(
+        assertIs<OpenRead.Damaged>(
             opens(sealed.copyOf(boundary)),
             "cut at a segment boundary: the new last was sealed as not-last",
         )
-        assertIs<OpenOutcome.Damaged>(opens(sealed + byteArrayOf(0)))
-        assertIs<OpenOutcome.Damaged>(
+        assertIs<OpenRead.Damaged>(opens(sealed + byteArrayOf(0)))
+        assertIs<OpenRead.Damaged>(
             opens(sealed, boundTo = binding(ResourceRole.LIVE)),
         )
-        assertEquals(OpenOutcome.OtherKey, opens(sealed, key = identified(ByteArray(32))))
-        assertIs<OpenOutcome.Damaged>(opens(sealed.copyOf().also { it[0] = 2 }), "a future format version")
-        assertIs<OpenOutcome.Damaged>(opens(sealed.copyOf(10)), "shorter than the head")
-        assertIs<OpenOutcome.Unreadable>(cipher.open(eventKey, primary, area, "missing", "out"))
-        assertEquals(OpenOutcome.Opened, opens(sealed))
+        assertEquals(OpenRead.OtherKey, opens(sealed, key = identified(ByteArray(32))))
+        assertIs<OpenRead.Damaged>(opens(sealed.copyOf().also { it[0] = 2 }), "a future format version")
+        assertIs<OpenRead.Damaged>(opens(sealed.copyOf(10)), "shorter than the head")
+        assertIs<OpenRead.Unreadable>(cipher.open(eventKey, primary, area, "missing", "out"))
+        assertEquals(OpenRead.Opened, opens(sealed))
     }
 
     @Test

@@ -137,7 +137,7 @@ class DownloadMigrationTest {
             setOf(testAssetId("LOCAL-IMP"), testAssetId("LOCAL-UNC")),
             assertIs<ReceivedRead.Ok>(store.received.received()).received.handles,
         )
-        assertEquals(listOf("LOCAL-UNC"), store.releases.unconfirmed().ok().map { it.createdLocalId.value })
+        assertEquals(listOf("LOCAL-UNC"), store.interrupted.unconfirmed().ok().map { it.createdLocalId.value })
         assertEquals(1, store.counts.counts(testEventId(E1)).ok().imported)
         assertEquals(2, store.counts.counts(testEventId(E1)).ok().stillArriving, "the unimportable row is settled")
         assertEquals(

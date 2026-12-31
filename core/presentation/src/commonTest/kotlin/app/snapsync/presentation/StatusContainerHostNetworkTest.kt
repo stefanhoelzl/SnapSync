@@ -17,7 +17,6 @@ import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgress
 import app.snapsync.domain.sharing.SharingProgressRead
-import app.snapsync.domain.trust.AttestationHealthVerdict
 import app.snapsync.presentation.JoinGateRules.settled
 import app.snapsync.presentation.Switches.mobileData
 import app.snapsync.query.RequestStatus
@@ -79,7 +78,7 @@ class StatusContainerHostNetworkTest {
         network: FakeNetwork,
         config: TestMembership? = STARTED,
         permission: PhotoGrant = PhotoGrant.FULL,
-        attested: AttestationHealthVerdict = AttestationHealthVerdict.Attested,
+        attested: Boolean = true,
         creation: RequestStatus<CreationAnswer> = Creating.Idle,
         load: suspend (String) -> JoinDetails = { JoinDetails.Unanswered(ServiceFault.UNREACHABLE) },
         scope: CoroutineScope = backgroundScope,
@@ -161,11 +160,11 @@ class StatusContainerHostNetworkTest {
     fun `offline with an expired verification says offline and not cannot-verify`() = runTest {
         assertEquals(
             SyncHealth.NoNetwork(NetworkNotice.OFFLINE),
-            host(FakeNetwork(NetworkAccess.Offline), attested = AttestationHealthVerdict.Unattested).health(),
+            host(FakeNetwork(NetworkAccess.Offline), attested = false).health(),
         )
         assertEquals(
             SyncHealth.Unattested(),
-            host(FakeNetwork(), attested = AttestationHealthVerdict.Unattested).health(),
+            host(FakeNetwork(), attested = false).health(),
             "online, the server is to blame",
         )
     }
@@ -199,7 +198,7 @@ class StatusContainerHostNetworkTest {
         )
         assertEquals(
             SyncHealth.Inactive,
-            host(FakeNetwork(), config = neither, attested = AttestationHealthVerdict.Unattested).health(),
+            host(FakeNetwork(), config = neither, attested = false).health(),
         )
     }
 

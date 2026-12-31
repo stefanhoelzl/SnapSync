@@ -13,7 +13,8 @@ import app.snapsync.data.crypto.MetaOpening
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.EventKey
 import app.snapsync.domain.event.EventKeyId
-import app.snapsync.domain.event.EventLookupFact
+import app.snapsync.domain.event.EventLookupRead
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.event.KeyMaterial
 import app.snapsync.domain.event.MakesEventKey
 import app.snapsync.domain.event.MemberCounts
@@ -85,8 +86,8 @@ class EventDirectoryTest {
     @Test
     fun `a found event carries every fact a membership keeps`() = runTest {
         answering(found(details()))
-        val found = assertIs<EventLookupFact.Found>(look())
-        assertEquals(false, found.completed)
+        val found = assertIs<EventLookupRead.Found>(look())
+        assertEquals(EventPhotos.KEPT, found.photos)
         with(found.event) {
             assertEquals(testEventId(ID), id)
             assertEquals("Lake weekend", name.text)
@@ -102,21 +103,21 @@ class EventDirectoryTest {
     @Test
     fun `the server's word that an event completed rides with it`() = runTest {
         answering(found(details(completedAt = "2026-08-01T00:00:00Z", keyId = null)))
-        val found = assertIs<EventLookupFact.Found>(look())
-        assertEquals(true, found.completed)
+        val found = assertIs<EventLookupRead.Found>(look())
+        assertEquals(EventPhotos.DELETED, found.photos)
         assertEquals(Encryption.Plain, found.event.encryption)
     }
 
     @Test
     fun `an unreadable open-until date costs only that date`() = runTest {
         answering(found(details(openUntil = "soon")))
-        assertEquals(null, assertIs<EventLookupFact.Found>(look()).event.openUntil)
+        assertEquals(null, assertIs<EventLookupRead.Found>(look()).event.openUntil)
     }
 
     @Test
     fun `not found is the one witness, and every other answer is none, told by how the service failed`() = runTest {
         answering(ok(404))
-        assertEquals(EventLookupFact.NotFound, look())
+        assertEquals(EventLookupRead.NotFound, look())
         for ((answer, fault) in listOf(
             text(502, "down") to ServiceFault.TROUBLE,
             text(400, "bad") to ServiceFault.UNREACHABLE,
@@ -124,22 +125,22 @@ class EventDirectoryTest {
             json(200, "<html/>") to ServiceFault.UNREACHABLE,
         )) {
             answering(answer)
-            assertEquals(EventLookupFact.Unanswered(fault), look(), "$answer")
+            assertEquals(EventLookupRead.Unanswered(fault), look(), "$answer")
         }
     }
 
     @Test
     fun `a service being updated says when asking again is worth it`() = runTest {
         answering(maintenance)
-        assertEquals(EventLookupFact.Unanswered(ServiceFault.UPDATING, 60), look())
+        assertEquals(EventLookupRead.Unanswered(ServiceFault.UPDATING, 60), look())
         answering(json(503, """{"error":"maintenance"}""", mapOf("Retry-After" to "soon")))
-        assertEquals(EventLookupFact.Unanswered(ServiceFault.UPDATING), look())
+        assertEquals(EventLookupRead.Unanswered(ServiceFault.UPDATING), look())
     }
 
     @Test
     fun `a found event this device cannot read is no answer, never one with an invented fact`() = runTest {
         // An answer the app does not understand is told as the service not reached.
-        val unreadable = EventLookupFact.Unanswered(ServiceFault.UNREACHABLE)
+        val unreadable = EventLookupRead.Unanswered(ServiceFault.UNREACHABLE)
         for (bad in listOf(
             details(name = "  "),
             details(startsAt = "someday"),
@@ -185,7 +186,7 @@ class EventDirectoryTest {
     fun `a rename keeps the name the server stored`() = runTest {
         answering(changed("Lake week"))
         assertEquals(
-            RenameFact.Renamed(app.snapsync.data.membership.name("Lake week")),
+            RenameReply.Renamed(app.snapsync.data.membership.name("Lake week")),
             rename.rename(testEventId(ID), app.snapsync.data.membership.name(" Lake week ")),
         )
         val sent = WireJson.decodeFromString(EventChange.serializer(), transport.requests.last().body!!)
@@ -195,9 +196,9 @@ class EventDirectoryTest {
     @Test
     fun `a refused name is refused, the photos deleted is the event over, and every other answer is none`() = runTest {
         answering(text(400, "bad name"))
-        assertEquals(RenameFact.Refused, renamedPlain("x"))
+        assertEquals(RenameReply.Refused, renamedPlain("x"))
         answering(json(410, """{"error":"closed"}"""))
-        assertEquals(RenameFact.EventOver, renamedPlain("x"))
+        assertEquals(RenameReply.EventOver, renamedPlain("x"))
         for ((answer, fault) in listOf(
             // A lone "not found" is an answer from a working service, told generically — and no witness of a deletion.
             text(404, "event not found") to null,
@@ -209,7 +210,7 @@ class EventDirectoryTest {
         )) {
             answering(answer)
             assertEquals(
-                RenameFact.Unanswered(fault?.let { FailureCause.Service(it) } ?: FailureCause.Answered),
+                RenameReply.Unanswered(fault?.let { FailureCause.Service(it) } ?: FailureCause.Answered),
                 rename.rename(testEventId(ID), app.snapsync.data.membership.name("x")),
                 "$answer",
             )
@@ -233,7 +234,7 @@ class EventDirectoryTest {
     @Test
     fun `a sealed name opens with the event's key`() = runTest {
         answering(found(sealedDetails()))
-        val found = assertIs<EventLookupFact.Found>(directory.lookup(testEventId(ID), key, lastKnown = null))
+        val found = assertIs<EventLookupRead.Found>(directory.lookup(testEventId(ID), key, lastKnown = null))
         assertEquals("Ana's 30th", found.event.name.text)
         assertEquals(Encryption.Encrypted(key.id), found.event.encryption)
     }
@@ -243,16 +244,16 @@ class EventDirectoryTest {
         answering(found(sealedDetails()))
         val known = app.snapsync.data.membership.name("Ana's 3oth")
         for (held in listOf(null, otherKey)) {
-            val found = assertIs<EventLookupFact.Found>(directory.lookup(testEventId(ID), held, lastKnown = known))
+            val found = assertIs<EventLookupRead.Found>(directory.lookup(testEventId(ID), held, lastKnown = known))
             assertEquals(known, found.event.name, "a key of another id is no key for this event")
             assertEquals(
-                EventLookupFact.Withheld(Encryption.Encrypted(key.id), completed = false),
+                EventLookupRead.Withheld(Encryption.Encrypted(key.id), EventPhotos.KEPT),
                 directory.lookup(testEventId(ID), held, lastKnown = null),
             )
         }
         answering(found(sealedDetails(completedAt = "2026-08-01T00:00:00Z")))
         assertEquals(
-            EventLookupFact.Withheld(Encryption.Encrypted(key.id), completed = true),
+            EventLookupRead.Withheld(Encryption.Encrypted(key.id), EventPhotos.DELETED),
             directory.lookup(testEventId(ID), key = null, lastKnown = null),
             "the server's word that its photos are deleted rides a withheld name too",
         )
@@ -264,7 +265,7 @@ class EventDirectoryTest {
         for (bad in listOf(foreign, sealed("   "), "AQ" + "A".repeat(40))) {
             answering(found(sealedDetails(record = bad)))
             assertEquals(
-                EventLookupFact.Unanswered(ServiceFault.UNREACHABLE),
+                EventLookupRead.Unanswered(ServiceFault.UNREACHABLE),
                 directory.lookup(testEventId(ID), key, lastKnown = app.snapsync.data.membership.name("Known")),
                 bad,
             )
@@ -285,7 +286,7 @@ class EventDirectoryTest {
                 }
             }
             assertEquals(
-                RenameFact.Renamed(app.snapsync.data.membership.name("Ana's 30th")),
+                RenameReply.Renamed(app.snapsync.data.membership.name("Ana's 30th")),
                 rename.renameSealed(testEventId(ID), app.snapsync.data.membership.name("Ana's 30th"), key),
             )
             val sent = WireJson.decodeFromString(EventChange.serializer(), transport.requests.last().body!!)
@@ -310,7 +311,7 @@ class EventDirectoryTest {
             }
         }
         assertEquals(
-            RenameFact.Renamed(app.snapsync.data.membership.name("Legacy 2")),
+            RenameReply.Renamed(app.snapsync.data.membership.name("Legacy 2")),
             rename.renameSealed(testEventId(ID), app.snapsync.data.membership.name("Legacy 2"), key),
         )
     }
@@ -320,7 +321,7 @@ class EventDirectoryTest {
         val foreign = MetaCipher(fakeCrypto()).seal(otherKey, SealedMetaFormat.recordNamed("Not this event"))
         answering(found(sealedDetails(record = foreign)))
         assertEquals(
-            RenameFact.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE)),
+            RenameReply.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE)),
             rename.renameSealed(testEventId(ID), app.snapsync.data.membership.name("x"), key),
         )
         assertEquals(listOf("GET"), transport.requests.map { it.method })
@@ -338,7 +339,7 @@ class EventDirectoryTest {
                 transport.requests.clear()
                 answering(answer)
                 assertEquals(
-                    RenameFact.Unanswered(fault?.let { FailureCause.Service(it) } ?: FailureCause.Answered),
+                    RenameReply.Unanswered(fault?.let { FailureCause.Service(it) } ?: FailureCause.Answered),
                     rename.renameSealed(testEventId(ID), app.snapsync.data.membership.name("x"), key),
                     "$answer",
                 )
@@ -350,7 +351,7 @@ class EventDirectoryTest {
     fun `a sealed name that is not the format at all is no answer`() = runTest {
         answering(found(sealedDetails(record = "not an envelope!")))
         assertEquals(
-            EventLookupFact.Unanswered(ServiceFault.UNREACHABLE),
+            EventLookupRead.Unanswered(ServiceFault.UNREACHABLE),
             directory.lookup(testEventId(ID), key, lastKnown = null),
         )
     }
@@ -359,17 +360,17 @@ class EventDirectoryTest {
     fun `a served event with neither a name nor a record is no answer, and a plain one's record is withheld`() =
         runTest {
             answering(found(details(name = null, sealedMeta = null, keyId = key.id.value)))
-            assertEquals(EventLookupFact.Unanswered(ServiceFault.UNREACHABLE), look())
+            assertEquals(EventLookupRead.Unanswered(ServiceFault.UNREACHABLE), look())
             // A plain event holds no record; one that did would open under no key.
             answering(found(details(name = null, sealedMeta = sealed("x"), keyId = null)))
-            assertEquals(EventLookupFact.Withheld(Encryption.Plain, completed = false), look())
+            assertEquals(EventLookupRead.Withheld(Encryption.Plain, EventPhotos.KEPT), look())
         }
 
     @Test
     fun `a sealed rename refused or unread on its first read, or of a row with no name at all`() = runTest {
         answering(text(400, "bad"))
         assertEquals(
-            RenameFact.Unanswered(FailureCause.Answered),
+            RenameReply.Unanswered(FailureCause.Answered),
             rename.renameSealed(testEventId(ID), app.snapsync.data.membership.name("x"), key),
         )
         transport.answer = { request ->
@@ -379,7 +380,7 @@ class EventDirectoryTest {
             }
         }
         assertEquals(
-            RenameFact.Refused,
+            RenameReply.Refused,
             rename.renameSealed(testEventId(ID), app.snapsync.data.membership.name("x"), key),
         )
     }
@@ -388,7 +389,7 @@ class EventDirectoryTest {
     fun `a renamed event's echo with no readable name and no key is an answer the app does not understand`() =
         runTest {
             answering(changed(name = null, sealedMeta = sealed("x"), keyId = key.id.value))
-            assertEquals(RenameFact.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE)), renamedPlain("x"))
+            assertEquals(RenameReply.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE)), renamedPlain("x"))
         }
 
     @OptIn(KeyMaterial::class)

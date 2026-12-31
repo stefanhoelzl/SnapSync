@@ -7,9 +7,11 @@ import app.snapsync.data.receiving.db.DownloadDatabase
 import app.snapsync.domain.asset.CaptureDate
 import app.snapsync.domain.receiving.AssetRef
 import app.snapsync.domain.receiving.SenderFilename
+import app.snapsync.domain.receiving.TransferTag
 import app.snapsync.domain.receiving.UnionPage
 import app.snapsync.domain.receiving.UnionPhoto
 import app.snapsync.domain.receiving.UnionResource
+import app.snapsync.format.StagedPathText
 import app.snapsync.format.TimestampText
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.inbound.CompositionOnly
@@ -141,6 +143,7 @@ internal class Store(val databases: DatabasesMock = DatabasesMock()) {
     val plans = ReceivingPlans(downloads)
     val queue = ImportQueue(downloads, app.snapsync.data.walkClock)
     val releases = ImportedReleases(downloads)
+    val interrupted = InterruptedImports(downloads, releases)
     val records = RecognitionRecords(downloads)
     val cleanup = ReceivingCleanup(downloads)
     val counts = ReceivingCounts(downloads)
@@ -175,9 +178,10 @@ internal class Store(val databases: DatabasesMock = DatabasesMock()) {
 
     /** Every resource of [photo] staged, at the path its transfer names. */
     suspend fun stagedAll(photo: UnionPhoto, event: String = EVENT.value) = photo.resources.forEach { r ->
-        val tag = TransferTag(photo.ref, r.key, app.snapsync.domain.receiving.StagingFolder.of(event))
-        files.staged(tag.stagedAt.value)
-        assertIs<DownloadRead.Ok<StageRecord>>(queue.staged(photo.ref, r.key, tag.stagedAt))
+        val tag = TransferTag(photo.ref, r.key, StagedPathText.folderOf(event))
+        val stagedAt = StagedPathText.of(tag)
+        files.staged(stagedAt.value)
+        assertIs<DownloadRead.Ok<StageRecord>>(queue.staged(photo.ref, r.key, stagedAt))
     }
 
     fun state(ref: AssetRef): String? = strings(

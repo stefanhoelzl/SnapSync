@@ -2,8 +2,6 @@
 
 package app.snapsync.tour
 
-import app.snapsync.inbound.Field.Companion.of
-import app.snapsync.inbound.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -27,54 +25,49 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import app.snapsync.contracts.UiUnderTest
 import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.album.AlbumContents
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.Event
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventId
-import app.snapsync.domain.event.EventKey
 import app.snapsync.domain.event.EventName
 import app.snapsync.domain.event.EventNameVerdict
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.event.EventRange
 import app.snapsync.domain.event.EventRangeVerdict
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.event.KeyPresence
-import app.snapsync.domain.event.OpenUntil
 import app.snapsync.domain.foreground.ForegroundReturn
 import app.snapsync.domain.foreground.InFront
 import app.snapsync.domain.invite.InviteLink
-import app.snapsync.domain.invite.JoinedInvite
 import app.snapsync.domain.invite.InviteLinkVerdict
+import app.snapsync.domain.invite.JoinedInvite
 import app.snapsync.domain.invite.RendersInvite
-import app.snapsync.domain.membership.InviteFact
-import app.snapsync.domain.membership.JoinChoice
 import app.snapsync.domain.membership.JoinCommit
 import app.snapsync.domain.membership.Membership
-import app.snapsync.domain.membership.RenameResult
+import app.snapsync.domain.membership.RenameAnswer
 import app.snapsync.domain.membership.RestoreAnswer
-import app.snapsync.domain.membership.SettingsResult
+import app.snapsync.domain.membership.SettingsAnswer
 import app.snapsync.domain.membership.Share
-import app.snapsync.domain.membership.ShareChoice
 import app.snapsync.domain.membership.SwitchVerdict
+import app.snapsync.domain.mobiledata.MobileDataAnswer
 import app.snapsync.domain.mobiledata.MobileDataChoice
-import app.snapsync.domain.mobiledata.MobileDataOutcome
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.domain.report.BuildLabel
-import app.snapsync.domain.report.ReportContext
+import app.snapsync.domain.report.ReportAnswer
 import app.snapsync.domain.report.ReportDestination
-import app.snapsync.domain.report.ReportOutcome
-import app.snapsync.domain.request.LinkOutcome
-import app.snapsync.domain.request.OpenLinkRequest
 import app.snapsync.domain.request.CreateRequest
 import app.snapsync.domain.request.JoinRequest
 import app.snapsync.domain.request.KeyRestoreRequest
+import app.snapsync.domain.request.LinkAnswer
 import app.snapsync.domain.request.MembershipReadRequest
 import app.snapsync.domain.request.MobileDataRequest
+import app.snapsync.domain.request.OpenLinkRequest
 import app.snapsync.domain.request.RenameRequest
 import app.snapsync.domain.request.ReportRequest
 import app.snapsync.domain.request.RequestId
@@ -100,7 +93,9 @@ import app.snapsync.format.InviteLinkText
 import app.snapsync.format.TimestampText
 import app.snapsync.inbound.Background
 import app.snapsync.inbound.Completion
+import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.InboundImplementation
+import app.snapsync.inbound.Log
 import app.snapsync.ports.Ui
 import app.snapsync.presentation.BuildFacts
 import app.snapsync.presentation.CutoffFormatter
@@ -110,9 +105,9 @@ import app.snapsync.presentation.PlatformCommands
 import app.snapsync.presentation.RequestStatusFlows
 import app.snapsync.presentation.ScreenQueries
 import app.snapsync.presentation.StatusContainerHost
+import app.snapsync.presentation.UiIntents.onIntent
 import app.snapsync.presentation.UserCommand
 import app.snapsync.presentation.UserCommands
-import app.snapsync.presentation.UiIntents.onIntent
 import app.snapsync.query.RequestStatuses
 import app.snapsync.query.ScreenLookup
 import app.snapsync.query.encryption.InviteRead
@@ -123,6 +118,7 @@ import app.snapsync.query.mobiledata.MobileDataQuery
 import app.snapsync.query.mobiledata.MobileDataStatuses
 import app.snapsync.query.network.NetworkStatusQuery
 import app.snapsync.query.receiving.DownloadProgress
+import app.snapsync.ui.components.resources.Res as ComponentRes
 import app.snapsync.ui.components.resources.menu
 import app.snapsync.ui.components.resources.menu_close
 import app.snapsync.ui.components.resources.share_range_custom
@@ -146,6 +142,7 @@ import app.snapsync.ui.resources.keep_open_when_it_ends
 import app.snapsync.ui.resources.leave_cancel
 import app.snapsync.ui.resources.leave_confirm
 import app.snapsync.ui.resources.leave_event
+import app.snapsync.ui.resources.link_site_not_opened
 import app.snapsync.ui.resources.menu_website
 import app.snapsync.ui.resources.message_device_unverifiable
 import app.snapsync.ui.resources.message_report_this
@@ -155,7 +152,6 @@ import app.snapsync.ui.resources.rename_event
 import app.snapsync.ui.resources.report_placeholder
 import app.snapsync.ui.resources.report_problem
 import app.snapsync.ui.resources.report_send
-import app.snapsync.ui.resources.link_site_not_opened
 import app.snapsync.ui.resources.report_sent
 import app.snapsync.ui.resources.retry
 import app.snapsync.ui.resources.save
@@ -173,6 +169,8 @@ import app.snapsync.ui.state.RangeChoice
 import app.snapsync.ui.state.ScreenMessage
 import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
+import kotlin.concurrent.Volatile
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -186,9 +184,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
-import kotlin.concurrent.Volatile
-import kotlin.time.Instant
-import app.snapsync.ui.components.resources.Res as ComponentRes
 
 /** The event the joined parts of the tour are members of. */
 private const val JOINED_ID = "11111111-1111-4111-8111-111111111111"
@@ -235,7 +230,7 @@ private val OTHER_EVENT = JoinDetails.Found(
         encryption = Encryption.Plain,
         members = null,
     ),
-    completed = false,
+    photos = EventPhotos.KEPT,
 )
 
 private val CUTOFF = CutoffFormatter(now = instants({ Instant.parse("2026-07-06T12:00:00Z") }), zone = TimeZone.UTC)
@@ -327,14 +322,14 @@ abstract class StatusScreenTour {
         /** What the rig answers the membership's requests on — at once, as a core that settles every one does. */
         private val statuses = MembershipStatuses()
 
-        private val reports = RequestStatuses<ReportOutcome>()
-        private val links = RequestStatuses<LinkOutcome>()
+        private val reports = RequestStatuses<ReportAnswer>()
+        private val links = RequestStatuses<LinkAnswer>()
 
         /**
          * Every create answered at once, as unminted: the form comes back with what was entered, and the tour goes on
          * touching it. A create no one answers holds the screen on "creating" — the guard waits for its answer.
          */
-        private val creations = RequestStatuses<CreateResult>()
+        private val creations = RequestStatuses<CreationAnswer>()
 
         private fun <T> answered(id: RequestId, on: RequestStatuses<T>, answer: T?) {
             on.begun(id)
@@ -373,7 +368,7 @@ abstract class StatusScreenTour {
                 inFront = MutableStateFlow(InFront.IN_FRONT),
                 network = object : NetworkStatusQuery {
                     override val access: StateFlow<NetworkAccess> = MutableStateFlow(
-                        NetworkAccess.Online(restricted = false),
+                        NetworkAccess.Online(NetworkCost.UNRESTRICTED),
                     )
                     override val returned: Flow<Unit> = emptyFlow()
                 },
@@ -397,7 +392,7 @@ abstract class StatusScreenTour {
                 inviteOpened = command { _: InviteLinkVerdict -> invites.value = null },
                 leave = command { _: Unit -> this@Rig.config.value = MembershipShown.None },
                 create = command { r: CreateRequest ->
-                    answered(r.id, creations, CreateResult.Failed(ServiceFault.UNREACHABLE))
+                    answered(r.id, creations, CreationAnswer.Failed(ServiceFault.UNREACHABLE))
                 },
                 join = command { r: JoinRequest -> answered(r.id, statuses.join, JoinCommit.Failed(FailureCause.OnDevice)) },
                 platform = PlatformCommands(
@@ -405,15 +400,15 @@ abstract class StatusScreenTour {
                     requestAccess = command { _: Unit -> },
                     openSettings = command { _: Unit -> },
                     // Refused, so the tour meets the word on a page that did not open, and taps it away.
-                    openLink = command { r: OpenLinkRequest -> answered(r.id, links, LinkOutcome.NOT_OPENED) },
+                    openLink = command { r: OpenLinkRequest -> answered(r.id, links, LinkAnswer.NOT_OPENED) },
                     choosePhotos = command { _: Unit -> },
                 ),
-                reconfigure = command { r: SettingsRequest -> answered(r.id, statuses.settings, SettingsResult.Saved) },
-                rename = command { r: RenameRequest -> answered(r.id, statuses.rename, RenameResult.Renamed) },
+                reconfigure = command { r: SettingsRequest -> answered(r.id, statuses.settings, SettingsAnswer.Saved) },
+                rename = command { r: RenameRequest -> answered(r.id, statuses.rename, RenameAnswer.Renamed) },
                 switch = command { r: SwitchRequest -> answered(r.id, statuses.switch, SwitchVerdict.Ask) },
-                sendDiagnostics = command { r: ReportRequest -> answered(r.id, reports, ReportOutcome.SENT) },
+                sendDiagnostics = command { r: ReportRequest -> answered(r.id, reports, ReportAnswer.SENT) },
                 setMobileData = command { r: MobileDataRequest ->
-                    answered(r.id, MobileDataStatuses().change, MobileDataOutcome.Saved(r.choice))
+                    answered(r.id, MobileDataStatuses().change, MobileDataAnswer.Saved(r.choice))
                 },
                 restoreKey = command { r: KeyRestoreRequest ->
                     answered(r.id, statuses.restore, RestoreAnswer.NothingChanged)

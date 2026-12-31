@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.album.AlbumContents
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.Event
@@ -39,20 +39,22 @@ import app.snapsync.domain.invite.JoinedInvite
 import app.snapsync.domain.invite.RendersInvite
 import app.snapsync.domain.membership.JoinCommit
 import app.snapsync.domain.membership.Membership
-import app.snapsync.domain.membership.SettingsResult
+import app.snapsync.domain.membership.SettingsAnswer
 import app.snapsync.domain.membership.Share
 import app.snapsync.domain.membership.SwitchVerdict
+import app.snapsync.domain.mobiledata.MobileDataAnswer
 import app.snapsync.domain.mobiledata.MobileDataChoice
-import app.snapsync.domain.mobiledata.MobileDataOutcome
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.domain.report.BuildLabel
+import app.snapsync.domain.report.ReportAnswer
 import app.snapsync.domain.report.ReportDestination
-import app.snapsync.domain.report.ReportOutcome
+import app.snapsync.domain.report.ReportOrigin
 import app.snapsync.domain.request.AppLinkRequest
 import app.snapsync.domain.request.CreateRequest
 import app.snapsync.domain.request.JoinRequest
 import app.snapsync.domain.request.KeyRestoreRequest
-import app.snapsync.domain.request.LinkOutcome
+import app.snapsync.domain.request.LinkAnswer
 import app.snapsync.domain.request.MembershipReadRequest
 import app.snapsync.domain.request.MobileDataRequest
 import app.snapsync.domain.request.OpenLinkRequest
@@ -148,10 +150,10 @@ internal class ContainerRig(
     permission: PhotoGrant = PhotoGrant.FULL,
     refusal: VersionRefusal? = null,
     private val details: suspend (String) -> JoinDetails = { error("no details here") },
-    network: NetworkAccess = NetworkAccess.Online(restricted = false),
+    network: NetworkAccess = NetworkAccess.Online(NetworkCost.UNRESTRICTED),
     deviceRefusal: DeviceRefusal? = null,
     val clock: TestClock = TestClock(),
-    val creation: MutableStateFlow<RequestStatus<CreateResult>> = MutableStateFlow(RequestStatus.Idle),
+    val creation: MutableStateFlow<RequestStatus<CreationAnswer>> = MutableStateFlow(RequestStatus.Idle),
     val foreground: MutableStateFlow<ForegroundReturn> = MutableStateFlow(ForegroundReturn.NONE),
 ) {
     val config = MutableStateFlow(config)
@@ -171,11 +173,11 @@ internal class ContainerRig(
 
     /** What the rig answers the membership's requests on — at once, as a core that settles every one does. */
     private val statuses = MembershipStatuses()
-    private val reports = RequestStatuses<ReportOutcome>()
-    private val links = RequestStatuses<LinkOutcome>()
+    private val reports = RequestStatuses<ReportAnswer>()
+    private val links = RequestStatuses<LinkAnswer>()
 
     /** What the platform does with a page the rig is asked to open: opens it, unless a test says otherwise. */
-    var linkAnswer: LinkOutcome = LinkOutcome.OPENED
+    var linkAnswer: LinkAnswer = LinkAnswer.OPENED
 
     private val mobileDataStatuses = MobileDataStatuses()
 
@@ -243,10 +245,11 @@ internal class ContainerRig(
                 this@ContainerRig.config.value = null
             },
             create = command { r: CreateRequest ->
-                record("create:${r.name}${r.openUntil?.let { ":open-until:${TimestampText.format(it.at)}" }.orEmpty()}")
-                createdCell.update { it + Triple(r.name, r.startsAt, r.endsAt) }
+                val openUntil = r.openUntil?.let { ":open-until:${TimestampText.format(it.at)}" }.orEmpty()
+                record("create:${r.name.text}$openUntil")
+                createdCell.update { it + Triple(r.name.text, r.startsAt, r.endsAt) }
                 // Answered at once, as a core whose service failed would: the form returns with what was sent from it.
-                creation.value = RequestStatus.Done(r.id, CreateResult.Failed(ServiceFault.UNREACHABLE))
+                creation.value = RequestStatus.Done(r.id, CreationAnswer.Failed(ServiceFault.UNREACHABLE))
             },
             join = command { r: JoinRequest ->
                 record("commitJoin:${r.choice.event.id}:${r.choice.direction}:${r.choice.album}")
@@ -264,21 +267,23 @@ internal class ContainerRig(
             ),
             reconfigure = command { r: SettingsRequest ->
                 record("reconfigure:${r.choice.event}:${r.choice.direction}")
-                answered(r.id, statuses.settings, SettingsResult.Saved)
+                answered(r.id, statuses.settings, SettingsAnswer.Saved)
             },
             rename = command { r: RenameRequest ->
-                record("rename:${r.event}:${r.name}")
+                record("rename:${r.event}:${r.name.text}")
                 answered(r.id, statuses.rename, null)
             },
             switch = command { r: SwitchRequest -> answered(r.id, statuses.switch, SwitchVerdict.Ask) },
             sendDiagnostics = command { r: ReportRequest ->
                 // A report opened from "Report this" is marked: only it carries the refused verification's facts.
-                record("sendDiagnostics:${r.note}" + if (r.context.verification) " [verification]" else "")
-                answered(r.id, reports, ReportOutcome.SENT)
+                record(
+                    "sendDiagnostics:${r.note}" + if (r.context.origin == ReportOrigin.REFUSAL) " [verification]" else "",
+                )
+                answered(r.id, reports, ReportAnswer.SENT)
             },
             setMobileData = command { r: MobileDataRequest ->
                 record("setMobileData:${r.choice == MobileDataChoice.ALLOWED}")
-                answered(r.id, mobileDataStatuses.change, MobileDataOutcome.Saved(r.choice))
+                answered(r.id, mobileDataStatuses.change, MobileDataAnswer.Saved(r.choice))
             },
             restoreKey = command { r: KeyRestoreRequest ->
                 record("restoreKey")

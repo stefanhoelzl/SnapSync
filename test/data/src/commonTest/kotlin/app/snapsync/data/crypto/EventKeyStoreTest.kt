@@ -1,8 +1,8 @@
 package app.snapsync.data.crypto
 
 import app.snapsync.data.RecordingSecureStore
-import app.snapsync.domain.event.KeyFact
 import app.snapsync.domain.event.KeyMaterial
+import app.snapsync.domain.event.KeyRead
 import app.snapsync.domain.event.KeyToKeep
 import app.snapsync.domain.membership.ConfirmedNotJoined
 import app.snapsync.domain.membership.LeftMembership
@@ -73,10 +73,10 @@ class EventKeyStoreTest {
 
     @Test
     fun `a kept key reads back with its id, and nothing kept reads as none`() {
-        assertEquals(KeyFact.Absent, keys.state.value, "seeded at the first read")
+        assertEquals(KeyRead.Absent, keys.state.value, "seeded at the first read")
         val key = ids.mint()
         secure.answers[SLOT] = found(EventKeyText.encode(key.key))
-        val kept = assertIs<KeyFact.Kept>(keys.reload())
+        val kept = assertIs<KeyRead.Kept>(keys.reload())
         assertEquals(key.key, kept.key.key)
         assertEquals(key.id, kept.key.id)
         assertSame(kept, keys.state.value)
@@ -85,22 +85,22 @@ class EventKeyStoreTest {
     @Test
     fun `a locked phone is unreadable, never no key`() {
         secure.answers[SLOT] = SecureStoreRead.Unavailable("OSStatus -25308")
-        assertEquals(KeyFact.Unreadable, keys.state.value)
-        assertEquals(KeyFact.Unreadable, keys.reload())
+        assertEquals(KeyRead.Unreadable, keys.state.value)
+        assertEquals(KeyRead.Unreadable, keys.reload())
     }
 
     @Test
     fun `a slot holding no key is invalid, said once and naming nothing of it`() {
         secure.answers[SLOT] = found("not-a-key")
-        assertEquals(KeyFact.Invalid, keys.state.value)
-        assertEquals(KeyFact.Invalid, keys.reload())
+        assertEquals(KeyRead.Invalid, keys.state.value)
+        assertEquals(KeyRead.Invalid, keys.reload())
         assertEquals(1, warnings().size, "once, when the slot turns to it")
         assertTrue(warnings().none { line -> "not-a-key" in line.toString() })
 
         secure.answers.remove(SLOT)
         keys.reload()
         secure.answers[SLOT] = found("still-not-a-key")
-        assertEquals(KeyFact.Invalid, keys.reload())
+        assertEquals(KeyRead.Invalid, keys.reload())
         assertEquals(2, warnings().size, "again when it turns to it again, from none kept")
 
         secure.answers[SLOT] = found(EventKeyText.encode(ids.mint().key))
@@ -117,43 +117,43 @@ class EventKeyStoreTest {
     @Test
     fun `a join keeps its event's key, and its evidence names the event`() {
         val key = ids.mint()
-        val kept = assertIs<KeepOutcome.Kept>(keys.keep(KeyToKeep.Key(key), testEventId(EVENT)))
+        val kept = assertIs<KeepWrite.Kept>(keys.keep(KeyToKeep.Key(key), testEventId(EVENT)))
         assertEquals(testEventId(EVENT), kept.evidence.event)
         assertEquals(listOf(EventKeyText.encode(key.key)), secure.writesTo(SLOT))
-        assertEquals(key.id, assertIs<KeyFact.Kept>(keys.state.value).key.id)
+        assertEquals(key.id, assertIs<KeyRead.Kept>(keys.state.value).key.id)
     }
 
     @Test
     fun `a key the store refuses fails the join, and the slot is read again`() {
         secure.refuseWrites = true
-        val refused = assertIs<KeepOutcome.Refused>(keys.keep(KeyToKeep.Key(ids.mint()), testEventId(EVENT)))
+        val refused = assertIs<KeepWrite.Refused>(keys.keep(KeyToKeep.Key(ids.mint()), testEventId(EVENT)))
         assertEquals("OSStatus -25308", refused.detail)
-        assertEquals(KeyFact.Absent, keys.state.value)
+        assertEquals(KeyRead.Absent, keys.state.value)
     }
 
     @Test
     fun `a plain event's join clears the slot, and a refused clear does not fail it`() {
         secure.answers[SLOT] = found(EventKeyText.encode(ids.mint().key))
-        assertIs<KeepOutcome.Kept>(keys.keep(KeyToKeep.None, testEventId(EVENT)))
-        assertEquals(KeyFact.Absent, keys.state.value)
+        assertIs<KeepWrite.Kept>(keys.keep(KeyToKeep.None, testEventId(EVENT)))
+        assertEquals(KeyRead.Absent, keys.state.value)
 
         secure.answers[SLOT] = found(EventKeyText.encode(ids.mint().key))
         secure.refuseDeletes = true
-        assertIs<KeepOutcome.Kept>(keys.keep(KeyToKeep.None, testEventId(EVENT)))
-        assertIs<KeyFact.Kept>(keys.state.value, "what the slot still holds — inert: no membership names it")
+        assertIs<KeepWrite.Kept>(keys.keep(KeyToKeep.None, testEventId(EVENT)))
+        assertIs<KeyRead.Kept>(keys.state.value, "what the slot still holds — inert: no membership names it")
     }
 
     @OptIn(MintsLeftMembership::class, MintsConfirmedNotJoined::class)
     @Test
     fun `a leave and a sweep each forget the key`() {
-        for (forget in listOf<() -> KeyFact>(
+        for (forget in listOf<() -> KeyRead>(
             { keys.forget(LeftMembership(testEventId(EVENT))) },
             { keys.forget(ConfirmedNotJoined()) },
         )) {
             secure.answers[SLOT] = found(EventKeyText.encode(ids.mint().key))
             keys.reload()
-            assertEquals(KeyFact.Absent, forget())
-            assertEquals(KeyFact.Absent, keys.state.value)
+            assertEquals(KeyRead.Absent, forget())
+            assertEquals(KeyRead.Absent, keys.state.value)
         }
         assertEquals(2, secure.deletes.count { it == SLOT })
     }

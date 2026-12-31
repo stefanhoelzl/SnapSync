@@ -2,6 +2,7 @@ package app.snapsync.data.trust
 
 import app.snapsync.data.RecordingSecureStore
 import app.snapsync.data.backend.TokenRead
+import app.snapsync.format.TokenText
 import app.snapsync.ports.SecureStoreRead
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

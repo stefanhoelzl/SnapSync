@@ -7,8 +7,8 @@ import app.snapsync.data.backend.Credential
 import app.snapsync.data.backend.DeliveryContext
 import app.snapsync.data.backend.TokenRead
 import app.snapsync.data.backend.VersionIgnored
-import app.snapsync.data.trust.TokenText
 import app.snapsync.domain.trust.BearerToken
+import app.snapsync.format.TokenText
 import app.snapsync.ports.HttpRequest
 import app.snapsync.ports.HttpResult
 import app.snapsync.ports.HttpTransport

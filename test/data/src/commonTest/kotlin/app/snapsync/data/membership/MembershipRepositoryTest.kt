@@ -35,9 +35,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 /**
  * This device's membership in the shared database: "not joined" only from a store that answered, every write after the
@@ -86,6 +84,12 @@ class MembershipRepositoryTest {
     fun `a membership still in its legacy file is unavailable, never not joined`() {
         val legacy = MembershipRepository(SharedDatabase(device.port(), legacy = null))
         assertIs<MembershipRead.Unavailable>(legacy.read())
+    }
+
+    @Test
+    fun `no membership is entered over one still in its legacy file`() = runTest {
+        val legacy = MembershipRepository(SharedDatabase(device.port(), legacy = null))
+        assertIs<EnterWrite.Failed>(legacy.enter(enrolled()))
     }
 
     /** Runs [statement] on the shared database, as a corrupt file would hold it. */
@@ -172,10 +176,7 @@ class MembershipRepositoryTest {
             { stored(from = "2026-07-22T00:00:00Z", until = "2026-07-23T00:00:00Z") },
         )) {
             row()
-            assertTrue(
-                assertIs<MembershipRead.Unavailable>(repository.read()).refused,
-                "refused, as read again it will be",
-            )
+            assertIs<MembershipRead.Refused>(repository.read(), "refused, as read again it will be")
         }
     }
 
@@ -184,9 +185,9 @@ class MembershipRepositoryTest {
         for (column in listOf("minPhotoDate", "startsAt", "endsAt", "maxPhotoDate", "deletesAt", "openUntil")) {
             stored()
             sql("UPDATE membership SET $column = 'not a date'")
-            assertTrue(assertIs<MembershipRead.Unavailable>(repository.read(), column).refused, column)
+            assertIs<MembershipRead.Refused>(repository.read(), column)
         }
-        assertEquals(EnterResult.Entered(active()), repository.enter(enrolled()))
+        assertEquals(EnterWrite.Entered(active()), repository.enter(enrolled()))
         assertEquals(MembershipRead.Joined(active()), repository.read())
     }
 
@@ -196,16 +197,16 @@ class MembershipRepositoryTest {
     fun `a join replaces a row the domain refuses`() {
         stored(from = "2026-07-22T00:00:00Z", until = "2026-07-23T00:00:00Z")
 
-        assertEquals(EnterResult.Entered(active()), repository.enter(enrolled()))
+        assertEquals(EnterWrite.Entered(active()), repository.enter(enrolled()))
         assertEquals(MembershipRead.Joined(active()), repository.state.value)
     }
 
     @Test
     fun `a stored event id that spells none is unreadable, and its leave fails and owes nothing`() {
         stored(id = Stored.Empty)
-        assertIs<MembershipRead.Unavailable>(repository.read(), "never a throw, never not joined")
-        assertIs<LeaveResult.Failed>(repository.leave())
-        assertIs<MembershipRead.Unavailable>(repository.read(), "the row stays as it was")
+        assertIs<MembershipRead.Refused>(repository.read(), "never a throw, never not joined")
+        assertIs<LeaveWrite.Failed>(repository.leave())
+        assertIs<MembershipRead.Refused>(repository.read(), "the row stays as it was")
         assertEquals(PendingLeavesRead.Ok(emptySet()), owed())
     }
 
@@ -213,7 +214,7 @@ class MembershipRepositoryTest {
     fun `a locked store is unavailable, and a reload keeps the last conclusive read`() {
         repository.enter(enrolled())
         device.lock()
-        assertFalse(assertIs<MembershipRead.Unavailable>(repository.read()).refused, "it may read again")
+        assertIs<MembershipRead.Unavailable>(repository.read(), "it may read again")
         repository.reload()
         assertEquals(MembershipRead.Joined(active()), repository.state.value, "a passing failure keeps the membership")
 
@@ -249,17 +250,17 @@ class MembershipRepositoryTest {
 
     @Test
     fun `an entry is held, and what is held refuses another`() {
-        assertEquals(EnterResult.Entered(active()), repository.enter(enrolled()))
+        assertEquals(EnterWrite.Entered(active()), repository.enter(enrolled()))
         assertEquals(MembershipRead.Joined(active()), repository.state.value)
-        assertEquals(EnterResult.AlreadyJoined, repository.enter(enrolled()))
-        assertEquals(EnterResult.JoinedElsewhere, repository.enter(enrolled(OTHER)))
+        assertEquals(EnterWrite.AlreadyJoined, repository.enter(enrolled()))
+        assertEquals(EnterWrite.JoinedElsewhere, repository.enter(enrolled(OTHER)))
         assertEquals(MembershipRead.Joined(active()), repository.read(), "neither wrote anything")
     }
 
     @Test
     fun `an entry the store cannot write fails`() {
         device.lock()
-        assertIs<EnterResult.Failed>(repository.enter(enrolled()))
+        assertIs<EnterWrite.Failed>(repository.enter(enrolled()))
     }
 
     // ---- the compare-and-set writes ----
@@ -267,10 +268,10 @@ class MembershipRepositoryTest {
     @Test
     fun `a deletion marks the active membership once`() {
         repository.enter(enrolled())
-        val marked = assertIs<MarkResult.Marked>(repository.markDeleted(active(), deletion()))
+        val marked = assertIs<MarkWrite.Marked>(repository.markDeleted(active(), deletion()))
         assertEquals(Membership.Deleted(active().event, active().share), marked.deleted)
         assertEquals(MembershipRead.Joined(marked.deleted), repository.state.value, "the membership stays, deleted")
-        assertEquals(MarkResult.Superseded, repository.markDeleted(active(), deletion()))
+        assertEquals(MarkWrite.Superseded, repository.markDeleted(active(), deletion()))
     }
 
     @Test
@@ -278,14 +279,14 @@ class MembershipRepositoryTest {
         repository.enter(enrolled())
         val renamed = active().event.copy(name = name("Lake week"))
         assertEquals(
-            UpdateResult.Updated(Membership.Active(renamed, active().share)),
+            UpdateWrite.Updated(Membership.Active(renamed, active().share)),
             repository.update(active(), renamed),
         )
         assertEquals(renamed, (repository.read() as MembershipRead.Joined).membership.event)
 
         repository.markDeleted(active(), deletion())
         assertEquals(
-            UpdateResult.Superseded,
+            UpdateWrite.Superseded,
             repository.update(active(), active().event),
             "a deleted one is never updated",
         )
@@ -311,14 +312,14 @@ class MembershipRepositoryTest {
         val before = manifestVersion()
         val narrowed = share(direction = Direction.UploadOnly, from = "2026-07-15T00:00:00Z")
         assertEquals(
-            UpdateResult.Updated(Membership.Active(active().event, narrowed)),
+            UpdateWrite.Updated(Membership.Active(active().event, narrowed)),
             repository.reconfigure(active(), narrowed),
         )
         assertEquals(narrowed, (repository.read() as MembershipRead.Joined).membership.share)
         assertEquals(before + 1, manifestVersion())
 
         assertEquals(
-            UpdateResult.Superseded,
+            UpdateWrite.Superseded,
             repository.reconfigure(active(OTHER), narrowed),
             "another event's changes nothing",
         )
@@ -330,7 +331,7 @@ class MembershipRepositoryTest {
         repository.enter(enrolled())
         val before = manifestVersion()
         device.fail(LEDGER, "manifestVersion", WriteKind.UPDATE)
-        assertIs<UpdateResult.Failed>(repository.reconfigure(active(), share(direction = Direction.UploadOnly)))
+        assertIs<UpdateWrite.Failed>(repository.reconfigure(active(), share(direction = Direction.UploadOnly)))
         assertEquals(
             active().share,
             (repository.read() as MembershipRead.Joined).membership.share,
@@ -351,7 +352,7 @@ class MembershipRepositoryTest {
             TimestampText.parse("2026-07-22T12:00:00Z")!!,
         )
 
-        val left = assertIs<LeaveResult.Left>(repository.leave())
+        val left = assertIs<LeaveWrite.Left>(repository.leave())
         assertEquals(testEventId(EVENT), left.evidence.event)
         assertIs<MembershipRead.NotJoined>(repository.state.value)
         assertEquals(PendingLeavesRead.Ok(setOf(testEventId(EVENT))), owed())
@@ -362,14 +363,14 @@ class MembershipRepositoryTest {
     fun `a leave the store refuses leaves the member fully joined and owes nothing`() {
         repository.enter(enrolled())
         device.fail(LEDGER, "pendingLeave", WriteKind.INSERT)
-        assertIs<LeaveResult.Failed>(repository.leave())
+        assertIs<LeaveWrite.Failed>(repository.leave())
         assertEquals(MembershipRead.Joined(active()), repository.read(), "the membership rolled back")
         assertEquals(PendingLeavesRead.Ok(emptySet()), owed())
     }
 
     @Test
     fun `a leave with no membership held changes nothing`() {
-        assertEquals(LeaveResult.NotJoined, repository.leave())
+        assertEquals(LeaveWrite.NotJoined, repository.leave())
         assertEquals(PendingLeavesRead.Ok(emptySet()), owed())
     }
 
@@ -377,9 +378,9 @@ class MembershipRepositoryTest {
     fun `a write to a store that cannot be opened fails`() {
         repository.enter(enrolled())
         device.lock()
-        assertIs<MarkResult.Failed>(repository.markDeleted(active(), deletion()))
-        assertIs<UpdateResult.Failed>(repository.update(active(), active().event))
-        assertIs<UpdateResult.Failed>(repository.reconfigure(active(), active().share))
-        assertIs<LeaveResult.Failed>(repository.leave())
+        assertIs<MarkWrite.Failed>(repository.markDeleted(active(), deletion()))
+        assertIs<UpdateWrite.Failed>(repository.update(active(), active().event))
+        assertIs<UpdateWrite.Failed>(repository.reconfigure(active(), active().share))
+        assertIs<LeaveWrite.Failed>(repository.leave())
     }
 }

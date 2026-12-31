@@ -181,7 +181,7 @@ class ImportingTest {
 
     @Test
     fun `an import a dead process left unconfirmed is adjudicated against the library`() = runTest {
-        val settle = SettleInterruptedImports(r.releases, r.presence)
+        val settle = SettleInterruptedImports(r.interrupted, r.presence)
         assertEquals(emptyList(), linesOf("SettleInterruptedImports") { settle() }, "nothing inherited, nothing asked")
 
         staged("A", "B")

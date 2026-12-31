@@ -8,6 +8,7 @@ import app.snapsync.data.sharing.EchoSuppression
 import app.snapsync.data.sharing.GalleryWalk
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.sharing.SelectionSnapshots
+import app.snapsync.data.sharing.SelectionState
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
@@ -31,9 +32,6 @@ import app.snapsync.ports.GalleryReader
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.PlatformAssetId
 import app.snapsync.ports.ResourceKind
-import app.snapsync.ports.SelectionSnapshot
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -140,7 +138,7 @@ class OwnLibrary(
 
     /** The member's partial selection becomes [assets], read as the selection observer reads it. */
     suspend fun select(assets: List<GalleryAssetResources>) {
-        selection.published(flowOf(SelectionSnapshot(assets)), NothingWithheld).collect()
+        selection.publish(SelectionState.Read(assets))
     }
 
     /** [id] is filed in another app's album titled [title]. */
@@ -155,9 +153,4 @@ class OwnLibrary(
         this.received.handles = received
         return photos.contribution(direction, range)
     }
-}
-
-/** A publication nothing is withheld before. */
-object NothingWithheld : app.snapsync.data.sharing.BeforePublish {
-    override suspend fun before(selection: app.snapsync.data.sharing.SelectionState.Read) = Unit
 }

@@ -10,7 +10,6 @@ import app.snapsync.data.crypto.UploadSeal
 import app.snapsync.data.identity.DeviceIdRead
 import app.snapsync.data.token
 import app.snapsync.data.trust.CachedCredentialStore
-import app.snapsync.data.trust.TokenText
 import app.snapsync.data.walkClock
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.CaptureDate
@@ -20,6 +19,7 @@ import app.snapsync.domain.trust.BearerToken
 import app.snapsync.domain.upload.Discovery
 import app.snapsync.domain.upload.RowDetail
 import app.snapsync.domain.upload.UploadKey
+import app.snapsync.format.TokenText
 import app.snapsync.inbound.Trigger
 import app.snapsync.mock.fakeCrypto
 import app.snapsync.testids.testDeviceId

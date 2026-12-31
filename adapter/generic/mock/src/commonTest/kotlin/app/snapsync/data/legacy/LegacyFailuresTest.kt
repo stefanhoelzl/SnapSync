@@ -26,6 +26,8 @@ import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileResult
 import app.snapsync.ports.Files
 import app.snapsync.ports.OpenDatabase
+import app.snapsync.ports.PrefRead
+import app.snapsync.ports.Preferences
 import app.snapsync.testids.testEventId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -164,6 +166,20 @@ class LegacyFailuresTest {
     }
 
     @Test
+    fun `an album map either of whose keys cannot be read waits, and both are kept`() {
+        for (unreadable in listOf(ALBUM_MAP, ALBUM_FILLED)) {
+            val kept = mutableMapOf(ALBUM_MAP to "{}", ALBUM_FILLED to "[]")
+            val preferences = object : Preferences by inMemoryPreferences(kept) {
+                override fun get(key: String): PrefRead =
+                    if (key == unreadable) PrefRead.Unavailable("no") else inMemoryPreferences(kept).get(key)
+            }
+            val db = SharedDatabase(DatabasesMock().port(), LegacyRecords(inMemoryFiles(), preferences))
+            assertFalse(LegacySource.ALBUM.key in imported(db), unreadable)
+            assertEquals(setOf(ALBUM_MAP, ALBUM_FILLED), kept.keys)
+        }
+    }
+
+    @Test
     fun `check times wait while the membership row names no event - and nothing is forgotten for it`() {
         val first = SharedDatabase(databases.port(), legacy = null)
         first.execute { db ->
@@ -208,6 +224,8 @@ class LegacyFailuresTest {
 
     private companion object {
         const val MANIFEST_FILE = "device-manifest/last-uploaded.json"
+        const val ALBUM_MAP = "app.snapsync.album.map"
+        const val ALBUM_FILLED = "app.snapsync.album.filled"
         const val LEAVES_FILE = "membership/pending-leaves.txt"
         val AT = TimestampText.parse("2026-06-10T00:00:00Z")!!
     }

@@ -10,8 +10,8 @@ import app.snapsync.data.trust.TrustSlots
 import app.snapsync.data.upload.UPLOAD_STAGING_DIR
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.device.DeviceId
-import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.format.DeviceLogText
+import app.snapsync.format.StagedPathText
 import app.snapsync.levers.DeviceLevers
 import app.snapsync.levers.FileOp
 import app.snapsync.levers.FilePlace
@@ -57,7 +57,7 @@ internal class DeviceFiles(private val disk: FileSystemMock) : FilesLevers {
     /** The directories, or root files, a place's files lie under — all in the shared area. */
     private fun rootsOf(place: FilePlace): List<String> = when (place) {
         FilePlace.UPLOAD_STAGING -> listOf(UPLOAD_STAGING_DIR)
-        FilePlace.DOWNLOAD_STAGING -> listOf(StagedPath.ROOT)
+        FilePlace.DOWNLOAD_STAGING -> listOf(StagedPathText.ROOT)
         // Where 0.4 kept them, as the older-install layer writes them.
         FilePlace.LEGACY_RECORDS -> listOf(
             OlderInstalls.CONFIG_FILE,
@@ -83,7 +83,9 @@ internal class Keychain(private val world: MockWorld) : KeychainLevers {
     }
 }
 
-/** [PreferencesLevers] over the mocked preferences: an item named by what it is, refused at the key the app keeps it. */
+/**
+ * [PreferencesLevers] over the mocked preferences: an item named by what it is, refused at the key the app keeps it.
+ */
 internal class PreferencesFaults(private val world: MockWorld) : PreferencesLevers {
     override suspend fun fail(item: PreferenceItem, kind: StoreFault, times: Int?) =
         world.device.preferences.fail(keyOf(item), kind, times ?: 1, WorldEvent.PreferencesFaulted(item, kind))
@@ -122,7 +124,7 @@ internal class OlderInstall(private val world: MockWorld) : OlderInstallLevers {
         val id = AssetId.parse(asset ?: "LEGACY")!!
         val primaryKey = "$id-primary.heic"
         val liveKey = "$id-live.mov"
-        val paths = listOf("${StagedPath.ROOT}/$primaryKey", "${StagedPath.ROOT}/$liveKey")
+        val paths = listOf("${StagedPathText.ROOT}/$primaryKey", "${StagedPathText.ROOT}/$liveKey")
         // An import confirmed before bytes were ever released: the row imported, its resources still staged.
         val opened = world.device.databases.inspectorPort().open(
             DOWNLOADS_DB_NAME,
@@ -187,7 +189,7 @@ internal fun FileSystemMock.appStorageBytes(): Long = bytes { _, path -> path in
 /** The files in the download staging directory, counted over one snapshot of the shared area. */
 internal fun FileSystemMock.stagedFiles(): Int = paths(
     FileArea.SHARED,
-).count { it.startsWith("${StagedPath.ROOT}/") }
+).count { it.startsWith("${StagedPathText.ROOT}/") }
 
 private val DIAGNOSTICS: Set<String> =
     listOf(DeviceLogText.APP_LOG, DeviceLogText.EXTENSION_LOG).flatMap { listOf(it, "$it.1") }.toSet() +

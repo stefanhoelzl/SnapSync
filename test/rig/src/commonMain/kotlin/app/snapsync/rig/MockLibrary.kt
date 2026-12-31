@@ -7,6 +7,7 @@ import app.snapsync.data.sharing.EchoSuppression
 import app.snapsync.data.sharing.GalleryWalk
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.sharing.SelectionSnapshots
+import app.snapsync.data.sharing.SelectionState
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
@@ -19,10 +20,7 @@ import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.LibraryAssets
 import app.snapsync.mock.MockManifestAsset
 import app.snapsync.mock.MockManifestResource
-import app.snapsync.ports.SelectionSnapshot
 import app.snapsync.rig.gallery.GalleryReport
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.flowOf
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -90,10 +88,7 @@ private suspend fun MockWorld.mockOwnPhotos(): OwnPhotos {
     val library = device.library
     val clock = WallClock(device.clock.port())
     val selection = SelectionSnapshots()
-    selection.published(
-        flowOf(library.selection.value?.let(::SelectionSnapshot)),
-        beforePublish = NothingWithheld,
-    ).collect()
+    library.selection.value?.let { selection.publish(SelectionState.Read(it)) }
     return OwnPhotos(
         library.port(),
         GalleryWalk(library.port(), clock),
@@ -122,8 +117,3 @@ internal fun foreignAsset(
 
 /** The app host's bulk-seed date: 2001-09-09, before any event can start. */
 private const val BULK_DATE = "2001-09-09T01:46:40Z"
-
-/** A publication nothing is withheld before: the rig's library reads publish as they are. */
-private object NothingWithheld : app.snapsync.data.sharing.BeforePublish {
-    override suspend fun before(selection: app.snapsync.data.sharing.SelectionState.Read) = Unit
-}

@@ -1,5 +1,6 @@
 package app.snapsync.data.upload
 
+import app.snapsync.data.membership.active
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.ports.CreateOutcome
 import app.snapsync.ports.Transfer
@@ -101,7 +102,7 @@ class SessionEndsTest {
         world.files.held[world.staged.path("orphan.plain")] = ByteArray(1)
         world.session.live = listOf(Transfer(RecordingSession.Handle, sending))
 
-        world.sweep.releaseUnclaimed(world.event)
+        world.sweep.releaseUnclaimed(active())
 
         assertTrue(world.staged.path(failed) in world.files.held, "its row still needs the upload")
         assertTrue(world.staged.path(sending) in world.files.held, "a live transfer sends it")
@@ -116,16 +117,16 @@ class SessionEndsTest {
         world.files.held[world.staged.path("orphan")] = ByteArray(1)
 
         world.files.unlistable = true
-        world.sweep.releaseUnclaimed(world.event)
+        world.sweep.releaseUnclaimed(active())
         world.files.unlistable = false
 
         world.databases.lock()
-        world.sweep.releaseUnclaimed(world.event)
+        world.sweep.releaseUnclaimed(active())
         world.databases.lock(on = false)
         assertTrue(world.staged.path("orphan") in world.files.held)
 
         world.files.undeletable += world.staged.path("orphan")
-        world.sweep.releaseUnclaimed(world.event)
+        world.sweep.releaseUnclaimed(active())
         assertTrue(world.staged.path("orphan") in world.files.held)
     }
 
@@ -136,7 +137,7 @@ class SessionEndsTest {
         world.discovered()
         world.files.held[world.staged.path(world.tag())] = ByteArray(1)
 
-        world.sweep.releaseUnclaimed(event = null)
+        world.sweep.releaseUnclaimed(joined = null)
 
         assertFalse(world.staged.path(world.tag()) in world.files.held, "no membership: its row is no one's")
     }

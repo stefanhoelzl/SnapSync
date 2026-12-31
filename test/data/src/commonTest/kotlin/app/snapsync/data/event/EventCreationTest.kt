@@ -10,9 +10,11 @@ import app.snapsync.data.backend.text
 import app.snapsync.data.crypto.EventKeyIds
 import app.snapsync.data.crypto.MetaCipher
 import app.snapsync.data.crypto.MetaOpening
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventKey
+import app.snapsync.domain.event.EventName
+import app.snapsync.domain.event.EventNameVerdict
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.event.MakesEventKey
 import app.snapsync.domain.event.OpenUntil
@@ -41,14 +43,16 @@ class EventCreationTest {
     private val start = EventStart(TimestampText.parse("2026-07-14T18:00:00Z")!!)
     private val end = EventEnd(TimestampText.parse("2026-07-21T18:00:00Z")!!)
 
+    private fun name(text: String): EventName = assertIs<EventNameVerdict.Ok>(EventName.of(text)).name
+
     private fun event(id: String = testEventId("E1").value) =
         """{"eventId":"$id","name":"Party","createdAt":"2026-06-01T00:00:00Z","startsAt":"2026-07-01T00:00:00Z",""" +
             """"endsAt":"2026-07-08T00:00:00Z","openUntil":"2026-07-08T00:00:00Z","capacity":40,""" +
             """"deletesAt":"2026-07-31T00:00:00Z","closedAt":null,"completedAt":null}"""
 
-    private suspend fun answered(reply: HttpResult, openUntil: OpenUntil? = null): CreateResult {
+    private suspend fun answered(reply: HttpResult, openUntil: OpenUntil? = null): CreationAnswer {
         transport.answer = { reply }
-        val request = CreateRequest(RequestId(1), "  Party ", start, end, openUntil, zone = "Europe/Berlin")
+        val request = CreateRequest(RequestId(1), name("Party"), start, end, openUntil, zone = "Europe/Berlin")
         return creation.create(request, key = null)
     }
 
@@ -59,7 +63,7 @@ class EventCreationTest {
 
     @Test
     fun `a served create answers the minted id - a plain event's with no key`() = runTest {
-        val created = assertIs<CreateResult.Created>(answered(json(201, event())))
+        val created = assertIs<CreationAnswer.Created>(answered(json(201, event())))
         assertEquals(testEventId("E1"), created.eventId)
         assertNull(created.key)
     }
@@ -68,7 +72,7 @@ class EventCreationTest {
     fun `the name, the range, the open-until and the zone are sent as they were chosen`() = runTest {
         answered(json(201, event()), openUntil = OpenUntil(TimestampText.parse("2026-07-28T18:00:00Z")!!))
         val sent = sent()
-        assertEquals("Party", sent.name, "the name is sent trimmed, as the server keeps it")
+        assertEquals("Party", sent.name)
         assertEquals("2026-07-14T18:00:00Z" to "2026-07-21T18:00:00Z", sent.startsAt to sent.endsAt)
         assertEquals("2026-07-28T18:00:00Z", sent.openUntil)
         assertEquals("Europe/Berlin", sent.zone)
@@ -80,32 +84,32 @@ class EventCreationTest {
     fun `an encrypted event's name is sent sealed under its key, never readable`() = runTest {
         val key = EventKeyIds(fakeCrypto()).identify(EventKey.of(ByteArray(32) { 3 })!!)
         transport.answer = { json(201, event()) }
-        creation.create(CreateRequest(RequestId(1), "  Ana's 30th ", start, end, null, zone = "Europe/Berlin"), key)
+        creation.create(CreateRequest(RequestId(1), name("Ana's 30th"), start, end, null, zone = "Europe/Berlin"), key)
         val sent = sent()
         assertNull(sent.name, "an encrypted event's name never leaves the phone readable")
         assertEquals(key.id.value, sent.keyId)
         val record = assertIs<MetaOpening.Opened>(cipher.open(key, sent.sealedMeta!!)).record
-        assertEquals("Ana's 30th", record.name, "sealed trimmed, as the name rule keeps it")
+        assertEquals("Ana's 30th", record.name)
     }
 
     @Test
     fun `a created event whose id is no event id is a reply the backend could not have meant`() = runTest {
-        assertEquals(CreateResult.Failed(ServiceFault.UNREACHABLE), answered(json(201, event(id = "E1"))))
+        assertEquals(CreationAnswer.Failed(ServiceFault.UNREACHABLE), answered(json(201, event(id = "E1"))))
     }
 
     @Test
     fun `a refused create is the name unless it names the window`() = runTest {
         for (body in listOf("invalid name", "invalid body", "invalid keyId")) {
-            assertEquals(CreateResult.InvalidName, answered(text(400, body)), body)
+            assertEquals(CreationAnswer.InvalidName, answered(text(400, body)), body)
         }
         for (body in listOf("invalid endsAt", "invalid startsAt")) {
-            assertEquals(CreateResult.InvalidWindow, answered(text(400, body)), body)
+            assertEquals(CreationAnswer.InvalidWindow, answered(text(400, body)), body)
         }
     }
 
     @Test
     fun `a create still refused for its credential is unverified`() = runTest {
-        assertEquals(CreateResult.Unverified, answered(UNAUTHORIZED))
+        assertEquals(CreationAnswer.Unverified, answered(UNAUTHORIZED))
     }
 
     @Test
@@ -118,7 +122,7 @@ class EventCreationTest {
             // A refusal no service names — this build too old — is told as the service not reached, never its failure.
             json(426, """{"error":"app too old","minAppVersion":"9.9"}""") to ServiceFault.UNREACHABLE,
         )) {
-            assertEquals(CreateResult.Failed(fault), answered(reply), "$reply")
+            assertEquals(CreationAnswer.Failed(fault), answered(reply), "$reply")
         }
     }
 }

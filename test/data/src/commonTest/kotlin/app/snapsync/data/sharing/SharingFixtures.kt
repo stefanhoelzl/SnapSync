@@ -27,11 +27,8 @@ import app.snapsync.ports.GalleryReader
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.PlatformAlbumId
 import app.snapsync.ports.PlatformAssetId
-import app.snapsync.ports.SelectionSnapshot
 import app.snapsync.testids.testAssetId
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Instant
 
 /** The fixture event's dates are 2026-07-14T18:00Z..2026-07-21T18:00Z (`share()`); now lies inside them. */
@@ -133,7 +130,7 @@ internal class Library(
 
     /** The member picks [photos] — the selection the observer reads under a partial grant. */
     suspend fun select(vararg photos: GalleryAssetResources) {
-        selection.published(flowOf(SelectionSnapshot(photos.toList())), beforePublish = NothingWithheld).collect()
+        selection.publish(SelectionState.Read(photos.toList()))
     }
 
     /** The reads that were of the library's albums. */
@@ -167,9 +164,4 @@ internal class ScriptedReceived(
     override suspend fun received(): ReceivedRead = read
 
     override suspend fun recognition(event: EventId): RecognitionRead = recognition
-}
-
-/** A publication nothing is withheld before. */
-internal object NothingWithheld : BeforePublish {
-    override suspend fun before(selection: SelectionState.Read) = Unit
 }

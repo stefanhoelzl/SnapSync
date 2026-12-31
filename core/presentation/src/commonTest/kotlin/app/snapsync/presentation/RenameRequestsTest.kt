@@ -30,7 +30,7 @@ class RenameRequestsTest {
 
     @Test
     fun `a text that is no name reads as a name the service refused, whatever was answered before`() {
-        val refused = RenameStatus.Failed(RenameFailureReason.INVALID_NAME)
+        val refused = RenameStatus.Failed(RenameFailure.InvalidName)
         assertEquals(refused, renameOf(RequestStatus.Idle, mine = null, nameRefused = true))
         assertEquals(refused, renameOf(RequestStatus.Done(mine, RenameAnswer.Renamed), mine = null, nameRefused = true))
     }

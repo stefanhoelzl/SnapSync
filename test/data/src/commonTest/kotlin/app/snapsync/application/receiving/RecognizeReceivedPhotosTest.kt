@@ -14,6 +14,8 @@ import app.snapsync.domain.membership.ConfirmedNotJoined
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.membership.MintsConfirmedNotJoined
+import app.snapsync.domain.receiving.RecognitionAsk
+import app.snapsync.domain.receiving.RecognitionNeed
 import app.snapsync.domain.receiving.UnionTrigger
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.levers.WriteKind
@@ -136,21 +138,41 @@ class RecognizeReceivedPhotosTest {
     fun `a pass is due unless one read this membership here, and never without a usable grant`() = runTest {
         val needed = RecognitionNeeded(r.passes, r.received, GrantRead(r.grant))
 
-        assertTrue(needed(membership, RecognitionAsk.BEFORE_IMPORTING))
-        assertTrue(needed(membership, RecognitionAsk.AFTER_SELECTION))
+        assertEquals(RecognitionNeed.DUE, needed(membership, RecognitionAsk.BEFORE_IMPORTING))
+        assertEquals(RecognitionNeed.DUE, needed(membership, RecognitionAsk.AFTER_SELECTION))
 
         r.received.markRecognised(membership.event.id)
-        assertTrue(needed(membership, RecognitionAsk.BEFORE_IMPORTING), "no pass ran in this process")
-        assertFalse(needed(membership, RecognitionAsk.AFTER_SELECTION), "the store holds it recognised")
+        assertEquals(
+            RecognitionNeed.DUE,
+            needed(membership, RecognitionAsk.BEFORE_IMPORTING),
+            "no pass ran in this process",
+        )
+        assertEquals(
+            RecognitionNeed.NOT_DUE,
+            needed(membership, RecognitionAsk.AFTER_SELECTION),
+            "the store holds it recognised",
+        )
 
         r.passes.ran(membership.event.id)
-        assertFalse(needed(membership, RecognitionAsk.BEFORE_IMPORTING))
+        assertEquals(RecognitionNeed.NOT_DUE, needed(membership, RecognitionAsk.BEFORE_IMPORTING))
 
         r.passes.forget()
         r.grant.value = LibraryGrant.LIMITED
-        assertTrue(needed(membership, RecognitionAsk.BEFORE_IMPORTING), "a partial grant reads the selection")
+        assertEquals(
+            RecognitionNeed.DUE,
+            needed(membership, RecognitionAsk.BEFORE_IMPORTING),
+            "a partial grant reads the selection",
+        )
         r.grant.value = LibraryGrant.DENIED
-        assertFalse(needed(membership, RecognitionAsk.BEFORE_IMPORTING))
+        assertEquals(RecognitionNeed.NOT_DUE, needed(membership, RecognitionAsk.BEFORE_IMPORTING))
+
+        r.grant.value = LibraryGrant.GRANTED
+        r.unreadable()
+        assertEquals(
+            RecognitionNeed.DUE,
+            needed(membership, RecognitionAsk.AFTER_SELECTION),
+            "a record that cannot be read says nothing",
+        )
     }
 
     @Test

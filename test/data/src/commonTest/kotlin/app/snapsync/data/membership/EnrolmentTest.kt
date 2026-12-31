@@ -35,16 +35,16 @@ class EnrolmentTest {
     fun `an enrolment is admitted, refused for an event over, unverified, or failed`() = runTest {
         val join = EventJoin(gateway)
         val cases = listOf(
-            ok(200) to EnrollFact.Admitted,
-            json(410, """{"error":"closed"}""") to EnrollFact.EventOver,
-            text(401, "unattested") to EnrollFact.Unverified,
-            text(404, "event not found") to EnrollFact.Failed(FailureCause.Answered),
-            text(502, "down") to EnrollFact.Failed(FailureCause.Service(ServiceFault.TROUBLE)),
-            json(503, """{"error":"maintenance"}""", mapOf("Retry-After" to "60")) to EnrollFact.Failed(FailureCause.Service(ServiceFault.UPDATING)),
-            HttpResult.Unreachable("offline") to EnrollFact.Failed(FailureCause.Service(ServiceFault.UNREACHABLE)),
+            ok(200) to EnrollReply.Admitted,
+            json(410, """{"error":"closed"}""") to EnrollReply.EventOver,
+            text(401, "unattested") to EnrollReply.Unverified,
+            text(404, "event not found") to EnrollReply.Failed(FailureCause.Answered),
+            text(502, "down") to EnrollReply.Failed(FailureCause.Service(ServiceFault.TROUBLE)),
+            json(503, """{"error":"maintenance"}""", mapOf("Retry-After" to "60")) to EnrollReply.Failed(FailureCause.Service(ServiceFault.UPDATING)),
+            HttpResult.Unreachable("offline") to EnrollReply.Failed(FailureCause.Service(ServiceFault.UNREACHABLE)),
             // An answer from a working service the app has no reading of — this build too old — is the service not
             // reached, never its failure.
-            json(426, """{"error":"app too old","minAppVersion":"9.9"}""") to EnrollFact.Failed(FailureCause.Service(ServiceFault.UNREACHABLE)),
+            json(426, """{"error":"app too old","minAppVersion":"9.9"}""") to EnrollReply.Failed(FailureCause.Service(ServiceFault.UNREACHABLE)),
         )
         for ((answer, fact) in cases) {
             answering(answer)
@@ -58,11 +58,11 @@ class EnrolmentTest {
         val notifier =
             LeaveNotifier(gateway, FixedAppIdentity(DeviceIdRead.Ok(testDeviceId(DEVICE_ID), DeviceIdRead.Via.READ)))
         for ((answer, fact) in listOf(
-            ok(200) to LeaveFact.Confirmed,
-            ok(404) to LeaveFact.Confirmed,
-            text(400, "x") to LeaveFact.Unanswered,
-            text(502, "x") to LeaveFact.Unanswered,
-            HttpResult.Unreachable("offline") to LeaveFact.Unanswered,
+            ok(200) to LeaveReply.Confirmed,
+            ok(404) to LeaveReply.Confirmed,
+            text(400, "x") to LeaveReply.Unanswered,
+            text(502, "x") to LeaveReply.Unanswered,
+            HttpResult.Unreachable("offline") to LeaveReply.Unanswered,
         )) {
             answering(answer)
             assertEquals(fact, notifier.leave(testEventId(EVENT)), "$answer")
@@ -73,7 +73,10 @@ class EnrolmentTest {
     @Test
     fun `a leave this device cannot name itself for waits`() = runTest {
         for (read in listOf(DeviceIdRead.Unavailable("locked"))) {
-            assertEquals(LeaveFact.Unanswered, LeaveNotifier(gateway, FixedAppIdentity(read)).leave(testEventId(EVENT)))
+            assertEquals(
+                LeaveReply.Unanswered,
+                LeaveNotifier(gateway, FixedAppIdentity(read)).leave(testEventId(EVENT)),
+            )
         }
         assertEquals(emptyList(), transport.calls, "nothing was sent")
     }

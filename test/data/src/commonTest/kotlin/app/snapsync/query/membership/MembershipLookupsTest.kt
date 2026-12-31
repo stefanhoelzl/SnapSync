@@ -16,12 +16,13 @@ import app.snapsync.data.membership.EVENT
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.membership.active
 import app.snapsync.data.membership.enrolled
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.event.MemberCounts
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.membership.JoinCommit
 import app.snapsync.domain.membership.MembershipRead
-import app.snapsync.domain.membership.RenameResult
-import app.snapsync.domain.membership.SettingsResult
+import app.snapsync.domain.membership.RenameAnswer
+import app.snapsync.domain.membership.SettingsAnswer
 import app.snapsync.domain.membership.SwitchFacts
 import app.snapsync.domain.request.RequestId
 import app.snapsync.domain.service.ServiceFault
@@ -81,10 +82,10 @@ class MembershipLookupsTest {
         val read = assertIs<JoinDetails.Found>(details.ask(invite("k1")))
         assertEquals(testEventId(EVENT), read.event.id)
         assertEquals(MemberCounts(3, 1, 2), read.event.members)
-        assertEquals(false, read.completed)
+        assertEquals(EventPhotos.KEPT, read.photos)
 
         answering(found(completedAt = "2026-08-01T00:00:00Z"))
-        assertEquals(true, assertIs<JoinDetails.Found>(details.ask(invite())).completed)
+        assertEquals(EventPhotos.DELETED, assertIs<JoinDetails.Found>(details.ask(invite())).photos)
     }
 
     @Test
@@ -138,7 +139,7 @@ class MembershipLookupsTest {
     fun `an ended event the server says everyone shared, or deleted, is told as such`() = runTest {
         EnterMembership(device.membership)(enrolled())
         answering(found(waiting = 0))
-        assertEquals(SwitchFacts.EveryoneShared, switch.facts())
+        assertEquals(active().event.id, assertIs<SwitchFacts.EveryoneShared>(switch.facts()).joined.event.id)
         answering(found(completedAt = "2026-08-01T00:00:00Z"))
         assertEquals(SwitchFacts.Deleted, switch.facts())
     }
@@ -192,11 +193,11 @@ class MembershipLookupsTest {
         val statuses = MembershipStatuses()
         statuses.join.done(RequestId(1), JoinCommit.EventOver)
         statuses.settings.begun(RequestId(2))
-        statuses.rename.done(RequestId(3), RenameResult.InvalidName)
+        statuses.rename.done(RequestId(3), RenameAnswer.InvalidName)
         assertEquals(RequestStatus.Done(RequestId(1), JoinCommit.EventOver), statuses.join.status.value)
         assertEquals(RequestStatus.InFlight(RequestId(2)), statuses.settings.status.value)
         assertEquals(RequestStatus.Idle, statuses.switch.status.value)
-        assertEquals(RequestStatus.Done(RequestId(3), RenameResult.InvalidName), statuses.rename.status.value)
-        assertEquals(4, SettingsResult.entries.size, "saved, not saved, not current, refused")
+        assertEquals(RequestStatus.Done(RequestId(3), RenameAnswer.InvalidName), statuses.rename.status.value)
+        assertEquals(4, SettingsAnswer.entries.size, "saved, not saved, not current, refused")
     }
 }

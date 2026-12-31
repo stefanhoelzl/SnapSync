@@ -6,6 +6,7 @@ import app.snapsync.domain.receiving.InterruptedImportVerdict
 import app.snapsync.domain.receiving.MintsImportedAsset
 import app.snapsync.domain.receiving.UnconfirmedImport
 import app.snapsync.domain.receiving.UnionPhoto
+import app.snapsync.domain.store.GuardedWrite
 import app.snapsync.levers.WriteKind
 import app.snapsync.ports.PlatformAssetId
 import app.snapsync.testids.testAssetId
@@ -67,32 +68,32 @@ class ImportedReleasesTest {
             "INSERT INTO downloadAsset (sourceDeviceId, sourceAssetId, state, creationDate, createdLocalId) VALUES ('${ANNA.value}', 'Y', 'PENDING', '$DURING', '')",
         )
         assertEquals(emptyList(), device.releases.holdingBytes().ok())
-        assertEquals(emptyList(), device.releases.unconfirmed().ok())
+        assertEquals(emptyList(), device.interrupted.unconfirmed().ok())
     }
 
     @Test
     fun `an unconfirmed import the library holds is settled and its bytes released`() = runTest {
         val row = unconfirmed(photo(ref("A")), "LOCAL-A")
-        assertEquals(listOf(row.ref), device.releases.unconfirmed().ok().map { it.ref })
+        assertEquals(listOf(row.ref), device.interrupted.unconfirmed().ok().map { it.ref })
 
-        val adjudicated = device.releases.adjudicate(row, AssetPresence.PRESENT).ok()
+        val adjudicated = device.interrupted.adjudicate(row, AssetPresence.PRESENT).ok()
 
         assertSame(InterruptedImportVerdict.Settle, adjudicated.verdict)
-        assertEquals(true, adjudicated.applied)
+        assertEquals(GuardedWrite.LANDED, adjudicated.write)
         assertEquals("IMPORTED", device.state(row.ref))
-        assertEquals(emptyList(), device.releases.unconfirmed().ok())
+        assertEquals(emptyList(), device.interrupted.unconfirmed().ok())
     }
 
     @Test
     fun `a settle against a marker the row no longer carries applies nothing`() = runTest {
         val row = unconfirmed(photo(ref("A")), "LOCAL-A")
 
-        val stale = device.releases.adjudicate(
+        val stale = device.interrupted.adjudicate(
             UnconfirmedImport(row.ref, testAssetId("LOCAL-OLD")),
             AssetPresence.PRESENT,
         )
 
-        assertEquals(false, stale.ok().applied)
+        assertEquals(GuardedWrite.MISSED, stale.ok().write)
         assertEquals("PENDING", device.state(row.ref))
     }
 
@@ -100,10 +101,10 @@ class ImportedReleasesTest {
     fun `an absent asset whose bytes are all still staged is cleared, so the row is imported again`() = runTest {
         val row = unconfirmed(photo(ref("A")), "LOCAL-A")
 
-        val cleared = device.releases.adjudicate(row, AssetPresence.ABSENT).ok()
+        val cleared = device.interrupted.adjudicate(row, AssetPresence.ABSENT).ok()
 
         assertSame(InterruptedImportVerdict.Clear, cleared.verdict)
-        assertEquals(true, cleared.applied)
+        assertEquals(GuardedWrite.LANDED, cleared.write)
         assertEquals(null, device.marker(row.ref))
         assertEquals(row.ref, device.queue.claimNext(emptySet()).ok()!!.ref)
     }
@@ -112,7 +113,7 @@ class ImportedReleasesTest {
     fun `an asset the library cannot say anything of is left`() = runTest {
         val row = unconfirmed(photo(ref("A")), "LOCAL-A")
 
-        val left = device.releases.adjudicate(row, AssetPresence.UNKNOWN).ok()
+        val left = device.interrupted.adjudicate(row, AssetPresence.UNKNOWN).ok()
 
         assertSame(InterruptedImportVerdict.Leave, left.verdict)
         assertEquals("LOCAL-A", device.marker(row.ref))
@@ -123,12 +124,15 @@ class ImportedReleasesTest {
     fun `a store that cannot be read or written adjudicates and releases nothing`() = runTest {
         val row = unconfirmed(photo(ref("A")), "LOCAL-A")
         device.databases.fail(DOWNLOADS_DB_NAME, "downloadResource", WriteKind.DELETE)
-        assertIs<DownloadRead.Unavailable>(device.releases.adjudicate(row, AssetPresence.PRESENT), "the release failed")
+        assertIs<DownloadRead.Unavailable>(
+            device.interrupted.adjudicate(row, AssetPresence.PRESENT),
+            "the release failed",
+        )
 
         device.databases.lock()
-        assertIs<DownloadRead.Unavailable>(device.releases.adjudicate(row, AssetPresence.PRESENT))
+        assertIs<DownloadRead.Unavailable>(device.interrupted.adjudicate(row, AssetPresence.PRESENT))
         assertIs<DownloadRead.Unavailable>(device.releases.holdingBytes())
-        assertIs<DownloadRead.Unavailable>(device.releases.unconfirmed())
+        assertIs<DownloadRead.Unavailable>(device.interrupted.unconfirmed())
         assertIs<DownloadRead.Unavailable>(device.releases.release(ImportedAsset(row.ref, row.createdLocalId)))
     }
 }

@@ -23,6 +23,7 @@ import app.snapsync.domain.membership.CheckCadence
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.membership.ShareChoice
+import app.snapsync.domain.membership.StateReadLimit
 import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.CaptureCeiling
@@ -179,21 +180,18 @@ class MembershipChangesTest {
     @Test
     fun `a rename keeps the server's name`() = runTest {
         answering(changed("Lake week"))
-        assertEquals(RenameOutcome.Renamed(name("Lake week")), rename(active(), testEventId(EVENT), " Lake week "))
+        assertEquals(RenameOutcome.Renamed(name("Lake week")), rename(active(), testEventId(EVENT), name("Lake week")))
         assertEquals("Lake week", held().event.name.text)
     }
 
     @Test
-    fun `a name that is none is refused before anything is sent, and the server's no is told apart`() = runTest {
-        assertEquals(RenameOutcome.InvalidName, rename(active(), testEventId(EVENT), "  "))
-        assertEquals(RenameOutcome.InvalidName, rename(active(), testEventId(EVENT), "x".repeat(101)))
-        assertEquals(emptyList(), device.transport.calls)
+    fun `a name the server refuses is told apart from a rename it could not serve`() = runTest {
         answering(text(400, "no"))
-        assertEquals(RenameOutcome.InvalidName, rename(active(), testEventId(EVENT), "x"))
+        assertEquals(RenameOutcome.InvalidName, rename(active(), testEventId(EVENT), name("x")))
         answering(text(502, "down"))
         assertEquals(
             RenameOutcome.Failed(FailureCause.Service(ServiceFault.TROUBLE)),
-            rename(active(), testEventId(EVENT), "x"),
+            rename(active(), testEventId(EVENT), name("x")),
         )
     }
 
@@ -201,7 +199,7 @@ class MembershipChangesTest {
     fun `the server's word that the photos are deleted ends the rename and marks the membership, which stays`() =
         runTest {
             answering(json(410, """{"error":"closed"}"""))
-            assertEquals(RenameOutcome.EventOver, rename(active(), testEventId(EVENT), "x"))
+            assertEquals(RenameOutcome.EventOver, rename(active(), testEventId(EVENT), name("x")))
             assertIs<Membership.Deleted>(held(), "the app never leaves an event on its own")
             assertEquals("Lake weekend", held().event.name.text, "nothing was renamed")
         }
@@ -211,14 +209,17 @@ class MembershipChangesTest {
         // An encrypted membership, and an empty key slot: the key is lost (decision record `changes/seal-event-name`).
         val encryption = Encryption.Encrypted(EventKeyId(testKeyId("k1")))
         val encrypted = active().let { it.copy(event = it.event.copy(encryption = encryption)) }
-        assertEquals(RenameOutcome.Failed(FailureCause.OnDevice), rename(encrypted, testEventId(EVENT), "Lake week"))
+        assertEquals(
+            RenameOutcome.Failed(FailureCause.OnDevice),
+            rename(encrypted, testEventId(EVENT), name("Lake week")),
+        )
         assertEquals(emptyList(), device.transport.calls, "no readable name, and no record it could not seal, is sent")
     }
 
     @Test
     fun `a lone not found is no word of a deletion`() = runTest {
         answering(text(404, "event not found"))
-        assertEquals(RenameOutcome.Failed(FailureCause.Answered), rename(active(), testEventId(EVENT), "x"))
+        assertEquals(RenameOutcome.Failed(FailureCause.Answered), rename(active(), testEventId(EVENT), name("x")))
         assertIs<Membership.Active>(held())
     }
 
@@ -240,11 +241,11 @@ class MembershipChangesTest {
     @Test
     fun `a bounded wake reads an ended event's state at most once an hour, any other whenever it wakes`() {
         val claim = ClaimStateCheck(EventCheckRecord(device.shared), device.wallClock)
-        assertEquals(CheckCadence.Due, claim(active(), bounded = true))
-        assertEquals(CheckCadence.NotYet, claim(active(), bounded = true))
-        assertEquals(CheckCadence.Due, claim(active(), bounded = false))
+        assertEquals(CheckCadence.Due, claim(active(), StateReadLimit.HOURLY))
+        assertEquals(CheckCadence.NotYet, claim(active(), StateReadLimit.HOURLY))
+        assertEquals(CheckCadence.Due, claim(active(), StateReadLimit.ALWAYS))
         device.clock.now = Instant.parse("2026-07-22T13:00:00Z")
-        assertEquals(CheckCadence.Due, claim(active(), bounded = true))
+        assertEquals(CheckCadence.Due, claim(active(), StateReadLimit.HOURLY))
     }
 
     @Test
@@ -252,14 +253,14 @@ class MembershipChangesTest {
         val claim = ClaimStateCheck(EventCheckRecord(device.shared), device.wallClock)
         for (now in listOf("2026-07-01T12:00:00Z", "2026-07-20T12:00:00Z")) {
             device.clock.now = Instant.parse(now)
-            assertEquals(CheckCadence.NotYet, claim(active(), bounded = false), "upcoming or running: $now")
+            assertEquals(CheckCadence.NotYet, claim(active(), StateReadLimit.ALWAYS), "upcoming or running: $now")
         }
     }
 
     @Test
     fun `a rename of an event no longer joined changes nothing`() = runTest {
         answering(changed("Lake week"))
-        assertEquals(RenameOutcome.NotCurrent, rename(active(), testEventId("other"), "Lake week"))
+        assertEquals(RenameOutcome.NotCurrent, rename(active(), testEventId("other"), name("Lake week")))
         assertEquals(emptyList(), device.transport.calls)
     }
 
@@ -309,7 +310,10 @@ class MembershipChangesTest {
                 )
             }
         }
-        assertEquals(RenameOutcome.Renamed(name("Lake week")), rename(encryptedEvent, testEventId(EVENT), "Lake week"))
+        assertEquals(
+            RenameOutcome.Renamed(name("Lake week")),
+            rename(encryptedEvent, testEventId(EVENT), name("Lake week")),
+        )
 
         answering(sealedFound("Lake week 2"))
         val other = Device().apply { EnterMembership(membership)(enrolled(encryptedEvent)) }
@@ -331,7 +335,7 @@ class MembershipChangesTest {
         keyKept(SecureStoreRead.Unavailable("locked"))
         assertEquals(
             RenameOutcome.Failed(FailureCause.OnDevice),
-            rename(encryptedEvent, testEventId(EVENT), "Lake week"),
+            rename(encryptedEvent, testEventId(EVENT), name("Lake week")),
         )
         assertEquals(emptyList(), device.transport.calls)
     }

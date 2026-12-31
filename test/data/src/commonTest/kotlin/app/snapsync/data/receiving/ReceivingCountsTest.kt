@@ -1,5 +1,6 @@
 package app.snapsync.data.receiving
 
+import app.snapsync.domain.receiving.StillWaiting
 import app.snapsync.domain.wake.StagedImports
 import app.snapsync.testids.testAssetId
 import kotlinx.coroutines.test.runTest
@@ -64,16 +65,20 @@ class ReceivingCountsTest {
         val waiting = device.counts.held(listOf(a.ref)).ok()
         assertEquals(1, waiting.foreign)
         assertEquals(0, waiting.settled)
-        assertEquals(true, waiting.waiting, "its download is pending")
+        assertEquals(StillWaiting.SOME, waiting.waiting, "its download is pending")
 
         device.stagedAll(a)
-        assertEquals(true, device.counts.held(listOf(a.ref)).ok().waiting, "staged, waiting for its import")
+        assertEquals(
+            StillWaiting.SOME,
+            device.counts.held(listOf(a.ref)).ok().waiting,
+            "staged, waiting for its import",
+        )
         assertEquals(StagedImports.of(1), device.counts.stagedImports())
 
         device.queue.imported(device.queue.claimNext(emptySet()).ok()!!, testAssetId("LOCAL-A"))
         val held = device.counts.held(listOf(a.ref)).ok()
         assertEquals(1, held.settled)
-        assertEquals(false, held.waiting)
+        assertEquals(StillWaiting.NONE, held.waiting)
         assertEquals(StagedImports.of(0), device.counts.stagedImports())
     }
 

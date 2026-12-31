@@ -11,7 +11,7 @@ import app.snapsync.data.membership.active
 import app.snapsync.data.membership.enrolled
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.domain.event.Encryption
-import app.snapsync.domain.event.KeyFact
+import app.snapsync.domain.event.KeyRead
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.membership.RestoreAnswer
@@ -52,8 +52,8 @@ class RestoreEventKeyTest {
         joinedEncrypted()
         assertEquals(RestoreOutcome.Restored, restore(own.key))
         assertEquals(RestoreAnswer.Restored, RestoreOutcome.Restored.answer)
-        assertEquals(true, RestoreOutcome.Restored.resumes)
-        assertEquals(own.id, assertIs<KeyFact.Kept>(keys.state.value).key.id)
+        assertEquals(AfterRestore.RESUME, RestoreOutcome.Restored.after)
+        assertEquals(own.id, assertIs<KeyRead.Kept>(keys.state.value).key.id)
         assertEquals(listOf(EventKeyText.encode(own.key)), secure.writesTo(EncryptionSlots.EVENT_KEY))
     }
 
@@ -71,7 +71,7 @@ class RestoreEventKeyTest {
         keys.reload()
         assertEquals(RestoreOutcome.NothingChanged, restore(own.key), "held already")
         assertEquals(RestoreAnswer.NothingChanged, RestoreOutcome.NothingChanged.answer)
-        assertEquals(false, RestoreOutcome.NothingChanged.resumes)
+        assertEquals(AfterRestore.NOTHING, RestoreOutcome.NothingChanged.after)
         assertEquals(emptyList(), secure.writesTo(EncryptionSlots.EVENT_KEY))
     }
 
@@ -88,7 +88,7 @@ class RestoreEventKeyTest {
         secure.refuseWrites = true
         val refused = assertIs<RestoreOutcome.Refused>(restore(own.key))
         assertEquals(RestoreAnswer.Failed, refused.answer)
-        assertEquals(false, refused.resumes)
+        assertEquals(AfterRestore.NOTHING, refused.after)
         assertEquals("OSStatus -25308", refused.detail)
     }
 }
