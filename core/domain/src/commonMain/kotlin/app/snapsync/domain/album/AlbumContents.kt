@@ -7,7 +7,16 @@ import kotlin.jvm.JvmInline
 value class EventAlbumId(val value: String)
 
 /** Whether an event's album has held a photo — the album map's mark, reset when a new album is remembered. */
-enum class AlbumFill { NotYetFilled, Filled }
+enum class AlbumFill {
+    NotYetFilled,
+    Filled,
+    ;
+
+    companion object {
+        /** The mark a flag holds: whether the album [heldAPhoto]. */
+        fun of(heldAPhoto: Boolean): AlbumFill = if (heldAPhoto) Filled else NotYetFilled
+    }
+}
 
 /** What the photo library answered for a stored album's id. */
 enum class AlbumPresence {
@@ -16,6 +25,12 @@ enum class AlbumPresence {
 
     /** The library could not be read: the album is treated as gone, as it always was — a creation then fails too. */
     Unreadable,
+    ;
+
+    companion object {
+        /** A library that could be read and answered [found] albums for the one id asked. */
+        fun of(found: Int): AlbumPresence = if (found == 0) Missing else Resolves
+    }
 }
 
 /** What a stored album is, once the phone's way of holding an album has read [AlbumPresence] and [AlbumFill]. */

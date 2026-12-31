@@ -39,9 +39,9 @@ class LifecycleTest {
 
     @Test
     fun a_failure_that_took_the_bytes_never_arrives_and_one_that_did_not_is_retried() {
-        val taken = ImportVerdict.of(ImportReport.Failed("rejected", consumedResources = true, placeholder = null))
+        val taken = ImportVerdict.of(ImportReport.Failed("rejected", StagedBytesLeft.CONSUMED, placeholder = null))
         assertEquals("rejected", assertIs<ImportVerdict.Unimportable>(taken).reason)
-        val kept = ImportVerdict.of(ImportReport.Failed("busy", consumedResources = false, placeholder = local("P")))
+        val kept = ImportVerdict.of(ImportReport.Failed("busy", StagedBytesLeft.LEFT, placeholder = local("P")))
         assertEquals("busy", assertIs<ImportVerdict.Deferred>(kept).reason)
     }
 
@@ -77,11 +77,11 @@ class LifecycleTest {
         for (staged in listOf(StagedEvidence.NoneRecorded, StagedEvidence.Consumed, StagedEvidence.AllPresent)) {
             assertEquals(
                 InterruptedImportVerdict.Settle,
-                InterruptedImportVerdict.of(AssetPresence.PRESENT, false, staged),
+                InterruptedImportVerdict.of(AssetPresence.PRESENT, ImportHere.NOT_RUNNING, staged),
             )
             assertEquals(
                 InterruptedImportVerdict.Leave,
-                InterruptedImportVerdict.of(AssetPresence.UNKNOWN, false, staged),
+                InterruptedImportVerdict.of(AssetPresence.UNKNOWN, ImportHere.NOT_RUNNING, staged),
             )
         }
     }
@@ -90,7 +90,7 @@ class LifecycleTest {
     fun absence_is_never_acted_on_while_the_import_runs_here() {
         assertEquals(
             InterruptedImportVerdict.Leave,
-            InterruptedImportVerdict.of(AssetPresence.ABSENT, importing = true, StagedEvidence.AllPresent),
+            InterruptedImportVerdict.of(AssetPresence.ABSENT, ImportHere.RUNNING, StagedEvidence.AllPresent),
         )
     }
 
@@ -98,15 +98,15 @@ class LifecycleTest {
     fun absence_with_the_bytes_taken_settles_with_them_there_clears_and_without_any_waits() {
         assertEquals(
             InterruptedImportVerdict.Settle,
-            InterruptedImportVerdict.of(AssetPresence.ABSENT, false, StagedEvidence.Consumed),
+            InterruptedImportVerdict.of(AssetPresence.ABSENT, ImportHere.NOT_RUNNING, StagedEvidence.Consumed),
         )
         assertEquals(
             InterruptedImportVerdict.Clear,
-            InterruptedImportVerdict.of(AssetPresence.ABSENT, false, StagedEvidence.AllPresent),
+            InterruptedImportVerdict.of(AssetPresence.ABSENT, ImportHere.NOT_RUNNING, StagedEvidence.AllPresent),
         )
         assertEquals(
             InterruptedImportVerdict.Leave,
-            InterruptedImportVerdict.of(AssetPresence.ABSENT, false, StagedEvidence.NoneRecorded),
+            InterruptedImportVerdict.of(AssetPresence.ABSENT, ImportHere.NOT_RUNNING, StagedEvidence.NoneRecorded),
         )
     }
 }

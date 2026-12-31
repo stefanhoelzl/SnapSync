@@ -87,6 +87,9 @@ class AdoptedPhoto(val ref: AssetRef, val localId: AssetId, val captured: Captur
  * photo widens nothing.
  */
 class RecognitionWindow private constructor(val from: Timestamp, val until: Timestamp) {
+    /** The scope a read of marked photos takes from it. */
+    val scope: CaptureScope get() = CaptureScope.Window(from, until)
+
     companion object {
         fun of(range: EventRange, open: List<CaptureDate>): RecognitionWindow {
             val dates = open.filterIsInstance<CaptureDate.Dated>().map { it.at }
@@ -95,6 +98,20 @@ class RecognitionWindow private constructor(val from: Timestamp, val until: Time
                 dates.fold(range.end.at, ::maxOf),
             )
         }
+    }
+}
+
+/** Which capture dates a look for marked photos covers. */
+sealed interface CaptureScope {
+    fun includes(captured: CaptureDate): Boolean
+
+    class Window(private val from: Timestamp, private val until: Timestamp) : CaptureScope {
+        override fun includes(captured: CaptureDate): Boolean = captured.within(from, until)
+    }
+
+    /** Every date, and a photo with none. */
+    data object Any : CaptureScope {
+        override fun includes(captured: CaptureDate): Boolean = true
     }
 }
 
@@ -135,8 +152,8 @@ sealed interface HeldPosition {
          * For one that receives: [settled] of the [foreign] photos the read served are settled here, and [waiting] says
          * whether anything still waits to download or import.
          */
-        fun of(position: Long, foreign: Int, settled: Int, waiting: Boolean): HeldPosition = when {
-            settled == foreign && !waiting -> Holds(position)
+        fun of(position: Long, foreign: Int, settled: Int, waiting: StillWaiting): HeldPosition = when {
+            settled == foreign && waiting == StillWaiting.NONE -> Holds(position)
             else -> Lacks
         }
     }
@@ -207,27 +224,35 @@ enum class ReportFirst {
     /** The untold delivery facts alone. */
     FACTS,
 
-    /** Nothing before [ReportPlan.receivesAgain]. */
+    /** Nothing before [ReportPlan.again]. */
     NONE,
 }
 
 /**
- * What one pass of the received report tells for every ask it covers: [first], then — when [receivesAgain] — position
- * `0`, whose report carries the untold facts itself, so facts asked alongside it are not told on their own first.
+ * What one pass of the received report tells for every ask it covers: [first], then — when it receives [again] —
+ * position `0`, whose report carries the untold facts itself, so facts asked alongside it are not told on their own
+ * first.
  */
-class ReportPlan private constructor(val first: ReportFirst, val receivesAgain: Boolean) {
+class ReportPlan private constructor(val first: ReportFirst, val again: ReceivingAgain) {
     companion object {
         /** The plan for [asked], on a membership [receiving] judges: only one that receives asks again. */
         fun of(asked: Set<ReceivedAsk>, receiving: ReceivingVerdict): ReportPlan {
             val again = ReceivedAsk.RECEIVES_AGAIN in asked && receiving is ReceivingVerdict.Receives
-            val first = when {
-                ReceivedAsk.WAKE_END in asked -> ReportFirst.WAKE_END
-                ReceivedAsk.FACTS in asked && !again -> ReportFirst.FACTS
-                else -> ReportFirst.NONE
-            }
-            return ReportPlan(first, again)
+            return ReportPlan(first(asked, again), if (again) ReceivingAgain.TOLD else ReceivingAgain.NOT_ASKED)
+        }
+
+        private fun first(asked: Set<ReceivedAsk>, again: Boolean): ReportFirst = when {
+            ReceivedAsk.WAKE_END in asked -> ReportFirst.WAKE_END
+            ReceivedAsk.FACTS in asked && !again -> ReportFirst.FACTS
+            else -> ReportFirst.NONE
         }
     }
+}
+
+/** Whether a pass of the received report tells the event that this device receives again ([ReportPlan.again]). */
+enum class ReceivingAgain {
+    TOLD,
+    NOT_ASKED,
 }
 
 /** What a wake's end tells its event of what this device received ([ReceivedReport.dueFor]). */

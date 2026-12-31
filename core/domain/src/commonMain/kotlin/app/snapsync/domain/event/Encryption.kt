@@ -35,3 +35,29 @@ sealed interface KeyToKeep {
     /** An encrypted event's own key. */
     class Key(val key: IdentifiedKey) : KeyToKeep
 }
+
+/** Whether a sealed file names the key at hand. */
+enum class KeyMatch {
+    OURS,
+
+    /** Another event's key: a wrong key, never a damaged file. */
+    OTHER,
+    ;
+
+    companion object {
+        /** For a file that names [named], with the key [held] at hand. */
+        fun of(held: EventKeyId, named: EventKeyId): KeyMatch = if (held == named) OURS else OTHER
+    }
+}
+
+/** Whether a new event is created encrypted. */
+enum class NewEventEncryption {
+    ENCRYPTED,
+    PLAIN,
+    ;
+
+    companion object {
+        /** For a build that asks for plain events, or does not. */
+        fun of(asksForPlain: Boolean): NewEventEncryption = if (asksForPlain) PLAIN else ENCRYPTED
+    }
+}

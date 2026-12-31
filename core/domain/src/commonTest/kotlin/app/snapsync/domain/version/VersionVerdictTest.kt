@@ -25,4 +25,15 @@ class VersionVerdictTest {
             assertEquals(VersionVerdict.NoVerdict, VersionVerdict.of(other), "$other")
         }
     }
+
+    @Test
+    fun a_refusal_is_told_once_per_change() {
+        val refused = VersionRefusal("0.4")
+        assertEquals(RefusalChange.Refused(refused), RefusalChange.of(before = null, now = refused))
+        val raised = VersionRefusal("0.5")
+        assertEquals(RefusalChange.Refused(raised), RefusalChange.of(before = refused, now = raised))
+        assertEquals(RefusalChange.Unchanged, RefusalChange.of(before = refused, now = VersionRefusal("0.4")))
+        assertEquals(RefusalChange.Unchanged, RefusalChange.of(before = null, now = null))
+        assertEquals(RefusalChange.ServedAgain, RefusalChange.of(before = refused, now = null))
+    }
 }

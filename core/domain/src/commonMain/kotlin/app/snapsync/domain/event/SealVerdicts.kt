@@ -33,19 +33,19 @@ sealed interface SealVerdict {
          * How bytes bound for [sendingTo] — the event the cycle's requests address — go up, given the [membership]
          * held, what its key slot holds ([fact]) and this device's id ([device], `null` when it cannot be read).
          */
-        fun of(membership: Membership?, sendingTo: EventId, fact: KeyFact, device: DeviceId?): SealVerdict =
+        fun of(membership: Membership?, sendingTo: EventId, fact: KeyRead, device: DeviceId?): SealVerdict =
             when (membership) {
                 null -> Withheld(Withheld.Because.NOT_JOINED)
                 else -> sending(membership.event, sendingTo, fact, device)
             }
 
-        private fun sending(joined: Event, sendingTo: EventId, fact: KeyFact, device: DeviceId?): SealVerdict =
+        private fun sending(joined: Event, sendingTo: EventId, fact: KeyRead, device: DeviceId?): SealVerdict =
             when (joined.id == sendingTo) {
                 true -> joined(joined.encryption, fact, device)
                 false -> Withheld(Withheld.Because.NOT_JOINED)
             }
 
-        private fun joined(encryption: Encryption, fact: KeyFact, device: DeviceId?): SealVerdict =
+        private fun joined(encryption: Encryption, fact: KeyRead, device: DeviceId?): SealVerdict =
             when (encryption) {
                 is Encryption.Encrypted -> keyed(KeyPresence.of(encryption, fact), device)
                 is Encryption.Plain -> Plain
@@ -82,19 +82,19 @@ sealed interface OpenVerdict {
          * ([fact]). [fetchedFor] is `null` for a transfer started before transfers named their event
          * (`PENDING_CLEANUPS.md`): it was fetched for the event joined then, which is the one joined now.
          */
-        fun of(membership: Membership?, fetchedFor: EventId?, fact: KeyFact): OpenVerdict = when (membership) {
+        fun of(membership: Membership?, fetchedFor: EventId?, fact: KeyRead): OpenVerdict = when (membership) {
             null -> NotJoined
             else -> joined(membership.event, fetchedFor ?: membership.event.id, fact)
         }
 
-        private fun joined(joined: Event, fetchedFor: EventId, fact: KeyFact): OpenVerdict =
+        private fun joined(joined: Event, fetchedFor: EventId, fact: KeyRead): OpenVerdict =
             when (fetchedFor == joined.id) {
                 true -> opened(joined, fact)
                 false -> OtherEvent
             }
 
         /** A plain event keeps no key: a sealed file fetched for it has none to open it. */
-        private fun opened(joined: Event, fact: KeyFact): OpenVerdict = when (val encryption = joined.encryption) {
+        private fun opened(joined: Event, fact: KeyRead): OpenVerdict = when (val encryption = joined.encryption) {
             is Encryption.Encrypted -> keyed(joined.id, KeyPresence.of(encryption, fact))
             is Encryption.Plain -> NoKey
         }

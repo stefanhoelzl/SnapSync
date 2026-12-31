@@ -3,6 +3,7 @@ package app.snapsync.domain.request
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.event.EventKey
+import app.snapsync.domain.event.EventName
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.event.OpenUntil
 import app.snapsync.domain.invite.InviteText
@@ -23,7 +24,7 @@ class JoinRequest(val id: RequestId, val choice: JoinChoice)
 class SettingsRequest(val id: RequestId, val choice: ShareChoice)
 
 /** A rename of [event] the member asked for: [id] is answered on the rename status. */
-class RenameRequest(val id: RequestId, val event: EventId, val name: String)
+class RenameRequest(val id: RequestId, val event: EventId, val name: EventName)
 
 /** Another event's invite, loaded: [id] is answered with the switch verdict. */
 class SwitchRequest(val id: RequestId, val invite: InviteFact)
@@ -43,7 +44,7 @@ class MobileDataRequest(val id: RequestId, val choice: MobileDataChoice)
  */
 class CreateRequest(
     val id: RequestId,
-    val name: String,
+    val name: EventName,
     val startsAt: EventStart,
     val endsAt: EventEnd,
     val openUntil: OpenUntil?,
@@ -72,7 +73,7 @@ class OpenLinkRequest(val id: RequestId, val link: AppLinkRequest)
  * What became of a page the member asked to open: the platform [OPENED] it, or it did [NOT_OPENED] — and the member,
  * still in the app with nothing to show for the tap, is told.
  */
-enum class LinkOutcome { OPENED, NOT_OPENED }
+enum class LinkAnswer { OPENED, NOT_OPENED }
 
 /** A bug report the member confirmed, [note] in their words, from [context]: [id] is answered on the report status. */
 class ReportRequest(val id: RequestId, val note: String, val context: ReportContext)

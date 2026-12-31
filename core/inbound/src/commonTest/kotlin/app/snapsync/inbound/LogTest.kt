@@ -39,6 +39,7 @@ class LogTest {
         }
         val line = lines.single()
         assertEquals("OnHeartbeat+OnSilentPush", line.trigger)
+        assertEquals(line.trigger, line.labelOr("another"))
         assertEquals(LogLevel.INFO, line.level)
         assertEquals("Tag", line.tag)
         assertEquals("tail ran", line.event)
@@ -54,6 +55,7 @@ class LogTest {
         log.e("failed without a cause")
         assertEquals(listOf(LogLevel.WARN, LogLevel.ERROR, LogLevel.WARN, LogLevel.ERROR), lines.map { it.level })
         assertNull(lines[0].trigger)
+        assertEquals("OnHeartbeat", lines[0].labelOr("OnHeartbeat"), "filed under what its thread carries")
         assertSame(cause, lines[1].cause)
     }
 

@@ -31,15 +31,18 @@ class UnionPhoto(val ref: AssetRef, val captured: CaptureDate, val resources: Li
  */
 class UnionPage(val photos: List<UnionPhoto>, val position: Long, val othersDeclared: Long?) {
     /**
-     * Whether this read moved what the store keeps of the event's union — its position past [stored] (none is the same
-     * as position 0, no gain yet), or what the others declared off [storedOthers]: a read that served nothing new and
-     * moved neither costs no durable commit.
+     * What this read asks the store to keep of the event's union: this page's position when it is past [stored] (none
+     * is the same as position 0, no gain yet) or the others declared something else than [storedOthers] — a read that
+     * served nothing new and moved neither costs no durable commit.
      */
-    fun moved(
-        stored: Long?,
-        storedOthers: Long?,
-    ): Boolean = position != (stored ?: 0L) || othersDeclared != storedOthers
+    fun moved(stored: Long?, storedOthers: Long?): PositionMove = when {
+        position != (stored ?: 0L) || othersDeclared != storedOthers -> PositionMove.MOVED
+        else -> PositionMove.UNMOVED
+    }
 }
+
+/** Whether a union read moved what the store keeps of it ([UnionPage.moved]). */
+enum class PositionMove { MOVED, UNMOVED }
 
 /**
  * The photos of a [UnionPage] this device receives: every photo another member shares ([all]) — this device's own

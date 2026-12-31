@@ -64,14 +64,14 @@ class ImportedAsset @MintsImportedAsset constructor(val ref: AssetRef, val creat
 class UnconfirmedImport(val ref: AssetRef, val createdLocalId: AssetId)
 
 /**
- * What a library import reported. [Failed.consumedResources] is a platform fact the adapter observes: the library took
- * the files at ingest, so nothing is left to retry from. [Failed.placeholder] is the marker the change block reported
+ * What a library import reported. [Failed.bytes] is a platform fact the adapter observes: whether the library took the
+ * files at ingest, which leaves nothing to retry from. [Failed.placeholder] is the marker the change block reported
  * before the change failed, `null` when it reported none.
  */
 sealed interface ImportReport {
     class Imported(val created: AssetId) : ImportReport
 
-    class Failed(val message: String, val consumedResources: Boolean, val placeholder: AssetId?) : ImportReport
+    class Failed(val message: String, val bytes: StagedBytesLeft, val placeholder: AssetId?) : ImportReport
 }
 
 /** What a staged resource is to the library: its live motion a paired video, its primary a photo or a video by type. */
@@ -115,9 +115,9 @@ sealed interface ImportVerdict {
             is ImportReport.Failed -> failed(report)
         }
 
-        private fun failed(report: ImportReport.Failed): ImportVerdict = when (report.consumedResources) {
-            true -> Unimportable(report.message)
-            false -> Deferred(report.message)
+        private fun failed(report: ImportReport.Failed): ImportVerdict = when (report.bytes) {
+            StagedBytesLeft.CONSUMED -> Unimportable(report.message)
+            StagedBytesLeft.LEFT -> Deferred(report.message)
         }
     }
 }
@@ -187,7 +187,7 @@ sealed interface InterruptedImportVerdict {
     data object Leave : InterruptedImportVerdict
 
     companion object {
-        fun of(presence: AssetPresence, importing: Boolean, staged: StagedEvidence): InterruptedImportVerdict =
+        fun of(presence: AssetPresence, importing: ImportHere, staged: StagedEvidence): InterruptedImportVerdict =
             when (presence) {
                 AssetPresence.PRESENT -> Settle
                 AssetPresence.ABSENT -> absent(importing, staged)
@@ -198,9 +198,9 @@ sealed interface InterruptedImportVerdict {
          * "Absent" is honest and WRONG to act on while the row's import runs here: the library answers about committed
          * state, so it cannot see an asset whose change block has not committed (Bugsink SNAPSYNC-9).
          */
-        private fun absent(importing: Boolean, staged: StagedEvidence): InterruptedImportVerdict = when (importing) {
-            true -> Leave
-            false -> fromBytes(staged)
+        private fun absent(importing: ImportHere, staged: StagedEvidence): InterruptedImportVerdict = when (importing) {
+            ImportHere.RUNNING -> Leave
+            ImportHere.NOT_RUNNING -> fromBytes(staged)
         }
 
         private fun fromBytes(staged: StagedEvidence): InterruptedImportVerdict = when (staged) {

@@ -32,5 +32,11 @@ kotlin {
 // Coverage (`docs/architecture.md`, "Coverage").
 coverage {
     unit()
-    integration() // at the goal since phase 44: damaged invites, unusual photo ids, a damaged 0.4 file over an update
+    // At the goal in phase 44: damaged invites, unusual photo ids, a damaged 0.4 file over an update.
+    // → 92/79 when the data layer's own texts moved in ("data and entry points decide nothing"): the legacy album,
+    // manifest and leave files, a transfer's tag, a token's expiry, an attestation's DER chain. Their damaged spellings
+    // were the data suites' while they stood in `:core:data`, and are this module's own now (`LegacyRecordsTextTest`,
+    // `StagedTransferTextTest`, `DerChainTest`): no member's day writes one. No test was lost, and `:core:data`, which
+    // they left, rose to 93/77. Measured 92.96 / 79.41 %.
+    integration(instructions = 92, branches = 79)
 }

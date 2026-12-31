@@ -43,12 +43,12 @@ enum class PhotoNetwork {
 }
 
 /** What a change of the choice came to. */
-sealed interface MobileDataOutcome {
+sealed interface MobileDataAnswer {
     /** The choice in effect for the transfers that start from now on. */
     val inEffect: MobileDataChoice
 
-    data class Saved(override val inEffect: MobileDataChoice) : MobileDataOutcome
+    data class Saved(override val inEffect: MobileDataChoice) : MobileDataAnswer
 
     /** It could not be saved: [inEffect] is what still governs the transfers. */
-    data class NotSaved(override val inEffect: MobileDataChoice) : MobileDataOutcome
+    data class NotSaved(override val inEffect: MobileDataChoice) : MobileDataAnswer
 }

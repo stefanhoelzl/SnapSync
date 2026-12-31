@@ -24,6 +24,12 @@ sealed interface Membership {
      * The server confirmed the event's photos deleted. The membership stays, shown as over, until the member leaves.
      */
     data class Deleted(override val event: Event, override val share: Share) : Membership, EndsUploads
+
+    companion object {
+        /** The membership a stored row holds: [deleted] once the server confirmed the event's photos deleted. */
+        fun of(event: Event, share: Share, deleted: Boolean): Membership =
+            if (deleted) Deleted(event, share) else Active(event, share)
+    }
 }
 
 /**

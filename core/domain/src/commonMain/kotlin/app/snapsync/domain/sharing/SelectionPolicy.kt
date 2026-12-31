@@ -21,8 +21,12 @@ class SelectionPolicy private constructor(
     val walkBounds: WalkBounds,
 ) {
 
-    /** Whether this membership contributes at all — its direction includes upload. */
-    val contributes: Boolean get() = walkBounds is WalkBounds.Within
+    /** Whether this membership shares this member's photos at all. */
+    val sharing: Sharing
+        get() = when (walkBounds) {
+            is WalkBounds.Within -> Sharing.SHARES
+            WalkBounds.None -> Sharing.SHARES_NOTHING
+        }
 
     /**
      * [set], admitted: every candidate all rules admit — or, for a hand-picked selection, every candidate the rules
@@ -115,7 +119,10 @@ class SelectionInputs(
     val received: Received,
     /** Photos in a denylisted album; empty unless the library itself is walked. */
     val inDeniedAlbums: Set<AssetId>,
-)
+) {
+    /** The same inputs, knowing [received] as what this device has received by now. */
+    fun asOf(received: Received): SelectionInputs = SelectionInputs(direction, range, received, inDeniedAlbums)
+}
 
 /** What a walk of the library may be narrowed to. */
 sealed interface WalkBounds {

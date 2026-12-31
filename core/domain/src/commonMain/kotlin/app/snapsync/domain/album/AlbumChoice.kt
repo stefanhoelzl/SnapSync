@@ -7,4 +7,10 @@ enum class AlbumChoice {
 
     /** No album: the photos stay where the library puts them. */
     LibraryOnly,
+    ;
+
+    companion object {
+        /** The choice a flag [saved] for it holds. */
+        fun of(saved: Boolean): AlbumChoice = if (saved) SaveToAlbum else LibraryOnly
+    }
 }

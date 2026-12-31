@@ -1,6 +1,8 @@
 package app.snapsync.domain.membership
 
-import app.snapsync.domain.event.Event
+import app.snapsync.domain.event.EventLookupRead
+import app.snapsync.domain.event.EventPhotos
+import app.snapsync.domain.receiving.HeldPosition
 
 /**
  * What opening another event's invite does to the joined membership: [Ask] whether to leave it, leave it [Quiet]ly when
@@ -18,15 +20,12 @@ sealed interface SwitchVerdict {
         /**
          * The verdict for [invite] while [current] is joined. Leaving loses nothing when its photos are deleted, or
          * when it has ended, every member still in it has shared everything and this device holds every photo of the
-         * others ([holdsEverything]); any doubt asks.
+         * others ([held], `null` where [SwitchFacts.receivedCheck] did not need it); any doubt asks.
          */
-        fun of(current: SwitchFacts, holdsEverything: Boolean?, invite: InviteFact): SwitchVerdict = when (invite) {
+        fun of(current: SwitchFacts, held: HeldPosition?, invite: InviteFact): SwitchVerdict = when (invite) {
             InviteFact.NotJoinable -> Stay
             InviteFact.Unknown -> Ask
-            InviteFact.Joinable -> when (current.losesNothing(holdsEverything)) {
-                true -> Quiet
-                false -> Ask
-            }
+            InviteFact.Joinable -> if (current.losesNothing(held)) Quiet else Ask
         }
     }
 }
@@ -34,42 +33,58 @@ sealed interface SwitchVerdict {
 /** What the server says of the joined membership, as far as a switch cares. */
 sealed interface SwitchFacts {
 
-    /** Whether leaving it loses nothing, given whether this device holds every photo of the others. */
-    fun losesNothing(holdsEverything: Boolean?): Boolean
+    /** Whether leaving it loses nothing, given how far this device holds the others' photos. */
+    fun losesNothing(held: HeldPosition?): Boolean
 
-    /** Whether that needs asking: only of an ended event every member has shared. */
-    val needsReceivedCheck: Boolean
+    /** Whether that must be asked: only of an ended event every member has shared. */
+    val receivedCheck: ReceivedCheck
 
     /** Its photos are deleted — stored so, or confirmed on this very read. */
     data object Deleted : SwitchFacts {
-        override fun losesNothing(holdsEverything: Boolean?) = true
-        override val needsReceivedCheck = false
+        override fun losesNothing(held: HeldPosition?) = true
+        override val receivedCheck = ReceivedCheck.NotNeeded
     }
 
     /** It is on, or the server could not tell: nothing says that leaving loses nothing. */
     data object Undecided : SwitchFacts {
-        override fun losesNothing(holdsEverything: Boolean?) = false
-        override val needsReceivedCheck = false
+        override fun losesNothing(held: HeldPosition?) = false
+        override val receivedCheck = ReceivedCheck.NotNeeded
     }
 
-    /** It has ended and every member still in it has shared everything: only what this device holds is left to ask. */
-    data object EveryoneShared : SwitchFacts {
-        override fun losesNothing(holdsEverything: Boolean?) = holdsEverything == true
-        override val needsReceivedCheck = true
+    /**
+     * [joined] has ended and every member still in it has shared everything: only what this device holds is left to
+     * ask.
+     */
+    data class EveryoneShared(val joined: Membership.Active) : SwitchFacts {
+        override fun losesNothing(held: HeldPosition?) = held?.complete == true
+        override val receivedCheck = ReceivedCheck.Of(joined)
     }
 
     companion object {
         /**
-         * What the server's read of the ended joined [event] says: its photos deleted on this very read when
-         * [completed] — nothing is left on the server to lose — else everyone shared only when it counts no member it
-         * still waits for. A read that counts no members decides nothing.
+         * What the server's [read] of the ended [joined] event says: its photos deleted on this very read — nothing is
+         * left on the server to lose — else everyone shared only when it counts no member it still waits for. A read
+         * that counts no members decides nothing, nor does one that found no event it can name.
          */
-        fun served(event: Event, completed: Boolean): SwitchFacts = when {
-            completed -> Deleted
-            event.members?.waiting == 0 -> EveryoneShared
+        fun of(joined: Membership.Active, read: EventLookupRead): SwitchFacts = when (read) {
+            is EventLookupRead.Found -> served(joined, read)
+            is EventLookupRead.Withheld, EventLookupRead.NotFound, is EventLookupRead.Unanswered -> Undecided
+        }
+
+        private fun served(joined: Membership.Active, found: EventLookupRead.Found): SwitchFacts = when {
+            found.photos == EventPhotos.DELETED -> Deleted
+            found.event.members?.waiting == 0 -> EveryoneShared(joined)
             else -> Undecided
         }
     }
+}
+
+/** Whether a switch must ask how far this device holds the others' photos. */
+sealed interface ReceivedCheck {
+    /** Of the [joined] event. */
+    class Of(val joined: Membership.Active) : ReceivedCheck
+
+    data object NotNeeded : ReceivedCheck
 }
 
 /** Whether the invite opened can be joined, as its event's read answered. */

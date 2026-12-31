@@ -65,4 +65,11 @@ class RegistrationTest {
     fun `a full grant is minted by its read alone`() {
         FullGrant()
     }
+
+    @Test
+    fun `a write that did not take carries the platform's code`() {
+        assertEquals(RegistrationReply.Took, RegistrationReply.of(ok = true, code = null))
+        assertEquals(RegistrationReply.Refused(3202), RegistrationReply.of(ok = false, code = 3202))
+        assertEquals(RegistrationReply.Refused(null), RegistrationReply.of(ok = false, code = null))
+    }
 }

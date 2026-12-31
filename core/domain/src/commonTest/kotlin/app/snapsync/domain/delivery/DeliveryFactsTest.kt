@@ -2,6 +2,7 @@ package app.snapsync.domain.delivery
 
 import app.snapsync.domain.mobiledata.PhotoNetwork
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.domain.report.BackgroundRefresh
 import app.snapsync.domain.report.Charging
 import app.snapsync.domain.report.DeviceConditionsReading
@@ -12,8 +13,6 @@ import app.snapsync.domain.report.Thermal
 import app.snapsync.domain.sharing.PhotoAccess
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -67,8 +66,14 @@ class DeliveryFactsTest {
         assertEquals(listOf("full", "limited", "none"), PhotoAccess.entries.map(DeliveryFacts::access))
         assertEquals("1", DeliveryFacts.mobileData(PhotoNetwork.ANY))
         assertEquals("0", DeliveryFacts.mobileData(PhotoNetwork.UNRESTRICTED_ONLY))
-        assertEquals(mapOf("network" to "restricted"), DeliveryFacts.network(NetworkAccess.Online(restricted = true)))
-        assertEquals(mapOf("network" to "unrestricted"), DeliveryFacts.network(NetworkAccess.Online(false)))
+        assertEquals(
+            mapOf("network" to "restricted"),
+            DeliveryFacts.network(NetworkAccess.Online(NetworkCost.RESTRICTED)),
+        )
+        assertEquals(
+            mapOf("network" to "unrestricted"),
+            DeliveryFacts.network(NetworkAccess.Online(NetworkCost.UNRESTRICTED)),
+        )
         assertEquals(mapOf("network" to "offline"), DeliveryFacts.network(NetworkAccess.Offline))
         assertEquals(mapOf("network" to "blocked"), DeliveryFacts.network(NetworkAccess.Blocked))
         assertEquals(emptyMap(), DeliveryFacts.network(null))
@@ -77,9 +82,9 @@ class DeliveryFactsTest {
     @Test
     fun the_conditions_are_due_when_never_read_or_a_refresh_ago() {
         val at = Instant.parse("2026-11-10T12:00:00Z")
-        assertTrue(ConditionFacts.due(null, at, 1.minutes))
-        assertFalse(ConditionFacts.due(at, at + 30.seconds, 1.minutes))
-        assertTrue(ConditionFacts.due(at, at + 1.minutes, 1.minutes))
+        assertEquals(ConditionsReading.DUE, ConditionFacts.reading(null, at, 1.minutes))
+        assertEquals(ConditionsReading.STANDS, ConditionFacts.reading(at, at + 30.seconds, 1.minutes))
+        assertEquals(ConditionsReading.DUE, ConditionFacts.reading(at, at + 1.minutes, 1.minutes))
     }
 
     @Test

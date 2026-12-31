@@ -12,7 +12,9 @@ import app.snapsync.domain.event.ts
 import app.snapsync.domain.sharing.Direction
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class ReceivingTest {
 
@@ -56,6 +58,8 @@ class ReceivingTest {
         )
         assertEquals(ts("2026-07-13T09:00:00Z"), wider.from, "a member's range may reach before the event's")
         assertEquals(ts("2026-07-23T09:00:00Z"), wider.until)
+        assertTrue(wider.scope.includes(CaptureDate.Dated(ts("2026-07-13T09:00:00Z"))))
+        assertFalse(wider.scope.includes(CaptureDate.Dated(ts("2026-07-13T08:59:59Z"))))
     }
 
     @Test
@@ -83,12 +87,14 @@ class ReceivingTest {
 
     @Test
     fun a_member_holds_the_read_position_when_everything_is_settled_and_nothing_waits() {
-        val holds = assertIs<HeldPosition.Holds>(HeldPosition.of(7, foreign = 3, settled = 3, waiting = false))
+        val holds = assertIs<HeldPosition.Holds>(
+            HeldPosition.of(7, foreign = 3, settled = 3, waiting = StillWaiting.NONE),
+        )
         assertEquals(7, holds.position)
         assertEquals(7, assertIs<ReceivedReport.Position>(holds.report).position)
         assertEquals(true, holds.complete)
-        assertEquals(HeldPosition.Lacks, HeldPosition.of(7, foreign = 3, settled = 2, waiting = false))
-        assertEquals(HeldPosition.Lacks, HeldPosition.of(7, foreign = 3, settled = 3, waiting = true))
+        assertEquals(HeldPosition.Lacks, HeldPosition.of(7, foreign = 3, settled = 2, waiting = StillWaiting.NONE))
+        assertEquals(HeldPosition.Lacks, HeldPosition.of(7, foreign = 3, settled = 3, waiting = StillWaiting.SOME))
         assertEquals(false, HeldPosition.Lacks.complete)
         assertEquals(0, assertIs<ReceivedReport.Position>(HeldPosition.Lacks.report).position, "says it receives")
     }
@@ -138,18 +144,21 @@ class ReceivingTest {
     fun one_pass_tells_what_every_ask_it_covers_asked() {
         val receives = ReceivingVerdict.of(active(), KeyPresence.NotNeeded)
         fun plan(vararg asked: ReceivedAsk, receiving: ReceivingVerdict = receives) =
-            ReportPlan.of(asked.toSet(), receiving).let { it.first to it.receivesAgain }
+            ReportPlan.of(asked.toSet(), receiving).let { it.first to it.again }
 
-        assertEquals(ReportFirst.FACTS to false, plan(ReceivedAsk.FACTS))
-        assertEquals(ReportFirst.NONE to true, plan(ReceivedAsk.RECEIVES_AGAIN))
+        assertEquals(ReportFirst.FACTS to ReceivingAgain.NOT_ASKED, plan(ReceivedAsk.FACTS))
+        assertEquals(ReportFirst.NONE to ReceivingAgain.TOLD, plan(ReceivedAsk.RECEIVES_AGAIN))
         // A wake's end covers the facts; receiving again is told after it.
-        assertEquals(ReportFirst.WAKE_END to false, plan(ReceivedAsk.WAKE_END, ReceivedAsk.FACTS))
-        assertEquals(ReportFirst.WAKE_END to true, plan(ReceivedAsk.WAKE_END, ReceivedAsk.RECEIVES_AGAIN))
+        assertEquals(ReportFirst.WAKE_END to ReceivingAgain.NOT_ASKED, plan(ReceivedAsk.WAKE_END, ReceivedAsk.FACTS))
+        assertEquals(
+            ReportFirst.WAKE_END to ReceivingAgain.TOLD,
+            plan(ReceivedAsk.WAKE_END, ReceivedAsk.RECEIVES_AGAIN),
+        )
         // Receiving again carries the facts itself: they are not told alone first.
-        assertEquals(ReportFirst.NONE to true, plan(ReceivedAsk.FACTS, ReceivedAsk.RECEIVES_AGAIN))
+        assertEquals(ReportFirst.NONE to ReceivingAgain.TOLD, plan(ReceivedAsk.FACTS, ReceivedAsk.RECEIVES_AGAIN))
         // A membership that stopped receiving meanwhile asks nothing again, and its facts are still told.
         assertEquals(
-            ReportFirst.FACTS to false,
+            ReportFirst.FACTS to ReceivingAgain.NOT_ASKED,
             plan(ReceivedAsk.FACTS, ReceivedAsk.RECEIVES_AGAIN, receiving = ReceivingVerdict.SharesOnly),
         )
     }

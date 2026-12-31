@@ -26,7 +26,7 @@ sealed interface JoinCommit {
 }
 
 /** What a settings change came to. */
-enum class SettingsResult {
+enum class SettingsAnswer {
     Saved,
 
     /** Nothing changed: it could not be saved. */
@@ -40,17 +40,17 @@ enum class SettingsResult {
 }
 
 /** What a rename came to. */
-sealed interface RenameResult {
-    data object Renamed : RenameResult
+sealed interface RenameAnswer {
+    data object Renamed : RenameAnswer
 
     /** The name is none the server takes. */
-    data object InvalidName : RenameResult
+    data object InvalidName : RenameAnswer
 
     /** Nothing changed, for [cause]. */
-    data class Failed(val cause: FailureCause) : RenameResult
+    data class Failed(val cause: FailureCause) : RenameAnswer
 
     /** The server answered that the event's photos were deleted: the event is over. */
-    data object EventOver : RenameResult
+    data object EventOver : RenameAnswer
 }
 
 /** What a reopened invite of the joined event did to its lost key. */
