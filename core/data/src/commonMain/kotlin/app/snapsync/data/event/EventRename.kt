@@ -41,23 +41,23 @@ import app.snapsync.wire.models.EventDetails
 class EventRename(private val gateway: BackendGateway, private val cipher: MetaCipher) {
 
     /** Rename the plain event [event] to [name], readable. */
-    suspend fun rename(event: EventId, name: EventName): RenameFact = sent(event, EventChange(name = name.text), null)
+    suspend fun rename(event: EventId, name: EventName): RenameReply = sent(event, EventChange(name = name.text), null)
 
     /** Rename the encrypted event [event] to [name], sealed under its [key]. */
-    suspend fun renameSealed(event: EventId, name: EventName, key: IdentifiedKey): RenameFact =
+    suspend fun renameSealed(event: EventId, name: EventName, key: IdentifiedKey): RenameReply =
         when (val current = currentRecord(event, key)) {
             is Current.Record ->
                 sent(event, EventChange(sealedMeta = cipher.seal(key, current.record.named(name.text))), key)
-            is Current.Unanswered -> RenameFact.Unanswered(current.cause)
+            is Current.Unanswered -> RenameReply.Unanswered(current.cause)
         }
 
-    private suspend fun sent(event: EventId, change: EventChange, key: IdentifiedKey?): RenameFact =
+    private suspend fun sent(event: EventId, change: EventChange, key: IdentifiedKey?): RenameReply =
         when (val reply = gateway.send(Routes.ChangeEvent.request(event.value, change))) {
             is ChangeEventReply.Changed -> stored(reply.event, key)
-            is Invalid -> RenameFact.Refused
+            is Invalid -> RenameReply.Refused
             // The server's positive word that the event's photos were deleted — unlike a lone "not found".
-            is Closed -> RenameFact.EventOver
-            is ClientError, is ServerIssue, is NoAnswer -> RenameFact.Unanswered(ReplyFailures.cause(reply))
+            is Closed -> RenameReply.EventOver
+            is ClientError, is ServerIssue, is NoAnswer -> RenameReply.Unanswered(ReplyFailures.cause(reply))
         }
 
     /** The record [event]'s name is in now, or a fresh one when the server still holds it readable. */
@@ -70,24 +70,21 @@ class EventRename(private val gateway: BackendGateway, private val cipher: MetaC
         }
 
     /** [details]' record opened with [key]; a legacy event's readable name made its first record. */
-    private fun recordOf(details: EventDetails, key: IdentifiedKey): Current {
-        val sealed = details.sealedMeta ?: return Current.Record(SealedMetaFormat.recordNamed(details.name.orEmpty()))
-        return opened(cipher.open(key, sealed))
-    }
+    private fun recordOf(details: EventDetails, key: IdentifiedKey): Current =
+        when (val opening = details.sealedMeta?.let { cipher.open(key, it) }) {
+            null -> Current.Record(SealedMetaFormat.recordNamed(details.name.orEmpty()))
+            is MetaOpening.Opened -> Current.Record(opening.record)
+            // The event's own key does not open what the server holds: no answer this build understands.
+            is MetaOpening.Damaged -> Current.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE))
+        }
 
-    private fun opened(opening: MetaOpening): Current = when (opening) {
-        is MetaOpening.Opened -> Current.Record(opening.record)
-        // The event's own key does not open what the server holds: no answer this build understands.
-        is MetaOpening.Damaged -> Current.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE))
-    }
-
-    private fun stored(echo: Event, key: IdentifiedKey?): RenameFact {
+    private fun stored(echo: Event, key: IdentifiedKey?): RenameReply {
         val read = cipher.nameRead(echo.name, echo.sealedMeta, EncryptionText.parse(echo.keyId), key)
         return when (val name = NameVerdict.of(read, lastKnown = null)) {
-            is NameVerdict.Named -> RenameFact.Renamed(name.name)
+            is NameVerdict.Named -> RenameReply.Renamed(name.name)
             // An answer the app does not understand.
             NameVerdict.Unreadable, NameVerdict.Withheld,
-            -> RenameFact.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE))
+            -> RenameReply.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE))
         }
     }
 
@@ -99,18 +96,18 @@ class EventRename(private val gateway: BackendGateway, private val cipher: MetaC
 }
 
 /** What the server answered a rename. */
-sealed interface RenameFact {
+sealed interface RenameReply {
     /** Renamed: [name] is what the server stored. */
-    data class Renamed(val name: EventName) : RenameFact
+    data class Renamed(val name: EventName) : RenameReply
 
     /** Nothing was renamed, and the event goes on. */
-    sealed interface NotRenamed : RenameFact
+    sealed interface NotRenamed : RenameReply
 
     /** The server refused the name. */
     data object Refused : NotRenamed
 
     /** The event's photos are deleted: it is over. */
-    data object EventOver : RenameFact
+    data object EventOver : RenameReply
 
     /** Not renamed, for [cause]: no answer, one that could not be read, or a working service's "no". */
     data class Unanswered(val cause: FailureCause) : NotRenamed

@@ -3,12 +3,14 @@ package app.snapsync.presentation
 import app.snapsync.domain.event.Event
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventId
+import app.snapsync.domain.event.EventName
+import app.snapsync.domain.event.EventNameVerdict
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.event.OpenUntil
 import app.snapsync.domain.foreground.InFront
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.invite.InviteLinkVerdict
-import app.snapsync.domain.membership.RenameResult
+import app.snapsync.domain.membership.RenameAnswer
 import app.snapsync.domain.mobiledata.MobileDataChoice
 import app.snapsync.domain.program.InvalidProgramState
 import app.snapsync.domain.request.AppLinkRequest
@@ -118,7 +120,7 @@ class StatusContainerHost(
 
     /** The ids of this screen's requests. */
     private val ids = RequestIds()
-    private val renameFlow: StateFlow<RequestStatus<RenameResult>> = requests.rename
+    private val renameFlow: StateFlow<RequestStatus<RenameAnswer>> = requests.rename
     private val store = facts.store
     private val reportDestination = facts.reportDestination
     private val build = facts.label
@@ -523,14 +525,22 @@ class StatusContainerHost(
     internal fun onRenameEvent(eventId: String, name: String) = guardedIntent(Guarded.Rename) {
         // The screen hands back the id it was shown; one that names no event renames nothing.
         val event = EventId.parse(eventId) ?: return@guardedIntent
+        when (val parsed = EventName.of(name)) {
+            is EventNameVerdict.Ok -> renameTo(event, parsed.name)
+            EventNameVerdict.Blank, EventNameVerdict.TooLong ->
+                local.update { it.copy(renameOwner = event, renameRequest = null, renameNameRefused = true) }
+        }
+    }
+
+    private suspend fun renameTo(event: EventId, name: EventName) {
         val id = ids.next()
         commands.rename.fire(RenameRequest(id, event, name))
-        local.update { it.copy(renameOwner = event, renameRequest = id) }
+        local.update { it.copy(renameOwner = event, renameRequest = id, renameNameRefused = false) }
         renameFlow.answerTo(id)
     }
 
     /** The screen has consumed the rename's answer: the next rename starts from none. */
-    internal fun onRenameStatusConsumed() = intent { local.update { it.copy(renameRequest = null) } }
+    internal fun onRenameStatusConsumed() = intent { local.update { it.withoutRename() } }
 
     /** An invite the app was opened with, read at the boundary ([JoinGate.onInvite]). */
     internal fun onInvite(read: InviteLinkVerdict): Job = gate.onInvite(read)

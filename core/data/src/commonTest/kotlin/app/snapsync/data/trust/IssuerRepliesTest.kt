@@ -3,6 +3,8 @@ package app.snapsync.data.trust
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.trust.DeviceRefusal
 import app.snapsync.domain.trust.TokenIssuance
+import app.snapsync.format.RefusalText
+import app.snapsync.format.TokenText
 import app.snapsync.wire.api.AppTooOld
 import app.snapsync.wire.api.Invalid
 import app.snapsync.wire.api.Maintenance

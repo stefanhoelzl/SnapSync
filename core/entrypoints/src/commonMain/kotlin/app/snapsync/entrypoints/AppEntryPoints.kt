@@ -2,6 +2,7 @@ package app.snapsync.entrypoints
 
 import app.snapsync.application.EntryPointCall
 import app.snapsync.application.crash.DescribeReporter
+import app.snapsync.application.encryption.AfterRestore
 import app.snapsync.application.encryption.RestoreEventKey
 import app.snapsync.application.mobiledata.SetMobileData
 import app.snapsync.application.process.AccountForProcess
@@ -19,6 +20,7 @@ import app.snapsync.application.upload.SettleStoredUploads
 import app.snapsync.application.wake.RearmHeartbeat
 import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.data.foreground.AppForeground
+import app.snapsync.data.links.LinkRead
 import app.snapsync.data.links.LinkReading
 import app.snapsync.data.links.OpenedInvites
 import app.snapsync.data.membership.MembershipRepository
@@ -37,8 +39,9 @@ import app.snapsync.data.upload.UploaderAdmission
 import app.snapsync.domain.invite.InviteLinkVerdict
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.membership.RestoreAnswer
+import app.snapsync.domain.membership.StateReadLimit
+import app.snapsync.domain.mobiledata.MobileDataAnswer
 import app.snapsync.domain.mobiledata.MobileDataChoice
-import app.snapsync.domain.mobiledata.MobileDataOutcome
 import app.snapsync.domain.network.NetworkSighting
 import app.snapsync.domain.push.PushTailVerdict
 import app.snapsync.domain.push.PushTrigger
@@ -314,12 +317,12 @@ class OnKeyRestoreRequested(
         val restored = required { restore(arg.key) }
         required { log.i("key restore answered", "answer" of restored.answer) }
         required { statuses.restore.done(arg.id, restored.answer) }
-        when (restored.resumes) {
-            true -> {
+        when (restored.after) {
+            AfterRestore.RESUME -> {
                 isolated("own work") { work.run(on) }
                 required { wake.full(WakeKind.FOREGROUND, on) }
             }
-            false -> Unit
+            AfterRestore.NOTHING -> Unit
         }
     }
 }
@@ -400,8 +403,9 @@ class OnPushTokenFailure(runtime: Runtime) : InboundEntryPoint<PlatformError>(ru
 class OnLink(runtime: Runtime, private val reading: LinkReading, private val invites: OpenedInvites) :
     InboundEntryPoint<LinkDelivery>(runtime) {
     // A delivery that opens nothing changes nothing: an invite already waiting still waits.
-    override fun Delivery.run(arg: LinkDelivery) {
-        reading.inviteIn(arg)?.let(invites::offer)
+    override fun Delivery.run(arg: LinkDelivery) = when (val read = reading.read(arg)) {
+        is LinkRead.Opens -> invites.offer(read.invite)
+        LinkRead.OpensNothing -> Unit
     }
 }
 
@@ -421,8 +425,8 @@ class OnChangedElsewhere(runtime: Runtime, private val stores: ChangedElsewhere)
 }
 
 /**
- * The member changed a partial grant's selection: the photos it brought that no pass recognised are recognised, the
- * selection is walked, then the wake's work follows.
+ * The member changed a partial grant's selection, published by [OnSelectionRead]: the photos it brought that no pass
+ * recognised are recognised, the selection is walked, then the wake's work follows.
  */
 class OnSelectionChanged(
     runtime: Runtime,
@@ -455,15 +459,15 @@ class OnMobileDataChanged(
     @OptIn(EntryPointCall::class)
     override suspend fun run(arg: MobileDataRequest, on: DeliveryRun) = on.steps {
         statuses.change.begun(arg.id)
-        ensure("answer") { statuses.change.settle(arg.id, MobileDataOutcome.NotSaved(store.read())) }
+        ensure("answer") { statuses.change.settle(arg.id, MobileDataAnswer.NotSaved(store.read())) }
         val outcome = required { setMobileData(arg.choice) }
         required { statuses.change.done(arg.id, outcome) }
         when (outcome) {
-            is MobileDataOutcome.Saved -> when (outcome.inEffect) {
+            is MobileDataAnswer.Saved -> when (outcome.inEffect) {
                 MobileDataChoice.ALLOWED -> required { wake.full(WakeKind.MOBILE_DATA, on) }
                 MobileDataChoice.WIFI_ONLY -> Unit
             }
-            is MobileDataOutcome.NotSaved -> Unit
+            is MobileDataAnswer.NotSaved -> Unit
         }
     }
 }
@@ -531,9 +535,10 @@ class ForegroundWork(
     @OptIn(EntryPointCall::class)
     suspend fun run(on: Run) = on.steps {
         required { prelude.run(on) }
+        val joined = required { membership.active() }
         concurrently {
-            child("staging") { staging.releaseUnclaimed(membership.active()?.let { it.event.id }) }
-            child("settle") { settle(membership.active()) }
+            child("staging") { staging.releaseUnclaimed(joined) }
+            child("settle") { settle(joined) }
             child("total") { count() }
             receiving.children(this, on)
             child("membership") { stateRefresh.run(on) }
@@ -582,26 +587,32 @@ class WakeWork(
 
 /**
  * What a wake was for, as its end reads it (decision record `changes/timely-background-receiving`, D4–D5).
- * [checksPhotos]: the end runs the bounded photo check — every wake but a membership transition's, which read the union
- * in its own work. [boundsEventRead]: the end's read of the event's state is bounded to once an hour — every wake but
+ * [photoCheck]: whether the end runs the bounded photo check — every wake but a membership transition's, which read the
+ * union in its own work. [stateRead]: the end's read of the event's state is bounded to once an hour — every wake but
  * one whose own reason is to ask the event now (a push, an opening, a returned network, a join). [reads]: why the
  * wake's own union reads say the app read — a recognition its import still needs tells the backend this.
  */
-enum class WakeKind(val checksPhotos: Boolean, val boundsEventRead: Boolean, val reads: UnionTrigger) {
+enum class WakeKind(val photoCheck: EndPhotoCheck, val stateRead: StateReadLimit, val reads: UnionTrigger) {
     /** A membership transition — a join, mostly; its own work recognised already, so its wake rarely reads. */
-    ARM(checksPhotos = false, boundsEventRead = false, reads = UnionTrigger.JOIN),
-    FOREGROUND(checksPhotos = true, boundsEventRead = false, reads = UnionTrigger.FOREGROUND),
+    ARM(photoCheck = EndPhotoCheck.SKIPPED, stateRead = StateReadLimit.ALWAYS, reads = UnionTrigger.JOIN),
+    FOREGROUND(photoCheck = EndPhotoCheck.RUNS, stateRead = StateReadLimit.ALWAYS, reads = UnionTrigger.FOREGROUND),
 
     /** The network came back while the app was in front. */
-    NETWORK(checksPhotos = true, boundsEventRead = false, reads = UnionTrigger.FOREGROUND),
-    MOBILE_DATA(checksPhotos = true, boundsEventRead = true, reads = UnionTrigger.RECONFIGURE),
-    SILENT_PUSH(checksPhotos = true, boundsEventRead = false, reads = UnionTrigger.PUSH),
+    NETWORK(photoCheck = EndPhotoCheck.RUNS, stateRead = StateReadLimit.ALWAYS, reads = UnionTrigger.FOREGROUND),
+    MOBILE_DATA(photoCheck = EndPhotoCheck.RUNS, stateRead = StateReadLimit.HOURLY, reads = UnionTrigger.RECONFIGURE),
+    SILENT_PUSH(photoCheck = EndPhotoCheck.RUNS, stateRead = StateReadLimit.ALWAYS, reads = UnionTrigger.PUSH),
 
     /** A partial grant's selection changed: the photo access it gives. */
-    SELECTION_CHANGE(checksPhotos = true, boundsEventRead = true, reads = UnionTrigger.GRANT),
-    SCHEDULED(checksPhotos = true, boundsEventRead = true, reads = UnionTrigger.WAKE),
-    UPLOAD_SESSION(checksPhotos = true, boundsEventRead = true, reads = UnionTrigger.WAKE),
-    DOWNLOAD_SESSION(checksPhotos = true, boundsEventRead = true, reads = UnionTrigger.WAKE),
+    SELECTION_CHANGE(photoCheck = EndPhotoCheck.RUNS, stateRead = StateReadLimit.HOURLY, reads = UnionTrigger.GRANT),
+    SCHEDULED(photoCheck = EndPhotoCheck.RUNS, stateRead = StateReadLimit.HOURLY, reads = UnionTrigger.WAKE),
+    UPLOAD_SESSION(photoCheck = EndPhotoCheck.RUNS, stateRead = StateReadLimit.HOURLY, reads = UnionTrigger.WAKE),
+    DOWNLOAD_SESSION(photoCheck = EndPhotoCheck.RUNS, stateRead = StateReadLimit.HOURLY, reads = UnionTrigger.WAKE),
+}
+
+/** Whether a wake's end runs the bounded photo check. */
+enum class EndPhotoCheck {
+    RUNS,
+    SKIPPED,
 }
 
 /**

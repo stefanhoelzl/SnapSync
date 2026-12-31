@@ -1,6 +1,7 @@
 package app.snapsync.presentation
 
 import app.snapsync.domain.report.ReportContext
+import app.snapsync.domain.report.ReportOrigin
 import app.snapsync.domain.request.ReportRequest
 import app.snapsync.presentation.JoinedLayer.shown
 import app.snapsync.presentation.JoinedLayer.shownCounts
@@ -27,10 +28,10 @@ internal class ReportFlow(
      */
     fun send(note: String, screen: String) = cells.runner.intent {
         // Read and spent here: the sheet is dismissed before it sends, so the report remembers how it was opened.
-        val verification = local.getAndUpdate { it.copy(verifiedReport = false) }.verifiedReport
+        val origin = local.getAndUpdate { it.copy(reportOrigin = ReportOrigin.MENU) }.reportOrigin
         val id = cells.ids.next()
         val shown = shownCounts(cells.runner.current().ui)
-        commands.sendDiagnostics.fire(ReportRequest(id, note, ReportContext(screen, shown, verification)))
+        commands.sendDiagnostics.fire(ReportRequest(id, note, ReportContext(screen, shown, origin)))
         val outcome = requests.report.answerTo(id)
         // Shown, then cleared after a moment; a later word replaces an earlier one.
         notices.show(NoticeSlot.Notice.Report(outcome.shown))

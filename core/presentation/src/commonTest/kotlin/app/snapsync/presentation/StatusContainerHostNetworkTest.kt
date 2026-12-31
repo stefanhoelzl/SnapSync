@@ -3,12 +3,13 @@
 package app.snapsync.presentation
 
 import app.snapsync.control.Verifies
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.mobiledata.MobileDataChoice
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
@@ -16,6 +17,7 @@ import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgress
 import app.snapsync.domain.sharing.SharingProgressRead
+import app.snapsync.domain.trust.AttestationHealthVerdict
 import app.snapsync.presentation.JoinGateRules.settled
 import app.snapsync.presentation.Switches.mobileData
 import app.snapsync.query.RequestStatus
@@ -55,14 +57,18 @@ import kotlin.time.Instant
  */
 class StatusContainerHostNetworkTest {
 
-    private class FakeNetwork(initial: NetworkAccess = NetworkAccess.Online(restricted = false)) : NetworkStatusQuery {
+    private class FakeNetwork(
+        initial: NetworkAccess = NetworkAccess.Online(
+            NetworkCost.UNRESTRICTED,
+        ),
+    ) : NetworkStatusQuery {
         override val access = MutableStateFlow(initial)
         val returns = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         override val returned: Flow<Unit> = returns
 
         /** A shown notice clearing — what the watch publishes on a return. */
         fun comeBack() {
-            access.value = NetworkAccess.Online(restricted = false)
+            access.value = NetworkAccess.Online(NetworkCost.UNRESTRICTED)
             returns.tryEmit(Unit)
         }
     }
@@ -73,8 +79,8 @@ class StatusContainerHostNetworkTest {
         network: FakeNetwork,
         config: TestMembership? = STARTED,
         permission: PhotoGrant = PhotoGrant.FULL,
-        attested: Boolean = true,
-        creation: RequestStatus<CreateResult> = Creating.Idle,
+        attested: AttestationHealthVerdict = AttestationHealthVerdict.Attested,
+        creation: RequestStatus<CreationAnswer> = Creating.Idle,
         load: suspend (String) -> JoinDetails = { JoinDetails.Unanswered(ServiceFault.UNREACHABLE) },
         scope: CoroutineScope = backgroundScope,
         progress: SharingProgress = SharingProgress(shared = 0, total = 0, handedOver = 0),
@@ -155,11 +161,11 @@ class StatusContainerHostNetworkTest {
     fun `offline with an expired verification says offline and not cannot-verify`() = runTest {
         assertEquals(
             SyncHealth.NoNetwork(NetworkNotice.OFFLINE),
-            host(FakeNetwork(NetworkAccess.Offline), attested = false).health(),
+            host(FakeNetwork(NetworkAccess.Offline), attested = AttestationHealthVerdict.Unattested).health(),
         )
         assertEquals(
             SyncHealth.Unattested(),
-            host(FakeNetwork(), attested = false).health(),
+            host(FakeNetwork(), attested = AttestationHealthVerdict.Unattested).health(),
             "online, the server is to blame",
         )
     }
@@ -191,7 +197,10 @@ class StatusContainerHostNetworkTest {
             SyncHealth.Inactive,
             host(FakeNetwork(), config = NOT_STARTED.copy(direction = Direction.Neither)).health(),
         )
-        assertEquals(SyncHealth.Inactive, host(FakeNetwork(), config = neither, attested = false).health())
+        assertEquals(
+            SyncHealth.Inactive,
+            host(FakeNetwork(), config = neither, attested = AttestationHealthVerdict.Unattested).health(),
+        )
     }
 
     @Test
@@ -220,7 +229,7 @@ class StatusContainerHostNetworkTest {
         // The device's choice, not the membership's (decision record
         // `changes/archive/2026-10-07-mobile-data-per-device`).
         val host =
-            host(FakeNetwork(NetworkAccess.Online(restricted = true)), progress = oneUploading, mobileData = false)
+            host(FakeNetwork(NetworkAccess.Online(NetworkCost.RESTRICTED)), progress = oneUploading, mobileData = false)
         assertEquals(SyncHealth.Syncing(Arrow.STATIC, Arrow.HIDDEN, waitingForWifi = true), host.health())
     }
 
@@ -229,7 +238,7 @@ class StatusContainerHostNetworkTest {
         // Its bytes are here already: the import needs no network, so the choice holds nothing of it back. The other
         // download is still held, and says so — but a pulse outranks it, so the line reads "on their way".
         val host = host(
-            FakeNetwork(NetworkAccess.Online(restricted = true)),
+            FakeNetwork(NetworkAccess.Online(NetworkCost.RESTRICTED)),
             progress = SharingProgress(shared = 1, total = 1, handedOver = 0),
             mobileData = false,
             download = DownloadProgress(downloaded = 1, total = 3, inFlight = 1, importing = 1),
@@ -241,7 +250,7 @@ class StatusContainerHostNetworkTest {
     fun `only the others left outranks waiting for Wi-Fi`() = runTest {
         // Nothing of this phone's own is held for Wi-Fi: its photos are all shared, and all offered here have arrived.
         val host = host(
-            FakeNetwork(NetworkAccess.Online(restricted = true)),
+            FakeNetwork(NetworkAccess.Online(NetworkCost.RESTRICTED)),
             progress = SharingProgress(shared = 1, total = 1, handedOver = 0),
             mobileData = false,
             download = DownloadProgress(downloaded = 6, total = 6, awaited = 10),
@@ -251,7 +260,7 @@ class StatusContainerHostNetworkTest {
 
     @Test
     fun `photos allowed on mobile data or a member on Wi-Fi do not wait`() = runTest {
-        val onMobileData = host(FakeNetwork(NetworkAccess.Online(restricted = true)), progress = oneUploading)
+        val onMobileData = host(FakeNetwork(NetworkAccess.Online(NetworkCost.RESTRICTED)), progress = oneUploading)
         assertEquals(SyncHealth.Syncing(Arrow.PULSING, Arrow.HIDDEN), onMobileData.health(), "the choice is on")
         val onWifi = host(FakeNetwork(), progress = oneUploading, mobileData = false)
         assertEquals(SyncHealth.Syncing(Arrow.PULSING, Arrow.HIDDEN), onWifi.health(), "the network is unrestricted")
@@ -273,7 +282,7 @@ class StatusContainerHostNetworkTest {
     @Test
     fun `a failed create's message is kept under the notice and returns with the network`() = runTest {
         val network = FakeNetwork(NetworkAccess.Offline)
-        val host = host(network, config = null, creation = Creating.answered(CreateResult.Unverified))
+        val host = host(network, config = null, creation = Creating.answered(CreationAnswer.Unverified))
         driving(host) {
             assertEquals(
                 Layer.CreateEvent(
@@ -347,7 +356,7 @@ class StatusContainerHostNetworkTest {
             host.onInvite(invited(testEventId(EVENT), null))
             runCurrent()
             assertEquals(JoinPhase.LoadFailed, assertIs<Layer.JoiningEvent>(host.screen.value.layer).phase)
-            network.access.value = NetworkAccess.Online(restricted = false) // no return: nothing was missing
+            network.access.value = NetworkAccess.Online(NetworkCost.UNRESTRICTED) // no return: nothing was missing
             runCurrent()
             assertEquals(1, loads, "an unreachable server is retried by the member, not by the network watch")
         }

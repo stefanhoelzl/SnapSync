@@ -9,6 +9,7 @@ import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.data.sharing.SelectionState
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.CaptureDate
+import app.snapsync.domain.receiving.CaptureScope
 import app.snapsync.domain.receiving.ReceivedMark
 import app.snapsync.domain.receiving.RecognitionWindow
 import app.snapsync.domain.sharing.ReadPlan
@@ -41,7 +42,7 @@ class MarkedPhotos(private val gallery: GalleryReader, private val selection: Se
         when (val plan = ReadPlan.of(PhotoGrants.of(gallery.access()).access, selection.read ?: NOTHING_READ)) {
             ReadPlan.Walk -> fromLibrary(window, known)
             is ReadPlan.Snapshot -> MarkedRead.Found(
-                marked(plan.selection.assets, known) { it.within(window.from, window.until) },
+                marked(plan.selection.assets, known, window.scope),
             )
             ReadPlan.NotReadable -> MarkedRead.NotReadable
         }
@@ -53,23 +54,21 @@ class MarkedPhotos(private val gallery: GalleryReader, private val selection: Se
     fun among(
         selection: SelectionState.Read,
         known: Set<AssetId>,
-    ): Map<String, AssetId> = marked(selection.assets, known) { true }
+    ): Map<String, AssetId> = marked(selection.assets, known, CaptureScope.Any)
 
     private suspend fun fromLibrary(window: RecognitionWindow, known: Set<AssetId>): MarkedRead =
         when (val read = gallery.assets(AssetFilter(window.from.at, window.until.at))) {
             // The reader may return more than the window, narrowing only what the platform can express: it decides.
             is GalleryRead.Read -> named(
-                read.value.filter { CaptureDate.of(it.created).within(window.from, window.until) }
+                read.value.filter { window.scope.includes(CaptureDate.of(it.created)) }
                     .map { it.id.assetId() }.filterTo(mutableSetOf()) { it !in known },
             )
             GalleryRead.NotReadable -> MarkedRead.NotReadable
         }
 
     /** The names of [ids]' resources, read in ONE batch — and no read at all for none. */
-    private suspend fun named(ids: Set<AssetId>): MarkedRead = when (ids.isEmpty()) {
-        true -> MarkedRead.Found(emptyMap())
-        false -> resourcesOf(ids)
-    }
+    private suspend fun named(ids: Set<AssetId>): MarkedRead =
+        listOf(ids).filter { it.isNotEmpty() }.map { resourcesOf(it) }.firstOrNull() ?: MarkedRead.Found(emptyMap())
 
     private suspend fun resourcesOf(ids: Set<AssetId>): MarkedRead =
         when (val read = gallery.resources(ids.platformIds())) {
@@ -80,9 +79,10 @@ class MarkedPhotos(private val gallery: GalleryReader, private val selection: Se
     private fun marked(
         assets: List<GalleryAssetResources>,
         known: Set<AssetId>,
-        inWindow: (CaptureDate) -> Boolean,
+        scope: CaptureScope,
     ): Map<String, AssetId> = assets
-        .filter { it.asset.id.assetId() !in known && inWindow(CaptureDate.of(it.asset.created)) }
+        .filter { it.asset.id.assetId() !in known }
+        .filter { scope.includes(CaptureDate.of(it.asset.created)) }
         .mapNotNull { it.marked() }
         .toMap()
 

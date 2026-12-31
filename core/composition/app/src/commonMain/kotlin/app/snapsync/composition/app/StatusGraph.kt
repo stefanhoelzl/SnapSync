@@ -12,11 +12,11 @@ import app.snapsync.data.store.ChangedElsewhere
 import app.snapsync.domain.sharing.SharingProgressRead
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.ports.NetworkMonitor
-import app.snapsync.query.mobiledata.MobileDataLookup
 import app.snapsync.query.mobiledata.MobileDataQuery
 import app.snapsync.query.mobiledata.MobileDataStatuses
-import app.snapsync.query.network.NetworkStatusLookup
+import app.snapsync.query.mobiledata.StoredMobileDataQuery
 import app.snapsync.query.network.NetworkStatusQuery
+import app.snapsync.query.network.ShownNetworkStatusQuery
 import app.snapsync.query.sharing.SharingProgressQuery
 import app.snapsync.scheduling.Runtime
 import app.snapsync.scheduling.SharedState
@@ -61,7 +61,7 @@ class StatusGraph(
 class MobileDataGraph(services: ServicesGraph) {
     val statuses: MobileDataStatuses = MobileDataStatuses()
     val set: SetMobileData = SetMobileData(services.mobileData)
-    val query: MobileDataQuery = MobileDataLookup(services.mobileData, statuses)
+    val query: MobileDataQuery = StoredMobileDataQuery(services.mobileData, statuses)
 }
 
 /**
@@ -76,5 +76,5 @@ class NetworkGraph(monitor: NetworkMonitor, foreground: AppForeground) {
     val sightings: NetworkSightings = NetworkSightings(NetworkReadings(monitor), foreground)
 
     /** The screen's read of [status]. */
-    val query: NetworkStatusQuery = NetworkStatusLookup(status)
+    val query: NetworkStatusQuery = ShownNetworkStatusQuery(status)
 }

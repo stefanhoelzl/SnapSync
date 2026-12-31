@@ -1,6 +1,6 @@
 package app.snapsync.presentation
 
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
@@ -91,7 +91,7 @@ class ServiceFaultReductionTest {
         trust: Verified = Verified(),
         config: TestMembership? = MEMBERSHIP,
         snapshot: SharingProgressRead = WAITING,
-        creation: RequestStatus<CreateResult> = Creating.Idle,
+        creation: RequestStatus<CreationAnswer> = Creating.Idle,
         load: suspend (String) -> JoinDetails = { FOUND },
         commit: suspend () -> JoinCommit = { JoinCommit.Committed },
     ) = TestCommands(commitJoin = { commit() }).let { commands ->
@@ -219,7 +219,7 @@ class ServiceFaultReductionTest {
 
     @Test
     fun a_create_the_service_failed_says_which_way() = runTest {
-        fun error(creation: RequestStatus<CreateResult>, attestFault: ServiceFault? = null) =
+        fun error(creation: RequestStatus<CreationAnswer>, attestFault: ServiceFault? = null) =
             assertIs<Layer.CreateEvent>(
                 host(
                     backgroundScope,
@@ -230,14 +230,14 @@ class ServiceFaultReductionTest {
             ).error
         assertEquals(
             ScreenMessage.SERVICE_TROUBLE,
-            error(Creating.answered(CreateResult.Failed(ServiceFault.TROUBLE))),
+            error(Creating.answered(CreationAnswer.Failed(ServiceFault.TROUBLE))),
         )
         assertEquals(
             ScreenMessage.SERVICE_UNREACHABLE,
-            error(Creating.answered(CreateResult.Unverified), attestFault = ServiceFault.UNREACHABLE),
+            error(Creating.answered(CreationAnswer.Unverified), attestFault = ServiceFault.UNREACHABLE),
             "refused for want of a proof the service could not be reached for",
         )
-        assertEquals(ScreenMessage.CREATE_FAILED, error(Creating.answered(CreateResult.Unverified)))
+        assertEquals(ScreenMessage.CREATE_FAILED, error(Creating.answered(CreationAnswer.Unverified)))
     }
 
     // ── the join screen ──────────────────────────────────────────────────────────────────────────────

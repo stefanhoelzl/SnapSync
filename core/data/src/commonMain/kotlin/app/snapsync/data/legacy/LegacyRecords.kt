@@ -5,6 +5,7 @@ import app.snapsync.data.store.LegacySource
 import app.snapsync.data.store.OwnedDatabase
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.db.LedgerDatabase
+import app.snapsync.domain.store.LegacyProgress
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.DbResult
@@ -50,10 +51,11 @@ class LegacyRecords(files: Files, preferences: Preferences) : LegacyCopy {
     private fun copyAlone(source: LegacySource, done: Set<String>, db: OwnedDatabase.Opened<LedgerDatabase>) =
         copied(source, db.execute<Unit> { one(source, done, it) })
 
-    private fun one(source: LegacySource, done: Set<String>, db: LedgerDatabase) = when (source.key in done) {
-        true -> forgetLeftover(source, db)
-        false -> copy(source, db)
-    }
+    private fun one(source: LegacySource, done: Set<String>, db: LedgerDatabase) =
+        when (LegacyProgress.of(listOf(source.key), done)) {
+            LegacyProgress.COMPLETE -> forgetLeftover(source, db)
+            LegacyProgress.PENDING -> copy(source, db)
+        }
 
     private fun copied(source: LegacySource, copy: DbResult<Unit>) = when (copy) {
         is DbResult.Ok -> Unit

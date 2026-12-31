@@ -2,7 +2,7 @@ package app.snapsync.presentation
 
 import app.snapsync.domain.album.AlbumContents
 import app.snapsync.domain.membership.Membership
-import app.snapsync.domain.membership.SettingsResult
+import app.snapsync.domain.membership.SettingsAnswer
 import app.snapsync.domain.membership.ShareChoice
 import app.snapsync.domain.request.SettingsRequest
 import app.snapsync.presentation.RangeResolution.reconfigureForm
@@ -125,9 +125,9 @@ internal class SettingsChanges(
         )
         commands.reconfigure.fire(SettingsRequest(id, choice))
         when (requests.settings.answerTo(id)) {
-            SettingsResult.NotCurrent -> closeSettings()
-            SettingsResult.Saved -> reseed(joined, next, SettingsSurface.Open)
-            SettingsResult.SaveFailed, SettingsResult.Refused -> reseed(joined, before, SettingsSurface.SaveFailed)
+            SettingsAnswer.NotCurrent -> closeSettings()
+            SettingsAnswer.Saved -> reseed(joined, next, SettingsSurface.Open)
+            SettingsAnswer.SaveFailed, SettingsAnswer.Refused -> reseed(joined, before, SettingsSurface.SaveFailed)
         }
     }
 

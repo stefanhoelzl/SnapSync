@@ -26,11 +26,11 @@ import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.data.upload.DeviceListing
 import app.snapsync.data.upload.OsUploader
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.foreground.ForegroundReturn
 import app.snapsync.domain.foreground.InFront
-import app.snapsync.domain.report.ReportOutcome
-import app.snapsync.domain.request.LinkOutcome
+import app.snapsync.domain.report.ReportAnswer
+import app.snapsync.domain.request.LinkAnswer
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.SharingProgressRead
 import app.snapsync.domain.trust.AttestationState
@@ -40,6 +40,7 @@ import app.snapsync.entrypoints.OnMembershipChanged
 import app.snapsync.entrypoints.OnPushToken
 import app.snapsync.entrypoints.OnPushTokenFailure
 import app.snapsync.entrypoints.OnSelectionChanged
+import app.snapsync.entrypoints.OnSelectionRead
 import app.snapsync.entrypoints.OnSilentPush
 import app.snapsync.entrypoints.StartSubscriptions
 import app.snapsync.inbound.AppProcessOnly
@@ -184,13 +185,13 @@ class AppGraph(
     val membershipStatuses: MembershipStatuses = MembershipStatuses()
 
     /** The member's creates, each answered on this status with the minted event's id and key. */
-    val creationStatus: RequestStatuses<CreateResult> = RequestStatuses()
+    val creationStatus: RequestStatuses<CreationAnswer> = RequestStatuses()
 
     /** A bug report's status: what the member is told of the report they sent. */
-    val reportStatus: RequestStatuses<ReportOutcome> = RequestStatuses()
+    val reportStatus: RequestStatuses<ReportAnswer> = RequestStatuses()
 
     /** A page opened outside the app: whether the platform opened it, so one it did not is told. */
-    val linkStatus: RequestStatuses<LinkOutcome> = RequestStatuses()
+    val linkStatus: RequestStatuses<LinkAnswer> = RequestStatuses()
 
     /** The join-time load: the joined event's rows made its share set from the device's stored-file listing. */
     private val shareSetLoad: LoadShareSet =
@@ -296,9 +297,8 @@ class AppGraph(
         credentialChanged,
         services.membership.changes,
         membershipChanged,
-        selection,
         library,
-        work.selectionRecognition,
+        OnSelectionRead(runtime, membershipLayers.query, receiving.withhold, selection),
         selectionChanged,
     )
 

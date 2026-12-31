@@ -22,7 +22,7 @@ class ReportedIdsRead(
     fun now(): ReportedIds = ReportedIds(
         event = when (val held = membership.state.value) {
             is MembershipRead.Joined -> held.membership.event.id
-            is MembershipRead.NotJoined, is MembershipRead.Unavailable -> null
+            is MembershipRead.NotJoined, is MembershipRead.Unreadable -> null
         },
         device = device(identity.current()),
         process = ProcessName.of(build.processId, build.platform.tag),

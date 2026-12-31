@@ -3,10 +3,11 @@
 package app.snapsync.presentation
 
 import app.snapsync.domain.album.AlbumChoice
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventId
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.foreground.ForegroundReturn
 import app.snapsync.domain.foreground.InFront
@@ -268,7 +269,7 @@ private class SpyCreator {
     val starts = mutableListOf<String>()
     val ends = mutableListOf<String>()
     fun create(request: CreateRequest) {
-        created += request.name
+        created += request.name.text
         starts += request.startsAt.at.text()
         ends += request.endsAt.at.text()
     }
@@ -405,7 +406,7 @@ class StatusContainerHostTest {
 
     // The create layer is the top rung: config absent, reduced from the creation status.
     private fun createHost(
-        creation: RequestStatus<CreateResult>,
+        creation: RequestStatus<CreationAnswer>,
         permission: FakePermissionSource = FakePermissionSource(PhotoGrant.FULL),
         creator: SpyCreator = SpyCreator(),
         scope: CoroutineScope,
@@ -418,7 +419,7 @@ class StatusContainerHostTest {
         return TestCommands(
             create = { request ->
                 creator.create(request)
-                if (answers) created.value = RequestStatus.Done(request.id, CreateResult.Failed(ServiceFault.UNREACHABLE))
+                if (answers) created.value = RequestStatus.Done(request.id, CreationAnswer.Failed(ServiceFault.UNREACHABLE))
                 null
             },
         ).let { commands ->
@@ -769,8 +770,8 @@ class StatusContainerHostTest {
     @Test
     fun `config absent with a refused create shows the input naming what was refused — name or dates`() = runTest {
         for ((reason, copy) in listOf(
-            CreateResult.InvalidName to ScreenMessage.CREATE_NAME_REFUSED,
-            CreateResult.InvalidWindow to ScreenMessage.CREATE_DATES_REFUSED,
+            CreationAnswer.InvalidName to ScreenMessage.CREATE_NAME_REFUSED,
+            CreationAnswer.InvalidWindow to ScreenMessage.CREATE_DATES_REFUSED,
         )) {
             val host = createHost(Creating.answered(reason), scope = backgroundScope)
             assertEquals(shownAs(createLayerAt(fixedCutoffFormatter(), error = copy)), host.screen.value)
@@ -789,14 +790,15 @@ class StatusContainerHostTest {
     @Test
     fun `a create answered with its event shows the form with nothing refused`() = runTest {
         // The minted event opens the join gate, which the form gives way to; the form itself has no error to show.
-        val created = Creating.answered(CreateResult.Created(testEventId(EVENT_ID), key = null))
+        val created = Creating.answered(CreationAnswer.Created(testEventId(EVENT_ID), key = null))
         val host = createHost(created, scope = backgroundScope)
         assertEquals(shownAs(createLayerAt(fixedCutoffFormatter())), host.screen.value)
     }
 
     @Test
     fun `config absent with a server failure shows the input with how the service failed`() = runTest {
-        val host = createHost(Creating.answered(CreateResult.Failed(ServiceFault.UNREACHABLE)), scope = backgroundScope)
+        val host =
+            createHost(Creating.answered(CreationAnswer.Failed(ServiceFault.UNREACHABLE)), scope = backgroundScope)
         assertEquals(
             shownAs(createLayerAt(fixedCutoffFormatter(), error = ScreenMessage.SERVICE_UNREACHABLE)),
             host.screen.value,
@@ -833,6 +835,20 @@ class StatusContainerHostTest {
         assertEquals(listOf("2026-07-18T18:00:00Z"), creator.ends)
     }
 
+    @Test
+    fun `a name that is none is refused on the form and creates nothing`() = runTest {
+        val creator = SpyCreator()
+        val host = createHost(Creating.Idle, creator = creator, scope = backgroundScope)
+        val refused = shownAs(createLayerAt(fixedCutoffFormatter(), error = ScreenMessage.CREATE_NAME_REFUSED))
+        for (none in listOf("   ", "x".repeat(101))) {
+            host.onCreateEvent(none, LocalDateTime(2026, 7, 14, 18, 0), LocalDateTime(2026, 7, 18, 18, 0))
+            withContext(Dispatchers.Default) {
+                withTimeout(5.seconds) { host.screen.first { it == refused } }
+            }
+        }
+        assertEquals(emptyList(), creator.created, "nothing was asked")
+    }
+
     // The mint itself is pinned in `CreateEventTest` (application/event) and the full create→gate→join stack in
     // `:test:integration`'s `create_event_lifts_the_setup_gate`. What stays here is presentation's own half: a create
     // answered with its minted id routes into the gate, and a failed status shows the error and opens no gate.
@@ -841,7 +857,7 @@ class StatusContainerHostTest {
     fun `a minted event routes into the join gate then confirming joins with the cutoff`() = runTest {
         val config = FakeConfig(null)
         val host = TestCommands(
-            create = { CreateResult.Created(testEventId(EVENT_ID), key = null) },
+            create = { CreationAnswer.Created(testEventId(EVENT_ID), key = null) },
             commitJoin = { join ->
                 config.save(
                     TestMembership(
@@ -921,7 +937,7 @@ class StatusContainerHostTest {
     @Test
     fun `a failed create surfaces the inline error and opens no gate`() = runTest {
         val config = FakeConfig(null)
-        val creationStatus = MutableStateFlow<RequestStatus<CreateResult>>(Creating.Idle)
+        val creationStatus = MutableStateFlow<RequestStatus<CreationAnswer>>(Creating.Idle)
         val host = testHost(
             testQueries(
                 FakeSharingProgress(),
@@ -943,7 +959,7 @@ class StatusContainerHostTest {
             runOnCreate()
             // A create the service failed is answered on the status with how it failed — the inline error says so, and
             // no gate opens: only a create answered with its minted event opens one.
-            creationStatus.value = Creating.answered(CreateResult.Failed(ServiceFault.UNREACHABLE))
+            creationStatus.value = Creating.answered(CreationAnswer.Failed(ServiceFault.UNREACHABLE))
             expectShown(shownAs(createLayerAt(fixedCutoffFormatter(), error = ScreenMessage.SERVICE_UNREACHABLE)))
             cancelAndIgnoreRemainingItems()
         }
@@ -2479,7 +2495,7 @@ class ClosedEventJoinTest {
                     EventStart(CUTOFF.at),
                     ENDS_AT,
                     DELETES_AT,
-                    completed = true,
+                    photos = EventPhotos.DELETED,
                 )
             },
             commitJoin = { _ ->
@@ -2610,7 +2626,7 @@ class StatusContainerHostRefusalTest {
 
     // The create layer, as in [StatusContainerHostTest]: config absent, reduced from the creation status.
     private fun createHost(
-        creation: RequestStatus<CreateResult>,
+        creation: RequestStatus<CreationAnswer>,
         permission: FakePermissionSource = FakePermissionSource(PhotoGrant.FULL),
         creator: SpyCreator = SpyCreator(),
         scope: CoroutineScope,
@@ -2623,7 +2639,7 @@ class StatusContainerHostRefusalTest {
             create = { request ->
                 creator.create(request)
                 // Answered on the status the screen reads, as the live door's work answers it.
-                created.value = RequestStatus.Done(request.id, CreateResult.Failed(ServiceFault.UNREACHABLE))
+                created.value = RequestStatus.Done(request.id, CreationAnswer.Failed(ServiceFault.UNREACHABLE))
                 null
             },
         ).let { commands ->
@@ -2675,7 +2691,7 @@ class StatusContainerHostRefusalTest {
 
     @Test
     fun `a create refused for this phone says why - and without a verdict that the server could not be reached`() = runTest {
-        val unverified = Creating.answered(CreateResult.Unverified)
+        val unverified = Creating.answered(CreationAnswer.Unverified)
         val told =
             createHost(
                 unverified,

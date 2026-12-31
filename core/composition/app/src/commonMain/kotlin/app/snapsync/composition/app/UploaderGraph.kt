@@ -1,6 +1,6 @@
 package app.snapsync.composition.app
 
-import app.snapsync.application.upload.CreateJobs
+import app.snapsync.application.upload.CreateJob
 import app.snapsync.application.upload.ReconcileUploader
 import app.snapsync.application.upload.RecordFinishedUpload
 import app.snapsync.application.upload.ReturnLostUploads
@@ -28,6 +28,7 @@ import app.snapsync.data.upload.UploadProgress
 import app.snapsync.data.upload.UploadRowsReset
 import app.snapsync.data.upload.UploadStandings
 import app.snapsync.domain.upload.UploadHost
+import app.snapsync.entrypoints.JobCreation
 
 /**
  * **The app's own uploader** — the upload's layers over the app's services ([UploadGraph]), its transfer the app's own
@@ -87,7 +88,7 @@ class UploaderGraph(
     val tier: SessionTier = SessionTier(ports.uploadSession, layers.requests, layers.sealing, create, fromFiles)
 
     /** Job creation through the app's own session. */
-    val createJobs: CreateJobs = CreateJobs(layers.rows, tier, layers.resources, layers.walkRecord, layers.recent)
+    val creation: JobCreation = JobCreation(layers.locate, layers.album, CreateJob(tier))
 
     /** How the session's transfers end, and what a leave cancels. */
     val ends: SessionEnds = SessionEnds(ports.uploadSession, staged, layers.record, early)

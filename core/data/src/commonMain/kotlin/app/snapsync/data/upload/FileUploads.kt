@@ -47,7 +47,7 @@ class FileUploads(
 
     private suspend fun fresh(upload: SessionUpload, path: String, order: SealOrder?): CreateAnswer =
         when (exported(upload, path, order)) {
-            Exported.DONE -> sentFrom(upload, path, digests.digest(upload.tag), from = 0)
+            Exported.DONE -> sentFrom(upload, path, digests.digest(upload.tag), TransferStart.Whole)
             Exported.FAILED -> CreateAnswer.Failed("the resource could not be staged")
         }
 
@@ -59,24 +59,29 @@ class FileUploads(
     private suspend fun resumed(upload: SessionUpload, path: String, digest: StagedDigest): CreateAnswer {
         val standing = standings.of(upload.event, upload.request.device, upload.key, digest.sha256)
         return when (val start = TransferStart.of(standing, digest.size)) {
-            is TransferStart.At -> sentFrom(upload, path, digest, start.offset)
+            is TransferStart.Now -> sentFrom(upload, path, digest, start)
             TransferStart.NotNow -> CreateAnswer.NotNow
         }
     }
 
-    private suspend fun sentFrom(upload: SessionUpload, path: String, digest: StagedDigest?, from: Long): CreateAnswer {
+    private suspend fun sentFrom(
+        upload: SessionUpload,
+        path: String,
+        digest: StagedDigest?,
+        from: TransferStart.Now,
+    ): CreateAnswer {
         resumes(upload, from)
         val headers = upload.request.headers + resumeHeaders(digest, from)
-        val made = create.made(upload, TransferSource.File(path, from), headers)
+        val made = create.made(upload, TransferSource.File(path, from.offset), headers)
         return when (made.outcome) {
             CreateOutcome.CREATED -> made.answer
             CreateOutcome.LIMIT_EXCEEDED, CreateOutcome.FAILED -> made.answer.also { unsent(upload, digest) }
         }
     }
 
-    private suspend fun resumes(upload: SessionUpload, from: Long) = when (from > 0) {
-        true -> log.i("a failed upload resumes", "key" of upload.tag, "from" of from)
-        false -> Unit
+    private suspend fun resumes(upload: SessionUpload, from: TransferStart.Now) = when (from) {
+        is TransferStart.Resumed -> log.i("a failed upload resumes", "key" of upload.tag, "from" of from.offset)
+        TransferStart.Whole -> Unit
     }
 
     /** A file with a digest stays for the next attempt, which resumes it; without one it would be exported again. */
@@ -86,13 +91,16 @@ class FileUploads(
     }
 
     /** The headers a resumable upload carries: its file's SHA-256, and from a later byte the range it sends. */
-    private fun resumeHeaders(digest: StagedDigest?, from: Long): Map<String, String> = when (digest) {
+    private fun resumeHeaders(digest: StagedDigest?, from: TransferStart.Now): Map<String, String> = when (digest) {
         null -> emptyMap()
         is StagedDigest -> mapOf(Routes.UploadResource.HEADER_X_SNAPSYNC_SHA256 to digest.sha256) + range(digest, from)
     }
 
-    private fun range(digest: StagedDigest, from: Long): Map<String, String> = when (from > 0) {
-        true -> mapOf(Routes.UploadResource.HEADER_CONTENT_RANGE to "bytes $from-${digest.size - 1}/${digest.size}")
-        false -> emptyMap()
+    private fun range(digest: StagedDigest, from: TransferStart.Now): Map<String, String> = when (from) {
+        is TransferStart.Resumed ->
+            mapOf(
+                Routes.UploadResource.HEADER_CONTENT_RANGE to "bytes ${from.offset}-${digest.size - 1}/${digest.size}",
+            )
+        TransferStart.Whole -> emptyMap()
     }
 }

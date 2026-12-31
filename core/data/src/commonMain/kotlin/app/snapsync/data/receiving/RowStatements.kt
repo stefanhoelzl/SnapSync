@@ -14,7 +14,9 @@ import app.snapsync.domain.receiving.AssetRef
 import app.snapsync.domain.receiving.SenderFilename
 import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.domain.receiving.StagedResource
-import app.snapsync.domain.receiving.StagingFolder
+import app.snapsync.domain.receiving.StillWaiting
+import app.snapsync.domain.receiving.TransferTag
+import app.snapsync.format.StagedPathText
 
 // The download store's row statements, as the classes over `DownloadStore` run them inside one `execute`.
 
@@ -23,25 +25,25 @@ internal sealed interface StagedRows {
     /** Every staged path the rows record. */
     val paths: List<StagedPath>
 
+    /** These rows and the next: [row], staged at [path], with the sender filename parsed from it. */
+    fun with(row: SelectResourcesForAsset, path: StagedPath, name: SenderFilename?): StagedRows
+
     /** Every row names its sender filename. */
     class Named(val resources: List<StagedResource>) : StagedRows {
         override val paths: List<StagedPath> get() = resources.map { it.stagedPath }
+
+        override fun with(row: SelectResourcesForAsset, path: StagedPath, name: SenderFilename?): StagedRows =
+            when (name) {
+                null -> Unnamed(paths + path)
+                is SenderFilename ->
+                    Named(resources + StagedResource(row.resourceKey, row.role, row.contentType, name, path))
+            }
     }
 
     /** A row names no sender filename: the photo cannot be imported. */
-    class Unnamed(override val paths: List<StagedPath>) : StagedRows
-
-    companion object {
-        /** The [staged] rows with the sender filenames [names] parsed from them: named, unless one named nothing. */
-        fun of(staged: List<Pair<SelectResourcesForAsset, StagedPath>>, names: List<SenderFilename>): StagedRows =
-            when (names.size == staged.size) {
-                true -> Named(
-                    staged.zip(names) { (row, path), name ->
-                        StagedResource(row.resourceKey, row.role, row.contentType, name, path)
-                    },
-                )
-                false -> Unnamed(staged.map { it.second })
-            }
+    class Unnamed(override val paths: List<StagedPath>) : StagedRows {
+        override fun with(row: SelectResourcesForAsset, path: StagedPath, name: SenderFilename?): StagedRows =
+            Unnamed(paths + path)
     }
 }
 
@@ -68,9 +70,10 @@ object RowStatements {
     }
 
     /** Whether anything waits to download or import. */
-    internal fun waiting(q: DownloadStoreQueries): Boolean =
-        q.selectPendingResources().executeAsList().isNotEmpty() ||
-            q.selectImportableAssets().executeAsList().isNotEmpty()
+    internal fun waiting(q: DownloadStoreQueries): StillWaiting = StillWaiting.of(
+        toDownload = q.selectPendingResources().executeAsList().size,
+        toImport = q.selectImportableAssets().executeAsList().size,
+    )
 
     /**
      * The staged resources of [ref], to hand to one library import — [StagedRows.Unnamed] when one of them names no
@@ -78,11 +81,12 @@ object RowStatements {
      * filename. Only a row an earlier build planned from a union that served an empty name could (change
      * `a-received-photo-always-has-a-sender-filename`), and such a photo has no name to arrive under.
      */
-    internal fun stagedRows(q: DownloadStoreQueries, ref: AssetRef): StagedRows {
-        val staged = q.selectResourcesForAsset(valid(ref.sourceDeviceId), valid(ref.sourceAssetId)).executeAsList()
+    internal fun stagedRows(q: DownloadStoreQueries, ref: AssetRef): StagedRows =
+        q.selectResourcesForAsset(valid(ref.sourceDeviceId), valid(ref.sourceAssetId)).executeAsList()
             .mapNotNull { row -> row.stagedPath?.let { row to StagedPath(it) } }
-        return StagedRows.of(staged, staged.mapNotNull { (row, _) -> SenderFilename.parse(row.originalFilename) })
-    }
+            .fold<_, StagedRows>(StagedRows.Named(emptyList())) { rows, (row, path) ->
+                rows.with(row, path, SenderFilename.parse(row.originalFilename))
+            }
 
     /** The staged paths [ref]'s resource rows record. */
     internal fun stagedPaths(q: DownloadStoreQueries, ref: AssetRef): List<StagedPath> = stagedRows(q, ref).paths
@@ -98,7 +102,7 @@ object RowStatements {
 
     private fun pendingOf(row: SelectPendingResources): List<PendingResource> =
         refsOf(row.sourceDeviceId.held() to row.sourceAssetId.held()).map { ref ->
-            PendingResource(TransferTag(ref, row.resourceKey, StagingFolder.of(row.eventId)), row.url)
+            PendingResource(TransferTag(ref, row.resourceKey, StagedPathText.folderOf(row.eventId)), row.url)
         }
 
     /** Mark [tag]'s resource as sent to the platform — the in-flight marker the status line's arrow pulses on. */

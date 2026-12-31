@@ -18,6 +18,6 @@ class RecordFinishedUpload(private val ends: SessionEnds, private val membership
 
     private fun joined(): EventId? = when (val read = membership.read()) {
         is MembershipRead.Joined -> read.membership.event.id
-        is MembershipRead.NotJoined, is MembershipRead.Unavailable -> null
+        is MembershipRead.NotJoined, is MembershipRead.Unreadable -> null
     }
 }

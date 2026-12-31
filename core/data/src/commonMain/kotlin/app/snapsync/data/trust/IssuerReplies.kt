@@ -4,6 +4,9 @@ import app.snapsync.data.backend.ReplyFailures
 import app.snapsync.domain.trust.DeviceRefusal
 import app.snapsync.domain.trust.MintIssuance
 import app.snapsync.domain.trust.TokenIssuance
+import app.snapsync.format.DerChain
+import app.snapsync.format.RefusalText
+import app.snapsync.format.TokenText
 import app.snapsync.ports.Proof
 import app.snapsync.ports.ProofFormat
 import app.snapsync.wire.api.ClientError
@@ -50,25 +53,6 @@ internal object IssuerReplies {
      * verdict on what was sent, told as the default reason; no answer, or a server's, is no verdict at all.
      */
     private val REFUSED = TokenIssuance.Refused(DeviceRefusal.DEVICE_UNVERIFIABLE, detail = null)
-}
-
-/**
- * A refused attestation's body: `attestation rejected: <reason>` or `<reason> (<detail>)`. A reason this build does not
- * know — or none — is [DeviceRefusal.DEVICE_UNVERIFIABLE], the one that never accuses the user; the detail is a
- * diagnostic code, never told to the user.
- */
-internal object RefusalText {
-    private const val PREFIX = "attestation rejected:"
-
-    fun parse(body: String): TokenIssuance.Refused {
-        val named = body.substringAfter(PREFIX, "").trim()
-        val detail = named.substringAfter("(", "").substringBefore(")").trim().takeIf { it.isNotEmpty() }
-        val reason = named.substringBefore("(").trim()
-        return TokenIssuance.Refused(
-            DeviceRefusal.entries.firstOrNull { it.wireName == reason } ?: DeviceRefusal.DEVICE_UNVERIFIABLE,
-            detail,
-        )
-    }
 }
 
 /** A proof as the mint takes it: its format names the verifier the backend runs. */

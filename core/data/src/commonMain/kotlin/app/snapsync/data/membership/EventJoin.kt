@@ -23,31 +23,31 @@ import app.snapsync.wire.api.Unauthorized
 class EventJoin(private val gateway: BackendGateway) {
 
     /** Enrol [device] in [event]. */
-    suspend fun enroll(event: EventId, device: DeviceId): EnrollFact =
+    suspend fun enroll(event: EventId, device: DeviceId): EnrollReply =
         when (val reply = gateway.sendObtainingFirst(Routes.JoinEvent.request(event.value, device.value))) {
-            JoinEventReply.Joined -> EnrollFact.Admitted
+            JoinEventReply.Joined -> EnrollReply.Admitted
             // An event whose photos are deleted admits nobody.
-            is Closed -> EnrollFact.EventOver
+            is Closed -> EnrollReply.EventOver
             // Still refused after the recovery: no credential the server accepts.
-            Unauthorized -> EnrollFact.Unverified
+            Unauthorized -> EnrollReply.Unverified
             // The event is gone: an answer from a working service.
-            EventNotFound -> EnrollFact.Failed(FailureCause.Answered)
-            is ClientError, is ServerIssue, is NoAnswer -> EnrollFact.Failed(
+            EventNotFound -> EnrollReply.Failed(FailureCause.Answered)
+            is ClientError, is ServerIssue, is NoAnswer -> EnrollReply.Failed(
                 FailureCause.Service(ReplyFailures.fault(reply)),
             )
         }
 }
 
 /** What the server answered an enrolment. */
-sealed interface EnrollFact {
-    data object Admitted : EnrollFact
+sealed interface EnrollReply {
+    data object Admitted : EnrollReply
 
     /** The event admits nobody any more. */
-    data object EventOver : EnrollFact
+    data object EventOver : EnrollReply
 
     /** The server accepted no credential of this device's. */
-    data object Unverified : EnrollFact
+    data object Unverified : EnrollReply
 
     /** Not admitted, for [cause]: the event is gone, or no answer could be had. */
-    data class Failed(val cause: FailureCause) : EnrollFact
+    data class Failed(val cause: FailureCause) : EnrollReply
 }

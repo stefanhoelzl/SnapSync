@@ -1,6 +1,7 @@
 package app.snapsync.presentation
 
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.domain.request.OwnPage
 import app.snapsync.domain.trust.DeviceRefusal
 import app.snapsync.presentation.JoinedLayer.message
@@ -28,8 +29,8 @@ class ShownFactsTest {
 
     @Test
     fun `the network notice says nothing while online restricted or not`() {
-        assertNull(NetworkAccess.Online(restricted = false).notice)
-        assertNull(NetworkAccess.Online(restricted = true).notice)
+        assertNull(NetworkAccess.Online(NetworkCost.UNRESTRICTED).notice)
+        assertNull(NetworkAccess.Online(NetworkCost.RESTRICTED).notice)
         assertEquals(NetworkNotice.OFFLINE, NetworkAccess.Offline.notice)
         assertEquals(NetworkNotice.BLOCKED, NetworkAccess.Blocked.notice)
     }

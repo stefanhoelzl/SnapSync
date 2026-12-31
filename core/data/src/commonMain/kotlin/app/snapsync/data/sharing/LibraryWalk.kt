@@ -7,6 +7,7 @@ import app.snapsync.domain.asset.AssetFacts
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.sharing.CaptureRange
 import app.snapsync.domain.sharing.WalkBounds
+import app.snapsync.domain.sharing.WalkMemoVerdict
 import app.snapsync.domain.time.Timestamp
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.inbound.Field.Companion.of
@@ -85,10 +86,7 @@ class MemoizedWalk @AppProcessOnly constructor(
     private val clock: WallClock,
 ) : LibraryWalk {
 
-    private class Entry(val token: LibraryChangeToken, val bounds: WalkBounds.Within, val read: WalkRead.Walked) {
-        fun matches(token: LibraryChangeToken, bounds: WalkBounds.Within): Boolean =
-            this.bounds == bounds && this.token.sameLibraryAs(token)
-    }
+    private class Entry(val token: LibraryChangeToken, val bounds: WalkBounds.Within, val read: WalkRead.Walked)
 
     /** Guards [entry] only — never a walk, so two callers never wait on each other's enumeration. */
     private val lock = Mutex()
@@ -96,17 +94,23 @@ class MemoizedWalk @AppProcessOnly constructor(
     private val log = Log("WalkMemo")
 
     override suspend fun read(bounds: WalkBounds.Within): WalkRead {
-        val now = token.changeToken() ?: return walk.read(bounds)
-        return remembered(now, bounds)
+        return when (val now = token.changeToken()) {
+            null -> walk.read(bounds)
+            is LibraryChangeToken -> remembered(now, bounds)
+        }
     }
 
-    private suspend fun remembered(token: LibraryChangeToken, bounds: WalkBounds.Within): WalkRead {
-        val held = held(token, bounds) ?: return fresh(token, bounds)
-        return served(held.read)
-    }
+    private suspend fun remembered(token: LibraryChangeToken, bounds: WalkBounds.Within): WalkRead =
+        when (val held = lock.withLock { entry }) {
+            null -> fresh(token, bounds)
+            is Entry -> judged(held, token, bounds)
+        }
 
-    private suspend fun held(token: LibraryChangeToken, bounds: WalkBounds.Within): Entry? =
-        lock.withLock { entry }?.takeIf { it.matches(token, bounds) }
+    private suspend fun judged(held: Entry, token: LibraryChangeToken, bounds: WalkBounds.Within): WalkRead =
+        when (WalkMemoVerdict.of(held.token.sameLibraryAs(token), held.bounds, bounds)) {
+            WalkMemoVerdict.SERVE -> served(held.read)
+            WalkMemoVerdict.WALK_AGAIN -> fresh(token, bounds)
+        }
 
     private suspend fun served(read: WalkRead.Walked): WalkRead {
         log.i("library unchanged, answered without a walk", "candidates" of read.assets.size)

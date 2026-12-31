@@ -346,6 +346,6 @@ internal class JoinGate(
      * leave and a rejoin of one event can conflate into A → A.
      */
     private fun beginMembership() {
-        local.update { it.copy(settings = Owned(null, SettingsSurface.Closed), renameRequest = null) }
+        local.update { it.withoutRename().copy(settings = Owned(null, SettingsSurface.Closed)) }
     }
 }

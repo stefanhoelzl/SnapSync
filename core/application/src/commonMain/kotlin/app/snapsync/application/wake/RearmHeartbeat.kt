@@ -68,7 +68,7 @@ class RearmHeartbeat(
 
     private fun joined(read: MembershipRead): CadenceMembership = when (read) {
         is MembershipRead.Joined -> shares(read.membership)
-        is MembershipRead.NotJoined, is MembershipRead.Unavailable -> CadenceMembership.NOT_JOINED
+        is MembershipRead.NotJoined, is MembershipRead.Unreadable -> CadenceMembership.NOT_JOINED
     }
 
     private fun shares(held: Membership): CadenceMembership = when (held.share.direction.includesUpload) {
@@ -78,7 +78,7 @@ class RearmHeartbeat(
 
     private fun running(read: MembershipRead): EventRunning = when (read) {
         is MembershipRead.Joined -> phase(read.membership.event.range.phaseAt(clock.now()))
-        is MembershipRead.NotJoined, is MembershipRead.Unavailable -> EventRunning.RUNNING
+        is MembershipRead.NotJoined, is MembershipRead.Unreadable -> EventRunning.RUNNING
     }
 
     private fun phase(phase: EventPhase): EventRunning = when (phase) {

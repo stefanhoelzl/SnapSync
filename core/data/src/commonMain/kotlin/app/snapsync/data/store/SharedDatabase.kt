@@ -11,6 +11,7 @@ import app.snapsync.data.store.db.LedgerRow
 import app.snapsync.data.store.db.Membership
 import app.snapsync.data.store.db.PendingLeave
 import app.snapsync.data.store.db.UploadedManifest
+import app.snapsync.domain.store.LegacyProgress
 import app.snapsync.ports.Databases
 import app.snapsync.ports.DbResult
 
@@ -88,9 +89,9 @@ class SharedDatabase(databases: Databases, legacy: LegacyCopy?) {
         }
 
     private fun readinessOf(imported: Set<String>): SharedRecordsReadiness =
-        when (LegacySource.entries.all { it.key in imported }) {
-            true -> SharedRecordsReadiness.Ready
-            false -> SharedRecordsReadiness.LegacyPending
+        when (LegacyProgress.of(LegacySource.entries.map { it.key }, imported)) {
+            LegacyProgress.COMPLETE -> SharedRecordsReadiness.Ready
+            LegacyProgress.PENDING -> SharedRecordsReadiness.LegacyPending
         }
 
     companion object {

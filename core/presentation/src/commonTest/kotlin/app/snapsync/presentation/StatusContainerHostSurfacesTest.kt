@@ -7,12 +7,12 @@ import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.membership.JoinCommit
-import app.snapsync.domain.membership.RenameResult
-import app.snapsync.domain.membership.SettingsResult
+import app.snapsync.domain.membership.RenameAnswer
+import app.snapsync.domain.membership.SettingsAnswer
 import app.snapsync.domain.report.DiagnosticKeys
+import app.snapsync.domain.report.ReportAnswer
 import app.snapsync.domain.report.ReportContext
 import app.snapsync.domain.report.ReportDestination
-import app.snapsync.domain.report.ReportOutcome
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.sharing.CaptureRange
@@ -94,9 +94,9 @@ private data class Reconfigure(
 
 private class Spy {
     val renames = mutableListOf<Pair<String, String>>()
-    var renameAnswer: RenameResult? = null
+    var renameAnswer: RenameAnswer? = null
     val reconfigures = mutableListOf<Reconfigure>()
-    var reconfigureOutcome = SettingsResult.Saved
+    var reconfigureOutcome = SettingsAnswer.Saved
 
     /** Whether a landed save is seen in the membership read at once — false plays a read that lags the write. */
     var configFollows = true
@@ -126,7 +126,7 @@ class StatusContainerHostSurfacesTest {
         scope: CoroutineScope,
         spy: Spy = Spy(),
         config: MutableStateFlow<TestMembership?> = MutableStateFlow(CONFIG),
-        sendDiagnostics: suspend (String, ReportContext) -> ReportOutcome = { _, _ -> ReportOutcome.SENT },
+        sendDiagnostics: suspend (String, ReportContext) -> ReportAnswer = { _, _ -> ReportAnswer.SENT },
         shareableCount: ScreenLookup<CaptureRange, Int?> = noQueries,
         joinDetails: ScreenLookup<InviteLink, JoinDetails> = unanswered,
         onCommitJoin: suspend (eventId: String) -> Unit = {},
@@ -140,7 +140,7 @@ class StatusContainerHostSurfacesTest {
                     choice.event.value, choice.direction, choice.from, choice.until, choice.album,
                 )
                 // A save that lands rewrites the membership, as the use-case does (its clamp is not under test here).
-                if (spy.reconfigureOutcome == SettingsResult.Saved && spy.configFollows) {
+                if (spy.reconfigureOutcome == SettingsAnswer.Saved && spy.configFollows) {
                     config.value = config.value?.copy(
                         direction = choice.direction,
                         minPhotoDate = choice.from,
@@ -217,7 +217,7 @@ class StatusContainerHostSurfacesTest {
     private fun onHost(
         spy: Spy = Spy(),
         config: MutableStateFlow<TestMembership?> = MutableStateFlow(CONFIG),
-        sendDiagnostics: suspend (String, ReportContext) -> ReportOutcome = { _, _ -> ReportOutcome.SENT },
+        sendDiagnostics: suspend (String, ReportContext) -> ReportAnswer = { _, _ -> ReportAnswer.SENT },
         shareableCount: ScreenLookup<CaptureRange, Int?> = noQueries,
         joinDetails: ScreenLookup<InviteLink, JoinDetails> = unanswered,
         onCommitJoin: suspend (eventId: String) -> Unit = {},
@@ -467,7 +467,7 @@ class StatusContainerHostSurfacesTest {
 
     @Test
     fun `a deleted event closes its rename sheet unless the sheet says the member's own rename met its end`() {
-        val spy = Spy().apply { renameAnswer = RenameResult.EventOver }
+        val spy = Spy().apply { renameAnswer = RenameAnswer.EventOver }
         val config = MutableStateFlow<TestMembership?>(CONFIG)
         return onHost(spy, config = config) { host ->
             host.onIntent(UiIntent.RenameOpen)
@@ -653,7 +653,7 @@ class StatusContainerHostSurfacesTest {
         // The controls never hold a value that is not saved: the album goes back off, and the settings say why —
         // whether
         // the save failed or the range was refused.
-        for (answer in listOf(SettingsResult.SaveFailed, SettingsResult.Refused)) {
+        for (answer in listOf(SettingsAnswer.SaveFailed, SettingsAnswer.Refused)) {
             val spy = Spy().apply { reconfigureOutcome = answer }
             onHost(spy) { host ->
                 host.onIntent(UiIntent.OpenReconfigure)
@@ -767,7 +767,7 @@ class StatusContainerHostSurfacesTest {
 
     @Test
     fun `a change for a membership no longer current closes the settings`() {
-        val spy = Spy().apply { reconfigureOutcome = SettingsResult.NotCurrent }
+        val spy = Spy().apply { reconfigureOutcome = SettingsAnswer.NotCurrent }
         return onHost(spy) { host ->
             host.onIntent(UiIntent.OpenReconfigure)
             host.reconfigureForm()
@@ -899,9 +899,30 @@ class StatusContainerHostSurfacesTest {
     }
 
     @Test
+    fun `a name that is none is refused on the screen and renames nothing`() {
+        val spy = Spy().apply { renameAnswer = RenameAnswer.Renamed }
+        val refused = RenameState.Failed(ScreenMessage.RENAME_NAME_REFUSED)
+        return onHost(spy) { host ->
+            for (none in listOf("   ", "x".repeat(101))) {
+                host.onRenameEvent(EVENT_ID, none)
+                host.stateWhere("'$none' refused") { (it.layer as? Layer.Joined)?.renameState == refused }
+                host.onRenameStatusConsumed()
+                host.stateWhere("the refusal consumed") {
+                    (it.layer as? Layer.Joined)?.renameState == RenameState.Idle
+                }
+            }
+            assertEquals(emptyList(), spy.renames, "nothing was asked")
+
+            host.onRenameEvent(EVENT_ID, "  Lake week ")
+            host.stateWhere("the rename answered") { (it.layer as? Layer.Joined)?.renameState == RenameState.Succeeded }
+            assertEquals(listOf(EVENT_ID to "Lake week"), spy.renames, "asked for trimmed, as the service keeps it")
+        }
+    }
+
+    @Test
     fun `consuming the rename status clears the latch`() {
         // The sheet closes itself on a success and consumes it: the next edit begins with nothing answered.
-        val spy = Spy().apply { renameAnswer = RenameResult.Renamed }
+        val spy = Spy().apply { renameAnswer = RenameAnswer.Renamed }
         return onHost(spy) { host ->
             host.onRenameEvent(EVENT_ID, "Anna's Wedding")
             host.stateWhere("the rename answered") { (it.layer as? Layer.Joined)?.renameState == RenameState.Succeeded }
@@ -928,7 +949,7 @@ class StatusContainerHostSurfacesTest {
             spy,
             sendDiagnostics = { note, screen ->
                 spy.diagnostics += note to screen
-                ReportOutcome.SENT
+                ReportAnswer.SENT
             },
         ) { host ->
             host.onSendDiagnostics("photos are not arriving", "joined")

@@ -3,13 +3,10 @@ package app.snapsync.entrypoints
 import app.snapsync.application.EntryPointCall
 import app.snapsync.application.crash.DescribeReporter
 import app.snapsync.application.sharing.PublishManifest
-import app.snapsync.application.upload.CreateJobs
 import app.snapsync.application.upload.DeriveContribution
 import app.snapsync.application.upload.PlanTopUp
 import app.snapsync.application.upload.Presented
-import app.snapsync.application.upload.RecordWalk
 import app.snapsync.application.upload.SettlePresentedJobs
-import app.snapsync.application.upload.WalkOwnPhotos
 import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.sharing.Contribution
@@ -18,6 +15,7 @@ import app.snapsync.data.upload.OwnUploadRows
 import app.snapsync.data.upload.UploadGateRead
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.sharing.SettlingLook
+import app.snapsync.domain.sharing.Sharing
 import app.snapsync.domain.upload.ExtensionAnswer
 import app.snapsync.domain.upload.UploadGate
 import app.snapsync.domain.upload.UploadPass
@@ -82,7 +80,7 @@ class ExtensionPass(
     suspend fun run(on: Run): ExtensionAnswer = on.steps {
         when (val gate = required { gate.read() }) {
             is UploadGate.Run -> required { contributing(gate, on) }
-            is UploadGate.Withheld -> required { withheld(gate.event) }
+            is UploadGate.Withheld -> required { withheld(gate.event, on) }
             is UploadGate.Unreadable -> ExtensionAnswer.COULD_NOT_LOOK
             is UploadGate.Stop -> gate.pass.extensionAnswer(inFlight = 0)
         }
@@ -92,11 +90,12 @@ class ExtensionPass(
     private suspend fun contributing(run: UploadGate.Run, on: Run): ExtensionAnswer = on.steps {
         val event = run.membership.event.id
         val contribution = required { contribute(run.membership) }
-        val passed = when (contribution.policy.contributes) {
-            true -> required { uploaded(run, contribution, on) }
-            false -> required { declined(run, contribution, on) }
+        val passed = when (contribution.policy.sharing) {
+            Sharing.SHARES -> required { uploaded(run, contribution, on) }
+            Sharing.SHARES_NOTHING -> required { declined(run, contribution, on) }
         }
-        passed.extensionAnswer(rows.inFlight(event).count)
+        val inFlight = required { rows.inFlight(event) }
+        passed.extensionAnswer(inFlight.count)
     }
 
     @OptIn(EntryPointCall::class)
@@ -113,9 +112,9 @@ class ExtensionPass(
     }
 
     @OptIn(EntryPointCall::class)
-    private suspend fun withheld(event: EventId): ExtensionAnswer {
-        settle(event, Presented.Withheld)
-        return UploadPass.SKIPPED.extensionAnswer(inFlight = 0)
+    private suspend fun withheld(event: EventId, on: Run): ExtensionAnswer = on.steps {
+        required { settle(event, Presented.Withheld) }
+        UploadPass.SKIPPED.extensionAnswer(inFlight = 0)
     }
 }
 
@@ -125,22 +124,17 @@ class ExtensionPass(
  * the queue refuses, each photo placed before its job exists, and the device manifest published.
  */
 class ExtensionUploads(
-    private val walk: WalkOwnPhotos,
-    private val record: RecordWalk,
+    private val walk: WalkAndRecord,
     private val plan: PlanTopUp,
-    private val create: CreateJobs,
-    private val album: AlbumPlacement,
+    private val creation: JobCreation,
     private val publish: PublishManifest,
 ) {
     @OptIn(EntryPointCall::class)
     suspend fun run(run: UploadGate.Run, contribution: Contribution, on: Run): UploadPass = on.steps {
-        val event = run.membership.event.id
-        val walked = required { walk(event, contribution) }
-        required { album.place(run.membership, walked.diff.dated, on) }
-        required { record(event, walked) }
-        val planned = required { plan(event, contribution.policy) }
-        val created = required { create(event, planned, album.before(run.membership, on)) }
-        isolated("publish") { publish(run, contribution.policy, walked.look) }
+        val recorded = required { walk.run(run.membership, contribution, on) }
+        val planned = required { plan(run.membership.event.id, contribution.policy) }
+        val created = required { creation.run(run.membership, planned, on) }
+        isolated("publish") { publish(run, contribution.policy, recorded.look) }
         created
     }
 }

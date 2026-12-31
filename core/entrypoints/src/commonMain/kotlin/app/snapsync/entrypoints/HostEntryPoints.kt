@@ -8,8 +8,8 @@ import app.snapsync.data.gallery.LibrarySelection
 import app.snapsync.data.network.NetworkSightings
 import app.snapsync.data.network.NetworkStatus
 import app.snapsync.data.process.BuildRead
-import app.snapsync.data.sharing.BeforePublish
 import app.snapsync.data.sharing.SelectionSnapshots
+import app.snapsync.data.sharing.SelectionState
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.sharing.CaptureRange
@@ -178,8 +178,8 @@ class HostScreen(private val assembly: AssembleHost) : Inbound<Unit, UiState> {
  * **The subscriptions every start installs, a background one included** — unlike [PermissionSubscriptions], which
  * only a person's start may. A new credential publishes the push registration again (the recovery for one the backend
  * refused); every membership change stands the report's event and device on the crash channel; and the selection
- * observer opens, its every snapshot seen first by [recognition] and then handed to its entry point — so a background
- * start under a partial grant learns its selection.
+ * observer opens, its every snapshot published by [selectionRead] and then handed to [selectionChanged] — so a
+ * background start under a partial grant learns its selection.
  */
 class StartSubscriptions(
     private val observation: Observation,
@@ -187,9 +187,8 @@ class StartSubscriptions(
     private val credentialChanged: Background<Unit>,
     private val membershipChanges: Flow<MembershipRead>,
     private val membershipChanged: Background<MembershipRead>,
-    private val selection: SelectionSnapshots,
     private val library: LibrarySelection,
-    private val recognition: BeforePublish,
+    private val selectionRead: Inbound<SelectionState.Read, Unit>,
     private val selectionChanged: Background<Unit>,
 ) {
     @CompositionOnly
@@ -197,7 +196,7 @@ class StartSubscriptions(
         observation.follow(tokenChanged, credentialChanged)
         observation.follow(membershipChanges, membershipChanged)
         // The gallery keeps its latest snapshot, so one read before this collector runs is kept, not lost.
-        observation.follow(library.published(selection, recognition), selectionChanged)
+        observation.follow(library.changes, selectionRead, selectionChanged)
         // The selection observer opens here and nowhere else — on composition, so a background start reads it too.
         library.open()
     }

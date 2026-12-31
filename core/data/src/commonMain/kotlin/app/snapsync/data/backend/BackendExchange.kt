@@ -39,38 +39,48 @@ class BackendExchange(
 ) {
     /** One open request, answered in its own reply type. Never throws (cancellation aside). */
     suspend fun <R : Reply> send(request: OpenRequest<R>): R =
-        exchange(request.wire, request.decide, request.unreachable, token = null)
+        told(
+            when (val exchanged = exchange(request.wire, token = null)) {
+                is Exchanged.Answered -> request.decide(exchanged.response)
+                is Exchanged.Unreachable -> request.unreachable(exchanged.detail)
+            },
+        )
 
     /**
      * What every request declares besides its own headers — the OS-performed transfers too: the version, which none
      * declares for a build without one (a test's) and the backend then answers as too old, and the delivery context.
      */
     suspend fun transferHeaders(): Map<String, String> =
-        target.declaredVersion.takeIf { it.isNotBlank() }?.let { mapOf(Limits.VERSION_HEADER to it) }.orEmpty() +
+        mapOf(Limits.VERSION_HEADER to target.declaredVersion).filterValues { it.isNotBlank() } +
             context.headers()
 
     /** The absolute address of [path] — a route's path — on the target's backend. */
     fun url(path: String): String = target.base.trimEnd('/') + path
 
-    internal suspend fun <R : Reply> exchange(
-        wire: WireRequest,
-        decide: (WireResponse) -> R,
-        unreachable: (String) -> R,
-        token: BearerToken?,
-    ): R {
+    /** [wire] sent once, carrying [token] when there is one. */
+    internal suspend fun exchange(wire: WireRequest, token: BearerToken?): Exchanged {
         val headers = wire.headers + transferHeaders() +
             listOfNotNull(token?.let { AUTHORIZATION to "Bearer ${it.secret}" })
-        val reply = when (val result = transport.send(HttpRequest(wire.method, url(wire.path), headers, wire.body))) {
-            is HttpResult.Response -> decide(WireResponse(result.status, result.headers, result.body))
-            is HttpResult.Unreachable -> unreachable(result.reason)
+        return when (val result = transport.send(HttpRequest(wire.method, url(wire.path), headers, wire.body))) {
+            is HttpResult.Response -> Exchanged.Answered(WireResponse(result.status, result.headers, result.body))
+            is HttpResult.Unreachable -> Exchanged.Unreachable(result.reason)
         }
-        versions.observe(BackendAnswers.of(reply))
-        return reply
     }
+
+    /** [reply], with what it says about this build shown to [versions]. */
+    internal suspend fun <R : Reply> told(reply: R): R = reply.also { versions.observe(BackendAnswers.of(it)) }
 
     private companion object {
         const val AUTHORIZATION = "Authorization"
     }
+}
+
+/** What sending one request came to, before its route reads it. */
+internal sealed interface Exchanged {
+    class Answered(val response: WireResponse) : Exchanged
+
+    /** No answer came. [detail] is diagnostics only. */
+    class Unreachable(val detail: String) : Exchanged
 }
 
 /** What a [Reply] that did not do what was asked is told as: the one reading, in the words of the domain. */

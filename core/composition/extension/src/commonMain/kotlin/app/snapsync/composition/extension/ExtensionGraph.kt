@@ -2,7 +2,7 @@ package app.snapsync.composition.extension
 
 import app.snapsync.application.album.PlaceOwnPhotos
 import app.snapsync.application.crash.DescribeReporter
-import app.snapsync.application.upload.CreateJobs
+import app.snapsync.application.upload.CreateJob
 import app.snapsync.application.upload.SettlePresentedJobs
 import app.snapsync.composition.process.ProcessGraph
 import app.snapsync.composition.process.UploadGraph
@@ -51,6 +51,7 @@ import app.snapsync.data.upload.OsQueueTier
 import app.snapsync.domain.upload.UploadHost
 import app.snapsync.entrypoints.ExtensionPass
 import app.snapsync.entrypoints.ExtensionUploads
+import app.snapsync.entrypoints.JobCreation
 import app.snapsync.entrypoints.OnProcess
 import app.snapsync.entrypoints.OnTerminate
 import app.snapsync.scheduling.Runtime
@@ -192,10 +193,8 @@ class ExtensionGraph(ports: ExtensionPorts, runtime: Runtime, process: ProcessGr
         SettlePresentedJobs(drain, tier, upload.rows),
         ExtensionUploads(
             upload.walk,
-            upload.recordWalk,
             upload.plan,
-            CreateJobs(upload.rows, tier, upload.resources, upload.walkRecord, upload.recent),
-            upload.album,
+            JobCreation(upload.locate, upload.album, CreateJob(tier)),
             upload.publish,
         ),
         upload.publish,

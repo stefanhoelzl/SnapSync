@@ -6,6 +6,7 @@ import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileFailure
 import app.snapsync.ports.FileResult
 import app.snapsync.ports.Files
+import app.snapsync.ports.PrefRead
 import app.snapsync.ports.Preferences
 
 /**
@@ -49,5 +50,8 @@ internal class LegacyHomes(private val files: Files, private val preferences: Pr
 
         /** The event-album filled marks' legacy Preferences key. */
         const val ALBUM_FILLED_KEY: String = "app.snapsync.album.filled"
+
+        /** The text a legacy key holds, if any. */
+        fun textOf(read: PrefRead): String? = (read as? PrefRead.Value)?.value
     }
 }

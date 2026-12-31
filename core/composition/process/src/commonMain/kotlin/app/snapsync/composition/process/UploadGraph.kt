@@ -4,6 +4,7 @@ import app.snapsync.application.album.PlaceOwnPhotos
 import app.snapsync.application.sharing.CheckSettleNeed
 import app.snapsync.application.sharing.PublishManifest
 import app.snapsync.application.upload.DeriveContribution
+import app.snapsync.application.upload.LocateUpload
 import app.snapsync.application.upload.PlanTopUp
 import app.snapsync.application.upload.RecordWalk
 import app.snapsync.application.upload.WalkOwnPhotos
@@ -36,6 +37,7 @@ import app.snapsync.data.upload.UploaderAdmission
 import app.snapsync.data.upload.WalkRecord
 import app.snapsync.domain.upload.UploadHost
 import app.snapsync.entrypoints.AlbumPlacement
+import app.snapsync.entrypoints.WalkAndRecord
 
 /**
  * **The upload's layers over one process** — the app's and the upload extension's alike: its rows, the request
@@ -44,7 +46,7 @@ import app.snapsync.entrypoints.AlbumPlacement
  * What each process builds differently arrives as a parameter typed by the general interface — the identity, the
  * credential, the received photos it reads, its admission, its own photos, the album placement — so the restriction
  * is the caller's graph's: the extension's declares the restricted types it passes. The transfer tier is the
- * process's own too: each graph builds its `CreateJobs` over its tier from the pieces here.
+ * process's own too: each graph builds its `JobCreation` over its tier from the pieces here.
  *
  * Nothing here opens a store or reads a port when built: every store opens on first use (`OwnedDatabase`), which a
  * background relaunch depends on (`BackgroundCompositionIntegrationTest`).
@@ -86,10 +88,11 @@ class UploadGraph(
     val gate: UploadGateRead =
         UploadGateRead(records, PassEntryRead(rows, membership, identity, keys), host, admission, received)
     val contribute: DeriveContribution = DeriveContribution(photos)
-    val walk: WalkOwnPhotos = WalkOwnPhotos(photos, rows, resources)
-    val recordWalk: RecordWalk = RecordWalk(walkRecord, recent, admitted)
-    val plan: PlanTopUp = PlanTopUp(rows)
     val album: AlbumPlacement = AlbumPlacement(placeOwn)
+    val walk: WalkAndRecord =
+        WalkAndRecord(WalkOwnPhotos(photos, rows, resources), album, RecordWalk(walkRecord, recent, admitted))
+    val plan: PlanTopUp = PlanTopUp(rows, recent)
+    val locate: LocateUpload = LocateUpload(rows, resources, walkRecord)
 
     /** The device manifest's publish: the step every look at the member's photos ends with. */
     val publish: PublishManifest =

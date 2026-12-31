@@ -26,6 +26,6 @@ class PushTailLookup(private val membership: MembershipRepository) {
     private fun memberOf(read: MembershipRead): MemberOf = when (read) {
         is MembershipRead.Joined -> MemberOf.Event(read.membership.event.id)
         is MembershipRead.NotJoined -> MemberOf.Nothing
-        is MembershipRead.Unavailable -> MemberOf.Unreadable
+        is MembershipRead.Unreadable -> MemberOf.Unreadable
     }
 }

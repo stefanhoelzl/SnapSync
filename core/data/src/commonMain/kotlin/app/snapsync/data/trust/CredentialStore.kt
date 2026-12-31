@@ -4,6 +4,7 @@ import app.snapsync.data.backend.TokenRead
 import app.snapsync.domain.trust.AttestKeyId
 import app.snapsync.domain.trust.BearerToken
 import app.snapsync.domain.trust.RejectionVerdict
+import app.snapsync.format.TokenText
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.WriteOutcome

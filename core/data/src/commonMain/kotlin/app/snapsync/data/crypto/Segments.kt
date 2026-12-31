@@ -18,12 +18,18 @@ import app.snapsync.ports.Files
  * first segment its step ends it with, or at the first read that fails.
  */
 internal class Segments(private val files: Files) {
-    fun <S : Any> walk(area: FileArea, path: String, start: Long, length: SegmentLength, step: SegmentStep<S>): S {
-        var cursor = Cursor(start, 0)
-        while (true) {
-            at(area, path, cursor, length, step)?.let { return it }
-            cursor = cursor.next(length)
-        }
+    fun <S : Any> walk(area: FileArea, path: String, start: Long, length: SegmentLength, step: SegmentStep<S>): S =
+        from(area, path, Cursor(start, 0), length, step)
+
+    private tailrec fun <S : Any> from(
+        area: FileArea,
+        path: String,
+        cursor: Cursor,
+        length: SegmentLength,
+        step: SegmentStep<S>,
+    ): S = when (val ended = at(area, path, cursor, length, step)) {
+        null -> from(area, path, cursor.next(length), length, step)
+        is Any -> ended
     }
 
     private fun <S : Any> at(
@@ -169,10 +175,10 @@ internal class Part(private val files: Files, val area: FileArea, private val to
     }
 
     /** An opening's [walked] part, moved into place when whole — else removed. */
-    fun placed(walked: Opened): OpenOutcome = when (walked) {
+    fun placed(walked: Opened): OpenRead = when (walked) {
         is Opened.Whole -> opened(files.move(area, path, to))
-        is Opened.Damaged -> removed(OpenOutcome.Damaged("segment ${walked.segment} failed to authenticate"))
-        is Opened.Unreadable -> removed(OpenOutcome.Unreadable(walked.failure))
+        is Opened.Damaged -> removed(OpenRead.Damaged("segment ${walked.segment} failed to authenticate"))
+        is Opened.Unreadable -> removed(OpenRead.Unreadable(walked.failure))
     }
 
     private fun moved(moved: FileResult<Unit>): FileResult<Unit> = when (moved) {
@@ -180,9 +186,9 @@ internal class Part(private val files: Files, val area: FileArea, private val to
         is FileFailure -> removed(moved)
     }
 
-    private fun opened(moved: FileResult<Unit>): OpenOutcome = when (moved) {
-        is FileResult.Ok -> OpenOutcome.Opened
-        is FileFailure -> removed(OpenOutcome.Unreadable(moved))
+    private fun opened(moved: FileResult<Unit>): OpenRead = when (moved) {
+        is FileResult.Ok -> OpenRead.Opened
+        is FileFailure -> removed(OpenRead.Unreadable(moved))
     }
 
     private fun <T> removed(outcome: T): T = outcome.also { files.delete(area, path) }

@@ -26,7 +26,7 @@ class BackendGateway(private val exchange: BackendExchange, private val credenti
     /** One gated request, carrying what the process holds. */
     suspend fun <R : Reply> send(request: GatedRequest<R>): R = when (val read = credential.token()) {
         is TokenRead.Held -> carrying(request, read.token)
-        TokenRead.None -> exchange.exchange(request.wire, request.decide, request.unreachable, token = null)
+        TokenRead.None -> sent(request, token = null)
         is TokenRead.Unavailable -> request.unreachable("the credential could not be read: ${read.detail}")
     }
 
@@ -36,20 +36,23 @@ class BackendGateway(private val exchange: BackendExchange, private val credenti
      */
     suspend fun <R : Reply> sendObtainingFirst(request: GatedRequest<R>): R = when (val read = credential.token()) {
         is TokenRead.Held -> carrying(request, read.token)
-        TokenRead.None -> exchange.exchange(
-            request.wire,
-            request.decide,
-            request.unreachable,
-            credential.missing().held(),
-        )
+        TokenRead.None -> sent(request, credential.missing().held())
         is TokenRead.Unavailable -> request.unreachable("the credential could not be read: ${read.detail}")
     }
 
     /** The open half, for a service that needs both. */
     val open: BackendExchange get() = exchange
 
+    /** [request] sent once with [token], answered in its own reply type. */
+    private suspend fun <R : Reply> sent(request: GatedRequest<R>, token: BearerToken?): R = exchange.told(
+        when (val exchanged = exchange.exchange(request.wire, token)) {
+            is Exchanged.Answered -> request.decide(exchanged.response)
+            is Exchanged.Unreachable -> request.unreachable(exchanged.detail)
+        },
+    )
+
     private suspend fun <R : Reply> carrying(request: GatedRequest<R>, sent: BearerToken): R {
-        val first = exchange.exchange(request.wire, request.decide, request.unreachable, sent)
+        val first = sent(request, sent)
         return when (CredentialVerdict.of(BackendAnswers.of(first))) {
             CredentialVerdict.Rejected -> recovered(request, sent, first)
             CredentialVerdict.Answered -> first
@@ -58,7 +61,7 @@ class BackendGateway(private val exchange: BackendExchange, private val credenti
 
     private suspend fun <R : Reply> recovered(request: GatedRequest<R>, sent: BearerToken, first: R): R =
         when (val verdict = RetryVerdict.of(sent, credential.rejected(sent).held())) {
-            is RetryVerdict.Retry -> exchange.exchange(request.wire, request.decide, request.unreachable, verdict.token)
+            is RetryVerdict.Retry -> sent(request, verdict.token)
             RetryVerdict.Stands -> first
         }
 }

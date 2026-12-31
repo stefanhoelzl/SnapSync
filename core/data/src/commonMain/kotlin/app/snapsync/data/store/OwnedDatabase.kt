@@ -5,6 +5,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.snapsync.domain.program.InvalidProgramState
+import app.snapsync.domain.program.Occurrence
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.Databases
@@ -73,14 +74,17 @@ abstract class OwnedDatabase<D>(
             throw InvalidProgramState("only a read-only open answers a missing or an older database")
     }
 
-    private fun refused(open: DbOpen.Failed): DbResult<Kept<D>> {
-        schema.unfinished()?.let { from -> report(from, open.detail) }
-        return DbResult.Failed(open.detail)
+    private fun refused(open: DbOpen.Failed): DbResult<Kept<D>> =
+        DbResult.Failed(open.detail).also { unfinished(schema.unfinished(), open.detail) }
+
+    private fun unfinished(build: Build, detail: String) = when (build) {
+        Build.Finished -> Unit
+        is Build.From -> report(build.version, detail)
     }
 
-    private fun report(from: Long, detail: String) = when (reported.exchange(true)) {
-        true -> Unit
-        false -> log.e(
+    private fun report(from: Long, detail: String) = when (Occurrence.of(seenBefore = reported.exchange(true))) {
+        Occurrence.AGAIN -> Unit
+        Occurrence.FIRST -> log.e(
             "a database could not be brought up to this build's schema",
             "database" of name,
             "from" of from,
@@ -110,12 +114,12 @@ abstract class OwnedDatabase<D>(
     /** [schema], knowing which version it was building from while a create or migration has not finished. */
     private class TrackedSchema(private val schema: SqlSchema<QueryResult.Value<Unit>>) :
         SqlSchema<QueryResult.Value<Unit>> {
-        private val from = AtomicReference<Long?>(null)
+        private val from = AtomicReference<Build>(Build.Finished)
 
         override val version: Long get() = schema.version
 
-        /** The version the last open's create (0) or migration started from and did not finish, if any. */
-        fun unfinished(): Long? = from.exchange(null)
+        /** The last open's create or migration, while it has not finished. */
+        fun unfinished(): Build = from.exchange(Build.Finished)
 
         override fun create(driver: SqlDriver): QueryResult.Value<Unit> = tracked(0) { schema.create(driver) }
 
@@ -127,8 +131,17 @@ abstract class OwnedDatabase<D>(
         ): QueryResult.Value<Unit> = tracked(oldVersion) { schema.migrate(driver, oldVersion, newVersion, *callbacks) }
 
         private fun tracked(version: Long, build: () -> QueryResult.Value<Unit>): QueryResult.Value<Unit> {
-            from.store(version)
-            return build().also { from.store(null) }
+            from.store(Build.From(version))
+            return build().also { from.store(Build.Finished) }
         }
+    }
+
+    /** Where an open's create or migration stands. */
+    private sealed interface Build {
+        /** None is under way: it was not needed, or it finished. */
+        data object Finished : Build
+
+        /** Started from [version] — 0 for a create — and not finished. */
+        class From(val version: Long) : Build
     }
 }

@@ -1,5 +1,6 @@
 package app.snapsync.data.upload
 
+import app.snapsync.domain.upload.StagedFile
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.FileArea
@@ -35,9 +36,9 @@ class StagedFiles(private val files: Files) {
     }
 
     /** Whether [key]'s staged file is there. */
-    fun staged(key: String): Boolean = when (val there = files.exists(FileArea.SHARED, path(key))) {
-        is FileResult.Ok -> there.value
-        is FileFailure -> false
+    fun staged(key: String): StagedFile = when (val there = files.exists(FileArea.SHARED, path(key))) {
+        is FileResult.Ok -> StagedFile.of(there.value)
+        is FileFailure -> StagedFile.RELEASED
     }
 
     /** Delete [key]'s staged file and its digest. */

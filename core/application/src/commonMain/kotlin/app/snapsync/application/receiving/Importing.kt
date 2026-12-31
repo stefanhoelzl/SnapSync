@@ -5,6 +5,7 @@ import app.snapsync.data.receiving.Adjudicated
 import app.snapsync.data.receiving.DownloadRead
 import app.snapsync.data.receiving.ImportQueue
 import app.snapsync.data.receiving.ImportedReleases
+import app.snapsync.data.receiving.InterruptedImports
 import app.snapsync.data.receiving.LibraryImport
 import app.snapsync.data.receiving.LibraryPresence
 import app.snapsync.data.receiving.ReceivingCleanup
@@ -18,6 +19,7 @@ import app.snapsync.domain.receiving.ImportedAsset
 import app.snapsync.domain.receiving.Recognised
 import app.snapsync.domain.receiving.StagedDownload
 import app.snapsync.domain.receiving.UnconfirmedImport
+import app.snapsync.domain.store.GuardedWrite
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 
@@ -125,7 +127,7 @@ class ImportNextStaged(
 
         class Unimportable(
             val claim: StagedDownload,
-            val applied: DownloadRead<Boolean>,
+            val applied: DownloadRead<GuardedWrite>,
             val reason: String,
         ) : ImportStep() {
             /**
@@ -141,13 +143,16 @@ class ImportNextStaged(
                 )
             }
 
-            private suspend fun settled(log: Log, applied: Boolean) = when (applied) {
-                true -> log.e(
+            private suspend fun settled(log: Log, applied: GuardedWrite) = when (applied) {
+                GuardedWrite.LANDED -> log.e(
                     "a received photo is unimportable and will not arrive",
                     "asset" of claim.ref.sourceAssetId,
                     "why" of reason,
                 )
-                false -> log.i("an import failed, but its row already settled", "asset" of claim.ref.sourceAssetId)
+                GuardedWrite.MISSED -> log.i(
+                    "an import failed, but its row already settled",
+                    "asset" of claim.ref.sourceAssetId,
+                )
             }
         }
 
@@ -220,11 +225,11 @@ class SweepUnclaimedStaging(private val cleanup: ReceivingCleanup) {
  * each verdict applied under it, through a write guarded on the marker it was computed for. A process that inherited
  * nothing asks the library nothing.
  */
-class SettleInterruptedImports(private val releases: ImportedReleases, private val presence: LibraryPresence) {
+class SettleInterruptedImports(private val interrupted: InterruptedImports, private val presence: LibraryPresence) {
     private val log = Log("SettleInterruptedImports")
 
     @EntryPointCall
-    suspend operator fun invoke() = when (val rows = releases.unconfirmed()) {
+    suspend operator fun invoke() = when (val rows = interrupted.unconfirmed()) {
         is DownloadRead.Ok -> inherited(rows.value)
         is DownloadRead.Unavailable -> log.w("the unconfirmed imports could not be read", "why" of rows.detail)
     }
@@ -237,7 +242,8 @@ class SettleInterruptedImports(private val releases: ImportedReleases, private v
     /** The library answers every id it is asked about ([LibraryPresence.of]): each row meets its own verdict. */
     private suspend fun adjudicated(rows: List<UnconfirmedImport>, found: Map<AssetId, AssetPresence>) {
         rows.forEach { row ->
-            found.filterKeys { it == row.createdLocalId }.values.forEach { logged(row, releases.adjudicate(row, it)) }
+            found.filterKeys { it == row.createdLocalId }.values
+                .forEach { logged(row, interrupted.adjudicate(row, it)) }
         }
     }
 
@@ -246,7 +252,7 @@ class SettleInterruptedImports(private val releases: ImportedReleases, private v
             "adjudicated",
             "asset" of row.ref.sourceAssetId,
             "verdict" of adjudicated.value.verdict,
-            "applied" of adjudicated.value.applied,
+            "write" of adjudicated.value.write,
         )
         is DownloadRead.Unavailable -> log.w(
             "an unconfirmed import could not be adjudicated",

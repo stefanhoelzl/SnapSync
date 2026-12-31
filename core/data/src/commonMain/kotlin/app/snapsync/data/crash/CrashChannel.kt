@@ -69,7 +69,7 @@ class CrashChannel(
     /** One line, as the domain decided it leaves: always a breadcrumb, and its event where it has one. */
     fun report(line: LineReport) {
         reporter.breadcrumb(line.crumb)
-        line.event?.let(reporter::capture)
+        listOfNotNull(line.event).forEach(reporter::capture)
     }
 
     /** The ids SnapSync knows, standing on every report this process sends afterwards ([CrashSections.SNAPSYNC]). */

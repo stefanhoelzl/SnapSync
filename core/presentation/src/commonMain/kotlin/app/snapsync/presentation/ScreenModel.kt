@@ -6,8 +6,8 @@ import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.event.EventWindow
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.report.BuildLabel
+import app.snapsync.domain.report.ReportAnswer
 import app.snapsync.domain.report.ReportDestination
-import app.snapsync.domain.report.ReportOutcome
 import app.snapsync.domain.request.ShareRequest
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.time.Timestamp
@@ -254,11 +254,11 @@ internal val ReportDestination.shown: ReportTarget
         ReportDestination.THIS_DEVICE -> ReportTarget.THIS_DEVICE
     }
 
-internal val ReportOutcome.shown: ReportNotice
+internal val ReportAnswer.shown: ReportNotice
     get() = when (this) {
-        ReportOutcome.SENT -> ReportNotice.SENT
-        ReportOutcome.SAVED -> ReportNotice.SAVED
-        ReportOutcome.NOT_SENT -> ReportNotice.NOT_SENT
+        ReportAnswer.SENT -> ReportNotice.SENT
+        ReportAnswer.SAVED -> ReportNotice.SAVED
+        ReportAnswer.NOT_SENT -> ReportNotice.NOT_SENT
     }
 
 internal val BuildLabel.shown: BuildLine get() = BuildLine(version, buildNumber)

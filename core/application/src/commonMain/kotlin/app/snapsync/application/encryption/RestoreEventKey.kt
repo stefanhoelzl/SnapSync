@@ -3,7 +3,7 @@ package app.snapsync.application.encryption
 import app.snapsync.application.EntryPointCall
 import app.snapsync.data.crypto.EventKeyIds
 import app.snapsync.data.crypto.EventKeyStore
-import app.snapsync.data.crypto.KeepOutcome
+import app.snapsync.data.crypto.KeepWrite
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.domain.event.EventKey
 import app.snapsync.domain.event.KeyPresence
@@ -28,7 +28,7 @@ class RestoreEventKey(
 
     private fun held(): Membership? = when (val read = membership.state.value) {
         is MembershipRead.Joined -> read.membership
-        is MembershipRead.NotJoined, is MembershipRead.Unavailable -> null
+        is MembershipRead.NotJoined, is MembershipRead.Unreadable -> null
     }
 
     private fun restored(verdict: RestoreVerdict): RestoreOutcome = when (verdict) {
@@ -36,32 +36,38 @@ class RestoreEventKey(
         RestoreVerdict.NotLost, RestoreVerdict.NotTheEventsKey -> RestoreOutcome.NothingChanged
     }
 
-    private fun kept(outcome: KeepOutcome): RestoreOutcome = when (outcome) {
-        is KeepOutcome.Kept -> RestoreOutcome.Restored
-        is KeepOutcome.Refused -> RestoreOutcome.Refused(outcome.detail)
+    private fun kept(outcome: KeepWrite): RestoreOutcome = when (outcome) {
+        is KeepWrite.Kept -> RestoreOutcome.Restored
+        is KeepWrite.Refused -> RestoreOutcome.Refused(outcome.detail)
     }
 }
 
-/** What a reopened invite's key came to; [answer] is what the request is answered, [resumes] whether the work does. */
+/** What a reopened invite's key came to; [answer] is what the request is answered, [after] what follows it. */
 sealed interface RestoreOutcome {
     val answer: RestoreAnswer
-    val resumes: Boolean
+    val after: AfterRestore
 
     /** The lost key is kept again. */
     data object Restored : RestoreOutcome {
         override val answer = RestoreAnswer.Restored
-        override val resumes = true
+        override val after = AfterRestore.RESUME
     }
 
     /** Nothing was lost, or the invite's key was another: nothing changed. */
     data object NothingChanged : RestoreOutcome {
         override val answer = RestoreAnswer.NothingChanged
-        override val resumes = false
+        override val after = AfterRestore.NOTHING
     }
 
     /** The store refused the key. */
     class Refused(val detail: String) : RestoreOutcome {
         override val answer = RestoreAnswer.Failed
-        override val resumes = false
+        override val after = AfterRestore.NOTHING
     }
+}
+
+/** What follows a reopened invite's key: the work a lost key held back resumes, or nothing. */
+enum class AfterRestore {
+    RESUME,
+    NOTHING,
 }

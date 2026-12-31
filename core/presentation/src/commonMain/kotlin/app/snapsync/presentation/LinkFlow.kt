@@ -1,7 +1,7 @@
 package app.snapsync.presentation
 
 import app.snapsync.domain.request.AppLinkRequest
-import app.snapsync.domain.request.LinkOutcome
+import app.snapsync.domain.request.LinkAnswer
 import app.snapsync.domain.request.OpenLinkRequest
 import app.snapsync.presentation.RenameRequests.answerTo
 import app.snapsync.ui.state.LinkNotice
@@ -23,8 +23,8 @@ internal class LinkFlow(
         val id = cells.ids.next()
         commands.platform.openLink.fire(OpenLinkRequest(id, link))
         when (requests.link.answerTo(id)) {
-            LinkOutcome.OPENED -> Unit
-            LinkOutcome.NOT_OPENED -> notices.show(NoticeSlot.Notice.Link(noticeFor(link)))
+            LinkAnswer.OPENED -> Unit
+            LinkAnswer.NOT_OPENED -> notices.show(NoticeSlot.Notice.Link(noticeFor(link)))
         }
     }
 

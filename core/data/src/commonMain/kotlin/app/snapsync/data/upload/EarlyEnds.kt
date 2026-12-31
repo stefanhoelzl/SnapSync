@@ -1,6 +1,8 @@
 package app.snapsync.data.upload
 
 import app.snapsync.domain.upload.TransferEnd
+import app.snapsync.domain.upload.UnrecordedEnds
+import app.snapsync.domain.upload.UploadRowRecord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
@@ -20,32 +22,17 @@ import kotlinx.coroutines.flow.update
  * die with the process. Told from the session's thread while a create runs on another, so every step is atomic.
  */
 class EarlyEnds {
-    private val held = MutableStateFlow(Held(emptySet(), emptyMap()))
+    private val held = MutableStateFlow(UnrecordedEnds())
 
     /** The transfer tagged [tag] is about to be made: an end told from here on is held. */
-    fun making(tag: String) = held.update { Held(it.making + tag, it.ends - tag) }
+    fun making(tag: String) = held.update { it.making(tag) }
 
-    /** The transfer tagged [tag] [ended]: whether that is held, its row not recorded yet. */
-    fun holds(tag: String, ended: TransferEnd): Boolean = tag in held.getAndUpdate { it.told(tag, ended) }.making
+    /** The transfer tagged [tag] [ended]: whether its row was recorded by then. While it was not, the end is held. */
+    fun told(tag: String, ended: TransferEnd): UploadRowRecord = held.getAndUpdate { it.told(tag, ended) }.rowOf(tag)
 
-    /** [tag]'s row is recorded: whether a landing was held for it. A failure stays held for [failed]. */
-    fun landed(tag: String): Boolean = held.getAndUpdate { it.recorded(tag) }.landed(tag)
+    /** [tag]'s row is recorded: the end held for it, if any. A failure stays held for [failed]. */
+    fun recorded(tag: String): TransferEnd? = held.getAndUpdate { it.recorded(tag) }.of(tag)
 
     /** The tags whose failure is held, handed over: they are held no longer. */
-    fun failed(): Set<String> = held.getAndUpdate { Held(it.making, emptyMap()) }.ends.keys
-
-    /** The tags being [making], and the [ends] told of them and of the failed ones since. */
-    private class Held(val making: Set<String>, val ends: Map<String, TransferEnd>) {
-        fun told(tag: String, ended: TransferEnd): Held = when (tag in making) {
-            true -> Held(making, ends + (tag to ended))
-            false -> this
-        }
-
-        fun landed(tag: String): Boolean = ends[tag] == TransferEnd.LANDED
-
-        fun recorded(tag: String): Held = when (landed(tag)) {
-            true -> Held(making - tag, ends - tag)
-            false -> Held(making - tag, ends)
-        }
-    }
+    fun failed(): Set<String> = held.getAndUpdate { it.handedOver() }.failed
 }

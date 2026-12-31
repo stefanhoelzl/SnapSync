@@ -22,13 +22,13 @@ import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.data.system.PhotoAccessAsks
 import app.snapsync.data.system.SystemSurfaces
 import app.snapsync.data.upload.OsUploader
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.invite.InviteLinkVerdict
-import app.snapsync.domain.report.ReportOutcome
+import app.snapsync.domain.report.ReportAnswer
 import app.snapsync.domain.request.CreateRequest
 import app.snapsync.domain.request.JoinRequest
 import app.snapsync.domain.request.KeyRestoreRequest
-import app.snapsync.domain.request.LinkOutcome
+import app.snapsync.domain.request.LinkAnswer
 import app.snapsync.domain.request.MembershipReadRequest
 import app.snapsync.domain.request.MobileDataRequest
 import app.snapsync.domain.request.OpenLinkRequest
@@ -62,10 +62,10 @@ class CommandsGraph(
     started: StartedProcess,
     work: WorkGraph,
     create: CreateEvent,
-    creationStatus: RequestStatuses<CreateResult>,
+    creationStatus: RequestStatuses<CreationAnswer>,
     diagnostics: DiagnosticsGraph,
-    reportStatus: RequestStatuses<ReportOutcome>,
-    linkStatus: RequestStatuses<LinkOutcome>,
+    reportStatus: RequestStatuses<ReportAnswer>,
+    linkStatus: RequestStatuses<LinkAnswer>,
     openedInvites: OpenedInvites,
 ) {
     private val surfaces: SystemSurfaces = SystemSurfaces(ports.systemUi)

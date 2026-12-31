@@ -43,7 +43,7 @@ class PassEntryRead(
     private fun versioned(version: ManifestVersion, read: MembershipRead, id: DeviceIdRead): GateRead = when (read) {
         is MembershipRead.Joined -> identified(read.membership, version, id)
         is MembershipRead.NotJoined -> identified(null, version, id)
-        is MembershipRead.Unavailable -> unreadable(listOfNotNull("config: ${read.detail}", identityFailure(id)))
+        is MembershipRead.Unreadable -> unreadable(listOfNotNull("config: ${read.detail}", identityFailure(id)))
     }
 
     private fun identified(membership: Membership?, version: ManifestVersion, id: DeviceIdRead): GateRead = when (id) {
@@ -61,7 +61,7 @@ class PassEntryRead(
 
     private fun membershipFailure(read: MembershipRead): String? = when (read) {
         is MembershipRead.Joined, is MembershipRead.NotJoined -> null
-        is MembershipRead.Unavailable -> "config: ${read.detail}"
+        is MembershipRead.Unreadable -> "config: ${read.detail}"
     }
 
     /**

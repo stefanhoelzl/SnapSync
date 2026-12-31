@@ -16,9 +16,11 @@ import app.snapsync.domain.receiving.AssetRef
 import app.snapsync.domain.receiving.ImportReport
 import app.snapsync.domain.receiving.ReceivedMedia
 import app.snapsync.domain.receiving.ReceivedPhotoName
+import app.snapsync.domain.receiving.StagedBytesLeft
 import app.snapsync.domain.receiving.StagedDownload
 import app.snapsync.domain.receiving.StagedResource
 import app.snapsync.domain.receiving.UnconfirmedImport
+import app.snapsync.domain.store.GuardedWrite
 import app.snapsync.format.ResourceRoleText
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
@@ -48,11 +50,15 @@ class LibraryImport(private val gallery: GalleryImport, private val staging: Sta
     suspend fun import(
         download: StagedDownload,
         album: ImportAlbumVerdict,
-    ): ImportReport = files(download).let { files ->
-        when (files) {
-            is Files.Gathered -> requested(download, files.files, platformAlbum(album))
-            is Files.Unreachable -> ImportReport.Failed("the shared area is unreachable: ${files.detail}", false, null)
-        }
+    ): ImportReport = when (val files = files(download)) {
+        Files.None -> ImportReport.Failed(
+            "no resource of ${download.ref.sourceAssetId} is a photo or a video",
+            StagedBytesLeft.CONSUMED,
+            null,
+        )
+        is Files.Gathered -> requested(download, files.files, platformAlbum(album))
+        is Files.Unreachable ->
+            ImportReport.Failed("the shared area is unreachable: ${files.detail}", StagedBytesLeft.LEFT, null)
     }
 
     private fun platformAlbum(album: ImportAlbumVerdict): PlatformAlbumId? = when (album) {
@@ -65,22 +71,15 @@ class LibraryImport(private val gallery: GalleryImport, private val staging: Sta
         files: List<ImportFile>,
         album: PlatformAlbumId?,
     ): ImportReport =
-        when (files.isEmpty()) {
-            true -> ImportReport.Failed(
-                "no resource of ${download.ref.sourceAssetId} is a photo or a video",
-                true,
-                null,
-            )
-            false -> reportOf(
-                gallery.import(
-                    GalleryImportRequest(ImportCorrelation.of(download.ref), files, download.captured.at(), album),
-                ),
-            )
-        }
+        reportOf(
+            gallery.import(
+                GalleryImportRequest(ImportCorrelation.of(download.ref), files, download.captured.at(), album),
+            ),
+        )
 
     private fun files(download: StagedDownload): Files =
         download.resources.mapNotNull { resource -> resource.kind()?.let { resource to it } }
-            .fold<Pair<StagedResource, ResourceKind>, Files>(Files.Gathered(emptyList())) { held, (resource, kind) ->
+            .fold<Pair<StagedResource, ResourceKind>, Files>(Files.None) { held, (resource, kind) ->
                 held.with(resource, kind, staging.locate(resource.stagedPath), download.ref)
             }
 
@@ -89,23 +88,29 @@ class LibraryImport(private val gallery: GalleryImport, private val staging: Sta
         fun with(
             resource: StagedResource,
             kind: ResourceKind,
-            located: app.snapsync.data.receiving.Located,
+            located: Located,
             ref: AssetRef,
         ): Files
+
+        /** No resource the library takes. */
+        data object None : Files {
+            override fun with(resource: StagedResource, kind: ResourceKind, located: Located, ref: AssetRef): Files =
+                Gathered(emptyList()).with(resource, kind, located, ref)
+        }
 
         class Gathered(val files: List<ImportFile>) : Files {
             override fun with(
                 resource: StagedResource,
                 kind: ResourceKind,
-                located: app.snapsync.data.receiving.Located,
+                located: Located,
                 ref: AssetRef,
             ): Files =
                 when (located) {
-                    is app.snapsync.data.receiving.Located.At ->
+                    is Located.At ->
                         Gathered(
                             files + ImportFile(located.platformPath, resource.contentType, kind, resource.marked(ref)),
                         )
-                    is app.snapsync.data.receiving.Located.Unreachable -> Unreachable(located.detail)
+                    is Located.Unreachable -> Unreachable(located.detail)
                 }
         }
 
@@ -113,7 +118,7 @@ class LibraryImport(private val gallery: GalleryImport, private val staging: Sta
             override fun with(
                 resource: StagedResource,
                 kind: ResourceKind,
-                located: app.snapsync.data.receiving.Located,
+                located: Located,
                 ref: AssetRef,
             ): Files = this
         }
@@ -125,7 +130,7 @@ class LibraryImport(private val gallery: GalleryImport, private val staging: Sta
             is ImportOutcome.Imported -> ImportReport.Imported(outcome.created.assetId())
             is ImportOutcome.Failed -> ImportReport.Failed(
                 outcome.message,
-                outcome.consumedResources,
+                StagedBytesLeft.of(consumed = outcome.consumedResources),
                 outcome.placeholder?.assetId(),
             )
         }
@@ -205,23 +210,23 @@ class ImportMarkerWrites(private val file: DownloadDatabaseFile) {
         listOfNotNull(placeholder).map { id -> marker(file.execute { q -> clear(q, UnconfirmedImport(ref, id)) }) }
             .firstOrNull() ?: MarkerWrite.Applied
 
-    private fun reported(placed: DbResult<Boolean>, ref: AssetRef) = when (placed) {
+    private fun reported(placed: DbResult<GuardedWrite>, ref: AssetRef) = when (placed) {
         is DbResult.Ok -> landed(placed.value, ref)
         is DbResult.Failed -> Unit
     }
 
-    private fun landed(onRow: Boolean, ref: AssetRef) = when (onRow) {
-        true -> Unit
-        false -> log.unlabelled.e(
+    private fun landed(write: GuardedWrite, ref: AssetRef) = when (write) {
+        GuardedWrite.LANDED -> Unit
+        GuardedWrite.MISSED -> log.unlabelled.e(
             "an import's marker landed on no row: its row was pruned mid-import",
             "asset" of ref.sourceAssetId,
         )
     }
 
-    private fun marker(result: DbResult<Boolean>): MarkerWrite = when (result) {
+    private fun marker(result: DbResult<GuardedWrite>): MarkerWrite = when (result) {
         is DbResult.Ok -> when (result.value) {
-            true -> MarkerWrite.Applied
-            false -> MarkerWrite.NoRow
+            GuardedWrite.LANDED -> MarkerWrite.Applied
+            GuardedWrite.MISSED -> MarkerWrite.NoRow
         }
         is DbResult.Failed -> MarkerWrite.Failed(result.detail)
     }

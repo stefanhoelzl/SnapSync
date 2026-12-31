@@ -1,9 +1,9 @@
 package app.snapsync.presentation
 
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.invite.InviteLinkVerdict
-import app.snapsync.domain.report.ReportOutcome
-import app.snapsync.domain.request.LinkOutcome
+import app.snapsync.domain.report.ReportAnswer
+import app.snapsync.domain.request.LinkAnswer
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgressRead
 import app.snapsync.presentation.Switches.mobileData
@@ -47,9 +47,9 @@ class NoticeTimersTest {
 
     private fun host(
         scope: CoroutineScope,
-        creation: RequestStatus<CreateResult> = Creating.Idle,
-        report: suspend () -> ReportOutcome = { ReportOutcome.SENT },
-        link: LinkOutcome = LinkOutcome.OPENED,
+        creation: RequestStatus<CreationAnswer> = Creating.Idle,
+        report: suspend () -> ReportAnswer = { ReportAnswer.SENT },
+        link: LinkAnswer = LinkAnswer.OPENED,
     ) = TestCommands(sendDiagnostics = { _, _ -> report() }).also { it.openLinkAnswer = { link } }.let { commands ->
         testHost(
             testQueries(
@@ -108,7 +108,7 @@ class NoticeTimersTest {
 
     @Test
     fun `a rejected link's message passes over a failed create's, which stays`() = onTimers { timers ->
-        val host = host(timers.scope, Creating.answered(CreateResult.InvalidName))
+        val host = host(timers.scope, Creating.answered(CreationAnswer.InvalidName))
         assertEquals(ScreenMessage.CREATE_NAME_REFUSED, host.screen.value.createFailure())
 
         timers.openBadLink(host)
@@ -122,7 +122,7 @@ class NoticeTimersTest {
 
     @Test
     fun `a second report's word replaces the first's and stays its own four seconds`() = onTimers { timers ->
-        val outcomes = ArrayDeque(listOf(ReportOutcome.SENT, ReportOutcome.SAVED))
+        val outcomes = ArrayDeque(listOf(ReportAnswer.SENT, ReportAnswer.SAVED))
         val host = host(timers.scope, report = { outcomes.removeFirst() })
         host.onSendDiagnostics("photos are missing", "create")
         host.screen.first { it.overlays.reportNotice == ReportNotice.SENT }
@@ -142,7 +142,7 @@ class NoticeTimersTest {
 
     @Test
     fun `a page that did not open is told with where it is, and clears itself`() = onTimers { timers ->
-        val host = host(timers.scope, link = LinkOutcome.NOT_OPENED)
+        val host = host(timers.scope, link = LinkAnswer.NOT_OPENED)
         host.onIntent(UiIntent.OpenLink(AppLink.PRIVACY_POLICY))
         host.screen.first { it.overlays.linkNotice == LinkNotice.Site(TEST_SITE_ADDRESS) }
         timers.armed(window)
@@ -155,7 +155,7 @@ class NoticeTimersTest {
 
     @Test
     fun `a page that did not open is tapped away`() = onTimers { timers ->
-        val host = host(timers.scope, link = LinkOutcome.NOT_OPENED)
+        val host = host(timers.scope, link = LinkAnswer.NOT_OPENED)
         host.onIntent(UiIntent.OpenLink(AppLink.WEBSITE))
         host.screen.first { it.overlays.linkNotice != null }
 
@@ -166,7 +166,7 @@ class NoticeTimersTest {
 
     @Test
     fun `a page that opened says nothing`() = onTimers { timers ->
-        val host = host(timers.scope, link = LinkOutcome.OPENED)
+        val host = host(timers.scope, link = LinkAnswer.OPENED)
         host.onIntent(UiIntent.OpenLink(AppLink.WEBSITE))
 
         assertEquals(Overlays(), host.settledState().overlays)
@@ -174,7 +174,7 @@ class NoticeTimersTest {
 
     @Test
     fun `a page's word replaces a report's, and stays its own four seconds`() = onTimers { timers ->
-        val host = host(timers.scope, link = LinkOutcome.NOT_OPENED)
+        val host = host(timers.scope, link = LinkAnswer.NOT_OPENED)
         host.onSendDiagnostics("photos are missing", "create")
         host.screen.first { it.overlays.reportNotice == ReportNotice.SENT }
         timers.armed(window)

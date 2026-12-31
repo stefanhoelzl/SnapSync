@@ -1,8 +1,8 @@
 package app.snapsync.application.membership
 
 import app.snapsync.application.EntryPointCall
-import app.snapsync.data.membership.LeaveFact
 import app.snapsync.data.membership.LeaveNotifier
+import app.snapsync.data.membership.LeaveReply
 import app.snapsync.data.membership.PendingLeaves
 import app.snapsync.data.membership.PendingLeavesRead
 import app.snapsync.domain.event.EventId
@@ -22,8 +22,8 @@ class DeliverPendingLeaves(private val pending: PendingLeaves, private val notif
 
     private suspend fun delivered(event: EventId): Boolean = when (notifier.leave(event)) {
         // A confirmation that cannot be written is sent again next wake, which the backend answers the same.
-        LeaveFact.Confirmed -> true.also { pending.confirm(event) }
-        LeaveFact.Unanswered -> false
+        LeaveReply.Confirmed -> true.also { pending.confirm(event) }
+        LeaveReply.Unanswered -> false
     }
 }
 

@@ -63,7 +63,7 @@ class SharingProgressQuery(
     private suspend fun rowsOf(held: MembershipRead): RowsLook = when (held) {
         is MembershipRead.Joined -> timed(held.membership.event.id)
         // No membership held, or none readable: nothing of anyone's is counted — a counted zero, not an unread one.
-        is MembershipRead.NotJoined, is MembershipRead.Unavailable -> RowsLook.Read(emptyMap())
+        is MembershipRead.NotJoined, is MembershipRead.Unreadable -> RowsLook.Read(emptyMap())
     }
 
     /** One read of [event]'s rows, its time logged: how long a commit's re-read takes of the lane. */

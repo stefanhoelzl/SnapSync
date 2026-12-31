@@ -4,18 +4,18 @@ import app.snapsync.application.EntryPointCall
 import app.snapsync.data.crypto.EventKeyIds
 import app.snapsync.data.identity.AppDeviceIdentity
 import app.snapsync.data.identity.DeviceIdRead
-import app.snapsync.data.membership.EnrollFact
+import app.snapsync.data.membership.EnrollReply
 import app.snapsync.data.membership.EventJoin
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.domain.device.DeviceId
 import app.snapsync.domain.event.KeyToKeep
 import app.snapsync.domain.event.KeyVerdict
 import app.snapsync.domain.membership.Enrolled
+import app.snapsync.domain.membership.HeldMembership
 import app.snapsync.domain.membership.JoinChoice
 import app.snapsync.domain.membership.JoinCommit
 import app.snapsync.domain.membership.KeptKey
 import app.snapsync.domain.membership.Membership
-import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.membership.MintsEnrolled
 import app.snapsync.domain.membership.Share
 import app.snapsync.domain.service.FailureCause
@@ -53,10 +53,10 @@ class EnrollDevice(
         @Suppress("UNUSED_PARAMETER") kept: KeptKey,
     ): EnrollOutcome =
         when (val fact = join.enroll(admitted.membership.event.id, admitted.device)) {
-            EnrollFact.Admitted -> EnrollOutcome.Enrolled(Enrolled(admitted.membership))
-            EnrollFact.EventOver -> EnrollOutcome.EventOver
-            EnrollFact.Unverified -> EnrollOutcome.Unverified
-            is EnrollFact.Failed -> EnrollOutcome.Failed(fact.cause)
+            EnrollReply.Admitted -> EnrollOutcome.Enrolled(Enrolled(admitted.membership))
+            EnrollReply.EventOver -> EnrollOutcome.EventOver
+            EnrollReply.Unverified -> EnrollOutcome.Unverified
+            is EnrollReply.Failed -> EnrollOutcome.Failed(fact.cause)
         }
 
     private suspend fun keyed(choice: JoinChoice, share: Share): AdmitOutcome =
@@ -66,21 +66,11 @@ class EnrollDevice(
         }
 
     private suspend fun unjoined(active: Membership.Active, key: KeyToKeep): AdmitOutcome =
-        when (val held = membership.read()) {
-            is MembershipRead.NotJoined -> identified(active, key)
-            is MembershipRead.Joined -> held(held.membership, active)
-            // A membership this build refuses is no membership to keep: the join replaces it. Any other could not be
-            // read now, and the join fails rather than guess.
-            is MembershipRead.Unavailable -> when (held.refused) {
-                true -> identified(active, key)
-                false -> EnrollOutcome.Failed(FailureCause.OnDevice)
-            }
-        }
-
-    private fun held(held: Membership, wanted: Membership.Active): AdmitOutcome =
-        when (held.event.id == wanted.event.id) {
-            true -> EnrollOutcome.AlreadyJoined
-            false -> EnrollOutcome.JoinedElsewhere
+        when (HeldMembership.of(membership.read(), active.event.id)) {
+            HeldMembership.NONE -> identified(active, key)
+            HeldMembership.SAME -> EnrollOutcome.AlreadyJoined
+            HeldMembership.OTHER -> EnrollOutcome.JoinedElsewhere
+            HeldMembership.UNREADABLE -> EnrollOutcome.Failed(FailureCause.OnDevice)
         }
 
     private suspend fun identified(active: Membership.Active, key: KeyToKeep): AdmitOutcome =

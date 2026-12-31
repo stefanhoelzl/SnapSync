@@ -4,6 +4,7 @@ import app.snapsync.data.gallery.GalleryTranslation.assetId
 import app.snapsync.domain.asset.AssetFacts
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.CaptureDate
+import app.snapsync.domain.asset.LibraryNames
 import app.snapsync.domain.asset.MediaKind
 import app.snapsync.domain.asset.PixelArea
 import app.snapsync.domain.asset.ResourceRole
@@ -32,9 +33,9 @@ object GalleryTranslation {
         mapNotNullTo(linkedSetOf()) { id -> AssetIdText.platform(id)?.let(::PlatformAssetId) }
             .also { named -> missed(size - named.size) }
 
-    private fun missed(count: Int) = when (count > 0) {
-        true -> log.unlabelled.w("ids that name no asset of the library left out", "ids" of count)
-        false -> Unit
+    private fun missed(count: Int) = when (LibraryNames.of(leftOut = count)) {
+        LibraryNames.SOME_LEFT_OUT -> log.unlabelled.w("ids that name no asset of the library left out", "ids" of count)
+        LibraryNames.COMPLETE -> Unit
     }
 
     /** What the platform says the asset is — its mark unread where the facts carry no name. */

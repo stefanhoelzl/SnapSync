@@ -1,7 +1,7 @@
 package app.snapsync.application.membership
 
 import app.snapsync.application.EntryPointCall
-import app.snapsync.data.membership.EnterResult
+import app.snapsync.data.membership.EnterWrite
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.domain.membership.Enrolled
 import app.snapsync.domain.membership.JoinCommit
@@ -12,9 +12,9 @@ import app.snapsync.domain.service.FailureCause
 class EnterMembership(private val membership: MembershipRepository) {
     @EntryPointCall
     operator fun invoke(enrolled: Enrolled): EnterOutcome = when (val entered = membership.enter(enrolled)) {
-        is EnterResult.Entered -> EnterOutcome.Entered(entered.active)
-        EnterResult.AlreadyJoined -> EnterOutcome.AlreadyJoined
-        EnterResult.JoinedElsewhere, is EnterResult.Failed -> EnterOutcome.Failed
+        is EnterWrite.Entered -> EnterOutcome.Entered(entered.active)
+        EnterWrite.AlreadyJoined -> EnterOutcome.AlreadyJoined
+        EnterWrite.JoinedElsewhere, is EnterWrite.Failed -> EnterOutcome.Failed
     }
 }
 

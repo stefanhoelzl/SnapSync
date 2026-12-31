@@ -6,11 +6,11 @@ import app.snapsync.application.report.AssembleBugReport
 import app.snapsync.application.report.SendBugReport
 import app.snapsync.data.system.PhotoAccessAsks
 import app.snapsync.data.system.SystemSurfaces
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.invite.RendersInvite
-import app.snapsync.domain.report.ReportOutcome
+import app.snapsync.domain.report.ReportAnswer
 import app.snapsync.domain.request.CreateRequest
-import app.snapsync.domain.request.LinkOutcome
+import app.snapsync.domain.request.LinkAnswer
 import app.snapsync.domain.request.OpenLinkRequest
 import app.snapsync.domain.request.ReportRequest
 import app.snapsync.domain.request.ShareRequest
@@ -38,12 +38,12 @@ import app.snapsync.scheduling.Runtime
 class OnCreateTapped(
     runtime: Runtime,
     private val create: CreateEvent,
-    private val statuses: RequestStatusSink<CreateResult>,
+    private val statuses: RequestStatusSink<CreationAnswer>,
 ) : BackgroundEntryPoint<CreateRequest>(runtime) {
     @OptIn(EntryPointCall::class)
     override suspend fun run(arg: CreateRequest, on: DeliveryRun) = on.steps {
         statuses.begun(arg.id)
-        ensure("answer") { statuses.settle(arg.id, CreateResult.Failed(ServiceFault.UNREACHABLE)) }
+        ensure("answer") { statuses.settle(arg.id, CreationAnswer.Failed(ServiceFault.UNREACHABLE)) }
         val result = required { create(arg) }
         required { statuses.done(arg.id, result) }
     }
@@ -67,15 +67,15 @@ class OnShareTapped(runtime: Runtime, private val surfaces: SystemSurfaces) :
 class OnOpenLinkTapped(
     runtime: Runtime,
     private val surfaces: SystemSurfaces,
-    private val statuses: RequestStatusSink<LinkOutcome>,
+    private val statuses: RequestStatusSink<LinkAnswer>,
 ) : BackgroundEntryPoint<OpenLinkRequest>(runtime) {
     override suspend fun run(arg: OpenLinkRequest, on: DeliveryRun) = on.steps {
         statuses.begun(arg.id)
-        ensure("answer") { statuses.settle(arg.id, LinkOutcome.NOT_OPENED) }
+        ensure("answer") { statuses.settle(arg.id, LinkAnswer.NOT_OPENED) }
         val handoff = required { surfaces.open(arg.link) }
         val outcome = when (handoff) {
-            Handoff.Accepted -> LinkOutcome.OPENED
-            is Handoff.Refused -> LinkOutcome.NOT_OPENED
+            Handoff.Accepted -> LinkAnswer.OPENED
+            is Handoff.Refused -> LinkAnswer.NOT_OPENED
         }
         required { statuses.done(arg.id, outcome) }
     }
@@ -114,14 +114,14 @@ class OnSendDiagnosticsTapped(
     runtime: Runtime,
     private val assemble: AssembleBugReport,
     private val send: SendBugReport,
-    private val statuses: RequestStatusSink<ReportOutcome>,
+    private val statuses: RequestStatusSink<ReportAnswer>,
 ) : BackgroundEntryPoint<ReportRequest>(runtime) {
     private val log = Log("OnSendDiagnosticsTapped")
 
     @OptIn(EntryPointCall::class)
     override suspend fun run(arg: ReportRequest, on: DeliveryRun) = on.steps {
         statuses.begun(arg.id)
-        ensure("answer") { statuses.settle(arg.id, ReportOutcome.NOT_SENT) }
+        ensure("answer") { statuses.settle(arg.id, ReportAnswer.NOT_SENT) }
         val report = required { assemble(arg.note, arg.context) }
         val result = required { send(report) }
         log.i("bug report", "result" of result, "screen" of arg.context.screen)

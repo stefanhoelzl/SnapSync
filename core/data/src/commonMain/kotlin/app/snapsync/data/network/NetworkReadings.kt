@@ -1,6 +1,7 @@
 package app.snapsync.data.network
 
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.ports.NetworkMonitor
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -16,7 +17,7 @@ class NetworkReadings(private val monitor: NetworkMonitor) {
     fun watch(): Flow<NetworkAccess> = monitor.watch().map { it.access() }
 
     private fun PortAccess.access(): NetworkAccess = when (this) {
-        is PortAccess.Online -> NetworkAccess.Online(restricted)
+        is PortAccess.Online -> NetworkAccess.Online(NetworkCost.of(restricted))
         PortAccess.Offline -> NetworkAccess.Offline
         PortAccess.Blocked -> NetworkAccess.Blocked
     }

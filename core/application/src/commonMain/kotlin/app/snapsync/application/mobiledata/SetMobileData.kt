@@ -3,8 +3,8 @@ package app.snapsync.application.mobiledata
 import app.snapsync.application.EntryPointCall
 import app.snapsync.data.mobiledata.MobileDataStore
 import app.snapsync.data.store.StoreWrite
+import app.snapsync.domain.mobiledata.MobileDataAnswer
 import app.snapsync.domain.mobiledata.MobileDataChoice
-import app.snapsync.domain.mobiledata.MobileDataOutcome
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 
@@ -19,9 +19,9 @@ class SetMobileData(private val store: MobileDataStore) {
     @EntryPointCall
     suspend operator fun invoke(
         choice: MobileDataChoice,
-    ): MobileDataOutcome = when (val written = store.write(choice)) {
-        StoreWrite.Written -> MobileDataOutcome.Saved(choice)
-        is StoreWrite.Failed -> MobileDataOutcome.NotSaved(store.read()).also {
+    ): MobileDataAnswer = when (val written = store.write(choice)) {
+        StoreWrite.Written -> MobileDataAnswer.Saved(choice)
+        is StoreWrite.Failed -> MobileDataAnswer.NotSaved(store.read()).also {
             log.w("mobile data choice not saved", "choice" of choice, "detail" of written.detail)
         }
     }

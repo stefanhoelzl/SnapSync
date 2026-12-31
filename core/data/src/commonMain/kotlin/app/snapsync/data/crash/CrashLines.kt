@@ -16,7 +16,7 @@ internal class CrashLines(private val channel: CrashChannel, private val label: 
             line.event,
             line.fields.map { it.name to "${it.value}" },
             line.cause,
-            line.trigger ?: label.current(),
+            line.labelOr(thread = label.current()),
         ),
     )
 

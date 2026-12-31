@@ -8,6 +8,7 @@ import app.snapsync.data.receiving.db.SelectResourcePaths
 import app.snapsync.domain.receiving.AssetRef
 import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.domain.receiving.StagingFolder
+import app.snapsync.format.StagedPathText
 
 // The download store's statements over the staged paths the rows name.
 
@@ -26,8 +27,8 @@ object PathStatements {
 
     private fun landings(row: SelectResourcePaths, ref: AssetRef): List<StagedPath> = listOfNotNull(
         row.stagedPath?.let(::StagedPath),
-        StagedPath.of(StagingFolder.of(row.eventId), ref, row.resourceKey),
-        StagedPath.of(StagingFolder.Legacy, ref, row.resourceKey),
+        StagedPathText.of(StagedPathText.folderOf(row.eventId), ref, row.resourceKey),
+        StagedPathText.of(StagingFolder.Legacy, ref, row.resourceKey),
     )
 
     /**

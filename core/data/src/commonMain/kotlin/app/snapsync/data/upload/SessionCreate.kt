@@ -43,13 +43,20 @@ class SessionCreate(
         early.making(upload.tag)
         val outcome = session.create(source, target, upload.tag)
         val answer = record.created(upload.event, upload.key, outcome, upload.request.destination)
-        settled(upload)
+        early(upload)
         return Made(outcome, answer)
     }
 
-    private fun settled(upload: SessionUpload): Unit = when (early.landed(upload.tag)) {
-        true -> record.ended(upload.event, upload.key, TransferEnd.LANDED).let { }
-        false -> Unit
+    /** The end [upload]'s transfer came to before its row was recorded, if any. */
+    private fun early(upload: SessionUpload): Unit = when (val end = early.recorded(upload.tag)) {
+        null -> Unit
+        is TransferEnd -> settled(upload, end)
+    }
+
+    /** A landing is recorded; a failure stays held, for whoever returns its row. */
+    private fun settled(upload: SessionUpload, end: TransferEnd): Unit = when (end) {
+        TransferEnd.LANDED -> record.ended(upload.event, upload.key, end).let { }
+        TransferEnd.FAILED -> Unit
     }
 }
 

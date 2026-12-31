@@ -1,7 +1,7 @@
 package app.snapsync.presentation
 
 import app.snapsync.domain.album.AlbumContents
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.KeyPresence
 import app.snapsync.domain.foreground.ForegroundReturn
 import app.snapsync.domain.foreground.InFront
@@ -50,7 +50,7 @@ internal fun testQueries(
     sync: StateFlow<SharingProgressRead>,
     permission: StateFlow<PhotoGrant>,
     membership: StateFlow<MembershipShown>,
-    creation: StateFlow<RequestStatus<CreateResult>> = MutableStateFlow(RequestStatus.Idle),
+    creation: StateFlow<RequestStatus<CreationAnswer>> = MutableStateFlow(RequestStatus.Idle),
     invites: StateFlow<InviteLinkVerdict?> = MutableStateFlow(null),
     requests: RequestStatusFlows = TestCommands().requests.flows,
     // A READ (0, 0), not `DownloadProgress.UNREAD`: "this host has no download arm" is an answer, while unread holds
