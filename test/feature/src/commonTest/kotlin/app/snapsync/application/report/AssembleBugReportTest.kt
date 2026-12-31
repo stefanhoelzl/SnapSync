@@ -21,7 +21,6 @@ import app.snapsync.data.trust.RefusalRead
 import app.snapsync.data.upload.OsUploader
 import app.snapsync.data.upload.UploadProgress
 import app.snapsync.data.upload.UploaderAdmission
-import app.snapsync.data.upload.UploaderSwitches
 import app.snapsync.domain.crash.CrashSections
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
@@ -52,7 +51,6 @@ import app.snapsync.format.DeviceLogText
 import app.snapsync.format.LegacyMembership
 import app.snapsync.format.TimestampText
 import app.snapsync.mock.BuildInfoMock
-import app.snapsync.mock.DevControlsMock
 import app.snapsync.mock.DeviceConditionsMock
 import app.snapsync.mock.LibraryAssets
 import app.snapsync.mock.ProcessInfoMock
@@ -164,7 +162,7 @@ class AssembleBugReportTest {
                 },
                 membership = membership,
                 grant = grant,
-                osUploader = OsUploader(inMemoryExtensionRegistry(), UploaderSwitches(DevControlsMock().port()), grant),
+                osUploader = OsUploader(inMemoryExtensionRegistry(), grant),
                 appAdmission = object : UploaderAdmission {
                     override fun admission(): UploadAdmission = UploadAdmission.ADMIT
                 },

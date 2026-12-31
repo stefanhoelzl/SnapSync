@@ -4,8 +4,6 @@ import app.snapsync.entry.BeforeListen
 import app.snapsync.entry.HandlerSlot
 import app.snapsync.inbound.Completion
 import app.snapsync.inbound.CompositionOnly
-import app.snapsync.levers.DevControlsLevers
-import app.snapsync.levers.DevControlsView
 import app.snapsync.levers.ExtensionHostLevers
 import app.snapsync.levers.LifecycleLevers
 import app.snapsync.levers.LinksLevers
@@ -13,7 +11,6 @@ import app.snapsync.levers.PushLevers
 import app.snapsync.levers.PushView
 import app.snapsync.levers.ScreenLevers
 import app.snapsync.levers.WorldEvent
-import app.snapsync.ports.DevControls
 import app.snapsync.ports.ExtensionHandlers
 import app.snapsync.ports.ExtensionHost
 import app.snapsync.ports.Lifecycle
@@ -30,7 +27,6 @@ import app.snapsync.ports.PushNotifications
 import app.snapsync.ports.PushToken
 import app.snapsync.ports.Ui
 import app.snapsync.ports.UiHandlers
-import app.snapsync.ports.UploaderPin
 import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
 import kotlinx.coroutines.CompletableDeferred
@@ -288,56 +284,6 @@ class ScreenOperator internal constructor(private val mock: ScreenMock) : Screen
 
     override suspend fun live() = mock.live()
 }
-
-/** The build's development controls: the per-uploader pin and new events' encryption are the channel's to set. */
-class DevControlsMock {
-    // In-process plumbing — the hosts' own; the channel's is the [operator].
-
-    /** The per-uploader switch; `null`, as on every shipped build, unless the channel pins one. */
-    @Volatile var pin: UploaderPin? = null
-
-    /** Whether an event this device creates is encrypted — `true`, as on every shipped build; `false` creates a plain one. */
-    @Volatile var encrypts: Boolean = true
-
-    fun port(): DevControls = Face()
-
-    /** The port face a process is handed. */
-    internal inner class Face : DevControls {
-        override fun uploaderPin(): UploaderPin? = pin
-
-        override fun createsPlainEvents(): Boolean = !encrypts
-    }
-
-    val operator: DevControlsOperator = DevControlsOperator(this)
-}
-
-/**
- * The development controls as the channel sets them. A pin here only sets the switch: the host that serves the face
- * reconciles the uploads with it, which a mock cannot reach.
- */
-class DevControlsOperator internal constructor(private val mock: DevControlsMock) : DevControlsLevers {
-    override suspend fun pin(app: Boolean, extension: Boolean) {
-        mock.pin = UploaderPin(app, extension)
-    }
-
-    override suspend fun unpin() {
-        mock.pin = null
-    }
-
-    override suspend fun encryptNewEvents(on: Boolean) {
-        mock.encrypts = on
-    }
-
-    override suspend fun controls(): DevControlsView = devControlsView(mock.pin, mock.encrypts)
-}
-
-/** The development controls as the channel reads them. */
-fun devControlsView(pin: UploaderPin?, encrypts: Boolean): DevControlsView = DevControlsView(
-    appUploads = pin?.app ?: true,
-    extensionUploads = pin?.extension ?: true,
-    pinned = pin != null,
-    encryptsNewEvents = encrypts,
-)
 
 /** The operating system's invocations of the upload extension — a separate process's entry port. */
 class ExtensionHostMock {

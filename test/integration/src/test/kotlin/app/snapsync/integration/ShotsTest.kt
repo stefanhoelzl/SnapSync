@@ -1,7 +1,9 @@
 package app.snapsync.integration
 
 import app.snapsync.client.RigClient
+import app.snapsync.levers.BuildLevers
 import app.snapsync.levers.HostLevers
+import app.snapsync.levers.PlayedNewEvents
 import app.snapsync.rig.JvmRigHost
 import app.snapsync.rig.WorldEvents
 import app.snapsync.rig.time.LoopTime
@@ -17,13 +19,19 @@ import kotlin.test.assertEquals
 class ShotsTest {
 
     @Test
-    fun the_create_shot_is_reached() = onJvmHost { reach(Shot.CREATE) { levers(HostLevers).relaunch() } }
+    fun the_create_shot_is_reached() = onJvmHost { reach(Shot.CREATE) { relaunchCreatingPlain() } }
 
     @Test
-    fun the_joining_shot_is_reached() = onJvmHost { reach(Shot.JOINING) { levers(HostLevers).relaunch() } }
+    fun the_joining_shot_is_reached() = onJvmHost { reach(Shot.JOINING) { relaunchCreatingPlain() } }
 
     @Test
-    fun the_in_sync_shot_is_reached() = onJvmHost { reach(Shot.IN_SYNC) { levers(HostLevers).relaunch() } }
+    fun the_in_sync_shot_is_reached() = onJvmHost { reach(Shot.IN_SYNC) { relaunchCreatingPlain() } }
+
+    /** The next launch of a build that creates plain events, as a shipped one does. */
+    private suspend fun RigClient.relaunchCreatingPlain() {
+        levers(BuildLevers).newEvents(PlayedNewEvents.PLAIN)
+        levers(HostLevers).relaunch()
+    }
 
     /**
      * A fresh JVM host over mocks, serving its events from where its latest act began, on the wall clock's time — as the

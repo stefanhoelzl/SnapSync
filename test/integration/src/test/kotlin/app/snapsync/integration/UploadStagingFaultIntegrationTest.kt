@@ -18,7 +18,6 @@ class UploadStagingFaultIntegrationTest {
     @Verifies(spec = "delivery", requirement = "A photo is never lost on the way")
     fun a_photo_whose_staged_file_could_not_be_sealed_is_staged_again_and_shared() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             photos("A")
         }
@@ -48,7 +47,6 @@ class UploadStagingFaultIntegrationTest {
     fun a_photo_whose_staged_file_could_not_be_hashed_is_still_shared_whole() = behaviour {
         given {
             creatingPlain()
-            appUploadsOnly()
             joinedEvent()
             photos("A")
         }

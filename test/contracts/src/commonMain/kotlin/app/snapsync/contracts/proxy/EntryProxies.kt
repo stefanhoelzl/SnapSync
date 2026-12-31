@@ -9,7 +9,6 @@ import app.snapsync.domain.crash.CrashShaping
 import app.snapsync.domain.crash.Crumb
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.ports.CrashReporter
-import app.snapsync.ports.DevControls
 import app.snapsync.ports.ExtensionHandlers
 import app.snapsync.ports.ExtensionHost
 import app.snapsync.ports.Lifecycle
@@ -38,16 +37,6 @@ internal class CrashReporterProxy(private val inner: CrashReporter, log: CallLog
     override fun setContext(name: String, fields: Map<String, String>) =
         r.returns("setContext", inner.setContext(name, fields))
     override suspend fun sendDump(dump: CrashEvent) = r.answer("sendDump", inner.sendDump(dump))
-}
-
-/** [DevControls] as its clause's [CallLog] sees it. */
-fun DevControls.recorded(log: CallLog): DevControls = DevControlsProxy(log.wraps(this), log)
-
-internal class DevControlsProxy(private val inner: DevControls, log: CallLog) : DevControls {
-    private val r = log.recorder("DevControls")
-
-    override fun uploaderPin() = r.returns("uploaderPin", inner.uploaderPin())
-    override fun createsPlainEvents() = r.answer("createsPlainEvents", inner.createsPlainEvents())
 }
 
 /** [ExtensionHost] as its clause's [CallLog] sees it. */

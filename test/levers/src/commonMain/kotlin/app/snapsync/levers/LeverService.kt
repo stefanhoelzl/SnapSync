@@ -177,7 +177,6 @@ val LEVER_SERVICES: List<LeverService<*>> = listOf<LeverService<*>>(
     ProcessMetricsLevers,
     CrashReporterLevers,
     SystemUiLevers,
-    DevControlsLevers,
     BuildLevers,
     DatabasesLevers,
     FilesLevers,

@@ -8,32 +8,22 @@ import kotlin.test.assertEquals
 class OsUploaderTest {
 
     @Test
-    fun `never registrable below 26_1 whatever the grant or switch`() {
-        for (access in PhotoAccess.entries) for (switch in ExtensionSwitch.entries) {
+    fun `never registrable below 26_1 whatever the grant`() {
+        for (access in PhotoAccess.entries) {
             assertEquals(
                 OsUploaderAdmission.NOT_REGISTRABLE,
-                OsUploaderAdmission.of(OsSupport.NOT_CARRIED, access, switch),
-                "$access / $switch",
+                OsUploaderAdmission.of(OsSupport.NOT_CARRIED, access),
+                "$access",
             )
         }
     }
 
     @Test
-    fun `registrable exactly under a full grant with the switch on`() {
+    fun `registrable exactly under a full grant`() {
         for (access in PhotoAccess.entries) {
             val expected = if (access == PhotoAccess.FULL) OsUploaderAdmission.REGISTRABLE else OsUploaderAdmission.NOT_REGISTRABLE
-            assertEquals(expected, OsUploaderAdmission.of(OsSupport.CARRIED, access, ExtensionSwitch.ON), "$access")
+            assertEquals(expected, OsUploaderAdmission.of(OsSupport.CARRIED, access), "$access")
         }
-        assertEquals(
-            OsUploaderAdmission.NOT_REGISTRABLE,
-            OsUploaderAdmission.of(OsSupport.CARRIED, PhotoAccess.FULL, ExtensionSwitch.OFF),
-        )
-    }
-
-    @Test
-    fun `each uploader has its own switch, on or off`() {
-        assertEquals(listOf(AppUploaderSwitch.ON, AppUploaderSwitch.OFF), AppUploaderSwitch.entries)
-        assertEquals(listOf(ExtensionSwitch.ON, ExtensionSwitch.OFF), ExtensionSwitch.entries)
     }
 
     @Test

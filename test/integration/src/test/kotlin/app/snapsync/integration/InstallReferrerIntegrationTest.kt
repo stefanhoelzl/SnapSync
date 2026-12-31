@@ -37,7 +37,7 @@ class InstallReferrerIntegrationTest {
     )
     fun a_referrer_carrying_an_invite_opens_its_join_screen() = behaviour {
         val (event, referrer) = given {
-            step("events are created plain", act = { devControls.encryptNewEvents(false) }, until = {})
+            creatingPlain()
             val event = registeredEvent()
             event to referrerOf(event)
         }

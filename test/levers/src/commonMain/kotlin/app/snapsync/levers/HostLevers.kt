@@ -110,9 +110,11 @@ interface AdaptersLevers {
     suspend fun current(): CurrentAdapters
 
     /**
-     * The next launch's [choice] — the adapters file's text, one `system=mock|real` per line — written, the mocked
-     * systems' state saved, and the app EXITS once the answer has left; its next start composes over it. Refused while
-     * this device is a member of an event, or for a choice this host cannot compose.
+     * The next launch's [choice] — the adapters file's text, one `system=mock|real` per line, and which
+     * uploaders can work (`uploaders=both|app|extension`) and how events are created (`new-events=encrypted|plain`) —
+     * written, the mocked systems' state saved, and the app EXITS once the answer has left; its next start composes over
+     * it. Refused for a choice this host cannot compose, and while this device is a member of an event for one that
+     * changes which systems are mocked.
      */
     suspend fun choose(choice: String): AdaptersWritten
 

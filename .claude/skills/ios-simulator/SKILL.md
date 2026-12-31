@@ -38,7 +38,7 @@ State these before writing a scenario against this host, or you will write one t
   `rig extension-host process` calls the **real** `UploadExtensionRoot`, so the shared `uploadCycle`,
   the entry gate, real PhotoKit discovery, the real selection policy, the real
   App-Group ledger and a real backend are all exercised. Both uploaders run over the one
-  ledger by design; to exercise one alone use `rig dev-controls pin --app false --extension true` (or the reverse).
+  ledger by design; to exercise one alone launch with `uploaders=extension` or `uploaders=app` (`rig-channel`).
 
   What this target substitutes, and nothing else, is the **OS upload-job subsystem**: the registration
   record and the job queue. You play the OS for both.
@@ -99,8 +99,8 @@ State these before writing a scenario against this host, or you will write one t
   gallery census is not clean proof either: a simulator ships with stock photos, so a device that imported
   3 reads `total: 9`.
 
-  **The app's uploader runs here too** (both uploaders run by default); `rig dev-controls pin --app true --extension false`
-  makes it run alone. Two members of one event, both directions, were
+  **The app's uploader runs here too** (both uploaders run by default); a launch with
+  `uploaders=app` makes it run alone (`rig-channel`). Two members of one event, both directions, were
   measured that way on 2026-08-26: A uploaded three photos and B — joined `DownloadOnly` off A's invite
   link — downloaded and imported all three.
 

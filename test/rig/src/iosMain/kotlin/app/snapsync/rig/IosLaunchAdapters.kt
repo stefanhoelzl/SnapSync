@@ -47,7 +47,6 @@ class RigLaunch internal constructor(
     val launch: LaunchAdapters,
     /** What the app composes over: the real adapters, with the adapter choice's mocked systems swapped in. */
     val ports: AppDevicePorts,
-    val controls: RigDevControls,
     val ui: RigUi,
     /** What the operator levers move: the mocked device — an idle one, for a launch that mocks nothing. */
     val world: MockWorld,
@@ -116,11 +115,10 @@ fun rigLaunch(platform: AppDevicePorts): RigLaunch {
     }
     chosen?.let(::keepSaving)
     val ports = launch.portsFor(real)
-    val controls = RigDevControls()
     val device = chosen?.device ?: MockDevice()
-    val world = launchWorld(device, mocked, ports, controls, mockBase = bakedUploadBase(), realBackend = REAL_BACKEND)
+    val world = launchWorld(device, mocked, ports, mockBase = bakedUploadBase(), realBackend = REAL_BACKEND)
     val events = deviceEvents(world)
-    return RigLaunch(launch, ports, controls, RigUi(ports.ui, screenShown(events)), world, events, real.files.value)
+    return RigLaunch(launch, ports, RigUi(ports.ui, screenShown(events)), world, events, real.files.value)
 }
 
 /**
@@ -135,8 +133,8 @@ internal fun adapterVerbs(launch: RigLaunch): AdapterVerbs =
         launchLine = launch.uncomposed?.let { "refused" } ?: launch.description,
         current = { it.copy(refusedBecause = (launch.launch as? LaunchAdapters.Refused)?.reasons.orEmpty()) },
         refusal = { choice ->
-            val incoherence = choice.incoherence()
-            if (incoherence.isEmpty()) null else "the adapter choice is not coherent: " + incoherence.joinToString("; ")
+            val broken = choice.incoherence() + choice.nothingUploads(osCarriesUploadExtension())
+            if (broken.isEmpty()) null else "the adapter choice cannot compose: " + broken.joinToString("; ")
         },
         save = launch::flush,
         next = "launch the app again — its next start, and every later one, composes over this adapter choice",

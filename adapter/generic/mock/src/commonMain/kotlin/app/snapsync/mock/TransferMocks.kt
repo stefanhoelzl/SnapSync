@@ -321,6 +321,9 @@ class UploadSessionMock(
     /** Whether every transfer fails before `create` has answered ([UploadSessionLevers.failAtOnce]). */
     @Volatile internal var failsAtOnce = false
 
+    /** The live transfers the session holds before `create` answers `LIMIT_EXCEEDED` ([UploadSessionLevers.transferLimit]). */
+    @Volatile internal var transferLimit = LIVE_CAP
+
     /** The drain reports the session has made — the count a relaunch is told it arrived after. */
     @Volatile internal var drains = 0
     internal val live = mutableListOf<Live>()
@@ -369,7 +372,7 @@ class UploadSessionMock(
                 return CreateOutcome.FAILED
             }
             val accepted = locked {
-                (live.size < LIVE_CAP).also { room ->
+                (live.size < transferLimit).also { room ->
                     if (room) {
                         val file = source as? TransferSource.File
                         val bytes = file?.let { read(it.path) }?.let { all ->
@@ -481,6 +484,10 @@ class UploadSessionOperator internal constructor(private val mock: UploadSession
 
     override suspend fun failAtOnce(on: Boolean) {
         mock.failsAtOnce = on
+    }
+
+    override suspend fun transferLimit(limit: Int?) {
+        mock.transferLimit = limit ?: UploadSessionMock.LIVE_CAP
     }
 
     /**

@@ -214,7 +214,7 @@ every rule once, with its gate.
 | An adapter's constructor takes no function; an adapter declares, with `@NeverAnswers`, the answers its code cannot give | `AdapterConstructorTest`, `NeverAnswersCheck` + `AdapterCoverageTest` | a callback wired past `inbound` is a seam nobody tests; an unclaimed cell is an untested answer |
 | Every port-grid cell is covered by a clause run against a real implementation, and recorded by its port's proxy | `ClauseCoversTest`, `ProxyCompletenessTest`, `ContractCoverageTest` | a mock that answers what no real adapter does tests nothing |
 | A platform's magic values, ABI integers and error tables stay in adapters | `PhotoKitAbiContainmentTest` + **review** | a bare literal no gate can see collides with the next platform's |
-| Production reads a development control only through `DevControls`, whose production adapter is inert — `NeverAnswers` declares what it never answers — and whose only other adapter is compiled into a rig build | `DevControlsContainmentTest` + `NeverAnswersCheck` | a test-only input with a declared constant production answer is a port's answer, not dead code; moving the uploader pin into a composition seam (rejected) would have hidden the same variability where nothing describes it |
+| Production has no development control. What a rig build does differently is an adapter its launch chose; `EntryEvents` is the one port only a rig listens to, and it answers nothing | `ModuleSetTest` + `MockContainmentTest` (what a rig launch chooses from is linked by no shipped root) | a switch the core reads is a branch shipped for a test. This replaces an earlier rule that kept one `DevControls` port and rejected moving the uploader pin into the composition as hiding the variability: it is now a declared line of the launch's adapter choice, not a hidden substitution |
 
 ### Inbound and entry
 
@@ -292,7 +292,7 @@ every rule once, with its gate.
 | The upload's layers are one graph both processes build (`UploadGraph`); the app-only pieces (`@AppProcessOnly`) cannot be built from what the extension links | `ExtensionSafetyTest`, `OptInPinsTest` | the extension's linkage is a platform limit, held by types |
 | Shells (`:app:ios`, `:app:ios:extension`, `:app:android`, `:app:jvm`, rig-contributed shell source) hold zero decisions | `detektAppShell` + `KotlinShellGuardTest` | every decision a root once held is unit-tested where it moved |
 | Swift is a transcriber: decision keywords only at pinned occurrences | `SwiftShellGuardTest` | Swift cannot be tested from Linux |
-| The build's adapter set is chosen at build time, by compilation: no flag is read, no inert stub ships, no shipped binary links a mock | the build scripts + `DevControlsContainmentTest`, `MockContainmentTest` | a remote-control affordance present in every binary is inert only by how it is started |
+| The build's adapter set is chosen at build time, by compilation: no flag is read, no inert stub ships, no shipped binary links a mock | the build scripts + `MockContainmentTest` | a remote-control affordance present in every binary is inert only by how it is started |
 | A tap crosses as a `UiIntent`, decided by one exhaustive intent table | `HostStatusActionsTest` + the compiler | the table clicked is the table that ships |
 | `:ui:screens` takes no `suspend` parameter; a function-typed `var` or a defaulted function parameter appears nowhere outside the core | `ScreensTakeNoSuspendSeamTest`, `LambdaSeamShapeTest` | the adapters, roots and screens are outside the core rules' scan |
 
@@ -371,7 +371,7 @@ now (`DeletionLedgerTest` keeps it dead).
 | | failures as values, no `@Throws` | `PortGridTest` + the contracts |
 | | ports never call ports; adapter constructors take no function | `PortsNeverCallPortsTest`, `AdapterConstructorTest` |
 | | every grid cell covered, recorded and claimed | `ClauseCoversTest`, `ProxyCompletenessTest`, `ContractCoverageTest`, `AdapterCoverageTest`, `NeverAnswersCheck` |
-| | the one development port | `DevControlsContainmentTest` |
+| | no development control: a rig build varies by its adapters alone | `ModuleSetTest`, `MockContainmentTest` |
 | inbound & entry | only the runtime implements a kind | `@SubclassOptInRequired(InboundImplementation)` |
 | | only a composition registers handlers | `ListenDoorTest`, `@CompositionOnly` |
 | | an entry point orders and never decides, and calls no port | `EntryPointShape`, `EntryPointsCallNoPortTest` |
@@ -426,7 +426,7 @@ name. Each row's gate is listed beside it.
 | The download store has one writer and one migrator, the app. The upload extension opens it read-only: no store suppresses nothing; an older schema **pauses** the pass (`UploadGate.Paused`, `OLD_SCHEMA`: `UploadPass.PAUSED`, answered to iOS as *processing*) and never runs it without suppression; an unopenable one stops it as `Unreadable` (`COULD_NOT_LOOK`, answered *failed*). The pause is asked only after the process's admission (`UploadGateRead`), so a partial grant never pauses | `ReceivedPhotosReaderTest`, `CycleVerdictsTest`, `PassGateTest` (a process that may not create never opens the echo store), `DatabasesContract` |
 | A received photo's library name is the sender's with a SnapSync mark (`ReceivedPhotoName`: a hash of the source ref, never an id), given to the library by `LibraryImport` — the library stores the name it is handed, and a join records each marked photo of the event's union that the store has no row for — read from the event window of the library (`GalleryReader.assets`; on Android the event albums' folders are part of the default gallery like any folder) — as that ref's import, BEFORE the config save and for every direction. **Nothing of a membership is shared before its recognition:** a pass that READ the union records `recognised(eventId)` in the download store, and the pass's gate withholds every pass before it (`UploadGate.recognition`, read by `UploadGateRead`) — in the app and in the extension, which reads the record read-only — and the status total stays uncounted until then; nor is anything imported — `ImportNextStaged` takes the `Recognised` only a pass that read the union mints, so a photo downloaded again is never saved twice. A union it cannot read settles nothing, so the next pass (foreground, wake, import drain, network return) asks again. A selection change that brings marked photos the store does not record withdraws the record before the snapshot is published and recognises them first (`SelectionRecognition`: `RecognitionNeeded`, `WithholdRecognition`). The mark is read, never a selection rule: suppression stays `NotEcho` over the store | `ReceivedPhotoNameTest` (the token is a stored format, pinned), `LibraryImportTest` (the import names each file with the mark), `GalleryImportContract` (`AN_IMPORT_KEEPS_THE_NAME_IT_WAS_GIVEN`), `RecognitionRecordsTest` (adoption), `RecognizeReceivedPhotosTest` (recognition), `PassGateTest`, `StatusRefreshTest`, `ReinstallIntegrationTest` |
 | A process-constant value (build version and number, baked host, store page, push environment, OS version, device model) is read from the `BuildInfo` port — raw, as the platform states it — never handed to a composition as a value or a thunk; whether the OS carries the upload-extension mechanism is the `ExtensionRegistry`'s `supported`. The boot banner and a dump's environment are composed from these facts (`startProcess`, the report's `ReportedEnvironment`); a root logs only what it alone knows, after composing | `PortBundleTest`, `BuildInfoContract`, `ExtensionRegistryContract` |
-| What the operating system tells a process arrives through **entry ports**, each an event port named for one external system: the app's `Lifecycle` (became active / is leaving it), `Links` (a link delivered, raw), `PushNotifications` (the token, its failure, a silent push with its `Completion`), `Ui<S, I>` (show a state; a person's intent, a live screen — generic over the screen's vocabulary, bound to `UiState`/`UiIntent` in `AppPorts`, so the port names no screen type) and `DevControls` (the build's switches and reset), and the extension's `ExtensionHost` (an invocation, answered as the platform's three-case `ProcessingAnswer`, and its end). An adapter hands deliveries over raw and in platform-independent values, through the inbound kind its handler is typed by (`docs/patterns.md`); what one runs is the composition's entry point. Each root keeps one-line forwarders for its Swift callbacks and holds no entry of its own | `EntryIntegrationTest` + `OsCompletionIntegrationTest` (the entry points' promises over the JVM root, through the rig) + `ExtensionEntryTest` + `ListenDoorTest` + shell gates. Naming is **review** |
+| What the operating system tells a process arrives through **entry ports**, each an event port named for one external system: the app's `Lifecycle` (became active / is leaving it), `Links` (a link delivered, raw), `PushNotifications` (the token, its failure, a silent push with its `Completion`), `Ui<S, I>` (show a state; a person's intent, a live screen — generic over the screen's vocabulary, bound to `UiState`/`UiIntent` in `AppPorts`, so the port names no screen type), and the extension's `ExtensionHost` (an invocation, answered as the platform's three-case `ProcessingAnswer`, and its end). An adapter hands deliveries over raw and in platform-independent values, through the inbound kind its handler is typed by (`docs/patterns.md`); what one runs is the composition's entry point. Each root keeps one-line forwarders for its Swift callbacks and holds no entry of its own | `EntryIntegrationTest` + `OsCompletionIntegrationTest` (the entry points' promises over the JVM root, through the rig) + `ExtensionEntryTest` + `ListenDoorTest` + shell gates. Naming is **review** |
 | The partial grant's selection observer opens on composition (`Gallery.observeChanges`), on every start — a background one included, so a wake that builds no screen still learns the selection and its uploads are not withheld; the latest snapshot is kept for a consumer that attaches late | `EntryIntegrationTest` + `SelectionSnapshotLaneTest` |
 
 **The entry table** — every delivery an event port makes, the inbound kind it is, and the entry point that takes it (`entrypoints/`, `docs/patterns.md`):
@@ -532,7 +532,7 @@ system it stands in for. The contract code **is** the specification of a port's 
   calls through an `internal` seam (`KeychainApi`, `AppAttestApi`, `BackgroundTaskApi`, ...).
 
 - **An entry port's contract states what its adapter delivers, never what a delivery runs.** `LifecycleContract`,
-  `LinksContract`, `PushNotificationsContract`, `ExtensionHostContract` and `DevControlsContract` hold each adapter to
+  `LinksContract`, `PushNotificationsContract` and `ExtensionHostContract` hold each adapter to
   handing the platform's deliveries to the handlers registered on it — raw, once, in order, through the inbound kind
   each is typed by, a completion with the message it came with — driven through the adapter's own platform entries (the calls the OS's callbacks make). What an entry
   point promises — which work runs, when a completion is answered, which deliveries assemble the host — is the
@@ -1833,8 +1833,9 @@ plaintext a UTF-8 JSON object, today {"name": "…"}
 - **The key** is the domain's `EventKey`, a secret type: its bytes are read only behind `@KeyMaterial` (its text form
   `EventKeyText`, its id's derivation `EventKeyIds`, the cipher) and made from bytes only behind `@MakesEventKey`
   (`EventKeyText`, `EventKeyIds.mint`); `IdentifiedKey` is the evidence that its id was derived. A new event's key is
-  minted by the creating device (`NewEventKeys`, unless `DevControls.createsPlainEvents` — inert `true` in production
-  until encrypted creation is re-enabled; a rig build answers `true` only after `dev-controls.encryptNewEvents(false)`),
+  minted by the creating device (`NewEventKeys`, where `BuildInfo.newEvents` says `ENCRYPTED` — every shipped build says
+  `PLAIN` until encrypted creation is re-enabled (`ShippedNewEventsTest`); a rig build says it unless its launch chose
+  `new-events=plain`),
   sent as its id alone (`POST /events {keyId}`), and kept on every member's device by `EventKeyStore` in the secure
   store's shared slot `EncryptionSlots.EVENT_KEY` — kept by the join (its `KeptKey` is what `EnrollDevice` requires),
   forgotten with the evidence that it may be: a leave (`LeftMembership`), a sweep of a failed leave's leftovers
@@ -2215,8 +2216,7 @@ on ≥26.1, false here, where the *app* invokes its own cycle. `onForeground` wa
 uploaded the camera roll of a member who had been promised "you won't share yours".
 
 **The upload lifecycle is NOT decided here** either (same capability). `SnapSyncRoot` supplies only
-**ports** — among them the `ExtensionRegistry`, whose `supported` says whether this OS carries the extension, and
-`DevControls`, the rig's per-uploader pin. What each membership transition does (join · reconfigure · launch ·
+**ports** — among them the `ExtensionRegistry`, whose `supported` says whether this OS carries the extension. What each membership transition does (join · reconfigure · launch ·
 grant change) is the domain's `UploaderChange` (`registration`) and `UploaderArming`, applied by the use case
 `ReconcileUploader` from data's `OsUploader.admission` and `standing` read fresh at that moment: it registers the
 extension through `ExtensionRegistrar.register` (the disable → enable ritual — never a bare enable — and only with
@@ -2340,10 +2340,11 @@ rig's boot hook, not compiled in without `-Psnapsync.rig=true`).
   layers (`SessionTier`), whose sequences (`TopUp`, `WalkAndPublish`, `UploadOwn`) the app's runtime runs single-flight. Below 26.1 it is the only uploader; from 26.1
   it runs beside the extension, both writing the one App-Group ledger (every write a guarded single transaction).
 
-**Exercising one uploader alone on a device works through the rig**: `rig dev-controls pin --app true|false --extension true|false`
-(`rig-channel`). `extension=off` deregisters the extension (`ExtensionRegistrar.followSwitch`); `app=off` makes the
-app's uploader withhold (`AppUploaderAdmission`). Both read the pin through `UploaderSwitches` over
-`DevControls.uploaderPin`.
+**Exercising one uploader alone on a device is a rig launch's choice** (`docs/testing.md`, "Launch-time adapters"),
+never a switch the core reads. `uploaders=app` composes over a registration that can be removed but not added
+(`WithheldExtensionRegistry`), and the extension's own process answers without composing. `uploaders=extension`
+composes over a transfer session that is always full (`FullTransferSession`): the app starts no transfer, and goes on
+walking the library, placing photos in the album and declaring them.
 
 There is **no host axis** any more: nothing reads `SIMULATOR_DEVICE_NAME`, and there is no
 simulator-specific session. The transport used to be downgraded to a foreground session on the
@@ -2353,8 +2354,8 @@ simulator, on an unmeasured belief that a background one could not run there; me
 `handleEventsForBackgroundURLSession` on a simulator is still unproven.
 
 ⚠️ The OS's upload-job registration lives in the **system**, not the app, and survives relaunch and
-reinstall. To exercise the app's uploader alone on a ≥26.1 device, switch the extension off with `rig-channel`'s
-`rig dev-controls pin --app true --extension false`. The on-device loop is in the **`snapsync-device`** skill . Irrelevant on a real 18–26.0 device, where no appex can exist at all.
+reinstall. To exercise the app's uploader alone on a ≥26.1 device, launch the rig build with `uploaders=app`
+(`rig-channel`). The on-device loop is in the **`snapsync-device`** skill . Irrelevant on a real 18–26.0 device, where no appex can exist at all.
 
 ### Gotchas
 

@@ -31,5 +31,5 @@ for both modules and catches iOS-only Kotlin breakage without a Mac.
   one fails at link time, not at call time.
 - **In-memory SQLite on Native** shares a database across connections through shared-cache: give each instance a
   **unique db name**, or tests and instances leak into each other.
-- To exercise one uploader alone on a ≥26.1 device, use the rig: `rig dev-controls pin --app true --extension false`
+- To exercise one uploader alone on a ≥26.1 device, launch the rig build with `uploaders=app`
   (`rig-channel`). The OS's upload-job registration lives in the system and survives relaunch and reinstall.

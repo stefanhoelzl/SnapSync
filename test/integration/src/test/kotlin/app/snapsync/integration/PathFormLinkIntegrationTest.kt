@@ -28,7 +28,7 @@ class PathFormLinkIntegrationTest {
     fun a_path_form_link_opens_the_join_screen_for_its_event() = behaviour {
         val event = given {
             // The bare path form names a PLAIN event; an encrypted one's carries its key (`EncryptedEventIntegrationTest`).
-            step("plain events", act = { devControls.encryptNewEvents(false) }, until = {})
+            creatingPlain()
             registeredEvent(name = "Anna's 40th")
         }
 

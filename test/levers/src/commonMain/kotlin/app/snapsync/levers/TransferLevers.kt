@@ -87,6 +87,12 @@ interface UploadSessionLevers {
      */
     suspend fun failAtOnce(on: Boolean)
 
+    /**
+     * How many live transfers the session holds: `create` answers `LIMIT_EXCEEDED` at or above [limit] — `0`, a session
+     * that takes none; omitted, the platform's own cap.
+     */
+    suspend fun transferLimit(limit: Int? = null)
+
     @OptIn(ExperimentalRpcApi::class)
     companion object : LeverService<UploadSessionLevers>(
         UploadSessionLevers::class,

@@ -206,26 +206,23 @@ release after 0.7.
 - **What:** 0.6 ships with encrypted creation switched off in production, so every invite it shares opens on 0.4
   (`openspec/changes/archive/2026-10-12-defer-encrypt-by-default`). Every encrypted-event path stays built and tested; only creation is
   off. A rig build already encrypts by default.
-  - `adapter/generic/app/.../dev/InertDevControls.kt`: `createsPlainEvents()` answers `true` — and its KDoc, and
-    `InertDevControlsTest`.
-  - The KDoc of `DevControls.createsPlainEvents` (`core/ports`) and `NewEventKeys`
-    (`core/data/.../crypto/NewEventKeys.kt`).
-  - `DevControlsContract`: the shipped clause expects `true`, the switched clause `false`, and
-    `RigDevControlsContractTest` sets `encrypts = true` for `SWITCHED`.
+  - The production adapter sets say `NewEvents.PLAIN`: `app/ios/src/prod/.../ProdPlatformAdapters.kt`,
+    `app/ios/extension/src/entries/.../ExtensionAdapters.kt` and `app/android/src/prod/.../ProdPlatformAdapters.kt`,
+    pinned by `ShippedNewEventsTest`.
+  - The KDoc of `BuildInfo.newEvents` (`core/ports`) and of `BuildLevers.newEvents` (`test/levers`).
   - The `invite-link` spec: "Every invite form opens in every future version" says every event this version creates
     is plain with the fragment form, and "Only the whole invite opens an event's photos" speaks of "an encrypted
     event".
   - The Privacy Policy in `site/src/pages/index.astro` ("What we process, and why", "Photos you share") lost its
     encryption paragraph.
   - `docs/architecture.md` ("The encrypted file format"),
-    `.claude/skills/rig-channel/SKILL.md` (`device/encrypt-new-events`), and the KDoc of
+    `.claude/skills/rig-channel/SKILL.md` (`new-events=plain`), and the KDoc of
     `EncryptedEventIntegrationTest`.
 - **Why:** 0.4 cannot open an encrypted event's invite, and the floor could not rise before the 0.6 promote.
 - **Re-enable:** one OpenSpec change. It MODIFIES both `invite-link` requirements back: every event this version
   creates is encrypted, with the keyed path form as its QR code and shared link, and the scenario "A new event's
   invite carries its key" (re-point `EncryptedEventIntegrationTest`'s `@Verifies` to it). In the code:
-  - flip `InertDevControls` to `false`, with its test and KDoc;
-  - restore the KDoc, the contract and the rig binding as they were before `defer-encrypt-by-default`;
+  - the three production adapter sets say `NewEvents.ENCRYPTED`, with `ShippedNewEventsTest` and the KDoc;
   - reword the docs and the skill.
   - Put the policy paragraph back after "…deleted with the event (see below).", with `<version>` the release's own:
     > In an event created with SnapSync `<version>` or later, every photo is stored encrypted, with a key that exists
@@ -408,8 +405,8 @@ build in use keys a photo by the name it holds, and puts no names in its manifes
 
 ### Plain events (api + app + site)
 - **What:** everything that still creates, joins, uploads to, downloads from or shows an event without a key:
-  - the rig's plain create: `DevControls.createsPlainEvents`, `device/encrypt-new-events?on=false`, the tests
-    that use it (`EncryptedEventIntegrationTest`, `PathFormLinkIntegrationTest`)
+  - the rig's plain create: `BuildInfo.newEvents` with `NewEvents` (nothing is left to say), the adapters file's
+    `new-events` line, `build.newEvents`, the tests that use it (`EncryptedEventIntegrationTest`, `PathFormLinkIntegrationTest`)
   - the api's keyless `POST /events` (`keyId` optional in `api/src/routes/shared.ts`, `key_id` NULL in
     `api/src/db.ts`) and the plain branch of `api/src/routes/encrypted-upload.ts`
   - the app's plain branches: `Encryption.Plain` (`openedBy`), `InviteLinkText.format`'s fragment form,

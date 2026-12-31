@@ -90,7 +90,6 @@ class DeclaredPhotosIntegrationTest {
         // before their bytes land — the declaration the receiver's total is counted from (the test above).
         val all = (1..4).map { "S$it" } // the app session's live transfers at once
         given {
-            step("only the app uploads", act = { devControls.pin(app = true, extension = false) }, until = {})
             joinedEvent()
         }
 
@@ -185,7 +184,6 @@ class DeclaredPhotosIntegrationTest {
     )
     fun switching_sharing_off_counts_only_the_others_photos_as_received() = behaviour {
         given {
-            step("only the app uploads", act = { devControls.pin(app = true, extension = false) }, until = {})
             joinedEvent()
             step("MINE taken, its transfer created", act = {
                 takePhoto("MINE")

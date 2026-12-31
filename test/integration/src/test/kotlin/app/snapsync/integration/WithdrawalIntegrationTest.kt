@@ -108,10 +108,10 @@ class WithdrawalIntegrationTest {
 
         // From the settings, no Save: the member keeps receiving and stops sharing.
         whenever { reconfigure(Choices(direction = Direction.DownloadOnly)) }
-        then { screen<Layer.Joined> { !it.membership.shares && it.membership.receives } }
-
-        whenever { cycle() }
-        then { withdrawn("MINE") }
+        then {
+            screen<Layer.Joined> { !it.membership.shares && it.membership.receives }
+            withdrawn("MINE")
+        }
     }
 
     @Test

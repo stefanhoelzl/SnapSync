@@ -5,7 +5,6 @@ import app.snapsync.control.Person
 import app.snapsync.levers.BackendLevers
 import app.snapsync.levers.BuildLevers
 import app.snapsync.levers.DatabasesLevers
-import app.snapsync.levers.DevControlsLevers
 import app.snapsync.levers.DeviceConditionsLevers
 import app.snapsync.levers.DeviceLevers
 import app.snapsync.levers.DownloadSessionLevers
@@ -259,9 +258,6 @@ class Acts internal constructor(
 
     /** The platform's own UI: what refuses a hand-over, and the member leaving the Settings page. */
     val systemUi: SystemUiLevers = client.levers(SystemUiLevers)
-
-    /** The build's development controls. */
-    val devControls: DevControlsLevers = client.levers(DevControlsLevers)
 
     /** The build itself: the version it declares. */
     val build: BuildLevers = client.levers(BuildLevers)

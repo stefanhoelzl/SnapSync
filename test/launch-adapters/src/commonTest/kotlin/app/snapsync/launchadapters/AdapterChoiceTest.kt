@@ -1,6 +1,7 @@
 package app.snapsync.launchadapters
 
 import app.snapsync.mock.MockedSystem
+import app.snapsync.ports.NewEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -30,7 +31,7 @@ class AdapterChoiceTest {
     fun render_names_every_system_and_parses_back_to_the_same_choice() {
         val choice = AdapterChoice(setOf(MockedSystem.BACKEND, MockedSystem.LIBRARY, MockedSystem.PUSH))
         val text = choice.render()
-        assertEquals(MockedSystem.entries.size, text.lines().count { it.isNotBlank() })
+        assertEquals(MockedSystem.entries.size + 2, text.lines().count { it.isNotBlank() }, "and the two others")
         assertEquals(choice, parsed(text))
         assertEquals(AdapterChoice.ALL_MOCK, parsed(AdapterChoice.ALL_MOCK.render()))
     }
@@ -43,6 +44,26 @@ class AdapterChoiceTest {
         assertTrue(found[1].contains("line 2") && found[1].contains("`mock` or `real`"))
         assertTrue(found[2].contains("line 3") && found[2].contains("not a `system=mock|real` assignment"))
         assertTrue(found[3].contains("line 5") && found[3].contains("second time"))
+    }
+
+    @Test
+    fun the_uploaders_and_the_new_events_are_read_rendered_and_told_beside_the_systems() {
+        val choice = parsed("clock=mock\nuploaders=app\nnew-events=plain\n")
+        assertEquals(Uploaders.APP, choice.uploaders)
+        assertEquals(NewEvents.PLAIN, choice.newEvents)
+        assertEquals(choice, parsed(choice.render()))
+        assertEquals("mocked: clock; uploaders=app; new-events=plain", choice.toString())
+        assertEquals(Uploaders.BOTH, parsed("").uploaders)
+        assertEquals(NewEvents.ENCRYPTED, parsed("").newEvents)
+        assertTrue("`both` or `app` or `extension`" in problems("uploaders=none").single())
+    }
+
+    @Test
+    fun the_extension_alone_is_no_choice_where_there_is_none() {
+        val choice = AdapterChoice(emptySet(), uploaders = Uploaders.EXTENSION)
+        assertEquals(emptyList(), choice.nothingUploads(carriesExtension = true))
+        assertEquals(1, choice.nothingUploads(carriesExtension = false).size)
+        assertEquals(emptyList(), AdapterChoice.ALL_REAL.nothingUploads(carriesExtension = false))
     }
 
     @Test

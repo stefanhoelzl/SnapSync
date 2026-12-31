@@ -11,6 +11,7 @@ import app.snapsync.contracts.Host
 import app.snapsync.contracts.proxy.recorded
 import app.snapsync.contracts.verify
 import app.snapsync.ports.BuildInfo
+import app.snapsync.ports.NewEvents
 import kotlin.test.Test
 
 /**
@@ -19,7 +20,7 @@ import kotlin.test.Test
  */
 class AndroidBuildInfoContractTest {
 
-    private fun build(distributed: Boolean) = AndroidBuildInfo(
+    private fun build(distributed: Boolean, newEvents: NewEvents) = AndroidBuildInfo(
         appVersion = "1.2",
         buildNumber = "2140",
         uploadHost = "https://snapsync.example/api/v2",
@@ -28,6 +29,7 @@ class AndroidBuildInfoContractTest {
         processId = context.packageName,
         dsn = if (distributed) "https://key@bugsink.example/1" else "",
         reporterEnvironment = "development",
+        newEvents = newEvents,
     )
 
     private val binding = object : Binding<BuildInfoState, BuildInfo> {
@@ -39,10 +41,14 @@ class AndroidBuildInfoContractTest {
             BuildInfoState.BUNDLED,
             BuildInfoState.UNREPORTED_AND_UNLISTED,
             BuildInfoState.ON_ANDROID,
+            BuildInfoState.CREATES_PLAIN_EVENTS,
+            BuildInfoState.CREATES_ENCRYPTED_EVENTS,
         )
         override fun create(state: BuildInfoState, clauseId: String, log: CallLog): Entered<BuildInfo> =
             if (state in reaches) {
-                Entered.Ready(build(distributed = state == BuildInfoState.REPORTING_AND_LISTED).recorded(log))
+                val newEvents =
+                    if (state == BuildInfoState.CREATES_ENCRYPTED_EVENTS) NewEvents.ENCRYPTED else NewEvents.PLAIN
+                Entered.Ready(build(state == BuildInfoState.REPORTING_AND_LISTED, newEvents).recorded(log))
             } else {
                 Entered.Unreachable("an Android process has its package for a bundle, and runs on Android")
             }

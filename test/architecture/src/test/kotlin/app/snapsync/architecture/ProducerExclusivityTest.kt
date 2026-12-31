@@ -13,7 +13,6 @@ import app.snapsync.data.store.StoredDate
 import app.snapsync.data.store.db.LedgerDatabase
 import app.snapsync.data.upload.ExtensionRegistrar
 import app.snapsync.data.upload.OsUploader
-import app.snapsync.data.upload.UploaderSwitches
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
@@ -21,7 +20,6 @@ import app.snapsync.domain.membership.LeftMembership
 import app.snapsync.domain.membership.MintsLeftMembership
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
-import app.snapsync.domain.upload.ExtensionSwitch
 import app.snapsync.domain.upload.OsSupport
 import app.snapsync.domain.upload.OsUploaderAdmission
 import app.snapsync.domain.upload.UploaderChange
@@ -31,12 +29,10 @@ import app.snapsync.mock.inMemoryDatabases
 import app.snapsync.mock.inMemoryFiles
 import app.snapsync.mock.inMemoryPreferences
 import app.snapsync.ports.DbResult
-import app.snapsync.ports.DevControls
 import app.snapsync.ports.ExtensionRegistry
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.RegistrationAnswer
 import app.snapsync.ports.RegistrationState
-import app.snapsync.ports.UploaderPin
 import app.snapsync.testids.testEventId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -138,7 +134,7 @@ class ProducerExclusivityTest {
         val registrar = ExtensionRegistrar(registry)
         val reconcile = ReconcileUploader(
             membership,
-            OsUploader(registry, UploaderSwitches(NoPin), grantRead),
+            OsUploader(registry, grantRead),
             grantRead,
             registrar,
         )
@@ -198,9 +194,7 @@ class ProducerExclusivityTest {
         // The sharper risk, with no other guard in this module: below 26.1 the registration selector does not
         // exist, so a registrable cell there is a dead process, not a wrong choice.
         for (grant in LibraryGrant.entries) {
-            for (pin in listOf(null, UploaderPin(), UploaderPin(app = false), UploaderPin(extension = false))) {
-                assertTrue(!registrable(false, grant, pin), "registrable below 26.1: $grant / $pin")
-            }
+            assertTrue(!registrable(false, grant), "registrable below 26.1: $grant")
         }
     }
 
@@ -246,24 +240,16 @@ class ProducerExclusivityTest {
             )
             assertTrue(writes.isEmpty() || !wasConfirmed, "a compared transition re-registered a live record — $where")
         }
-        if (step == Step.Join && registrable(device.osSupported, device.grant, pin = null)) {
+        if (step == Step.Join && registrable(device.osSupported, device.grant)) {
             assertTrue(device.registry.registered, "a join where registrable left the extension unregistered — $where")
         }
     }
-
-    /** The rig's switches as a production build reads them: no pin. */
-    private object NoPin : DevControls {
-        override fun uploaderPin(): UploaderPin? = null
-
-        override fun createsPlainEvents(): Boolean = false
-    }
 }
 
-/** Whether the extension may be registered for [supported], [grant] and [pin] — the domain's verdict, as the app reads it. */
-private fun registrable(supported: Boolean, grant: LibraryGrant, pin: UploaderPin?): Boolean = OsUploaderAdmission.of(
+/** Whether the extension may be registered for [supported] and [grant] — the domain's verdict, as the app reads it. */
+private fun registrable(supported: Boolean, grant: LibraryGrant): Boolean = OsUploaderAdmission.of(
     if (supported) OsSupport.CARRIED else OsSupport.NOT_CARRIED,
     PhotoGrants.of(grant).access,
-    if (pin?.extension == false) ExtensionSwitch.OFF else ExtensionSwitch.ON,
 ) == OsUploaderAdmission.REGISTRABLE
 
 /** The membership a join persists. */

@@ -55,7 +55,7 @@ holds nothing.
 **Uninstall** the app before installing a build with a different backend baked in — **every time, in both
 directions**, including going back to production. There is no reset to run instead: `SNAPSYNC_RESET_STATE` is gone
 (production Kotlin declares no `SNAPSYNC_*` launch trigger, and a build guard fails if one returns), and so is the
-control channel's `dev-controls reset` (phase 4.5, "receiving"). An update in place keeps every store.
+control channel's reset verb (phase 4.5, "receiving"). An update in place keeps every store.
 
 On the **A40** no tunnel is needed: `adb -s <serial> reverse tcp:8080 tcp:8080` makes the phone's loopback the
 host's, exactly as on the emulator — build with `-Psnapsync.deployment=local` (load `snapsync-android`).

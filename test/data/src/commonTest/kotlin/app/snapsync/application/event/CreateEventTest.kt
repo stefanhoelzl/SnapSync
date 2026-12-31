@@ -16,8 +16,10 @@ import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.request.CreateRequest
 import app.snapsync.domain.request.RequestId
 import app.snapsync.format.TimestampText
-import app.snapsync.mock.DevControlsMock
+import app.snapsync.mock.BuildInfoMock
+import app.snapsync.mock.BuildNewEvents
 import app.snapsync.mock.fakeCrypto
+import app.snapsync.ports.NewEvents
 import app.snapsync.testids.testEventId
 import app.snapsync.wire.models.EventCreate
 import app.snapsync.wire.runtime.WireJson
@@ -44,11 +46,13 @@ class CreateEventTest {
                 """"capacity":40,"deletesAt":"2026-07-31T00:00:00Z","closedAt":null,"completedAt":null}""",
         )
     }
-    private val controls = DevControlsMock()
     private val ids = EventKeyIds(fakeCrypto())
-    private val create = CreateEvent(
+    private val create = creating(NewEvents.ENCRYPTED)
+
+    /** The create a build whose new events are [stored] runs. */
+    private fun creating(stored: NewEvents) = CreateEvent(
         EventCreation(BackendGateway(exchangeOver(transport), ScriptedCredential("T1")), MetaCipher(fakeCrypto())),
-        NewEventKeys(ids, controls.port()),
+        NewEventKeys(ids, BuildInfoMock(newEvents = BuildNewEvents(stored)).port()),
     )
 
     private fun request(name: String = "Party") = CreateRequest(
@@ -77,8 +81,7 @@ class CreateEventTest {
 
     @Test
     fun `a build that creates plain events mints no key and sends no key id`() = runTest {
-        controls.encrypts = false
-        val created = assertIs<CreateResult.Created>(create(request()))
+        val created = assertIs<CreateResult.Created>(creating(NewEvents.PLAIN)(request()))
         assertNull(sent().keyId)
         assertNull(created.key)
     }

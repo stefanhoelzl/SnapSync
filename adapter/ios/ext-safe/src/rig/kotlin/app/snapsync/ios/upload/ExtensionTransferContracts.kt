@@ -35,6 +35,7 @@ import app.snapsync.inbound.Log
 import app.snapsync.ports.CreateOutcome
 import app.snapsync.ports.GalleryResourceHandle
 import app.snapsync.ports.LibraryGrant
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.TransferNetwork
 import app.snapsync.ports.UploadTarget
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -261,7 +262,7 @@ internal fun transferRunStep(clauseId: String, call: Int, tape: String?): Step {
         return Step.Continue(recorder.recording(emptyList()).render())
     }
     val results = run(single(clause), ExtensionPhotoKitUploadBinding(recorder))
-    val env = IosBuildInfo()
+    val env = IosBuildInfo(NewEvents.PLAIN)
     val header = listOf(
         "contract" to OsUploadQueueContract.name,
         "host" to Host.IOS_DEVICE_PHOTOKIT_EXT.name,

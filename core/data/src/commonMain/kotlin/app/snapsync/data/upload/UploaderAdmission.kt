@@ -2,7 +2,6 @@ package app.snapsync.data.upload
 
 import app.snapsync.data.gallery.GalleryGrantRead
 import app.snapsync.data.sharing.OwnPhotos
-import app.snapsync.domain.upload.AppUploaderSwitch
 import app.snapsync.domain.upload.UploadAdmission
 import app.snapsync.ports.GalleryReader
 
@@ -11,12 +10,9 @@ interface UploaderAdmission {
     fun admission(): UploadAdmission
 }
 
-/** The app's: once the grant's read plan can read — and while the rig's switch (on in every shipped build) is on. */
-class AppUploaderAdmission(private val photos: OwnPhotos, private val switches: UploaderSwitches) : UploaderAdmission {
-    override fun admission(): UploadAdmission = when (switches.app()) {
-        AppUploaderSwitch.ON -> UploadAdmission.forApp(photos.plan())
-        AppUploaderSwitch.OFF -> UploadAdmission.WITHHELD
-    }
+/** The app's: once the grant's read plan can read. */
+class AppUploaderAdmission(private val photos: OwnPhotos) : UploaderAdmission {
+    override fun admission(): UploadAdmission = UploadAdmission.forApp(photos.plan())
 }
 
 /** The upload extension's: only under a full grant, read from its own gallery at the pass. */

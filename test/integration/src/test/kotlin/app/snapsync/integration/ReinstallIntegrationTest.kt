@@ -397,9 +397,8 @@ class ReinstallIntegrationTest {
                 screen<Layer.Joined>()
                 settled { true }
             })
-            step("a partial grant, both uploaders on", act = {
+            step("a partial grant", act = {
                 library.permission(PhotoGrant.LIMITED)
-                devControls.pin(app = true, extension = true)
             }, until = { settled { true } })
             step("OWN selected, and the app in front", act = {
                 library.changeSelection(listOf("OWN"))
@@ -440,9 +439,8 @@ class ReinstallIntegrationTest {
                 screen<Layer.Joined>()
                 settled { true }
             })
-            step("a partial grant, both uploaders on", act = {
+            step("a partial grant", act = {
                 library.permission(PhotoGrant.LIMITED)
-                devControls.pin(app = true, extension = true)
             }, until = { settled { true } })
             step("OWN selected, and the app in front", act = {
                 library.changeSelection(listOf("OWN"))

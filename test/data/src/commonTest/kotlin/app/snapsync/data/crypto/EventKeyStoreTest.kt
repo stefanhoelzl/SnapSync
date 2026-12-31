@@ -15,9 +15,11 @@ import app.snapsync.inbound.Log
 import app.snapsync.inbound.LogLevel
 import app.snapsync.inbound.LogLine
 import app.snapsync.inbound.LogWriter
-import app.snapsync.mock.DevControlsMock
+import app.snapsync.mock.BuildInfoMock
+import app.snapsync.mock.BuildNewEvents
 import app.snapsync.mock.fakeCrypto
 import app.snapsync.ports.Crypto
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.StoredProtection
 import app.snapsync.testids.testEventId
@@ -172,10 +174,8 @@ class EventKeyStoreTest {
 
     @Test
     fun `a new event is encrypted under a fresh key unless the build creates plain ones`() {
-        val controls = DevControlsMock()
-        val keys = NewEventKeys(ids, controls.port())
-        assertIs<NewEventKey.Encrypted>(keys.forNewEvent())
-        controls.encrypts = false
-        assertEquals(NewEventKey.Plain, keys.forNewEvent())
+        fun keys(created: NewEvents) = NewEventKeys(ids, BuildInfoMock(newEvents = BuildNewEvents(created)).port())
+        assertIs<NewEventKey.Encrypted>(keys(NewEvents.ENCRYPTED).forNewEvent())
+        assertEquals(NewEventKey.Plain, keys(NewEvents.PLAIN).forNewEvent())
     }
 }

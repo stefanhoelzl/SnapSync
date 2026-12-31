@@ -67,6 +67,7 @@ import app.snapsync.ports.GalleryReader
 import app.snapsync.ports.ImportFile
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.NetworkMonitor
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.PlatformAlbumId
 import app.snapsync.ports.PlatformAssetId
 import app.snapsync.ports.ProcessInfo
@@ -382,11 +383,11 @@ class SimAppBuildInfoBinding : Binding<BuildInfoState, BuildInfo> {
     override val host = Host.IOS_SIM_APP
     override val kind = BindingKind.Live
     override val adapter = IosBuildInfo::class
-    override val reaches = setOf(BuildInfoState.BUNDLED, BuildInfoState.ON_IOS)
+    override val reaches = setOf(BuildInfoState.BUNDLED, BuildInfoState.ON_IOS, BuildInfoState.CREATES_PLAIN_EVENTS)
 
     override fun create(state: BuildInfoState, clauseId: String, log: CallLog): Entered<BuildInfo> =
         if (state in reaches) {
-            Entered.Ready(IosBuildInfo().recorded(log))
+            Entered.Ready(IosBuildInfo(NewEvents.PLAIN).recorded(log))
         } else {
             Entered.Unreachable("a rig build on a simulator is neither distributed nor bundle-less")
         }

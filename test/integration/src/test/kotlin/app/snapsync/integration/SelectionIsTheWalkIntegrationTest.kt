@@ -54,7 +54,7 @@ class SelectionIsTheWalkIntegrationTest {
         // so the app's uploader is the one that runs: its selection change walks the read selection.
         whenever {
             library.permission(PhotoGrant.LIMITED)
-            devControls.pin(app = true, extension = true)
+            uploadSession.transferLimit()
             library.changeSelection(listOf("A", "B"))
             advance(5.seconds) // the screen re-reads what changed
         }
@@ -104,7 +104,7 @@ class SelectionIsTheWalkIntegrationTest {
         // runs the app's uploader, whose admission withholds on an unread selection.
         whenever {
             library.permission(PhotoGrant.LIMITED)
-            devControls.pin(app = true, extension = true)
+            uploadSession.transferLimit()
             os.foreground()
         }
         then {

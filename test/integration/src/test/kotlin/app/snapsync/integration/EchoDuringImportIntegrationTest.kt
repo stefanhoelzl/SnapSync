@@ -18,9 +18,6 @@ import kotlin.test.Test
  */
 class EchoDuringImportIntegrationTest {
 
-    private suspend fun Given.appUploadsOnly() =
-        step("only the app uploads", act = { devControls.pin(app = true, extension = false) }, until = {})
-
     /** A foreign photo's import parked, [afterCommit] its asset in the library, or else not yet. */
     private suspend fun Given.importParked(afterCommit: Boolean) {
         downloadStarted(DEV_F, ASSET)
@@ -62,7 +59,6 @@ class EchoDuringImportIntegrationTest {
     @Verifies(spec = "receiving-photos", requirement = "Received photos are never shared back")
     fun a_wake_while_an_import_has_not_committed_shares_only_the_members_own() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             importParked(afterCommit = false)
         }
@@ -83,7 +79,6 @@ class EchoDuringImportIntegrationTest {
     @Verifies(spec = "receiving-photos", requirement = "Received photos are never shared back")
     fun a_wake_while_an_import_is_unconfirmed_shares_only_the_members_own() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             importParked(afterCommit = true)
         }
@@ -99,7 +94,6 @@ class EchoDuringImportIntegrationTest {
     @Verifies(spec = "receiving-photos", requirement = "Received photos are never shared back")
     fun an_import_landing_during_a_wakes_walk_is_not_taken_for_the_members_own() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             downloadStarted(DEV_F, ASSET)
             step("the library slow to read", act = { library.holdEnumeration(true) }, until = {})
@@ -157,7 +151,6 @@ class EchoDuringImportIntegrationTest {
     @Verifies(spec = "receiving-photos", requirement = "Received photos are never shared back")
     fun a_selection_holding_an_import_in_flight_shares_only_the_members_own() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             importParked(afterCommit = true)
             photos(OWN)
@@ -175,7 +168,6 @@ class EchoDuringImportIntegrationTest {
     @Verifies(spec = "receiving-photos", requirement = "Received photos are never shared back")
     fun a_relaunch_during_an_import_shares_only_the_members_own() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             importParked(afterCommit = true)
         }
@@ -195,7 +187,6 @@ class EchoDuringImportIntegrationTest {
     @Verifies(spec = "receiving-photos", requirement = "Received photos are never shared back")
     fun a_wakes_own_import_stalling_does_not_hold_its_uploads_back() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             downloadStarted(DEV_F, ASSET)
             step(

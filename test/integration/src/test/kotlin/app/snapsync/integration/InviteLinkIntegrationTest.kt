@@ -4,7 +4,6 @@ package app.snapsync.integration
 
 import app.snapsync.control.Choices
 import app.snapsync.control.Verifies
-import app.snapsync.control.behaviour.Given
 import app.snapsync.control.behaviour.Seen
 import app.snapsync.control.behaviour.behaviour
 import app.snapsync.format.LINK_ORIGIN
@@ -40,7 +39,7 @@ class InviteLinkIntegrationTest {
     )
     fun a_fragment_form_link_with_an_older_builds_hints_opens_the_join_screen() = behaviour {
         val event = given {
-            plainEvents()
+            creatingPlain()
             registeredEvent(name = "Anna's 40th")
         }
 
@@ -59,7 +58,7 @@ class InviteLinkIntegrationTest {
     )
     fun a_plain_events_shared_invite_is_the_fragment_form_older_apps_read() = behaviour {
         given {
-            plainEvents()
+            creatingPlain()
             joinedEvent()
         }
 
@@ -75,7 +74,7 @@ class InviteLinkIntegrationTest {
     )
     fun a_plain_events_invite_carries_its_identifier_and_nothing_else() = behaviour {
         val event = given {
-            plainEvents()
+            creatingPlain()
             joinedEvent()
         }
 
@@ -584,9 +583,6 @@ class InviteLinkIntegrationTest {
     }
 
     // ---- helpers --------------------------------------------------------------------------------
-
-    private suspend fun Given.plainEvents() =
-        step("events are created plain", act = { devControls.encryptNewEvents(false) }, until = {})
 
     /** The fragment form an older build shares, its payload [json]. */
     private fun fragmentForm(json: String): String =

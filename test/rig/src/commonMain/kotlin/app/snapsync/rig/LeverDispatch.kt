@@ -10,7 +10,6 @@ import app.snapsync.levers.BuildLevers
 import app.snapsync.levers.ClockLevers
 import app.snapsync.levers.CrashReporterLevers
 import app.snapsync.levers.DatabasesLevers
-import app.snapsync.levers.DevControlsLevers
 import app.snapsync.levers.DeviceAdvertisement
 import app.snapsync.levers.DeviceConditionsLevers
 import app.snapsync.levers.DeviceLevers
@@ -33,6 +32,7 @@ import app.snapsync.levers.NetworkLevers
 import app.snapsync.levers.OlderInstallLevers
 import app.snapsync.levers.OsLevers
 import app.snapsync.levers.PhotoGrant
+import app.snapsync.levers.PlayedNewEvents
 import app.snapsync.levers.PlayedOsLevers
 import app.snapsync.levers.PlayedPlatform
 import app.snapsync.levers.PreferencesLevers
@@ -48,11 +48,13 @@ import app.snapsync.levers.UploadSessionLevers
 import app.snapsync.levers.WakeLevers
 import app.snapsync.levers.WorldEvent
 import app.snapsync.levers.WorldLevers
+import app.snapsync.mock.BuildNewEvents
 import app.snapsync.mock.BuildPlatform
 import app.snapsync.mock.DeclaredVersion
 import app.snapsync.mock.MockedSystem
 import app.snapsync.mock.StorePage
 import app.snapsync.ports.LibraryGrant
+import app.snapsync.ports.NewEvents
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -126,20 +128,15 @@ class HostServices(
     val libraryChanged: suspend () -> Unit = {},
 )
 
-/**
- * Every declared service but the channel's own, each call run as one of [acts]; [host]'s own among them.
- * [reconcileUploads] brings the app's uploads in line with a pin the development controls just took — the composed
- * app's, which this world cannot reach.
- */
+/** Every declared service but the channel's own, each call run as one of [acts]; [host]'s own among them. */
 fun MockWorld.servedServices(
     host: HostServices,
     acts: RigActs = RigActs.Direct,
-    reconcileUploads: suspend () -> Unit = {},
 ): List<ServedService> = LEVER_SERVICES.filter {
     it !in CHANNEL_SERVICES && LeverNeed.HOST !in it.needs
 }.map { service ->
     val refusal = refusalFor(service.needs.map(::needOf), service.name) ?: host.refusalOf(service)
-    val implementation = if (refusal == null) implementationOf(service, host, reconcileUploads) else null
+    val implementation = if (refusal == null) implementationOf(service, host) else null
     served(service, implementation, refusal, acts, resolving(this), methodRefusalsOf(service))
 }
 
@@ -235,11 +232,7 @@ internal fun MockWorld.serviceRefusals(
     host: HostServices,
 ): Map<String, String> = servedServices(host).fold(emptyMap()) { refused, served -> refused + served.refused }
 
-private fun MockWorld.implementationOf(
-    service: LeverService<*>,
-    host: HostServices,
-    reconcileUploads: suspend () -> Unit,
-): Any =
+private fun MockWorld.implementationOf(service: LeverService<*>, host: HostServices): Any =
     when (service) {
         BackendLevers -> device.backend.operator.also { check(isMocked(MockedSystem.BACKEND)) }
         PublicBackendLevers -> PublicBackend(this, checkNotNull(reach))
@@ -259,8 +252,7 @@ private fun MockWorld.implementationOf(
         ProcessMetricsLevers -> device.processMetrics.operator
         CrashReporterLevers -> device.crashReporter.operator
         SystemUiLevers -> device.systemUi.operator
-        DevControlsLevers -> ReconcilingControls(controls, reconcileUploads)
-        BuildLevers -> PlayedBuild(checkNotNull(version), store, platform)
+        BuildLevers -> PlayedBuild(checkNotNull(version), store, platform, newEvents)
         DatabasesLevers -> device.databases.operator
         FilesLevers -> DeviceFiles(device.disk)
         KeychainLevers -> Keychain(this)
@@ -334,29 +326,14 @@ private class PlayedLibrary(
     }
 }
 
-/** The build's development controls, a pin reconciled with the app's uploads as it lands. */
-private class ReconcilingControls(
-    private val controls: DevControlsLevers,
-    private val reconcile: suspend () -> Unit,
-) : DevControlsLevers by controls {
-    override suspend fun pin(app: Boolean, extension: Boolean) {
-        controls.pin(app, extension)
-        reconcile()
-    }
-
-    override suspend fun unpin() {
-        controls.unpin()
-        reconcile()
-    }
-}
-
 /**
- * Why this world refuses some methods of a service it serves: the store page and the platform, where the build is the
- * device's own, and a force-quit, where no host owns the app's process.
+ * Why this world refuses some methods of a service it serves: the store page, the platform and how it creates events, where
+ * the build is the device's own, and a force-quit, where no host owns the app's process.
  */
 private fun MockWorld.methodRefusalsOf(service: LeverService<*>): Map<String, String> = when (service) {
     BuildLevers -> mapOf(BuildLevers::store.name to STORE_IS_BAKED).takeIf { store == null }.orEmpty() +
-        mapOf(BuildLevers::platform.name to PLATFORM_IS_BAKED).takeIf { platform == null }.orEmpty()
+        mapOf(BuildLevers::platform.name to PLATFORM_IS_BAKED).takeIf { platform == null }.orEmpty() +
+        mapOf(BuildLevers::newEvents.name to NEW_EVENTS_ARE_CHOSEN).takeIf { newEvents == null }.orEmpty()
     // A force-quit, or a revoke that stops the app, ends the app's process, which only a host that owns it can do.
     PlayedOsLevers -> if (os.process == null) {
         PlayedOsLevers.refusing("forceQuit", why = FORCE_QUIT_NEEDS_THE_PROCESS) +
@@ -373,11 +350,16 @@ private const val STORE_IS_BAKED = "this build's store page is its bundle's, not
 /** Why a device's build platform is no lever. */
 private const val PLATFORM_IS_BAKED = "this build's platform is the phone it runs on, not a cell the channel may change"
 
-/** The build's declared version, its store page and its platform, as cells the channel changes. */
+/** Why how a device's build creates events is no lever. */
+private const val NEW_EVENTS_ARE_CHOSEN =
+    "how this build creates events is its launch's choice: `adapters.choose` with `new-events=encrypted|plain`"
+
+/** The build's declared version, its store page, its platform and how it creates events, as cells the channel changes. */
 private class PlayedBuild(
     private val version: DeclaredVersion,
     private val store: StorePage?,
     private val platform: BuildPlatform?,
+    private val newEvents: BuildNewEvents?,
 ) : BuildLevers {
     override suspend fun declare(version: String) {
         this.version.value = version
@@ -394,6 +376,13 @@ private class PlayedBuild(
         checkNotNull(this.platform).value = when (platform) {
             PlayedPlatform.IOS -> Platform.IOS
             PlayedPlatform.ANDROID -> Platform.ANDROID
+        }
+    }
+
+    override suspend fun newEvents(stored: PlayedNewEvents) {
+        checkNotNull(newEvents).value = when (stored) {
+            PlayedNewEvents.PLAIN -> NewEvents.PLAIN
+            PlayedNewEvents.ENCRYPTED -> NewEvents.ENCRYPTED
         }
     }
 }

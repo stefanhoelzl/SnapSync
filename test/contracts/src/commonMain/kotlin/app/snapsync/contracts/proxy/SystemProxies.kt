@@ -33,6 +33,7 @@ internal class BuildInfoProxy(private val inner: BuildInfo, log: CallLog) : Buil
     override val dsn get() = r.returns("dsn", inner.dsn)
     override val platform get() = r.answer("platform", inner.platform)
     override val processId get() = r.returns("processId", inner.processId)
+    override val newEvents get() = r.answer("newEvents", inner.newEvents)
 }
 
 /** [Clock] as its clause's [CallLog] sees it. */

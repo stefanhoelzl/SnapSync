@@ -639,11 +639,12 @@ isolated("leftover key") { change.unlessHeld("leftover key") { keys.forget(none)
 ```
 *Gate:* `ExclusionTest`, `JoinedWorkTest`; no other `Mutex` but a listed class's own (`CoroutinesInScheduling`'s `ownLock`).
 
-**The one development port.** Production reads a development control only through `DevControls`. Its production
-adapter answers the inert values forever, and `@NeverAnswers` declares every answer it never gives; the only adapter
-that answers otherwise is compiled into a rig build. *Why:* a test-only input whose production answer is a declared
-constant is a port's answer, not dead code; the alternative — the rig substituting the composition's admissions — is
-the same variability where nothing describes it. *Gate:* `DevControlsContainmentTest`, `NeverAnswersCheck`.
+**No development control.** Production has no input only a test build sets: no port answers one and no code asks for
+one. What a rig build does differently is an adapter — chosen at its launch (`:test:launch-adapters`), or a mock's
+operator face — and what a build *is* (its version, how it creates events) is a fact of `BuildInfo` its adapter set
+states. `EntryEvents` is the one port only a rig listens to: it points outward and answers nothing, so it cannot change
+what a process does. *Why:* a switch the core reads is a branch shipped for a test; a declared adapter choice puts the
+same variability where a rig build is composed. *Gate:* `ModuleSetTest`, `MockContainmentTest`.
 
 ---
 
@@ -675,7 +676,7 @@ the same variability where nothing describes it. *Gate:* `DevControlsContainment
 | Nothing the shipped upload extension links opts into `@AppProcessOnly` | `ExtensionSafetyTest` |
 | No OS completion handler is stored in a field | `OsHandlerContainmentTest` |
 | Two runs that must not overlap name an `Exclusion`; callers of work under way join it | `ExclusionTest`, `JoinedWorkTest` |
-| Production reads development controls only through `DevControls` | `DevControlsContainmentTest` + `NeverAnswersCheck` |
+| Production has no development control: a rig build varies by its adapters alone | `ModuleSetTest`, `MockContainmentTest` |
 | Every line through `Log`, its event a literal | `EventNameLiteralTest` |
 | Every core module has no uncovered line | `coverageZero` (credit per `alsoCoveredBy` in each module's `coverage { }`) |
 | The layers below presentation throw only an `InvalidProgramState`; no `require`, `check`, `!!` or throwing read | detekt `OnlyInvalidProgramStateThrows` (`domain`, `format`, `data`, `application`, `query`, `entrypoints`, `scheduling`, `inbound`) |

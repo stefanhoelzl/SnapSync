@@ -10,8 +10,9 @@ import app.snapsync.rig.start
  * `:test:rig` dependency, ONLY under `-Psnapsync.rig=true`.
  *
  * The app composes over the mocks, bar the real screen and lifecycle ([androidRigLaunch]); the UI is decorated so the
- * channel's `/user` verbs reach the core as taps do; the development controls are the channel's. Compiled INTO
- * `:app:android` and scanned by the shell gate, so it holds no decisions — they live in `:test:rig`.
+ * channel's `/user` verbs reach the core as taps do; how the build creates events is
+ * the launch's choice. Compiled INTO `:app:android` and scanned by the shell gate, so it holds no decisions — they live
+ * in `:test:rig`.
  *
  * Called while `SnapSyncRoot` initializes: the root's members are reached only through the thunks, after it has
  * composed.
@@ -19,7 +20,7 @@ import app.snapsync.rig.start
 internal fun platformAdapters(root: SnapSyncRoot, real: AppDevicePorts): PlatformAdapters {
     val launch = androidRigLaunch(real, uploadBase = BuildConfig.UPLOAD_BASE)
     return PlatformAdapters(
-        devControls = launch.controls,
+        newEvents = launch.newEvents,
         ui = lazyOf(launch.ui),
         ports = launch.ports,
         entryEvents = launch.entryEvents,

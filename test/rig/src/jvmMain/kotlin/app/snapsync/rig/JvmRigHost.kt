@@ -11,8 +11,10 @@ import app.snapsync.jvm.JvmMocks
 import app.snapsync.levers.ExtensionAnswer
 import app.snapsync.levers.ExtensionHostLevers
 import app.snapsync.mock.BuildInfoMock
+import app.snapsync.mock.BuildNewEvents
 import app.snapsync.mock.DeclaredVersion
 import app.snapsync.mock.StorePage
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.ProcessingAnswer
 import app.snapsync.rig.time.LoopTime
 import kotlinx.coroutines.CompletableDeferred
@@ -149,6 +151,7 @@ class JvmRigHost private constructor(
             val mocks = threads.mocks
             val version = DeclaredVersion(SERVED_VERSION)
             val store = StorePage(Store(APP_STORE, APP_STORE_URL))
+            val newEvents = BuildNewEvents(NewEvents.ENCRYPTED)
             val log = RecordedLog()
             val build = BuildInfoMock(
                 uploadHost = backend.base,
@@ -161,6 +164,7 @@ class JvmRigHost private constructor(
                 pushEnvironment = "sandbox",
                 // The device's own cell, which its enclave proves by: one phone, one platform.
                 platform = mocks.platform,
+                newEvents = newEvents,
             )
             val app = JvmApp(scope, threads.lanes, mocks) { device ->
                 device.adapters(
@@ -176,6 +180,7 @@ class JvmRigHost private constructor(
                 backend,
                 version,
                 store,
+                newEvents,
                 log,
                 threads,
                 scope,
@@ -209,11 +214,7 @@ class JvmRigHost private constructor(
             return RigHooks(
                 bootedAt = Clock.System.now().toString(),
                 servicesOf = { hooks ->
-                    rig.world.servedServices(
-                        rig.host,
-                        rig.threads.acts,
-                        reconcileUploads = { rig.app.composed.core.uploaderPinMoved.followed() },
-                    ) + rig.world.servedHostServices(jvmHostServices(rig, hooks), rig.threads.acts)
+                    rig.world.servedServices(rig.host, rig.threads.acts) + rig.world.servedHostServices(jvmHostServices(rig, hooks), rig.threads.acts)
                 },
                 // The running launch's fact: the played OS may carry the upload extension from a relaunch on.
                 uploadTier = {
@@ -259,13 +260,14 @@ class JvmRigHost private constructor(
 
 /**
  * What the JVM host drives: the composed [app], the device it runs on ([mocks], the app's durable state), the backend
- * [reach], the build's declared [version] and its [store] page.
+ * [reach], the build's declared [version], its [store] page and how it creates events ([newEvents]).
  */
 internal class JvmRig(
     val app: JvmApp<JvmMocks>,
     val backend: RigBackend,
     val version: DeclaredVersion,
     val store: StorePage,
+    val newEvents: BuildNewEvents,
     val log: RecordedLog,
     /** The host's loop and every lane both processes run on (`docs/testing.md`, "How a test waits"). */
     val threads: HostThreads,

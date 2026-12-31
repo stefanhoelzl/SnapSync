@@ -248,7 +248,6 @@ class UploadCycleIntegrationTest {
     @Verifies(spec = "delivery", requirement = "A photo is never lost on the way")
     fun a_pass_whose_ledger_turns_unreadable_mid_walk_declares_nothing_and_the_next_one_shares_the_photo() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             step("A taken while the library's walks wait", act = {
                 library.holdEnumeration(true)
@@ -281,7 +280,6 @@ class UploadCycleIntegrationTest {
     @Verifies(spec = "delivery", requirement = "A photo is never lost on the way")
     fun photos_whose_ledger_turns_unreadable_while_they_are_filed_are_shared_once_it_reads_again() = behaviour {
         given {
-            appUploadsOnly()
             joinedSavingToAlbum()
             step("A and B taken while the album's adds wait", act = {
                 library.holdAdds(true)

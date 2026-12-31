@@ -12,7 +12,7 @@ import app.snapsync.domain.event.EventId
 import app.snapsync.domain.upload.UploadKey
 import app.snapsync.format.ResourceRoleText
 import app.snapsync.format.UploadKeyText
-import app.snapsync.levers.DevControlsLevers
+import app.snapsync.mock.BuildNewEvents
 import app.snapsync.mock.BuildPlatform
 import app.snapsync.mock.DeclaredVersion
 import app.snapsync.mock.MockDevice
@@ -86,11 +86,8 @@ class MockWorld(
     val ownDeviceId: () -> String,
     /** The event the device is joined to, as the screen or the membership file says — or `null`. */
     val joinedEventId: () -> String?,
-    /**
-     * The build's development controls — its own, so honoured on every host. A pin here only sets the switch; the
-     * channel reconciles the uploads with it ([servedServices]).
-     */
-    val controls: DevControlsLevers,
+    /** How the build creates events — a cell an operator may change — or `null` where the launch's choice says it. */
+    val newEvents: BuildNewEvents?,
     /**
      * Why nothing but the host's own loop may set the clock here — it moves the clock with the timers due on the way —
      * or `null` where a lever may set it.

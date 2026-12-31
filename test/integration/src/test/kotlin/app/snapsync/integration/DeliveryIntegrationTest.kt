@@ -29,7 +29,6 @@ class DeliveryIntegrationTest {
     )
     fun uploads_continue_after_the_app_is_left_and_queued_photos_follow() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             sessionFull()
         }
@@ -56,7 +55,6 @@ class DeliveryIntegrationTest {
     )
     fun a_photo_kept_off_mobile_data_uploads_in_the_background_once_on_wifi() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             step("mobile data off", act = { tap(UiIntent.MobileData(SwitchTo.OFF)) }, until = { settled { true } })
             step("in the pocket, on mobile data", act = {
@@ -96,7 +94,6 @@ class DeliveryIntegrationTest {
     )
     fun a_photo_taken_offline_uploads_once_a_connection_is_back() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             step("in the pocket, offline", act = {
                 os.background()
@@ -149,7 +146,6 @@ class DeliveryIntegrationTest {
     )
     fun revoking_access_lets_the_uploads_under_way_finish_and_starts_no_other() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             sessionFull()
         }
@@ -173,7 +169,6 @@ class DeliveryIntegrationTest {
         given {
             creatingPlain()
             androidProcess()
-            appUploadsOnly()
             joinedEvent()
             photos("A")
         }
@@ -196,7 +191,6 @@ class DeliveryIntegrationTest {
         // returns.
         given {
             androidProcess()
-            appUploadsOnly()
             joinedEvent()
             photos("A")
             step("A uploading", act = { os.foreground() }, until = {
@@ -239,7 +233,6 @@ class DeliveryIntegrationTest {
         // The app's part: it asks for the library-change wake, and the wake uploads the new photo with the app closed.
         given {
             androidLibraryWake()
-            appUploadsOnly()
             joinedEvent()
             step("the app closed for days", act = {
                 os.background()
@@ -263,7 +256,6 @@ class DeliveryIntegrationTest {
     @Verifies(spec = "delivery", requirement = "Photos travel without the app being opened")
     fun without_the_library_change_wake_a_new_photo_waits_for_another_wake() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             step("the app closed", act = {
                 os.background()
@@ -342,7 +334,6 @@ class DeliveryIntegrationTest {
     )
     fun a_switch_sends_nothing_more_to_the_old_event_and_uploads_to_the_new_one() = behaviour {
         val (old, new) = given {
-            appUploadsOnly()
             val new = registeredEvent(name = "Anna's Wedding")
             val old = joinedEvent()
             step("A on its way to the old event", act = {
@@ -561,9 +552,6 @@ class DeliveryIntegrationTest {
     }
 
     // ---- helpers --------------------------------------------------------------------------------
-
-    private suspend fun Given.appUploadsOnly() =
-        step("only the app uploads", act = { devControls.pin(app = true, extension = false) }, until = {})
 
     /** More photos than the app's upload session holds at once, the app in front: the session full, two waiting. */
     private suspend fun Given.sessionFull() = step(

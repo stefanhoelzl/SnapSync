@@ -8,7 +8,6 @@ import app.snapsync.ports.CrashReporter
 import app.snapsync.ports.Crypto
 import app.snapsync.ports.Databases
 import app.snapsync.ports.DateFormatting
-import app.snapsync.ports.DevControls
 import app.snapsync.ports.DeviceConditions
 import app.snapsync.ports.DeviceIntegrity
 import app.snapsync.ports.Download
@@ -97,9 +96,6 @@ class AppPorts(
      *  OS-driven mechanism (iOS below 26.1, the JVM, Android) answers `Unsupported` and asks the OS nothing. The
      *  disable→enable ritual over it is the data layer's `ExtensionRegistrar`. */
     val extensionRegistry: ExtensionRegistry,
-    /** The runtime inputs only a rig build can set — the per-uploader pin, the invite-link hints and the reset. All
-     *  inert in a production build (see [DevControls]). */
-    val devControls: DevControls,
     /** The platform's push service: asked for the token at launch and at every
      *  foreground entry; the composition registers [AppGraph.pushHandlers] on it as the graph is composed. */
     val pushNotifications: PushNotifications,
@@ -169,10 +165,9 @@ class AppDevicePorts(
     /**
      * The app process's [AppPorts] over these ports — the one place an app root's ports become the composition's, so
      * an iOS and an Android root hand over the same set. What the bundle does not hold comes from the root: the
-     * process's own [process] ports, and the two its build's adapter set decorates ([devControls] — inert on every
-     * production build, the control channel's on a rig build — and [ui], the rig's decorator where it wraps it).
+     * process's own [process] ports, and the [ui] its build's adapter set decorates (the rig's, where it wraps it).
      */
-    fun appPorts(process: ProcessPorts, devControls: DevControls, ui: Ui<UiState, UiIntent>): AppPorts = AppPorts(
+    fun appPorts(process: ProcessPorts, ui: Ui<UiState, UiIntent>): AppPorts = AppPorts(
         process = process,
         // This process's SQLite databases: the ledger (shared with an upload extension where one exists, every write
         // one guarded transaction) and the download store the app alone writes.
@@ -195,7 +190,6 @@ class AppDevicePorts(
         // The upload extension's registration record, on every platform: where it cannot exist (below iOS 26.1, and
         // on Android) the adapter answers `Unsupported` itself, so no root holds an `if` around it.
         extensionRegistry = extensionRegistry.value,
-        devControls = devControls,
         // The entry ports: each registered by the composition as this graph is composed, so a delivery in a background
         // wake finds its handler.
         pushNotifications = pushNotifications.value,

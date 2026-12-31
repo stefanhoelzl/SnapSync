@@ -1,19 +1,14 @@
 package app.snapsync.rig
 
 import app.snapsync.inbound.CompositionOnly
-import app.snapsync.levers.DevControlsLevers
-import app.snapsync.levers.DevControlsView
-import app.snapsync.mock.devControlsView
-import app.snapsync.ports.DevControls
 import app.snapsync.ports.Ui
 import app.snapsync.ports.UiHandlers
-import app.snapsync.ports.UploaderPin
 import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
 
-// The control channel's adapters (`docs/testing.md`, "The control channel"): what a rig build's `platformAdapters()`
+// The control channel's adapter (`docs/testing.md`, "The control channel"): what a rig build's `platformAdapters()`
 // supplies in place of the production ones. A production build contains none of this — the source is compiled only
-// under `-Psnapsync.rig=true` — so the switches below cannot exist in a shipped binary.
+// under `-Psnapsync.rig=true`.
 
 /**
  * The platform's UI, decorated for the channel: everything [inner] is shown it is still shown, and the channel's
@@ -45,37 +40,4 @@ class RigUi(
     fun dispatch(intent: UiIntent) =
         checkNotNull(handlers) { "no composition registered for the Ui port — the intent has no receiver" }
             .onIntent.deliver(intent)
-}
-
-/**
- * A rig build's development controls, as the `dev-controls` service ([levers]) moves them: the per-uploader switch,
- * and encrypted creation.
- */
-class RigDevControls : DevControls {
-    /** The per-uploader switch; `null` (both uploaders, as a shipped build runs) until the channel sets one. */
-    var pin: UploaderPin? = null
-
-    /** Whether an event this device creates is encrypted; `true`, as a shipped build, until the channel sets it. */
-    var encrypts: Boolean = true
-
-    override fun uploaderPin(): UploaderPin? = pin
-
-    override fun createsPlainEvents(): Boolean = !encrypts
-
-    /** The controls as the channel moves them — a pin only sets the switch; the channel reconciles the uploads. */
-    val levers: DevControlsLevers = object : DevControlsLevers {
-        override suspend fun pin(app: Boolean, extension: Boolean) {
-            pin = UploaderPin(app, extension)
-        }
-
-        override suspend fun unpin() {
-            pin = null
-        }
-
-        override suspend fun encryptNewEvents(on: Boolean) {
-            encrypts = on
-        }
-
-        override suspend fun controls(): DevControlsView = devControlsView(pin, encrypts)
-    }
 }

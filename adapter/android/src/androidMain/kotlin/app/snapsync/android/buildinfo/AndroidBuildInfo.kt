@@ -6,6 +6,7 @@ import app.snapsync.annotations.NeverAnswers
 import app.snapsync.domain.report.Platform
 import app.snapsync.domain.version.Store
 import app.snapsync.ports.BuildInfo
+import app.snapsync.ports.NewEvents
 
 /**
  * The [BuildInfo] port on Android: what the running build is. The app module's generated `BuildConfig` carries the
@@ -41,6 +42,8 @@ class AndroidBuildInfo(
     dsn: String,
     /** The environment the build's crash reports are filed under (`production`, `development`). */
     override val reporterEnvironment: String,
+    /** The root's to say: its build's adapter set differs in it. */
+    override val newEvents: NewEvents,
 ) : BuildInfo {
     override val store: Store? = playStoreUrl.takeIf { it.isNotEmpty() }?.let { Store(GOOGLE_PLAY, it) }
 

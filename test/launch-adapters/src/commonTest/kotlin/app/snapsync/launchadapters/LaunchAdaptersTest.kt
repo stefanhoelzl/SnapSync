@@ -14,13 +14,17 @@ import app.snapsync.mock.MockDevice
 import app.snapsync.mock.MockedSystem
 import app.snapsync.ports.Clock
 import app.snapsync.ports.ExtensionHandlers
+import app.snapsync.ports.ExtensionRegistry
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileResult
 import app.snapsync.ports.Files
 import app.snapsync.ports.NetworkAccess
 import app.snapsync.ports.NetworkMonitor
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.ProcessingAnswer
+import app.snapsync.ports.RegistrationAnswer
 import app.snapsync.ports.SystemUi
+import app.snapsync.ports.TransferSession
 import app.snapsync.ports.Ui
 import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
@@ -29,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -242,6 +247,47 @@ class LaunchAdaptersTest {
         assertTrue(composed)
     }
 
+    @Test
+    fun a_launch_that_takes_the_extension_away_answers_it_without_composing_in_either_process() = runTest {
+        write(AdapterFiles.CHOICE, "uploaders=app\n")
+        AdapterProcess.entries.forEach { assertAnsweredWithoutComposing(launch(it)) }
+    }
+
+    @Test
+    fun an_uploader_taken_away_is_taken_over_the_mock_and_the_real_adapter_alike() = runTest {
+        val device = MockDevice(osDrivenUpload = true)
+        val real = appDevice(
+            extensionRegistry = lazy { device.extensionRegistry.port() },
+            uploadSession = lazy { device.uploadSession.port() },
+        )
+        for (mocks in listOf("", MOCKED_UPLOADS)) {
+            write(AdapterFiles.CHOICE, mocks + "uploaders=app\n")
+            val app = assertIs<LaunchAdapters.Chosen>(launch()).ports(real)
+            assertEquals(RegistrationAnswer.Unsupported, app.extensionRegistry.value.setEnabled(true))
+            assertFalse(app.uploadSession.value is FullTransferSession)
+
+            write(AdapterFiles.CHOICE, mocks + "uploaders=extension\n")
+            val extension = assertIs<LaunchAdapters.Chosen>(launch()).ports(real)
+            assertIs<FullTransferSession>(extension.uploadSession.value)
+            assertFalse(extension.extensionRegistry.value is WithheldExtensionRegistry)
+        }
+    }
+
+    @Test
+    fun the_extension_alone_is_refused_where_the_operating_system_has_none() {
+        write(AdapterFiles.CHOICE, "uploaders=extension\n")
+        val none = AdapterFacts(osDrivenUpload = false, appVersion = "9.9", freshDeviceId = { FRESH })
+        val refused = assertIs<LaunchAdapters.Refused>(LaunchAdapters.read(files, AdapterProcess.APP, none))
+        assertTrue(refused.reasons.single().startsWith("uploaders=extension"), refused.reasons.toString())
+    }
+
+    @Test
+    fun new_events_are_encrypted_unless_the_choice_says_plain() {
+        assertEquals(NewEvents.ENCRYPTED, launch().newEvents, "an ordinary rig build")
+        write(AdapterFiles.CHOICE, "new-events=plain\n")
+        assertEquals(NewEvents.PLAIN, launch().newEvents)
+    }
+
     private suspend fun assertAnsweredWithoutComposing(launch: LaunchAdapters) {
         val host = ExtensionHostMock()
         chosenExtensionHost(host.port(), launch).inbound(
@@ -263,6 +309,10 @@ class LaunchAdaptersTest {
 
     private companion object {
         const val FRESH = "00000000-0000-4000-9000-0000000000f1"
+
+        /** Every upload system mocked, with what each needs mocked beside it. */
+        const val MOCKED_UPLOADS = "backend=mock\nintegrity=mock\ndownloads=mock\npush=mock\nupload-queue=mock\n" +
+            "upload-session=mock\nextension-registry=mock\n"
     }
 
     /** An app's real ports, each failing if built — but the ones a test hands in. */
@@ -271,14 +321,16 @@ class LaunchAdaptersTest {
         network: Lazy<NetworkMonitor> = unbuilt("network"),
         systemUi: Lazy<SystemUi> = unbuilt("systemUi"),
         ui: Lazy<Ui<UiState, UiIntent>> = unbuilt("ui"),
+        extensionRegistry: Lazy<ExtensionRegistry> = unbuilt("extensionRegistry"),
+        uploadSession: Lazy<TransferSession> = unbuilt("uploadSession"),
     ) = AppDevicePorts(
         clock = clock, crypto = unbuilt("crypto"), crashReporter = unbuilt("crashReporter"), files = unbuilt("files"),
         databases = unbuilt("databases"), preferences = unbuilt("preferences"), secureStore = unbuilt("secureStore"),
         platformDeviceId = unbuilt("platformDeviceId"), integrity = unbuilt("integrity"),
         processInfo = unbuilt("processInfo"), network = network, deviceConditions = unbuilt("deviceConditions"),
         http = unbuilt("http"), backgroundTime = unbuilt("backgroundTime"), wake = unbuilt("wake"),
-        extensionRegistry = unbuilt("extensionRegistry"), gallery = unbuilt("gallery"),
-        uploadSession = unbuilt("uploadSession"), download = unbuilt("download"),
+        extensionRegistry = extensionRegistry, gallery = unbuilt("gallery"),
+        uploadSession = uploadSession, download = unbuilt("download"),
         systemUi = systemUi, lifecycle = unbuilt("lifecycle"), links = unbuilt("links"),
         pushNotifications = unbuilt("pushNotifications"), ui = ui, dateFormatting = unbuilt("dateFormatting"),
     )

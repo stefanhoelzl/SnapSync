@@ -2,6 +2,7 @@ package app.snapsync.contracts
 
 import app.snapsync.domain.report.Platform
 import app.snapsync.ports.BuildInfo
+import app.snapsync.ports.NewEvents
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -26,6 +27,12 @@ enum class BuildInfoState {
 
     /** A build running on iOS. */
     ON_IOS,
+
+    /** A build whose new events are plain — every shipped build, for now. */
+    CREATES_PLAIN_EVENTS,
+
+    /** A build whose new events are encrypted. */
+    CREATES_ENCRYPTED_EVENTS,
 }
 
 /**
@@ -118,6 +125,22 @@ object BuildInfoContract : Contract<BuildInfoState, BuildInfo>("BuildInfo") {
             covers = cells { on<BuildInfo>().answers(BuildInfo::platform).with(Platform.IOS) },
         ) { build ->
             assertEquals(Platform.IOS, build.platform)
+        }
+
+        clause(
+            "CREATES_PLAIN_EVENTS_SAYS_SO",
+            BuildInfoState.CREATES_PLAIN_EVENTS,
+            covers = cells { on<BuildInfo>().answers(BuildInfo::newEvents).with(NewEvents.PLAIN) },
+        ) { build ->
+            assertEquals(NewEvents.PLAIN, build.newEvents)
+        }
+
+        clause(
+            "CREATES_ENCRYPTED_EVENTS_SAYS_SO",
+            BuildInfoState.CREATES_ENCRYPTED_EVENTS,
+            covers = cells { on<BuildInfo>().answers(BuildInfo::newEvents).with(NewEvents.ENCRYPTED) },
+        ) { build ->
+            assertEquals(NewEvents.ENCRYPTED, build.newEvents)
         }
     }
 }

@@ -112,7 +112,6 @@ class SharingOffMidUploadIntegrationTest {
      * [waiting] taken alongside it, still to share. Only the app uploads, so the transfer runs where the test sees it.
      */
     private suspend fun Given.uploading(waiting: List<String> = emptyList()) {
-        step("only the app uploads", act = { devControls.pin(app = true, extension = false) }, until = {})
         joinedEvent()
         step("$MINE taken, its transfer created", act = {
             takePhoto(MINE)

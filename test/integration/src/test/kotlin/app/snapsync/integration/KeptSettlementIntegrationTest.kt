@@ -19,7 +19,6 @@ class KeptSettlementIntegrationTest {
     @Test
     fun a_look_that_cannot_read_the_library_after_the_share_settled_keeps_it_settled() = behaviour(startAt = DURING) {
         val event = given {
-            appUploadsOnly()
             joinedEvent(startsAt = SHORT_START, endsAt = SHORT_END).also { event ->
                 photoTaken("P", date = TAKEN_DURING)
                 laterInThePocket(AFTER_THE_END)

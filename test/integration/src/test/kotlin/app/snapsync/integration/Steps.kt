@@ -135,11 +135,12 @@ suspend fun Acts.network(access: NetworkState, backendReachable: Boolean = acces
 }
 
 /**
- * Only the extension uploads: the app's uploader is switched off. Both run on a phone and the JVM host composes both, so
- * a behaviour about the OS-driven cycle states that it drives that cycle alone.
+ * Only the extension uploads: the app's own session takes no transfer. Both uploaders run on a phone and the JVM host
+ * composes both, so a behaviour about the OS-driven cycle states that its bytes travel by that cycle alone. The app
+ * still walks the library, declares what it finds and places it in the album, as on a phone whose session is full.
  */
 suspend fun Given.extensionUploadsOnly() =
-    step("only the extension uploads", act = { devControls.pin(app = false, extension = true) }, until = {})
+    step("only the extension uploads", act = { uploadSession.transferLimit(0) }, until = {})
 
 /** Own photos taken on the event's day, in the library, and whatever the app does about them done. */
 suspend fun Given.photos(vararg ids: String) = step(

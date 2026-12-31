@@ -26,10 +26,10 @@ class PlayedOsForceQuitTest {
         version = null,
         store = null,
         platform = null,
+        newEvents = null,
         os = os,
         ownDeviceId = { device.ownDeviceId },
         joinedEventId = { null },
-        controls = device.devControls.operator,
     )
 
     private fun playedOs() = world.servedServices(HostServices(entries = null, extensionHost = null))

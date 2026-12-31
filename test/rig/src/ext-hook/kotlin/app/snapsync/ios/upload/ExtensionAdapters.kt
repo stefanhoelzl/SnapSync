@@ -10,6 +10,7 @@ import app.snapsync.launchadapters.chosenExtensionHost
 import app.snapsync.launchadapters.randomDeviceId
 import app.snapsync.logging.appMarketingVersion
 import app.snapsync.ports.ExtensionHost
+import app.snapsync.ports.NewEvents
 
 // A rig extension's adapter set, compiled into `:app:ios:extension` in place of its `src/entries` only under
 // `-Psnapsync.rig=true`. Both read the launch-time adapters (`docs/testing.md`, "Launch-time adapters") — the one the
@@ -26,6 +27,9 @@ internal fun extensionHost(inner: IosExtensionHost): ExtensionHost =
 
 /** The extension root's ports: [real], with the launch-time adapters' mocked systems swapped in. */
 internal fun extensionPorts(real: ExtensionDevicePorts): ExtensionDevicePorts = launch(real).portsFor(real)
+
+/** How this launch's build creates events, as its app says too — read, as above, after the root asked for its ports. */
+internal val newEvents: NewEvents get() = LaunchAdapters.alreadyRead().newEvents
 
 /** The OS-driven upload mechanism exists wherever this process does, so its registration is one a mock can model. */
 private fun launch(real: ExtensionDevicePorts): LaunchAdapters =

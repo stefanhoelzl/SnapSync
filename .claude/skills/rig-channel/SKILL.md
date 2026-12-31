@@ -123,7 +123,6 @@ GET  /health                            rig=up, port, boot instant — liveness 
 GET  /device                            what THIS host honours and refuses (= `rig rig advertise`), each refusal with
                                         its reason; 500 names a gap
 
-$R dev-controls pin --app false --extension true   switch one uploader off (see below); `unpin` for both
 $R screen tap --intent '<UiIntent JSON>'   what a finger does — the ONE person verb, e.g. '{"type":"LeaveEvent"}'
 $R screen shown                            what the screen shows now
 $R host state                              the real UiState + readiness + download progress + build facts
@@ -451,7 +450,7 @@ matters this much, because it is the only one that cannot be undone.
 
 ## Resetting durable state
 
-There is no reset verb any more: the channel's `dev-controls reset` went with phase 4.5 ("receiving"), because a reset
+There is no reset verb any more: it went with phase 4.5 ("receiving"), because a reset
 the app does not own would have to reach inside every store's lock. **Uninstall and reinstall** the app — that voids
 every store in its container, the membership with them — then install the rig build again (`snapsync-device`,
 `snapsync-android`, `ios-simulator`). On iOS the Keychain outlives the uninstall: the device id stays, and an event
@@ -468,7 +467,7 @@ A rig build can run with **some systems mocked and the rest real**, chosen at la
 adapters"). The systems: `backend library files databases preferences keychain integrity crash-reporter process-info network
 device-conditions clock wake background-time extension-registry upload-queue upload-session downloads lifecycle links push screen
 system-ui`. The adapter choice is the file `rig/adapters` in the App Group: one `system=mock|real` per line, a missing
-one real.
+one real, and `uploaders=…` and `new-events=…` beside them ("Running one uploader alone", and "Plain events" below).
 
 ```bash
 # REAL photos, a MOCKED backend (the shared zone is never touched) — the smallest coherent such choice:
@@ -484,8 +483,8 @@ $R adapters clear                         # back to all real; exits
   Secure Enclave; a mocked library needs mocked uploads; a REAL extension registration keeps every system the
   extension writes real — so mock `extension-registry` with anything shared, and drive the extension with
   `extension-host process`. A choice that does not parse fails, naming the problem.
-- **Refused while joined**: leave first, so no membership is carried into another set
-  of systems.
+- **Changing which systems are mocked is refused while joined**: leave first, so no membership is carried into another
+  set of systems. `uploaders` and `new-events` may change while joined.
 - **An invalid adapters file composes NOTHING** (a script wrote a bad one, or a state file is unreadable): `/health`
   says `adapters=REFUSED …`, everything that would reach the app is refused naming why, the `adapters` service (and
   `host logs`, `host disk`) still work. Never a fall-back to real.
@@ -495,7 +494,7 @@ $R adapters clear                         # back to all real; exits
   wait for you: `rig --url $B upload-session session` lists them, `upload-session complete` lands them (the typed
   transfer services, below). The extension's cycle runs with `extension-host process`, its jobs land with
   `upload-queue complete-job`. Both uploaders take the same photos,
-  so to drive one alone switch the other off (`dev-controls pin`, below — the JVM host honours it too).
+  so to drive one alone take the other away (`uploaders=…`, below).
 - Mock state persists across relaunches (`rig/state/`, `rig/databases/` in the App Group), written by the app.
 - Measured 2026-09-28 on the SE2 (iOS 26.6.2): the choice above over the phone's REAL library — 55 resources (Live
   Photo motion included) through the mocked queue into the mocked backend, all still there after a SIGKILL and
@@ -632,23 +631,29 @@ failed to bind". The rig logs a bind failure at `Error` naming the address and p
 pullable **without** the rig (`apps pull … Documents/debug.log`) — read it before guessing. The usual
 cause is a previous instance still alive holding the port; SIGKILL it (the global `device` skill's restart recipe, in its `ios.md`).
 
-## Switching an uploader off
+## Running one uploader alone
 
 Both uploaders run where both exist (the app's on every OS, the extension beside it from iOS 26.1 under a full
-grant). To exercise one alone there is a development switch per uploader, with no production writer:
+grant). To exercise one alone, choose it for the next launch — a line of the adapters file, beside the systems' own
+(`adapters choose` writes the WHOLE choice: a system you leave out is real, which Android refuses for most):
 
 ```
-$R dev-controls pin --app true|false --extension true|false
-$R dev-controls unpin                     # both run, as a shipped build
-$R dev-controls controls                  # the switch as it stands
+$R adapters choose --choice $'uploaders=app\n'         # all real, the extension off
+$R adapters choose --choice $'uploaders=extension\n'   # all real, the app starts no transfer
+$R adapters clear                                      # both again, as a shipped build
 ```
 
-`--app false` makes the app's uploader withhold (it records completions, creates nothing). `--extension false` makes
-the extension unregistrable, and the reconcile the pin triggers **deregisters it now** — the extension cannot
-read app memory, so off must be a deregistration (which wipes its in-flight OS jobs: the test's intent).
+Each exits the app; launch it again. It is allowed while joined, as long as the mocked systems stay as they are.
 
-To drive the app's uploader alone on a ≥26.1 device: `--app true --extension false`, then fire
-`rig os background-task --identifier app.snapsync.upload.heartbeat` (the app uploader's heartbeat). The switch dies with the process.
+`uploaders=app`: the extension cannot be registered. A registration an earlier launch left is removed by the first
+reconcile that finds full photo access and a joined event (which wipes its in-flight OS jobs); until then the OS may
+still invoke the extension, whose process answers without doing anything. Fire the app uploader's heartbeat with
+`rig os background-task --identifier app.snapsync.upload.heartbeat`.
+
+`uploaders=extension`: the app's session is always full, so it starts no transfer. The app still walks the library,
+fills the event album and publishes the manifest — so a photo can be declared before the extension ever ran. Refused
+where the OS has no extension. With `upload-session` mocked, `upload-session transfer-limit --limit 0` does the same
+live (no `--limit`: the platform's own cap again).
 
 Note `host state`'s `build.uploadTier` is a **build fact** — which uploaders this OS carries
 (`app` or `app+extension`) — and does not move with the switch.
@@ -694,7 +699,7 @@ curl -s localhost:<port>/device            # honoured + refused (reasons) for TH
   `host invite [--event …]` (JVM host only: the event's whole invite, key included, as its creating device shares it).
 - The **integration surface's** levers and reads (the same rule on the app host):
   - the backend, the photo library, the crash reporter, the system UI, the network, the clock, the device's
-    conditions, the process information, the build and its development controls, and the device's stores:
+    conditions, the process information, the build, and the device's stores:
     **typed services**, below.
 - The app's private files are no fact a test reads: what the outside sees of them is `appStorageBytes`.
 - `contract` is refused on this host (naming `JVM`): JVM contract bindings run under Gradle.
@@ -850,23 +855,21 @@ What the operating system tells the app about the device, and what the app hands
   note, state, ledger, both logs, their bytes).
 - `system-ui` (`SystemUiLevers`) — read `record()` (what the share sheet was handed, the URLs opened, the Settings page
   opened and in front); `leaveSettings()`, and the refusals `noWindow(on)`, `noSheet(on)`, `unclaimed(urls)`.
-- `dev-controls` (`DevControlsLevers`, every host — the build's own) — `pin(app, extension)` / `unpin()` (each uploader
-  on or off; the uploads are reconciled with the switch at once), `inviteLinkHints(honoured)` (`false` plays a shipped
-  build; relaunch to be sure the new answer is read), `encryptNewEvents(on)` (`false`: the next event this device
-  creates is PLAIN — its invite the fragment form; a rig build encrypts by default, its invite carrying `#k=` — unlike a
-  shipped one, which creates plain events until encrypted creation is re-enabled (`PENDING_CLEANUPS.md`). The mocked
-  download session's fixed JPEG does not open as an encrypted file, so a mocked-download world stages nothing of an
-  encrypted event: create a plain one to see downloads land on a device; the JVM host seals them itself),
-  read `controls()`.
+- **Plain events**: a rig build creates ENCRYPTED events (their invite carries `#k=`), unlike a shipped one, which
+  creates plain ones until encrypted creation is re-enabled (`PENDING_CLEANUPS.md`). For plain ones an app host's next
+  launch says so (`new-events=plain` in the adapters file); the JVM host plays it (`build newEvents(PLAIN)`, then
+  `host relaunch`). The mocked download session's fixed JPEG does not open as an encrypted file, so a mocked-download
+  world stages nothing of an encrypted event: create a plain one to see downloads land on a device; the JVM host seals
+  them itself.
 - `build` (`BuildLevers`) — `declare(version)` (the marketing version the build declares on every request — play an
   old build, or an update), read `declared()`; only where the backend is the mock, which reads it. Where the build
-  itself is the mock (the JVM host only; a device host refuses these two, its build is its bundle's): `store(name?,
+  itself is the mock (the JVM host only; a device host refuses these three, its build is its bundle's): `store(name?,
   url?)` (another store page, or none) and `platform(IOS|ANDROID)` (the phone the build is for — and so its proofs: an
   iPhone's App Attest carries no certificates, an Android phone's Keystore attestation a certificate chain the mocked
   backend verifies). Both are build constants: `host.relaunch()` after, so the app reads them.
 
 Gone with the move: `device/clock/advance`, `device/network`, `device/conditions`, `device/diagnostics/sent`,
-`device/app-version`, `device/invite-link-hints`, `device/encrypt-new-events`, and `os-record`'s `systemUi`.
+`device/app-version`, `device/invite-link-hints`, and `os-record`'s `systemUi`.
 
 ### The device's stores' typed services
 

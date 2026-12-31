@@ -81,7 +81,6 @@ class SettlingIntegrationTest {
     )
     fun a_walk_that_finds_the_library_unreadable_after_the_end_settles_nothing() = behaviour(startAt = DURING) {
         given {
-            appUploadsOnly()
             joinedEvent(startsAt = SHORT_START, endsAt = SHORT_END).also {
                 photoTaken("P", date = TAKEN_DURING)
                 laterInThePocket(AFTER_THE_END)
@@ -111,7 +110,6 @@ class SettlingIntegrationTest {
     )
     fun a_walk_begun_before_the_end_settles_nothing_however_late_it_publishes() = behaviour(startAt = DURING) {
         given {
-            appUploadsOnly()
             joinedEvent(startsAt = SHORT_START, endsAt = SHORT_END).also {
                 laterInThePocket(JUST_BEFORE_THE_END)
                 step("the library's walks held", act = { library.holdEnumeration(on = true) }, until = {})
@@ -226,15 +224,9 @@ class SettlingIntegrationTest {
         whenever { confirmJoin() }
         then {
             screen<Layer.Joined> { it.membership.eventId == event }
-            settled { true }
+            // The backend treats the rejoin as a new share, unsettled: the device settles it again.
+            event<WorldEvent.ManifestPublished> { it.event == event && it.final }
         }
-
-        // The backend treats the rejoin as a new share, unsettled: the device settles it again.
-        whenever {
-            backend.failListing(false)
-            cycle()
-        }
-        then { event<WorldEvent.ManifestPublished> { it.event == event && it.final } }
     }
 
     private companion object {
