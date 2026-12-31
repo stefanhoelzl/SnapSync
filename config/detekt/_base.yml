@@ -114,6 +114,11 @@ snapsync:
     active: true
     includes:
       - '**/core/data/src/commonMain/**'
+  QueryShape:
+    # A query reads: what a read means is a domain verdict's.
+    active: true
+    includes:
+      - '**/core/query/src/commonMain/**'
   OneCallPerStep:
     active: true
     includes:
@@ -150,6 +155,13 @@ snapsync:
       - '**/core/wire/src/commonMain/**'
       - '**/core/presentation/src/commonMain/**'
       - '**/core/composition/**/src/commonMain/**'
+  NoFunctionParameters:
+    # Data takes values. The named functions only run a block inside what they hold open: a database, a transaction, a
+    # lock.
+    active: true
+    blockRunners: ['execute', 'read', 'locked', 'alone', 'changed', 'tracked']
+    includes:
+      - '**/core/data/src/commonMain/**'
   NoTopLevelFunctions:
     # A function lives on the type it belongs to (`docs/patterns.md`, "No top-level functions"). The composing functions
     # are each process's one entry from its root, and no type's member (`CompositionIsWiringTest` lists them).
