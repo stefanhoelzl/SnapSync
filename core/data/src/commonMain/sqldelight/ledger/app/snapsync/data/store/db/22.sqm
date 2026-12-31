@@ -1,0 +1,56 @@
+import app.snapsync.data.store.Stored;
+import app.snapsync.data.store.StoredDate;
+import app.snapsync.domain.album.AlbumChoice;
+import app.snapsync.domain.event.DeletesAt;
+import app.snapsync.domain.event.EventEnd;
+import app.snapsync.domain.event.EventId;
+import app.snapsync.domain.event.EventStart;
+import app.snapsync.domain.event.OpenUntil;
+import app.snapsync.domain.sharing.CaptureCeiling;
+import app.snapsync.domain.sharing.CaptureCutoff;
+import app.snapsync.domain.sharing.Direction;
+import kotlin.Boolean;
+
+-- v22 -> v23: the membership's dates are read as a `StoredDate`: a text that names no instant — a damaged file's, no
+-- build wrote one — is a value the reader refuses the row for, never a throw out of the read
+-- (`docs/patterns.md`, "Formats live at the boundary").
+--
+-- NOTHING a device stores changes: the same columns, SQL types and constraints, the same row. Only the Kotlin type
+-- SQLDelight binds each date to changes, and that lives in the `CREATE TABLE` of a migration that may never be edited
+-- (`MigrationPinTest`), so the table is re-created here as 18.sqm re-created it.
+--
+-- ROW-PRESERVING, every column copied as it is. DOWNGRADE: the table an earlier build reads is the same table.
+
+CREATE TABLE membership_v22 AS SELECT * FROM membership;
+
+DROP TABLE membership;
+
+CREATE TABLE membership (
+    id             INTEGER NOT NULL PRIMARY KEY CHECK (id = 0),
+    eventId        TEXT AS Stored<EventId> NOT NULL,
+    name           TEXT    NOT NULL,
+    minPhotoDate   TEXT AS StoredDate<CaptureCutoff> NOT NULL,
+    startsAt       TEXT AS StoredDate<EventStart> NOT NULL,
+    endsAt         TEXT AS StoredDate<EventEnd> NOT NULL,
+    maxPhotoDate   TEXT AS StoredDate<CaptureCeiling> NOT NULL,
+    deletesAt      TEXT AS StoredDate<DeletesAt> NOT NULL,
+    direction      TEXT AS Direction NOT NULL,
+    saveToAlbum    INTEGER AS AlbumChoice NOT NULL,
+    membersActive  INTEGER,
+    membersSettled INTEGER,
+    keyId          TEXT,
+    openUntil      TEXT AS StoredDate<OpenUntil>,
+    membersWaiting INTEGER,
+    deleted        INTEGER AS Boolean NOT NULL DEFAULT 0,
+    CHECK ((membersActive IS NULL) = (membersSettled IS NULL))
+);
+
+INSERT INTO membership (
+    id, eventId, name, minPhotoDate, startsAt, endsAt, maxPhotoDate, deletesAt, direction, saveToAlbum,
+    membersActive, membersSettled, keyId, openUntil, membersWaiting, deleted
+)
+SELECT id, eventId, name, minPhotoDate, startsAt, endsAt, maxPhotoDate, deletesAt, direction, saveToAlbum,
+    membersActive, membersSettled, keyId, openUntil, membersWaiting, deleted
+FROM membership_v22;
+
+DROP TABLE membership_v22;

@@ -52,6 +52,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -149,19 +150,17 @@ class JoinGateEdgesTest {
             Local(form = ranges.freshForm, create = CreateDraft.fresh(CreateDraftSession(), NOW)),
         )
         return JoinGate(
-            ScreenCells(local, world.pending, RequestIds(), GateRunner(scope), scope),
+            ScreenCells(local, world.pending, RequestIds(), GateRunner(scope)),
             GateReads(
                 world.config.held(),
                 MutableStateFlow(PhotoGrant.FULL),
                 MutableStateFlow(KeyPresence.NotNeeded),
-                MutableStateFlow(null),
-                MutableStateFlow(null),
+                MutableStateFlow(verified()),
             ),
             ranges,
             commands.door,
             commands.requests.flows,
             details,
-            scope,
         )
     }
 
@@ -188,6 +187,8 @@ class JoinGateEdgesTest {
         override fun guarded(command: Guarded, block: suspend () -> Unit) {
             intent(block)
         }
+
+        override suspend fun pause(time: Duration) = delay(time)
 
         override fun current(): ScreenModel = error("the gate reads no screen")
     }

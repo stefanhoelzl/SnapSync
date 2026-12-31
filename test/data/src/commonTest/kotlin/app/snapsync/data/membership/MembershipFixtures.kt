@@ -1,5 +1,8 @@
 package app.snapsync.data.membership
 
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.db.SqlSchema
 import app.snapsync.data.store.LEDGER_DB_NAME
 import app.snapsync.data.store.LegacyCopy
 import app.snapsync.data.store.LegacySource
@@ -27,6 +30,10 @@ import app.snapsync.domain.sharing.CaptureRangeVerdict
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.format.TimestampText
 import app.snapsync.mock.DatabasesMock
+import app.snapsync.ports.Databases
+import app.snapsync.ports.DbOpen
+import app.snapsync.ports.DbResult
+import app.snapsync.ports.OpenDatabase
 import app.snapsync.testids.testEventId
 import kotlin.test.assertIs
 
@@ -50,12 +57,12 @@ internal fun event(id: String = EVENT, name: String = "Lake weekend"): Event = E
     name = name(name),
     range = assertIs<EventRangeVerdict.Ok>(
         EventRange.of(
-            EventStart(TimestampText.parse("2026-07-14T18:00:00Z")),
-            EventEnd(TimestampText.parse("2026-07-21T18:00:00Z")),
+            EventStart(TimestampText.parse("2026-07-14T18:00:00Z")!!),
+            EventEnd(TimestampText.parse("2026-07-21T18:00:00Z")!!),
         ),
     ).range,
     openUntil = null,
-    deletesAt = DeletesAt(TimestampText.parse("2026-08-21T18:00:00Z")),
+    deletesAt = DeletesAt(TimestampText.parse("2026-08-21T18:00:00Z")!!),
     encryption = Encryption.Plain,
     members = null,
 )
@@ -69,8 +76,8 @@ internal fun share(
 ): Share = Share(
     assertIs<CaptureRangeVerdict.Ok>(
         CaptureRange.of(
-            CaptureCutoff(TimestampText.parse(from)),
-            CaptureCeiling(TimestampText.parse(until)),
+            CaptureCutoff(TimestampText.parse(from)!!),
+            CaptureCeiling(TimestampText.parse(until)!!),
             of.range.start,
             of.range.end,
         ),
@@ -89,3 +96,22 @@ internal fun enrolled(membership: Membership.Active): Enrolled = Enrolled(member
 
 /** The `ledger.db` [device] holds. */
 internal val LEDGER = LEDGER_DB_NAME
+
+/** [databases], with one thing another caller does right after the next statement a store runs. */
+internal class OvertakenDatabases(private val databases: Databases) : Databases by databases {
+    var afterNextStatement: (() -> Unit)? = null
+
+    override fun open(name: String, schema: SqlSchema<QueryResult.Value<Unit>>, readOnly: Boolean): DbOpen =
+        when (val open = databases.open(name, schema, readOnly)) {
+            is DbOpen.Opened -> DbOpen.Opened(Overtaken(open.database))
+            else -> open
+        }
+
+    private inner class Overtaken(private val database: OpenDatabase) : OpenDatabase {
+        override fun <T> execute(statements: (SqlDriver) -> T): DbResult<T> = database.execute(statements).also {
+            val overtaking = afterNextStatement
+            afterNextStatement = null
+            overtaking?.invoke()
+        }
+    }
+}

@@ -14,7 +14,11 @@ import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.CaptureRange
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgressRead
+import app.snapsync.domain.trust.AttestationHealthVerdict
+import app.snapsync.domain.trust.AttestationState
 import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.LatestRefresh
+import app.snapsync.domain.trust.NoToken
 import app.snapsync.domain.version.Store
 import app.snapsync.domain.version.VersionRefusal
 import app.snapsync.inbound.CompositionOnly
@@ -78,11 +82,23 @@ internal fun testQueries(
 
 /** The phone's standing as a test states it: verified, and the service answering, unless the test is about it. */
 internal fun testVerification(
-    attested: StateFlow<Boolean> = MutableStateFlow(true),
-    refusal: StateFlow<DeviceRefusal?> = MutableStateFlow(null),
-    fault: StateFlow<ServiceFault?> = MutableStateFlow(null),
+    attestation: StateFlow<AttestationState> = MutableStateFlow(verified()),
     service: StateFlow<ServiceFault?> = MutableStateFlow(null),
-): DeviceVerification = DeviceVerification(attested, refusal, fault, service)
+): DeviceVerification = DeviceVerification(attestation, service)
+
+/** The credential as the latest refresh left it: held, unless a test says what it lacks. */
+internal fun verified(
+    attested: Boolean = true,
+    why: NoToken? = null,
+): AttestationState = AttestationState.INITIAL.settled(
+    AttestationState.INITIAL.ticket,
+    if (attested) AttestationHealthVerdict.Attested else AttestationHealthVerdict.Unattested,
+    why?.let { LatestRefresh.Missed(it) } ?: LatestRefresh.Held,
+)
+
+/** The credential of a phone the service refused for [refusal]. */
+internal fun refused(refusal: DeviceRefusal, attested: Boolean = true): AttestationState =
+    verified(attested, NoToken.Refused(refusal))
 
 /** The joined event's key as a test states it: a plain event's — none needed, and no invite — unless it is about it. */
 internal fun testKeys(

@@ -68,7 +68,7 @@ class LibraryImportTest {
         assertEquals(testAssetId("LOCAL-A"), assertIs<ImportReport.Imported>(report).created)
         val request = library.requests.single()
         assertEquals(ImportCorrelation.of(a), request.correlation)
-        assertEquals(TimestampText.parse(DURING).at, request.created)
+        assertEquals(TimestampText.parse(DURING)!!.at, request.created)
         assertEquals("album-1", request.album?.value)
         assertEquals(listOf(ResourceKind.PHOTO, ResourceKind.PAIRED_VIDEO), request.files.map { it.kind })
         assertEquals(

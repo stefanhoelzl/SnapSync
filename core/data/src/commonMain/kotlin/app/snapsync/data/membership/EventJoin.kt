@@ -1,11 +1,11 @@
 package app.snapsync.data.membership
 
 import app.snapsync.data.backend.BackendGateway
-import app.snapsync.data.backend.ServiceFaults
+import app.snapsync.data.backend.ReplyFailures
 import app.snapsync.data.membership.MembershipRows.membership
 import app.snapsync.domain.device.DeviceId
 import app.snapsync.domain.event.EventId
-import app.snapsync.domain.service.ServiceFault
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.wire.api.ClientError
 import app.snapsync.wire.api.Closed
 import app.snapsync.wire.api.EventNotFound
@@ -31,9 +31,9 @@ class EventJoin(private val gateway: BackendGateway) {
             // Still refused after the recovery: no credential the server accepts.
             Unauthorized -> EnrollFact.Unverified
             // The event is gone: an answer from a working service.
-            EventNotFound -> EnrollFact.Failed(fault = null)
+            EventNotFound -> EnrollFact.Failed(FailureCause.Answered)
             is ClientError, is ServerIssue, is NoAnswer -> EnrollFact.Failed(
-                ServiceFaults.of(reply) ?: ServiceFault.UNREACHABLE,
+                FailureCause.Service(ReplyFailures.fault(reply)),
             )
         }
 }
@@ -48,9 +48,6 @@ sealed interface EnrollFact {
     /** The server accepted no credential of this device's. */
     data object Unverified : EnrollFact
 
-    /**
-     * Not admitted: the event is gone, or no answer could be had. [fault] is how the service failed — `null` for an
-     * answer from a working one.
-     */
-    data class Failed(val fault: ServiceFault?) : EnrollFact
+    /** Not admitted, for [cause]: the event is gone, or no answer could be had. */
+    data class Failed(val cause: FailureCause) : EnrollFact
 }

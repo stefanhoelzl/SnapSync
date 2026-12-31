@@ -7,6 +7,7 @@ import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.event.MemberCounts
 import app.snapsync.domain.event.OpenUntil
 import app.snapsync.domain.membership.RenameResult
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
@@ -232,9 +233,11 @@ class JoinedLayerTest {
             null to RenameState.InFlight,
             RenameResult.Renamed to RenameState.Succeeded,
             RenameResult.InvalidName to RenameState.Failed(ScreenMessage.RENAME_NAME_REFUSED),
-            RenameResult.Failed() to RenameState.Failed(ScreenMessage.RENAME_FAILED),
+            RenameResult.Failed(FailureCause.OnDevice) to RenameState.Failed(ScreenMessage.RENAME_FAILED),
+            RenameResult.Failed(FailureCause.Answered) to RenameState.Failed(ScreenMessage.RENAME_FAILED),
             // A failing service is told as what it is (decision record `changes/tell-service-faults`).
-            RenameResult.Failed(ServiceFault.UPDATING) to RenameState.Failed(ScreenMessage.SERVICE_UPDATING),
+            RenameResult.Failed(FailureCause.Service(ServiceFault.UPDATING)) to
+                RenameState.Failed(ScreenMessage.SERVICE_UPDATING),
             RenameResult.EventOver to RenameState.Failed(ScreenMessage.EVENT_OVER),
         )
         for ((answer, state) in expected) {

@@ -3,6 +3,7 @@ package app.snapsync.format
 import app.snapsync.domain.asset.AssetId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** The one encoding between the platform's asset id and the app's ([AssetIdText]). */
 class AssetIdTextTest {
@@ -38,5 +39,12 @@ class AssetIdTextTest {
         assertEquals(appId("a~~b"), AssetIdText.fromPlatform("a~b"))
         assertEquals(appId("a.~.b"), AssetIdText.fromPlatform("a..b"), "no app id holds two dots in a row")
         assertEquals(appId("a~0020b"), AssetIdText.fromPlatform("a b"))
+    }
+
+    @Test
+    fun `an id the encoding never mints names no asset of the platform - it is told, never thrown`() {
+        for (foreign in listOf("a~", "~zz", "a~12", "~00g0", "~x020")) {
+            assertNull(AssetIdText.platform(appId(foreign)), foreign)
+        }
     }
 }

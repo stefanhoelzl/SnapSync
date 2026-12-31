@@ -94,6 +94,9 @@ class MigrationPinTest {
         // Not merged yet: the mark record, each photo's name read once (change `keep-received-copies-out`).
         "ledger/app/snapsync/data/store/db/21.sqm" to
             "96636a85f7aa728a2da2a9f1abc1b6b8927b879185005aad96be523aba7565ce",
+        // Not merged yet: the membership's dates read as a `StoredDate` (post-review phase 1).
+        "ledger/app/snapsync/data/store/db/22.sqm" to
+            "0e2edeacf57c941d1955c2ffc24456dac147e872ce2b06cd5160919a06a894b1",
     )
 
     @Test

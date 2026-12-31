@@ -45,7 +45,7 @@ class PendingLeavesTest {
     @Test
     fun `a check is never made until stamped, and unreadable when the store is`() {
         val checks = EventCheckRecord(shared)
-        val at = TimestampText.parse("2026-07-22T12:00:00Z")
+        val at = TimestampText.parse("2026-07-22T12:00:00Z")!!
         assertEquals(CheckedAt.Never, checks.last(EventCheck.PHOTOS, testEventId(EVENT)))
         assertEquals(StoreWrite.Written, checks.stamp(EventCheck.PHOTOS, testEventId(EVENT), at))
         assertEquals(CheckedAt.At(at), checks.last(EventCheck.PHOTOS, testEventId(EVENT)))

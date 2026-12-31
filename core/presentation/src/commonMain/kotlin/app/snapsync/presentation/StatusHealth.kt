@@ -7,6 +7,7 @@ import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgress
 import app.snapsync.domain.sharing.SharingProgressRead
 import app.snapsync.domain.time.Timestamp
+import app.snapsync.domain.trust.AttestationHealthVerdict
 import app.snapsync.presentation.JoinGateRules.settled
 import app.snapsync.presentation.JoinedLayer.shown
 import app.snapsync.presentation.Reduction.reduceFrom
@@ -114,15 +115,16 @@ private object NotStarted : Rung {
 private object VerificationFailing : Rung {
     override fun health(facts: StatusFacts): SyncHealth? {
         val observed = facts.observed
-        if (observed.attested || observed.refusal != null) return null
-        return observed.attestFault?.let { SyncHealth.ServiceFailing(it.notice) }
+        if (observed.attestation.health == AttestationHealthVerdict.Attested) return null
+        return observed.attestation.latest.fault?.let { SyncHealth.ServiceFailing(it.notice) }
     }
 }
 
 /** Not verified: a definite refusal names its cause on the same rung; no verdict names none. */
 private object Unattested : Rung {
-    override fun health(facts: StatusFacts): SyncHealth? =
-        if (facts.observed.attested) null else SyncHealth.Unattested(facts.observed.refusal?.cause)
+    override fun health(facts: StatusFacts): SyncHealth? = with(facts.observed.attestation) {
+        if (health == AttestationHealthVerdict.Attested) null else SyncHealth.Unattested(latest.refusal?.cause)
+    }
 }
 
 /**

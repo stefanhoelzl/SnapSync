@@ -64,8 +64,7 @@ object Reduction {
                 Choices(form, local.picking),
                 observed.permission,
                 network,
-                observed.refusal,
-                observed.attestFault,
+                observed.attestation.latest,
                 display,
             )
         }

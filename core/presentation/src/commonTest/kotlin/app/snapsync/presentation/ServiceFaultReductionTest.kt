@@ -7,13 +7,16 @@ import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.membership.JoinCommit
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgress
 import app.snapsync.domain.sharing.SharingProgressRead
+import app.snapsync.domain.trust.AttestationState
 import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.NoToken
 import app.snapsync.presentation.JoinGateRules.maintenanceWait
 import app.snapsync.presentation.JoinedLayer.message
 import app.snapsync.presentation.JoinedLayer.shown
@@ -76,9 +79,7 @@ private val WAITING = SharingProgressRead.Read(SharingProgress(shared = 2, total
  * What the host reads of this phone's verification and of the service — what [ServiceFaultReductionTest]'s cases vary.
  */
 private data class Verified(
-    val attested: Boolean = true,
-    val refusal: DeviceRefusal? = null,
-    val attestFault: ServiceFault? = null,
+    val attestation: AttestationState = verified(),
     val service: ServiceFault? = null,
 )
 
@@ -105,9 +106,7 @@ class ServiceFaultReductionTest {
                 MutableStateFlow(config).held(),
                 creation = MutableStateFlow(creation),
                 verification = testVerification(
-                    MutableStateFlow(trust.attested),
-                    MutableStateFlow(trust.refusal),
-                    MutableStateFlow(trust.attestFault),
+                    MutableStateFlow(trust.attestation),
                     MutableStateFlow(trust.service),
                 ),
                 requests = commands.requests.flows,
@@ -185,21 +184,20 @@ class ServiceFaultReductionTest {
     fun a_proof_the_service_failed_to_renew_is_the_service_s_condition_never_cannot_verify() = runTest {
         assertEquals(
             SyncHealth.ServiceFailing(ServiceNotice.UPDATING),
-            host(backgroundScope, Verified(attested = false, attestFault = ServiceFault.UPDATING)).health(),
+            host(
+                backgroundScope,
+                Verified(verified(attested = false, NoToken.ServiceFailed(ServiceFault.UPDATING))),
+            ).health(),
         )
         assertEquals(
             SyncHealth.Unattested(),
-            host(backgroundScope, Verified(attested = false)).health(),
+            host(backgroundScope, Verified(verified(attested = false, NoToken.NoVerdict))).health(),
             "answered, no proof",
         )
         assertIs<SyncHealth.Unattested>(
             host(
                 backgroundScope,
-                Verified(
-                    attested = false,
-                    refusal = DeviceRefusal.DEVICE_MODIFIED,
-                    attestFault = ServiceFault.UNREACHABLE,
-                ),
+                Verified(refused(DeviceRefusal.DEVICE_MODIFIED, attested = false)),
             ).health(),
             "a refusal is never masked",
         )
@@ -213,7 +211,7 @@ class ServiceFaultReductionTest {
             assertIs<Layer.CreateEvent>(
                 host(
                     backgroundScope,
-                    Verified(attestFault = attestFault),
+                    Verified(verified(why = attestFault?.let { NoToken.ServiceFailed(it) })),
                     config = null,
                     creation = creation,
                 ).screen.value.layer,
@@ -246,14 +244,16 @@ class ServiceFaultReductionTest {
 
     @Test
     fun a_join_the_service_failed_says_which_way() = runTest {
-        val failed = host(backgroundScope, config = null, commit = { JoinCommit.Failed(ServiceFault.TROUBLE) })
+        val failed = host(backgroundScope, config = null, commit = {
+            JoinCommit.Failed(FailureCause.Service(ServiceFault.TROUBLE))
+        })
         failed.opened()
         failed.onConfirmJoin()
         failed.awaitJoin { it.phase.step == JoinPhase.Detailed.Step.CommitFailed && it.service == ServiceNotice.TROUBLE }
 
         val unproved = host(
             backgroundScope,
-            Verified(attestFault = ServiceFault.UPDATING),
+            Verified(verified(why = NoToken.ServiceFailed(ServiceFault.UPDATING))),
             config = null,
             commit = { JoinCommit.Unverified },
         )

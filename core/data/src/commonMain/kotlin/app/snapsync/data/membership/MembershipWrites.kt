@@ -7,6 +7,7 @@ import app.snapsync.data.membership.MembershipRows.stored
 import app.snapsync.data.membership.MembershipWrites.markDeleted
 import app.snapsync.data.store.LegacySource
 import app.snapsync.data.store.Stored
+import app.snapsync.data.store.StoredDate
 import app.snapsync.data.store.db.LedgerDatabase
 import app.snapsync.data.store.db.SelectMembership
 import app.snapsync.domain.event.EventId
@@ -75,7 +76,7 @@ object MembershipWrites {
                 membersActive = members?.active?.toLong(),
                 membersSettled = members?.settled?.toLong(),
                 membersWaiting = members?.waiting?.toLong(),
-                openUntil = openUntil,
+                openUntil = openUntil?.let { StoredDate.Read(it) },
                 eventId = Stored.Valid(id),
             )
         }
@@ -85,8 +86,8 @@ object MembershipWrites {
     /** Write [next]'s share into its membership, and advance the manifest version with it. */
     internal fun LedgerDatabase.reconfigure(next: Membership.Active): UpdateResult {
         membershipQueries.updateShare(
-            minPhotoDate = next.share.range.from,
-            maxPhotoDate = next.share.range.until,
+            minPhotoDate = StoredDate.Read(next.share.range.from),
+            maxPhotoDate = StoredDate.Read(next.share.range.until),
             direction = next.share.direction,
             saveToAlbum = next.share.album,
             eventId = Stored.Valid(next.event.id),

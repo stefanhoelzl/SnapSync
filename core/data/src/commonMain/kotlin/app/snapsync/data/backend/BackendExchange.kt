@@ -1,5 +1,6 @@
 package app.snapsync.data.backend
 
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.trust.BackendAnswer
 import app.snapsync.domain.trust.BearerToken
@@ -72,13 +73,13 @@ class BackendExchange(
     }
 }
 
-/** How a reply tells SnapSync's service failed. */
-object ServiceFaults {
-    /**
-     * How [reply] tells SnapSync's service failed, or `null` for an answer from a working service — the one reading
-     * every need-shaped service gives a failure, so each of the three is told in its own words.
-     */
-    fun of(reply: Reply): ServiceFault? = ServiceFault.of(BackendAnswers.of(reply))
+/** What a [Reply] that did not do what was asked is told as: the one reading, in the words of the domain. */
+object ReplyFailures {
+    /** Why it failed, where a working service's "no" is told apart from a service that failed. */
+    fun cause(reply: Reply): FailureCause = FailureCause.of(BackendAnswers.of(reply))
+
+    /** The condition it is told as, where no answer that could be used is all there is to say. */
+    fun fault(reply: Reply): ServiceFault = ServiceFault.toldAs(BackendAnswers.of(reply))
 }
 
 /** The one reading of a route's reply as the credential and the version gate need it: its category. */

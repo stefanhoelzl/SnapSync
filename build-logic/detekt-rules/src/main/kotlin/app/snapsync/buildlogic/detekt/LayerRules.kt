@@ -7,6 +7,7 @@ import io.gitlab.arturbosch.detekt.api.Entity
 import io.gitlab.arturbosch.detekt.api.Issue
 import io.gitlab.arturbosch.detekt.api.Rule
 import io.gitlab.arturbosch.detekt.api.Severity
+import io.gitlab.arturbosch.detekt.api.config
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -139,9 +140,13 @@ class OneCallPerStep(config: Config = Config.empty) : Rule(config) {
 /**
  * Only the runtime starts coroutines (`docs/patterns.md`, "Runs"): a run is started by an entry point's base, detached
  * work by `detached`, outliving work by `outliving` — each labelled, held and contained by `scheduling`. A `launch`,
- * an `async` or a scope built anywhere else escapes all three.
+ * an `async` or a scope built anywhere else escapes all three; so does a flow shared in a scope (`SharedState` shares
+ * it), and a `Mutex` is a turn nobody can name (`Exclusion` is one). [ownLock] names the classes whose lock guards only
+ * the state they hold; it may only shrink.
  */
 class CoroutinesInScheduling(config: Config = Config.empty) : Rule(config) {
+    private val ownLock: List<String> by config(emptyList())
+
     override val issue = Issue(
         javaClass.simpleName,
         Severity.Defect,
@@ -152,21 +157,24 @@ class CoroutinesInScheduling(config: Config = Config.empty) : Rule(config) {
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
         val name = expression.calleeExpression?.text ?: return
-        if (name in STARTERS) {
+        if (name == LOCK && expression.containingClass()?.name in ownLock) return
+        if (name in STARTERS || name == LOCK) {
             report(
                 CodeSmell(
                     issue,
                     Entity.from(expression),
-                    "`$name` starts a coroutine outside the runtime: use a step (`detached`, `outliving`) instead.",
+                    "`$name` belongs to the runtime: use a step (`detached`, `outliving`), `SharedState` or " +
+                        "`Exclusion`.",
                 ),
             )
         }
     }
 
     private companion object {
+        const val LOCK = "Mutex"
         val STARTERS = setOf(
             "launch", "async", "runBlocking", "CoroutineScope", "MainScope", "coroutineScope", "supervisorScope",
-            "GlobalScope", "produce", "actor",
+            "GlobalScope", "produce", "actor", "stateIn", "shareIn", "launchIn",
         )
     }
 }

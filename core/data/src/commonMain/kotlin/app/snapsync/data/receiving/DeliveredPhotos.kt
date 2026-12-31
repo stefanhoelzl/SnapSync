@@ -43,7 +43,7 @@ class DeliveredPhotos(private val store: DownloadStore) {
         added: String,
         by: String?,
     ): List<DeliveredPhoto> = refsOf(device.held() to asset.held()).mapNotNull { ref ->
-        photo(ref, downloaded, TimestampText.parseOrNull(added), by)
+        photo(ref, downloaded, TimestampText.parse(added), by)
     }
 
     /** None when its addition time does not read: a fact is never guessed. */
@@ -53,5 +53,5 @@ class DeliveredPhotos(private val store: DownloadStore) {
             is Timestamp -> DeliveredPhoto(ref, downloaded(downloaded), added, by)
         }
 
-    private fun downloaded(text: String?): Timestamp? = TimestampText.parseOrNull(text.orEmpty())
+    private fun downloaded(text: String?): Timestamp? = TimestampText.parse(text.orEmpty())
 }

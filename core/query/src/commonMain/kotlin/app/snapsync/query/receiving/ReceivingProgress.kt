@@ -11,17 +11,13 @@ import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.receiving.AwaitedPhotos
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
-import kotlinx.coroutines.flow.stateIn
 import kotlin.time.TimeSource
 
 private val log = Log("ReceivingProgress")
@@ -34,22 +30,21 @@ private val log = Log("ReceivingProgress")
  * received rows as suppression handles, and unscoped "received" was every photo ever received.
  *
  * Re-read in ONE statement, so it is never a torn composite, each time the download store changes or the membership
- * does — only while the app is in front ([AppForeground.whileInFront]) and a screen follows it. Seeded
- * [DownloadProgress.UNREAD]: before the first read nothing has been read, and saying so stops the download arrow from
- * hiding — and the whole screen from settling — over counts nobody took. A failed read keeps the last good value: it is
- * still the most recent thing read, and never regresses to a placeholder or to a counted zero.
+ * does — only while the app is in front ([AppForeground.whileInFront]) and someone follows it. The composition
+ * shares it as state (`SharedState`), seeded [DownloadProgress.UNREAD]: before the first read nothing has been read,
+ * and saying so stops the download arrow from hiding — and the whole screen from settling — over counts nobody took. A
+ * failed read keeps the last good value: it is still the most recent thing read, and never regresses to a
+ * placeholder or to a counted zero.
  */
 class ReceivingProgress(
     private val counts: ReceivingCounts,
     private val membership: MembershipRepository,
     foreground: AppForeground,
     private val changes: StoreChanges,
-    scope: CoroutineScope,
 ) {
-    val progress: StateFlow<DownloadProgress> = foreground.whileInFront(looks())
+    val progress: Flow<DownloadProgress> = foreground.whileInFront(looks())
         .scan(DownloadProgress.UNREAD) { last, read -> read ?: last }
         .distinctUntilChanged()
-        .stateIn(scope, SharingStarted.WhileSubscribed(), DownloadProgress.UNREAD)
 
     /** One read per change; deferred, since the membership's first read opens the shared database. */
     private fun looks(): Flow<DownloadProgress?> = flow {

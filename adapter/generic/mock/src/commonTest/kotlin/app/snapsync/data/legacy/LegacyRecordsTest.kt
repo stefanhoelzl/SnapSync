@@ -369,10 +369,10 @@ class LegacyRecordsTest {
         val JOINED = LegacyMembership(
             eventId = testEventId("E-joined"),
             name = "Anna's Birthday",
-            minPhotoDate = CaptureCutoff(TimestampText.parse("2026-06-10T00:00:00Z")),
-            maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-06-20T00:00:00Z")),
-            endsAt = EventEnd(TimestampText.parse("2026-06-20T00:00:00Z")),
-            deletesAt = DeletesAt(TimestampText.parse("2026-07-20T00:00:00Z")),
+            minPhotoDate = CaptureCutoff(TimestampText.parse("2026-06-10T00:00:00Z")!!),
+            maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-06-20T00:00:00Z")!!),
+            endsAt = EventEnd(TimestampText.parse("2026-06-20T00:00:00Z")!!),
+            deletesAt = DeletesAt(TimestampText.parse("2026-07-20T00:00:00Z")!!),
         )
     }
 }

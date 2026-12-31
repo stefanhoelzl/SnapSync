@@ -32,5 +32,11 @@ enum class ServiceFault {
             is BackendAnswer.TooOld,
             -> null
         }
+
+        /**
+         * The condition the member is told of an operation that got no answer it could use: [of], and for an [answer]
+         * from a working service that the operation has no use for, [UNREACHABLE] — one the app does not understand.
+         */
+        fun toldAs(answer: BackendAnswer): ServiceFault = of(answer) ?: UNREACHABLE
     }
 }

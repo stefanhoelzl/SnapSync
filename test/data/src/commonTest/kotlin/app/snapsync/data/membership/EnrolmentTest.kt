@@ -9,6 +9,7 @@ import app.snapsync.data.backend.json
 import app.snapsync.data.backend.ok
 import app.snapsync.data.backend.text
 import app.snapsync.data.identity.DeviceIdRead
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.ports.HttpResult
 import app.snapsync.testids.testDeviceId
@@ -37,13 +38,13 @@ class EnrolmentTest {
             ok(200) to EnrollFact.Admitted,
             json(410, """{"error":"closed"}""") to EnrollFact.EventOver,
             text(401, "unattested") to EnrollFact.Unverified,
-            text(404, "event not found") to EnrollFact.Failed(fault = null),
-            text(502, "down") to EnrollFact.Failed(ServiceFault.TROUBLE),
-            json(503, """{"error":"maintenance"}""", mapOf("Retry-After" to "60")) to EnrollFact.Failed(ServiceFault.UPDATING),
-            HttpResult.Unreachable("offline") to EnrollFact.Failed(ServiceFault.UNREACHABLE),
+            text(404, "event not found") to EnrollFact.Failed(FailureCause.Answered),
+            text(502, "down") to EnrollFact.Failed(FailureCause.Service(ServiceFault.TROUBLE)),
+            json(503, """{"error":"maintenance"}""", mapOf("Retry-After" to "60")) to EnrollFact.Failed(FailureCause.Service(ServiceFault.UPDATING)),
+            HttpResult.Unreachable("offline") to EnrollFact.Failed(FailureCause.Service(ServiceFault.UNREACHABLE)),
             // An answer from a working service the app has no reading of — this build too old — is the service not
             // reached, never its failure.
-            json(426, """{"error":"app too old","minAppVersion":"9.9"}""") to EnrollFact.Failed(ServiceFault.UNREACHABLE),
+            json(426, """{"error":"app too old","minAppVersion":"9.9"}""") to EnrollFact.Failed(FailureCause.Service(ServiceFault.UNREACHABLE)),
         )
         for ((answer, fact) in cases) {
             answering(answer)

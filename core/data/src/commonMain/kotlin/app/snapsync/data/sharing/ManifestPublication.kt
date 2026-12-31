@@ -1,7 +1,7 @@
 package app.snapsync.data.sharing
 
 import app.snapsync.data.backend.BackendGateway
-import app.snapsync.data.backend.ServiceFaults
+import app.snapsync.data.backend.ReplyFailures
 import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.service.ServiceFault
@@ -36,7 +36,7 @@ class ManifestPublication(private val gateway: BackendGateway) {
             // The service's positive word that the event's photos were deleted.
             is Closed -> PublishReply.Refused(PublishRefusal.EVENT_OVER)
             is ClientError -> PublishReply.Refused(PublishRefusal.NOT_TAKEN)
-            is ServerIssue, is NoAnswer -> PublishReply.Unreachable(ServiceFaults.of(reply))
+            is ServerIssue, is NoAnswer -> PublishReply.Unreachable(ReplyFailures.fault(reply))
         }
 }
 
@@ -90,8 +90,8 @@ sealed interface PublishReply {
     /** The backend refused it, for [reason]. */
     data class Refused(val reason: PublishRefusal) : PublishReply
 
-    /** No answer could be had, or one that could not be read. [fault] is how the service failed, if it did. */
-    data class Unreachable(val fault: ServiceFault?) : PublishReply
+    /** No answer could be had, or one that could not be read. [fault] is how the service failed. */
+    data class Unreachable(val fault: ServiceFault) : PublishReply
 }
 
 /** Why the backend refused a publish. */

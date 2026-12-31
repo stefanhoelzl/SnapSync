@@ -9,6 +9,7 @@ import app.snapsync.data.legacy.LegacyRecords
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.Stored
+import app.snapsync.data.store.StoredDate
 import app.snapsync.data.store.db.LedgerDatabase
 import app.snapsync.data.upload.ExtensionRegistrar
 import app.snapsync.data.upload.OsUploader
@@ -114,11 +115,11 @@ class ProducerExclusivityTest {
                 it.membershipQueries.saveMembership(
                     eventId = Stored.Valid(joined.eventId),
                     name = joined.name,
-                    minPhotoDate = joined.minPhotoDate,
-                    startsAt = joined.startsAt,
-                    endsAt = joined.endsAt,
-                    maxPhotoDate = joined.maxPhotoDate,
-                    deletesAt = joined.deletesAt,
+                    minPhotoDate = StoredDate.Read(joined.minPhotoDate),
+                    startsAt = StoredDate.Read(joined.startsAt),
+                    endsAt = StoredDate.Read(joined.endsAt),
+                    maxPhotoDate = StoredDate.Read(joined.maxPhotoDate),
+                    deletesAt = StoredDate.Read(joined.deletesAt),
                     direction = joined.direction,
                     saveToAlbum = if (joined.saveToAlbum) AlbumChoice.SaveToAlbum else AlbumChoice.LibraryOnly,
                     membersActive = null,
@@ -270,10 +271,10 @@ private val MEMBERSHIP =
     LegacyMembership(
         testEventId("E"),
         "E",
-        CaptureCutoff(TimestampText.parse("2026-01-01T00:00:00Z")),
-        maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-01-31T00:00:00Z")),
-        endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")),
-        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")),
+        CaptureCutoff(TimestampText.parse("2026-01-01T00:00:00Z")!!),
+        maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-01-31T00:00:00Z")!!),
+        endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")!!),
+        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")!!),
     )
 
 /** [statements]' answer on this shared database, set up to succeed. */

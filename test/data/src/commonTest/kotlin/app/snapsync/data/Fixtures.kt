@@ -17,8 +17,11 @@ import app.snapsync.data.trust.CredentialStore
 import app.snapsync.data.trust.KeyIdRead
 import app.snapsync.data.trust.SecureCredentialStore
 import app.snapsync.data.trust.TokenText
+import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.trust.AttestKeyId
+import app.snapsync.domain.trust.AttestationHealthVerdict
 import app.snapsync.domain.trust.BearerToken
+import app.snapsync.domain.trust.DeviceRefusal
 import app.snapsync.domain.trust.TokenIssuance
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.mock.fixedClock
@@ -275,3 +278,8 @@ internal class BrokenChainKey : DeviceIntegrity {
 /** The wall clock a walk's record stamps its finds with in a test that does not read them: a fixed instant. */
 internal val walkClock: app.snapsync.data.time.WallClock =
     app.snapsync.data.time.WallClock(fixedClock(Instant.parse("2026-07-14T12:00:00Z")))
+
+/** What the app has learnt of its credential, read off its one [AttestationStatus.state]. */
+internal val AttestationStatus.attested: Boolean get() = state.value.health == AttestationHealthVerdict.Attested
+internal val AttestationStatus.refusal: DeviceRefusal? get() = state.value.latest.refusal
+internal val AttestationStatus.fault: ServiceFault? get() = state.value.latest.fault

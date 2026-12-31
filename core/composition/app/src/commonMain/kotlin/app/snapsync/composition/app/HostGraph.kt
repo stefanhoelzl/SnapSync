@@ -6,7 +6,7 @@ import app.snapsync.entrypoints.HostFacts
 import app.snapsync.entrypoints.HostIntents
 import app.snapsync.entrypoints.HostParts
 import app.snapsync.entrypoints.HostScreen
-import app.snapsync.entrypoints.NetworkReturns
+import app.snapsync.entrypoints.NetworkSubscriptions
 import app.snapsync.entrypoints.OnNetworkReturned
 import app.snapsync.entrypoints.PermissionSubscriptions
 import app.snapsync.presentation.CutoffFormatter
@@ -18,6 +18,7 @@ import app.snapsync.presentation.ScreenQueries
 import app.snapsync.presentation.UserCommand
 import app.snapsync.presentation.UserCommands
 import app.snapsync.scheduling.ScreenDisplay
+import app.snapsync.scheduling.SettledWatch
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
@@ -52,7 +53,7 @@ class HostGraph(
             app.reportStatus.status,
             app.linkStatus.status,
         ),
-        verification = DeviceVerification(app.attested, app.refusal, app.attestationFault, app.serviceFault),
+        verification = DeviceVerification(app.attestation, app.serviceFault),
         versionRefusal = app.versionRefusal,
         network = app.network.query,
         mobileData = app.mobileData.query,
@@ -95,8 +96,10 @@ class HostGraph(
             app.library,
             app.work.selectionAnswerable,
         ),
-        network = NetworkReturns(
+        network = NetworkSubscriptions(
             app.observation,
+            SettledWatch(app.runtime),
+            app.network.sightings,
             app.network.status,
             OnNetworkReturned(app.runtime, app.work.foregroundWork, app.work.wakeWork),
         ),

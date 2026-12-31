@@ -10,6 +10,7 @@ import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.store.LEDGER_DB_NAME
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.Stored
+import app.snapsync.data.store.StoredDate
 import app.snapsync.data.store.db.LedgerDatabase
 import app.snapsync.data.store.db.MembershipQueries
 import app.snapsync.data.upload.OwnUploadRows
@@ -188,18 +189,18 @@ fun membershipIn(initial: LegacyMembership? = null, store: SharedStore = SharedS
 internal fun MembershipQueries.saveRow(config: LegacyMembership) = saveMembership(
     eventId = Stored.Valid(config.eventId),
     name = config.name,
-    minPhotoDate = config.minPhotoDate,
-    startsAt = config.startsAt,
-    endsAt = config.endsAt,
-    maxPhotoDate = config.maxPhotoDate,
-    deletesAt = config.deletesAt,
+    minPhotoDate = StoredDate.Read(config.minPhotoDate),
+    startsAt = StoredDate.Read(config.startsAt),
+    endsAt = StoredDate.Read(config.endsAt),
+    maxPhotoDate = StoredDate.Read(config.maxPhotoDate),
+    deletesAt = StoredDate.Read(config.deletesAt),
     direction = config.direction,
     saveToAlbum = if (config.saveToAlbum) AlbumChoice.SaveToAlbum else AlbumChoice.LibraryOnly,
     membersActive = config.members?.active?.toLong(),
     membersSettled = config.members?.settled?.toLong(),
     membersWaiting = config.members?.waiting?.toLong(),
     keyId = config.keyId,
-    openUntil = config.openUntil,
+    openUntil = config.openUntil?.let { StoredDate.Read(it) },
     deleted = config.deleted,
 )
 

@@ -4,7 +4,6 @@ import app.snapsync.domain.asset.CaptureDate
 import app.snapsync.domain.time.Timestamp
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
@@ -27,20 +26,19 @@ class TimestampTextTest {
 
     @Test
     fun `a text from outside names a timestamp or none`() {
-        assertEquals(Instant.parse("2026-07-06T14:32:11Z"), TimestampText.parse("2026-07-06T14:32:11.5Z").at)
+        assertEquals(Instant.parse("2026-07-06T14:32:11Z"), TimestampText.parse("2026-07-06T14:32:11.5Z")?.at)
         assertEquals(
             TimestampText.parse("2026-07-06T14:32:11Z"),
-            TimestampText.parseOrNull("2026-07-06T16:32:11+02:00"),
+            TimestampText.parse("2026-07-06T16:32:11+02:00"),
         )
-        assertNull(TimestampText.parseOrNull(""))
-        assertNull(TimestampText.parseOrNull("not a date"))
-        assertFailsWith<IllegalArgumentException> { TimestampText.parse("not a date") }
+        assertNull(TimestampText.parse(""))
+        assertNull(TimestampText.parse("not a date"))
     }
 
     @Test
     fun `a library's capture text is a dated capture — or undated when it names no instant`() {
         assertEquals(
-            CaptureDate.Dated(TimestampText.parse("2026-07-06T14:32:11Z")),
+            CaptureDate.Dated(TimestampText.parse("2026-07-06T14:32:11Z")!!),
             TimestampText.captureDate("2026-07-06T14:32:11Z"),
         )
         assertEquals(CaptureDate.Undated, TimestampText.captureDate(""))

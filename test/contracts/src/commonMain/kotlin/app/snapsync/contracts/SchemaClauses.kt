@@ -1,6 +1,5 @@
 package app.snapsync.contracts
 
-import app.cash.sqldelight.ColumnAdapter
 import app.cash.sqldelight.EnumColumnAdapter
 import app.cash.sqldelight.Transacter
 import app.cash.sqldelight.db.AfterVersion
@@ -16,9 +15,15 @@ import app.snapsync.data.receiving.db.UnionCursor
 import app.snapsync.data.store.AlbumChoiceColumnAdapter
 import app.snapsync.data.store.AlbumFillColumnAdapter
 import app.snapsync.data.store.AssetIdColumnAdapter
+import app.snapsync.data.store.CaptureCeilingColumnAdapter
+import app.snapsync.data.store.CaptureCutoffColumnAdapter
+import app.snapsync.data.store.DeletesAtColumnAdapter
 import app.snapsync.data.store.DeviceIdColumnAdapter
 import app.snapsync.data.store.EventAlbumIdColumnAdapter
+import app.snapsync.data.store.EventEndColumnAdapter
 import app.snapsync.data.store.EventIdColumnAdapter
+import app.snapsync.data.store.EventStartColumnAdapter
+import app.snapsync.data.store.OpenUntilColumnAdapter
 import app.snapsync.data.store.db.AssetMark
 import app.snapsync.data.store.db.EventAlbum
 import app.snapsync.data.store.db.EventCheck
@@ -27,19 +32,11 @@ import app.snapsync.data.store.db.LedgerRow
 import app.snapsync.data.store.db.Membership
 import app.snapsync.data.store.db.PendingLeave
 import app.snapsync.data.store.db.UploadedManifest
-import app.snapsync.domain.event.DeletesAt
-import app.snapsync.domain.event.EventEnd
-import app.snapsync.domain.event.EventStart
-import app.snapsync.domain.event.OpenUntil
-import app.snapsync.domain.sharing.CaptureCeiling
-import app.snapsync.domain.sharing.CaptureCutoff
-import app.snapsync.domain.time.Timestamp
 import app.snapsync.ports.Databases
 import app.snapsync.ports.DbOpen
 import app.snapsync.ports.OpenDatabase
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.time.Instant
 
 /** One statement of a schema, run against its generated queries with fixed arguments. */
 class SchemaStatement<Q>(val name: String, val run: (Q) -> Unit)
@@ -85,23 +82,10 @@ fun SqlSchema<QueryResult.Value<Unit>>.at(version: Long, vararg rows: String): S
     }
 }
 
-/** The column encoding is the services' business; a statement needs only a value it can bind and read back. */
-private class Text<T : Any>(
-    private val wrap: (String) -> T,
-    private val unwrap: (T) -> String,
-) : ColumnAdapter<T, String> {
-    override fun decode(databaseValue: String) = wrap(databaseValue)
-    override fun encode(value: T) = unwrap(value)
-}
-
 // An id column reads what it held, whatever it held: the production adapters bind and read back any text.
 private val AssetIdText = AssetIdColumnAdapter
 private val EventIdText = EventIdColumnAdapter
 private val DeviceIdText = DeviceIdColumnAdapter
-
-/** A date role's column, as its whole-second instant's epoch text: any instant binds and reads back. */
-private fun <T : Any> dateText(wrap: (Timestamp) -> T, unwrap: (T) -> Timestamp) =
-    Text({ wrap(Timestamp.of(Instant.parse(it))) }, { unwrap(it).at.toString() })
 
 private val LEDGER = ProductionSchema(
     label = "ledger",
@@ -119,14 +103,14 @@ private val LEDGER = ProductionSchema(
             LedgerRow.Adapter(assetIdAdapter = AssetIdText, stateAdapter = EnumColumnAdapter()),
             Membership.Adapter(
                 eventIdAdapter = EventIdText,
-                minPhotoDateAdapter = dateText(::CaptureCutoff, CaptureCutoff::at),
-                startsAtAdapter = dateText(::EventStart, EventStart::at),
-                endsAtAdapter = dateText(::EventEnd, EventEnd::at),
-                maxPhotoDateAdapter = dateText(::CaptureCeiling, CaptureCeiling::at),
-                deletesAtAdapter = dateText(::DeletesAt, DeletesAt::at),
+                minPhotoDateAdapter = CaptureCutoffColumnAdapter,
+                startsAtAdapter = EventStartColumnAdapter,
+                endsAtAdapter = EventEndColumnAdapter,
+                maxPhotoDateAdapter = CaptureCeilingColumnAdapter,
+                deletesAtAdapter = DeletesAtColumnAdapter,
                 directionAdapter = EnumColumnAdapter(),
                 saveToAlbumAdapter = AlbumChoiceColumnAdapter,
-                openUntilAdapter = dateText(::OpenUntil, OpenUntil::at),
+                openUntilAdapter = OpenUntilColumnAdapter,
             ),
             PendingLeave.Adapter(eventIdAdapter = EventIdText),
             UploadedManifest.Adapter(eventIdAdapter = EventIdText, declarationAdapter = EnumColumnAdapter()),

@@ -23,6 +23,7 @@ import app.snapsync.domain.membership.CheckCadence
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.membership.ShareChoice
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
@@ -131,8 +132,8 @@ class MembershipChangesTest {
     private fun settings(id: String = EVENT, from: String = "2026-07-15T00:00:00Z", direction: Direction = Direction.UploadOnly) =
         ShareChoice(
             testEventId(id),
-            CaptureCutoff(TimestampText.parse(from)),
-            CaptureCeiling(TimestampText.parse("2026-07-21T18:00:00Z")),
+            CaptureCutoff(TimestampText.parse(from)!!),
+            CaptureCeiling(TimestampText.parse("2026-07-21T18:00:00Z")!!),
             direction,
             album = AlbumChoice.SaveToAlbum,
         )
@@ -150,7 +151,7 @@ class MembershipChangesTest {
             assertEquals(ReconfigureOutcome.Refused, reconfigure(active(), settings(from = from)), from)
         }
         val outside = settings(from = "2026-07-22T00:00:00Z")
-            .copy(until = CaptureCeiling(TimestampText.parse("2026-07-23T00:00:00Z")))
+            .copy(until = CaptureCeiling(TimestampText.parse("2026-07-23T00:00:00Z")!!))
         assertEquals(ReconfigureOutcome.Refused, reconfigure(active(), outside))
         assertEquals(ReconfigureOutcome.NotCurrent, reconfigure(active(), settings(id = OTHER)))
         device.databases.fail("ledger.db", "membership", WriteKind.UPDATE)
@@ -190,7 +191,10 @@ class MembershipChangesTest {
         answering(text(400, "no"))
         assertEquals(RenameOutcome.InvalidName, rename(active(), testEventId(EVENT), "x"))
         answering(text(502, "down"))
-        assertEquals(RenameOutcome.Failed(ServiceFault.TROUBLE), rename(active(), testEventId(EVENT), "x"))
+        assertEquals(
+            RenameOutcome.Failed(FailureCause.Service(ServiceFault.TROUBLE)),
+            rename(active(), testEventId(EVENT), "x"),
+        )
     }
 
     @Test
@@ -207,14 +211,14 @@ class MembershipChangesTest {
         // An encrypted membership, and an empty key slot: the key is lost (decision record `changes/seal-event-name`).
         val encryption = Encryption.Encrypted(EventKeyId(testKeyId("k1")))
         val encrypted = active().let { it.copy(event = it.event.copy(encryption = encryption)) }
-        assertEquals(RenameOutcome.Failed(fault = null), rename(encrypted, testEventId(EVENT), "Lake week"))
+        assertEquals(RenameOutcome.Failed(FailureCause.OnDevice), rename(encrypted, testEventId(EVENT), "Lake week"))
         assertEquals(emptyList(), device.transport.calls, "no readable name, and no record it could not seal, is sent")
     }
 
     @Test
     fun `a lone not found is no word of a deletion`() = runTest {
         answering(text(404, "event not found"))
-        assertEquals(RenameOutcome.Failed(fault = null), rename(active(), testEventId(EVENT), "x"))
+        assertEquals(RenameOutcome.Failed(FailureCause.Answered), rename(active(), testEventId(EVENT), "x"))
         assertIs<Membership.Active>(held())
     }
 
@@ -325,7 +329,10 @@ class MembershipChangesTest {
     @Test
     fun `a phone locked since it started renames nothing`() = runTest {
         keyKept(SecureStoreRead.Unavailable("locked"))
-        assertEquals(RenameOutcome.Failed(fault = null), rename(encryptedEvent, testEventId(EVENT), "Lake week"))
+        assertEquals(
+            RenameOutcome.Failed(FailureCause.OnDevice),
+            rename(encryptedEvent, testEventId(EVENT), "Lake week"),
+        )
         assertEquals(emptyList(), device.transport.calls)
     }
 }

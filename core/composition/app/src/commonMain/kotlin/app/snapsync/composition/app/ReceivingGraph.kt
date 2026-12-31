@@ -44,8 +44,12 @@ import app.snapsync.data.receiving.ReportedReceived
 import app.snapsync.data.receiving.StagingArea
 import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.inbound.AppProcessOnly
+import app.snapsync.inbound.CompositionOnly
+import app.snapsync.query.receiving.DownloadProgress
 import app.snapsync.query.receiving.ReceivingProgress
 import app.snapsync.scheduling.Runtime
+import app.snapsync.scheduling.SharedState
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Receiving in the app process (`docs/architecture.md` §1): its store over `downloads.db` — the app its one
@@ -85,8 +89,11 @@ class ReceivingGraph(
     val markers: ImportMarkerWrites = ImportMarkerWrites(file)
 
     /** The joined screen's download progress. */
-    val progress: ReceivingProgress =
-        ReceivingProgress(counts, services.membership, foreground, file.changes, runtime.scope)
+    @OptIn(CompositionOnly::class)
+    val progress: StateFlow<DownloadProgress> = SharedState(runtime).of(
+        ReceivingProgress(counts, services.membership, foreground, file.changes).progress,
+        DownloadProgress.UNREAD,
+    )
 
     private val opening: DownloadOpening =
         DownloadOpening(services.membership, services.eventKeyStore, services.fileCipher, process.files)

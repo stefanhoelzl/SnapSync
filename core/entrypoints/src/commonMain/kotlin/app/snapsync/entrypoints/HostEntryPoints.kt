@@ -5,6 +5,7 @@ import app.snapsync.data.album.AlbumFiling
 import app.snapsync.data.album.PhotoAccessChanges
 import app.snapsync.data.crash.CrashChannel
 import app.snapsync.data.gallery.LibrarySelection
+import app.snapsync.data.network.NetworkSightings
 import app.snapsync.data.network.NetworkStatus
 import app.snapsync.data.process.BuildRead
 import app.snapsync.data.sharing.BeforePublish
@@ -31,6 +32,7 @@ import app.snapsync.query.membership.JoinDetails
 import app.snapsync.query.sharing.PhotoGrantQuery
 import app.snapsync.scheduling.Observation
 import app.snapsync.scheduling.ScreenDisplay
+import app.snapsync.scheduling.SettledWatch
 import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
 import kotlinx.coroutines.CoroutineDispatcher
@@ -41,14 +43,14 @@ import kotlinx.coroutines.flow.Flow
  * **Host assembly — a person reached the app** (`docs/patterns.md`, "Composition is wiring"). Run once, by the trigger
  * that shows the app — the foreground ([OnForeground]), a live screen or a tap ([HostScreen], [HostIntents]) — and by
  * nothing else, so a cold background wake runs none of it: it installs the permission subscriptions (the launch
- * reconcile among them), follows the network's returns, builds the one status host, and has the runtime show every
- * state it reduces.
+ * reconcile among them), follows the network and its returns, builds the one status host, and has the runtime show
+ * every state it reduces.
  *
  * Built eagerly by the composition, it constructs nothing until it is run.
  */
 class AssembleHost(
     private val permissions: PermissionSubscriptions,
-    private val network: NetworkReturns,
+    private val network: NetworkSubscriptions,
     private val parts: HostParts,
     private val facts: HostFacts,
     private val display: ScreenDisplay<UiState>,
@@ -100,14 +102,22 @@ class PermissionSubscriptions(
     }
 }
 
-/** The network's return, followed while a person can see what it tells them: from host assembly on. */
-class NetworkReturns(
+/**
+ * The network, while a person can see what it tells them: from host assembly on, the app's sightings of it are told
+ * once they last, and its return resumes the app's work.
+ */
+class NetworkSubscriptions(
     private val observation: Observation,
+    private val watch: SettledWatch,
+    private val sightings: NetworkSightings,
     private val status: NetworkStatus,
     private val returned: Background<Unit>,
 ) {
     @CompositionOnly
-    fun install() = observation.follow(status.returned, returned)
+    fun install() {
+        observation.follow(status.returned, returned)
+        watch.follow(sightings.watch(), ForegroundNetwork(status))
+    }
 }
 
 /** What the status host is built from, but its build facts: the screen's reads, lookups, door, formatter and lanes. */

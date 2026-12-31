@@ -7,6 +7,7 @@ import app.snapsync.data.store.LegacySource
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.SharedRecordsReadiness
 import app.snapsync.data.store.Stored
+import app.snapsync.data.store.StoredDate
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
@@ -169,11 +170,11 @@ class LegacyFailuresTest {
             db.membershipQueries.saveMembership(
                 eventId = Stored.Empty,
                 name = "n",
-                minPhotoDate = CaptureCutoff(AT),
-                startsAt = EventStart(AT),
-                endsAt = EventEnd(AT),
-                maxPhotoDate = CaptureCeiling(AT),
-                deletesAt = DeletesAt(AT),
+                minPhotoDate = StoredDate.Read(CaptureCutoff(AT)),
+                startsAt = StoredDate.Read(EventStart(AT)),
+                endsAt = StoredDate.Read(EventEnd(AT)),
+                maxPhotoDate = StoredDate.Read(CaptureCeiling(AT)),
+                deletesAt = StoredDate.Read(DeletesAt(AT)),
                 direction = Direction.Both,
                 saveToAlbum = AlbumChoice.LibraryOnly,
                 membersActive = null,
@@ -208,6 +209,6 @@ class LegacyFailuresTest {
     private companion object {
         const val MANIFEST_FILE = "device-manifest/last-uploaded.json"
         const val LEAVES_FILE = "membership/pending-leaves.txt"
-        val AT = TimestampText.parse("2026-06-10T00:00:00Z")
+        val AT = TimestampText.parse("2026-06-10T00:00:00Z")!!
     }
 }

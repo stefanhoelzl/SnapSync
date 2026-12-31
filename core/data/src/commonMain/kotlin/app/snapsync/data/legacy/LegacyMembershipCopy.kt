@@ -2,6 +2,7 @@ package app.snapsync.data.legacy
 
 import app.snapsync.data.store.LegacySource
 import app.snapsync.data.store.Stored
+import app.snapsync.data.store.StoredDate
 import app.snapsync.data.store.db.LedgerDatabase
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.format.LegacyMembership
@@ -54,18 +55,18 @@ internal class LegacyMembershipCopy(private val files: Files, private val homes:
     private fun save(db: LedgerDatabase, membership: LegacyMembership) = db.membershipQueries.saveMembership(
         eventId = Stored.Valid(membership.eventId),
         name = membership.name,
-        minPhotoDate = membership.minPhotoDate,
-        startsAt = membership.startsAt,
-        endsAt = membership.endsAt,
-        maxPhotoDate = membership.maxPhotoDate,
-        deletesAt = membership.deletesAt,
+        minPhotoDate = StoredDate.Read(membership.minPhotoDate),
+        startsAt = StoredDate.Read(membership.startsAt),
+        endsAt = StoredDate.Read(membership.endsAt),
+        maxPhotoDate = StoredDate.Read(membership.maxPhotoDate),
+        deletesAt = StoredDate.Read(membership.deletesAt),
         direction = membership.direction,
         saveToAlbum = albumChoiceOf(membership.saveToAlbum),
         membersActive = membership.members?.active?.toLong(),
         membersSettled = membership.members?.settled?.toLong(),
         membersWaiting = membership.members?.waiting?.toLong(),
         keyId = membership.keyId,
-        openUntil = membership.openUntil,
+        openUntil = membership.openUntil?.let { StoredDate.Read(it) },
         deleted = membership.deleted,
     )
 

@@ -3,6 +3,7 @@
 package app.snapsync.scheduling
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -19,15 +20,16 @@ class ExclusionTest {
         val log = RecordingLog().also { it.install() }
         val change = Exclusion("membership change")
         var swept = 0
-        change.release() // a hold never taken releases nothing
+        val join = change.turn()
+        join.release() // a turn never taken releases nothing
         change.unlessHeld("leftovers") { swept++ }
 
-        change.hold()
+        join.take()
         change.unlessHeld("leftovers") { swept++ }
         assertEquals(1, swept, "a holder keeps what the work would take")
         assertEquals(listOf("skipped: held elsewhere"), log.events())
 
-        change.release()
+        join.release()
         change.unlessHeld("leftovers") { swept++ }
         assertEquals(2, swept)
     }
@@ -44,13 +46,29 @@ class ExclusionTest {
             }
         }
         sweeping.await()
-        val join = launch { change.hold() }
+        val turn = change.turn()
+        val join = launch { turn.take() }
         runCurrent()
         assertFalse(join.isCompleted, "the hold waits")
         release.complete(Unit)
         sweep.join()
         join.join()
-        change.release()
+        turn.release()
+    }
+
+    @Test
+    fun `work alone waits its turn, and gives back what it held even when it fails`() = runTest {
+        val staged = Exclusion("staged files")
+        val turn = staged.turn()
+        turn.take()
+        val alone = async { staged.alone { "swept" } }
+        runCurrent()
+        assertFalse(alone.isCompleted, "it waits for the holder")
+
+        turn.release()
+        assertEquals("swept", alone.await())
+        runCatching { staged.alone { error("the sweep failed") } }
+        assertEquals("next", staged.alone { "next" })
     }
 
     @Test
@@ -60,5 +78,26 @@ class ExclusionTest {
         var swept = false
         change.unlessHeld("leftovers") { swept = true }
         assertTrue(swept)
+    }
+
+    @Test
+    fun `a waiter cancelled before its turn releases nothing - the sweep still yields to the join that holds`() = runTest {
+        val change = Exclusion("membership change")
+        change.turn().take()
+        val waiting = launch {
+            val turn = change.turn()
+            try {
+                turn.take()
+            } finally {
+                turn.release()
+            }
+        }
+        runCurrent()
+        waiting.cancel()
+        waiting.join()
+
+        var swept = false
+        change.unlessHeld("leftovers") { swept = true }
+        assertFalse(swept, "the first join still holds it")
     }
 }

@@ -7,7 +7,6 @@ import app.snapsync.domain.invite.RendersInvite
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.report.DiagnosticKeys
 import app.snapsync.domain.request.ShareRequest
-import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgress
@@ -212,7 +211,7 @@ object JoinedLayer {
         RenameStatus.Idle -> RenameState.Idle
         RenameStatus.InFlight -> RenameState.InFlight
         RenameStatus.Succeeded -> RenameState.Succeeded
-        is RenameStatus.Failed -> RenameState.Failed(reason.message(fault))
+        is RenameStatus.Failed -> RenameState.Failed(why.message())
     }
 
     /**
@@ -220,14 +219,14 @@ object JoinedLayer {
      * the backend rejected the name, or everything else.
      *
      * There is deliberately no "this event no longer exists" message for the `404` that also arrives as
-     * [RenameFailureReason.SERVER]. A `404` here is a single witness that the event is gone, and the
+     * [RenameFailure.Unanswered]. A `404` here is a single witness that the event is gone, and the
      * self-leave needs two; giving it copy would give it a meaning, and a meaning
      * invites acting on it. The standing foreground refresh reaches that verdict on its own terms.
      */
-    internal fun RenameFailureReason.message(fault: ServiceFault?): ScreenMessage = when (this) {
-        RenameFailureReason.INVALID_NAME -> ScreenMessage.RENAME_NAME_REFUSED
+    internal fun RenameFailure.message(): ScreenMessage = when (this) {
+        RenameFailure.InvalidName -> ScreenMessage.RENAME_NAME_REFUSED
         // A failing service is told as what it is; an answer from a working one — a `404` among them — generically.
-        RenameFailureReason.SERVER -> fault?.message ?: ScreenMessage.RENAME_FAILED
-        RenameFailureReason.EVENT_OVER -> ScreenMessage.EVENT_OVER
+        is RenameFailure.Unanswered -> cause.told?.message ?: ScreenMessage.RENAME_FAILED
+        RenameFailure.EventOver -> ScreenMessage.EVENT_OVER
     }
 }

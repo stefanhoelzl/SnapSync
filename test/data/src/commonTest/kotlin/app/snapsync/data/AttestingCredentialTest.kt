@@ -8,6 +8,7 @@ import app.snapsync.data.trust.RefusalFacts
 import app.snapsync.data.version.AppVersionGate
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.NoToken
 import app.snapsync.domain.trust.TokenIssuance
 import app.snapsync.domain.version.VersionRefusal
 import app.snapsync.ports.AttestationChain
@@ -38,7 +39,7 @@ class AttestingCredentialTest {
     fun `attested is true when the refresh obtains a token`() = runTest {
         val c = Subject()
         c.credential.refresh()
-        assertTrue(c.status.attested.value)
+        assertTrue(c.status.attested)
     }
 
     @Test
@@ -46,7 +47,7 @@ class AttestingCredentialTest {
         val c = Subject(held = Held(token(20), "k"))
         c.client.challenge = null // even with no network, a fresh token is a non-event
         c.credential.refresh()
-        assertTrue(c.status.attested.value)
+        assertTrue(c.status.attested)
     }
 
     @Test
@@ -54,7 +55,7 @@ class AttestingCredentialTest {
         val c = Subject()
         c.client.challenge = null
         c.credential.refresh()
-        assertFalse(c.status.attested.value)
+        assertFalse(c.status.attested)
     }
 
     // The SNAPSYNC-20 correction: renewal fires a week early, and a token inside that margin still authorizes every
@@ -64,7 +65,7 @@ class AttestingCredentialTest {
         val c = Subject(held = Held(token(3), "k"))
         c.client.challenge = null // offline, exactly as on 2026-08-17
         assertIs<RefreshRead.NotObtained>(c.credential.refresh(), "the token IS due for renewal - that is why we tried")
-        assertTrue(c.status.attested.value, "but it still authorizes every request, so nothing is surfaced")
+        assertTrue(c.status.attested, "but it still authorizes every request, so nothing is surfaced")
     }
 
     @Test
@@ -72,8 +73,8 @@ class AttestingCredentialTest {
         val c = Subject(held = Held(token(-1), "k"))
         c.client.challenge = null
         c.credential.refresh()
-        assertFalse(c.status.attested.value)
-        assertEquals(ServiceFault.UNREACHABLE, c.status.fault.value, "the service could not be reached")
+        assertFalse(c.status.attested)
+        assertEquals(ServiceFault.UNREACHABLE, c.status.fault, "the service could not be reached")
     }
 
     @Test
@@ -92,7 +93,7 @@ class AttestingCredentialTest {
                 c.credential.refresh()
                 assertEquals(
                     fault,
-                    c.status.fault.value,
+                    c.status.fault,
                     "$answer, ${if (held.keyId() != null) "renewing" else "attesting"}",
                 )
             }
@@ -104,11 +105,11 @@ class AttestingCredentialTest {
         val c = Subject(held = Held(token(-1), "k"))
         c.client.challengeAnswer = HttpResult.Response(503, mapOf("Retry-After" to "60"), "maintenance")
         c.credential.refresh()
-        assertEquals(ServiceFault.UPDATING, c.status.fault.value)
+        assertEquals(ServiceFault.UPDATING, c.status.fault)
 
         c.client.challengeAnswer = null
         c.credential.refresh()
-        assertNull(c.status.fault.value, "a refresh that obtained a token tells of no failure")
+        assertNull(c.status.fault, "a refresh that obtained a token tells of no failure")
     }
 
     @Test
@@ -116,7 +117,7 @@ class AttestingCredentialTest {
         val c = Subject(held = Held("not-a-token", "k"))
         c.client.challenge = null
         c.credential.refresh()
-        assertFalse(c.status.attested.value)
+        assertFalse(c.status.attested)
     }
 
     @Test
@@ -132,17 +133,17 @@ class AttestingCredentialTest {
         val c = Subject(held = Held(token(-1), "k"))
         c.client.challenge = null
         c.credential.refresh()
-        assertFalse(c.status.attested.value, "the offline wake concluded the device is stuck")
+        assertFalse(c.status.attested, "the offline wake concluded the device is stuck")
 
         val gate = CompletableDeferred<Unit>()
         c.client.challengeGate = gate
         val running = launch { c.credential.refresh() }
         runCurrent()
-        assertTrue(c.status.attested.value, "the earlier wake's verdict is gone the moment this refresh starts")
+        assertTrue(c.status.attested, "the earlier wake's verdict is gone the moment this refresh starts")
 
         gate.complete(Unit) // still offline, so this attempt fails too
         running.join()
-        assertFalse(c.status.attested.value, "and this attempt's own answer replaces it")
+        assertFalse(c.status.attested, "and this attempt's own answer replaces it")
     }
 
     // ---- refusal: the service's verdict, told to the user ----
@@ -151,9 +152,9 @@ class AttestingCredentialTest {
     fun `a refused attestation publishes the reason the service named`() = runTest {
         val c = Subject()
         c.client.mintAnswers += TokenIssuance.Refused(DeviceRefusal.DEVICE_MODIFIED, detail = null)
-        assertEquals(RefreshRead.NotObtained(DeviceRefusal.DEVICE_MODIFIED), c.credential.refresh())
-        assertEquals(DeviceRefusal.DEVICE_MODIFIED, c.status.refusal.value)
-        assertFalse(c.status.attested.value)
+        assertEquals(RefreshRead.NotObtained(NoToken.Refused(DeviceRefusal.DEVICE_MODIFIED)), c.credential.refresh())
+        assertEquals(DeviceRefusal.DEVICE_MODIFIED, c.status.refusal)
+        assertFalse(c.status.attested)
     }
 
     @Test
@@ -161,19 +162,19 @@ class AttestingCredentialTest {
         val c = Subject()
         c.client.challenge = null
         c.credential.refresh()
-        assertNull(c.status.refusal.value)
+        assertNull(c.status.refusal)
         c.client.challenge = "chal"
         c.client.mintAnswers += TokenIssuance.NoAnswer(ServiceFault.UNREACHABLE)
         c.credential.refresh()
-        assertNull(c.status.refusal.value, "a 5xx or a dropped connection is no verdict either")
+        assertNull(c.status.refusal, "a 5xx or a dropped connection is no verdict either")
     }
 
     @Test
     fun `a proof this device could not produce is not told as the service's refusal`() = runTest {
         val c = Subject(FakeKey(attestRefused = true))
         c.credential.refresh()
-        assertNull(c.status.refusal.value)
-        assertFalse(c.status.attested.value)
+        assertNull(c.status.refusal)
+        assertFalse(c.status.attested)
     }
 
     @Test
@@ -181,10 +182,10 @@ class AttestingCredentialTest {
         val c = Subject()
         c.client.mintAnswers += TokenIssuance.Refused(DeviceRefusal.DEVICE_UNVERIFIABLE, detail = null)
         c.credential.refresh()
-        assertEquals(DeviceRefusal.DEVICE_UNVERIFIABLE, c.status.refusal.value)
+        assertEquals(DeviceRefusal.DEVICE_UNVERIFIABLE, c.status.refusal)
         c.credential.refresh() // the next mint answers the scripted token
-        assertNull(c.status.refusal.value)
-        assertTrue(c.status.attested.value)
+        assertNull(c.status.refusal)
+        assertTrue(c.status.attested)
     }
 
     @Test
@@ -192,18 +193,18 @@ class AttestingCredentialTest {
         val c = Subject()
         c.client.mintAnswers += TokenIssuance.Refused(DeviceRefusal.APP_NOT_GENUINE, detail = null)
         c.credential.refresh()
-        assertEquals(DeviceRefusal.APP_NOT_GENUINE, c.status.refusal.value)
+        assertEquals(DeviceRefusal.APP_NOT_GENUINE, c.status.refusal)
 
         val gate = CompletableDeferred<Unit>()
         c.client.challengeGate = gate
         c.client.mintAnswers += TokenIssuance.Refused(DeviceRefusal.APP_NOT_GENUINE, detail = null)
         val running = launch { c.credential.refresh() }
         runCurrent()
-        assertNull(c.status.refusal.value, "an earlier wake's refusal is gone while this attempt runs")
+        assertNull(c.status.refusal, "an earlier wake's refusal is gone while this attempt runs")
 
         gate.complete(Unit)
         running.join()
-        assertEquals(DeviceRefusal.APP_NOT_GENUINE, c.status.refusal.value, "and this attempt's own answer replaces it")
+        assertEquals(DeviceRefusal.APP_NOT_GENUINE, c.status.refusal, "and this attempt's own answer replaces it")
     }
 
     @Test
@@ -224,12 +225,12 @@ class AttestingCredentialTest {
         first.complete(Unit)
         earlier.join()
         runCurrent()
-        assertNull(c.status.refusal.value, "the earlier refresh's refusal is not shown while the later one runs")
-        assertTrue(c.status.attested.value)
+        assertNull(c.status.refusal, "the earlier refresh's refusal is not shown while the later one runs")
+        assertTrue(c.status.attested)
 
         second.complete(Unit)
         later.join()
-        assertTrue(c.status.attested.value, "the later refresh obtained a token, and says so")
+        assertTrue(c.status.attested, "the later refresh obtained a token, and says so")
     }
 
     @Test
@@ -257,7 +258,7 @@ class AttestingCredentialTest {
         c.client.challengeGate = gate
         val running = launch { c.credential.refresh() }
         runCurrent()
-        assertNull(c.status.refusal.value)
+        assertNull(c.status.refusal)
         assertEquals(facts, c.status.refusalFacts())
         gate.complete(Unit)
         running.join() // the next mint answers the scripted token
@@ -269,10 +270,10 @@ class AttestingCredentialTest {
         val c = Subject()
         c.client.mintAnswers += TokenIssuance.Refused(DeviceRefusal.DEVICE_MODIFIED, detail = null)
         assertNull(c.credential.missing().text())
-        assertEquals(DeviceRefusal.DEVICE_MODIFIED, c.status.refusal.value, "the screen learns of it from this tap")
+        assertEquals(DeviceRefusal.DEVICE_MODIFIED, c.status.refusal, "the screen learns of it from this tap")
 
         assertEquals(token(30), c.credential.missing().text(), "a phone the service stopped refusing heals at once")
-        assertNull(c.status.refusal.value)
+        assertNull(c.status.refusal)
     }
 
     // ---- obtaining and renewing ----
@@ -432,6 +433,24 @@ class AttestingCredentialTest {
     }
 
     @Test
+    fun `a refresh cut midway answers nobody - the waiter makes its own`() = runTest {
+        val c = Subject(held = Held(token = token(1), keyId = "k"))
+        c.client.challengeGate = CompletableDeferred()
+        val first = launch { c.credential.refresh() }
+        runCurrent()
+        val second = launch { c.credential.refresh() }
+        runCurrent()
+        val waiter = async { c.credential.refresh() }
+        runCurrent()
+        first.cancel()
+        runCurrent()
+        second.cancel()
+        c.client.challengeGate = null
+        assertEquals(RefreshRead.Obtained, waiter.await(), "nothing ended before it: it renews")
+        assertEquals(token(30), c.held.token())
+    }
+
+    @Test
     fun `refreshes queued behind a refusal attest once more - not once each`() = runTest {
         // Measured in the request log: a refused phone's queued refreshes each minted again, one after the other — a
         // challenge and a refused /attest/token per request the refusal had left waiting.
@@ -449,9 +468,9 @@ class AttestingCredentialTest {
         runCurrent()
         third.complete(Unit)
 
-        assertEquals(RefreshRead.NotObtained(DeviceRefusal.DEVICE_MODIFIED), first.await())
+        assertEquals(RefreshRead.NotObtained(NoToken.Refused(DeviceRefusal.DEVICE_MODIFIED)), first.await())
         assertEquals(
-            List(4) { RefreshRead.NotObtained(DeviceRefusal.DEVICE_MODIFIED) },
+            List(4) { RefreshRead.NotObtained(NoToken.Refused(DeviceRefusal.DEVICE_MODIFIED)) },
             waiters.awaitAll(),
             "every waiter is answered by the one refresh begun after it asked",
         )
@@ -489,7 +508,7 @@ class AttestingCredentialTest {
         c.credential.refresh()
         assertEquals(1, c.client.renewCalls, "the refresh must see the drop, not the copy")
         assertEquals(token(29), c.credential.token().text())
-        assertTrue(c.status.attested.value)
+        assertTrue(c.status.attested)
     }
 
     @Test
@@ -600,7 +619,7 @@ class AttestingCredentialTest {
         val c = Subject(held = held, store = refusingToken(held.store))
         assertIs<RefreshRead.NotObtained>(c.credential.refresh())
         assertEquals(1, c.client.renewCalls)
-        assertTrue(c.status.attested.value, "the token held is still usable for a day")
+        assertTrue(c.status.attested, "the token held is still usable for a day")
     }
 
     @Test

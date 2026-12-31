@@ -2,7 +2,7 @@ package app.snapsync.data.receiving
 
 import app.snapsync.data.gallery.GalleryTranslation.assetId
 import app.snapsync.data.gallery.GalleryTranslation.mark
-import app.snapsync.data.gallery.GalleryTranslation.platformId
+import app.snapsync.data.gallery.GalleryTranslation.platformIds
 import app.snapsync.data.gallery.PhotoGrants
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.read
 import app.snapsync.data.sharing.SelectionSnapshots
@@ -32,7 +32,7 @@ import app.snapsync.ports.GalleryReader
  *   an empty one, but recognition can only miss here, never do harm: a photo it does not recognise is downloaded again.
  *   It answers rather than waits, because a background wake never opens the selection observer and its imports must
  *   not stall behind a read that will not come;
- * - **no usable grant** — [MarkedRead.NotReadable]: the caller asks again once it can.
+ * - **no usable grant, or a library that does not answer** — [MarkedRead.NotReadable]: asked again once it can be.
  */
 class MarkedPhotos(private val gallery: GalleryReader, private val selection: SelectionSnapshots) {
 
@@ -72,9 +72,9 @@ class MarkedPhotos(private val gallery: GalleryReader, private val selection: Se
     }
 
     private suspend fun resourcesOf(ids: Set<AssetId>): MarkedRead =
-        when (val read = gallery.resources(ids.mapTo(linkedSetOf()) { it.platformId() })) {
+        when (val read = gallery.resources(ids.platformIds())) {
             is GalleryRead.Read -> MarkedRead.Found(read.value.mapNotNull { it.marked() }.toMap())
-            GalleryRead.NotReadable -> MarkedRead.Found(emptyMap())
+            GalleryRead.NotReadable -> MarkedRead.NotReadable
         }
 
     private fun marked(
@@ -97,6 +97,5 @@ sealed interface MarkedRead {
     data object NotReadable : MarkedRead
 }
 
-/** This asset's mark — the token its primary resource's name carries — or `null` when it carries none. */
 /** A selection not read yet, as recognition reads it: one that holds no marked photo. */
 private val NOTHING_READ = SelectionState.Read(emptyList())

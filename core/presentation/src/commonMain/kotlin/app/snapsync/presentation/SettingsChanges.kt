@@ -8,14 +8,12 @@ import app.snapsync.domain.request.SettingsRequest
 import app.snapsync.presentation.RangeResolution.reconfigureForm
 import app.snapsync.presentation.RenameRequests.answerTo
 import app.snapsync.query.membership.MembershipShown
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /**
- * The event's settings, applied as they change: the queue every settings act runs through, what the next change builds
+ * The event's settings, applied as they change: the order every settings act runs in, what the next change builds
  * on, and the answers to the withdrawal question.
  */
 internal class SettingsChanges(
@@ -25,26 +23,24 @@ internal class SettingsChanges(
     private val requests: RequestStatusFlows,
     private val cutoffFormatter: CutoffFormatter,
     private val albumContents: AlbumContents,
-    private val scope: CoroutineScope,
 ) {
     private val local = cells.local
 
     /**
      * The settings' changes, in the order they were made: changes made one after another apply in order, the last one
      * standing. Orbit runs intents concurrently, so a confirm, the next switch or a close could overtake a change still
-     * saving; each settings act is enqueued HERE, synchronously in the tapping thread, and one consumer runs them one
-     * at a time. Started lazily on the container's scope.
+     * saving; each settings act is enqueued HERE, synchronously in the tapping thread, and waits for the one enqueued
+     * before it to end — however it ended: an act that failed holds up none after it.
      */
-    private val queue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
-    private val worker by lazy {
-        // Never closed: the worker lives as long as the container's scope, so it ends by cancellation only.
-        scope.launch { while (true) queue.receive()() }
-    }
+    private var last: Job? = null
 
-    /** Run [act] after every settings act enqueued before it — see [queue]. */
+    /** Run [act] after every settings act enqueued before it — see [last]. */
     internal fun enqueue(act: suspend () -> Unit) {
-        worker.start()
-        queue.trySend(act)
+        val before = last
+        last = cells.runner.intent {
+            before?.join()
+            act()
+        }
     }
 
     /**

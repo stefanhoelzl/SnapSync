@@ -663,12 +663,12 @@ class AssembleBugReportTest {
     ) = LegacyMembership(
         eventId = testEventId(event),
         name = name,
-        minPhotoDate = CaptureCutoff(TimestampText.parse("2026-07-01T00:00:00Z")),
-        maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-07-08T00:00:00Z")),
+        minPhotoDate = CaptureCutoff(TimestampText.parse("2026-07-01T00:00:00Z")!!),
+        maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-07-08T00:00:00Z")!!),
         direction = direction,
         saveToAlbum = album,
-        endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")),
-        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")),
+        endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")!!),
+        deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")!!),
     )
 
     /** A network monitor that never answers: the platform's watch never yields its first access. */

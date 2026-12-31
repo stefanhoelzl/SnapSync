@@ -32,7 +32,7 @@ class LostTransfers(
      * Return [event]'s rows whose transfer is gone — while no transfer is being made, so none is missed between its
      * making and its row's record, and no row returned here has been given a new one meanwhile.
      */
-    suspend fun returned(event: EventId) = create.locked {
+    suspend fun returned(event: EventId) = create.alone {
         when (val read = rows.rows(event)) {
             is RowsRead.Read -> returned(event, read.rows.filterIsInstance<UploadRow.Requested>())
             is RowsRead.Unavailable ->

@@ -11,7 +11,7 @@ import app.snapsync.domain.request.RequestId
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgressRead
-import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.AttestationState
 import app.snapsync.domain.version.VersionRefusal
 import app.snapsync.query.RequestStatus
 import app.snapsync.query.membership.MembershipShown
@@ -22,13 +22,8 @@ import app.snapsync.ui.state.ShareCount
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** The attestation's verdict and the service's condition, as one input to the reduction. */
-internal data class Trust(
-    val attested: Boolean,
-    val refusal: DeviceRefusal?,
-    val attestFault: ServiceFault?,
-    val serviceFault: ServiceFault?,
-)
+/** What the app has learnt of its credential and the service's condition, as one input to the reduction. */
+internal data class Trust(val attestation: AttestationState, val serviceFault: ServiceFault?)
 
 /** The membership and what its health is read from — what the screen observes (see [ScreenQueries]). */
 internal data class Observed(
@@ -36,15 +31,12 @@ internal data class Observed(
     val permission: PhotoGrant,
     val sync: SharingProgressRead,
     val download: DownloadProgress,
-    val attested: Boolean,
+    /** Whether this phone can prove itself, and what the latest attempt to verify it came to. */
+    val attestation: AttestationState,
     /** What the member is told about the network — it reaches every layer, not only the joined one. */
     val network: NetworkAccess,
     /** The device's mobile-data choice: the menu's switch, and the waiting line's cause. */
     val mobileData: Boolean,
-    /** Why the service refused this phone at the latest attempt to verify it, if it did. */
-    val refusal: DeviceRefusal? = null,
-    /** How SnapSync's service failed the latest attempt to verify this phone, if it did. */
-    val attestFault: ServiceFault? = null,
     /** How SnapSync's service failed the latest request, if it is failing. */
     val serviceFault: ServiceFault? = null,
     /** The joined event's invite as the member shares it, read beside the membership ([EventKeyView.invite]). */

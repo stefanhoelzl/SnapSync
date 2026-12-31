@@ -127,12 +127,12 @@ private val OTHER_EVENT = JoinDetails.Found(
         name = (EventName.of("Anna's Wedding") as EventNameVerdict.Ok).name,
         range = (
             EventRange.of(
-                EventStart(TimestampText.parse("2026-07-04T18:00:00Z")),
-                EventEnd(TimestampText.parse("2026-07-20T18:00:00Z")),
+                EventStart(TimestampText.parse("2026-07-04T18:00:00Z")!!),
+                EventEnd(TimestampText.parse("2026-07-20T18:00:00Z")!!),
             ) as EventRangeVerdict.Ok
             ).range,
         openUntil = null,
-        deletesAt = DeletesAt(TimestampText.parse("2026-08-03T18:00:00Z")),
+        deletesAt = DeletesAt(TimestampText.parse("2026-08-03T18:00:00Z")!!),
         encryption = Encryption.Plain,
         members = null,
     ),

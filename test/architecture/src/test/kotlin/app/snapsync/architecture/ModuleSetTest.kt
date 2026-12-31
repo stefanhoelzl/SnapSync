@@ -152,7 +152,10 @@ class ModuleSetTest {
             "scheduling" to setOf(":core:inbound", ":core:ports", ":core:domain"),
             // The data layer: the repositories over the ports and the backend's protocol over the transport and the
             // generated wire — translating, never deciding — labelling its lines with the structured log.
-            "data" to setOf(":core:domain", ":core:ports", ":core:wire", ":core:inbound", ":core:format"),
+            // Of scheduling it takes turns, and nothing else (`DataTakesTurnsTest`).
+            "data" to setOf(
+                ":core:domain", ":core:ports", ":core:wire", ":core:inbound", ":core:format", ":core:scheduling",
+            ),
             // The application layer: use cases over data and the domain's verdicts, writing the structured log.
             "application" to setOf(":core:domain", ":core:data", ":core:inbound", ":core:format"),
             // The query layer: what the screen reads — the membership, the join's and switch's lookups, and the

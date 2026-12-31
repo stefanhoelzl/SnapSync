@@ -70,7 +70,7 @@ class CeilingReachesEveryConsumerTest {
     @OptIn(MintsUploadRow::class)
     private fun settled(asset: String, taken: String): UploadRow = UploadRow.Completed(
         UploadKey.of(testAssetId(asset), ResourceRole.PRIMARY, "IMG.HEIC"),
-        RowDetail(CaptureDate.Dated(TimestampText.parse(taken)), "image/heic", "IMG.HEIC"),
+        RowDetail(CaptureDate.Dated(TimestampText.parse(taken)!!), "image/heic", "IMG.HEIC"),
     )
 
     private val rows = listOf(
@@ -107,10 +107,10 @@ class CeilingReachesEveryConsumerTest {
                 LegacyMembership(
                     eventId = testEventId("11111111-1111-4111-8111-111111111111"),
                     name = "Picnic",
-                    minPhotoDate = CaptureCutoff(TimestampText.parse("2026-07-01T00:00:00Z")),
-                    maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-07-08T00:00:00Z")),
-                    endsAt = EventEnd(TimestampText.parse("2026-07-08T00:00:00Z")),
-                    deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")),
+                    minPhotoDate = CaptureCutoff(TimestampText.parse("2026-07-01T00:00:00Z")!!),
+                    maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-07-08T00:00:00Z")!!),
+                    endsAt = EventEnd(TimestampText.parse("2026-07-08T00:00:00Z")!!),
+                    deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")!!),
                 ),
             )
         }

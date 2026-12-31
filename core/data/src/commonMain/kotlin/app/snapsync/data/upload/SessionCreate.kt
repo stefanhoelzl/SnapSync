@@ -10,9 +10,8 @@ import app.snapsync.ports.GalleryResourceHandle
 import app.snapsync.ports.TransferSession
 import app.snapsync.ports.TransferSource
 import app.snapsync.ports.UploadTarget
+import app.snapsync.scheduling.Exclusion
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -27,17 +26,17 @@ class SessionCreate(
     private val record: JobRecord,
     private val early: EarlyEnds,
 ) {
-    /** Held from a transfer's making until its row is recorded, and by [locked] for what must see both or neither. */
-    private val making = Mutex()
+    /** Held from a transfer's making until its row is recorded, and by [alone] for what must see both or neither. */
+    private val making = Exclusion("transfer making")
 
     /** [upload] sent from [source] with [headers]. */
     suspend fun made(upload: SessionUpload, source: TransferSource, headers: Map<String, String>): Made =
         withContext(NonCancellable) {
-            making.withLock { recorded(upload, source, headers) }
+            making.alone { recorded(upload, source, headers) }
         }
 
     /** [work] while no transfer is being made. */
-    suspend fun <T> locked(work: suspend () -> T): T = making.withLock { work() }
+    suspend fun <T> alone(work: suspend () -> T): T = making.alone { work() }
 
     private suspend fun recorded(upload: SessionUpload, source: TransferSource, headers: Map<String, String>): Made {
         val target = UploadTarget(upload.request.url, headers, network.transferNetwork())

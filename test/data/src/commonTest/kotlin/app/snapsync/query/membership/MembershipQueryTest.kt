@@ -6,6 +6,7 @@ import app.snapsync.data.membership.enrolled
 import app.snapsync.data.membership.sharedOver
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.Stored
+import app.snapsync.data.store.StoredDate
 import app.snapsync.data.store.use
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.event.DeletesAt
@@ -62,11 +63,11 @@ class MembershipQueryTest {
             it.membershipQueries.saveMembership(
                 eventId = Stored.Valid(testEventId("11111111-1111-4111-8111-111111111111")),
                 name = "  ",
-                minPhotoDate = CaptureCutoff(TimestampText.parse(START)),
-                startsAt = EventStart(TimestampText.parse(START)),
-                endsAt = EventEnd(TimestampText.parse(END)),
-                maxPhotoDate = CaptureCeiling(TimestampText.parse(END)),
-                deletesAt = DeletesAt(TimestampText.parse("2026-08-21T18:00:00Z")),
+                minPhotoDate = StoredDate.Read(CaptureCutoff(TimestampText.parse(START)!!)),
+                startsAt = StoredDate.Read(EventStart(TimestampText.parse(START)!!)),
+                endsAt = StoredDate.Read(EventEnd(TimestampText.parse(END)!!)),
+                maxPhotoDate = StoredDate.Read(CaptureCeiling(TimestampText.parse(END)!!)),
+                deletesAt = StoredDate.Read(DeletesAt(TimestampText.parse("2026-08-21T18:00:00Z")!!)),
                 direction = Direction.Both,
                 saveToAlbum = AlbumChoice.LibraryOnly,
                 membersActive = 1,

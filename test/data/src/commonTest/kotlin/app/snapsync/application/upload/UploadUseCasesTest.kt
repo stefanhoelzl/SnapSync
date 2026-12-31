@@ -113,7 +113,7 @@ class UploadUseCasesTest {
             ) as app.snapsync.data.upload.RowsRead.Read
             ).rows.firstOrNull { it.key == key(asset) }
 
-    private fun dated(at: String) = RowDetail(CaptureDate.Dated(TimestampText.parse(at)), "image/jpeg", "IMG.JPG")
+    private fun dated(at: String) = RowDetail(CaptureDate.Dated(TimestampText.parse(at)!!), "image/jpeg", "IMG.JPG")
 
     /** [asset]'s row as a walk records a photo inside the range, read back needing a job. */
     private fun shared(asset: String): UploadRow.Discovered {

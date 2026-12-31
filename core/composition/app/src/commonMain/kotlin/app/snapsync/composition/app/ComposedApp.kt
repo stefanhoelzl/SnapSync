@@ -121,11 +121,10 @@ fun composeApp(
                 app.services.pushTokens,
                 app.work.prelude,
                 host.assembly,
-                app.network.foreground,
                 app.work.foregroundWork,
                 app.work.wakeWork,
             ),
-            OnBackground(runtime, app.foreground, app.network.foreground, app.footprints),
+            OnBackground(runtime, app.foreground, app.footprints),
         ),
     )
     ports.pushNotifications.inbound(app.pushHandlers)

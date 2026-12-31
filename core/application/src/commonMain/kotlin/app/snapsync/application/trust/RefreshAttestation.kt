@@ -3,7 +3,7 @@ package app.snapsync.application.trust
 import app.snapsync.application.EntryPointCall
 import app.snapsync.data.trust.AttestingCredential
 import app.snapsync.data.trust.RefreshRead
-import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.NoToken
 
 /**
  * Refresh the device's credential when it is due, and publish what that says about the device — at every wake the app
@@ -15,7 +15,7 @@ class RefreshAttestation(private val credential: AttestingCredential) {
     suspend operator fun invoke(): RefreshOutcome = when (val read = credential.refresh()) {
         RefreshRead.Fresh -> RefreshOutcome.Fresh
         RefreshRead.Obtained -> RefreshOutcome.Obtained
-        is RefreshRead.NotObtained -> RefreshOutcome.NotObtained(read.refusal)
+        is RefreshRead.NotObtained -> RefreshOutcome.NotObtained(read.why)
     }
 }
 
@@ -25,5 +25,5 @@ sealed interface RefreshOutcome {
 
     data object Obtained : RefreshOutcome
 
-    data class NotObtained(val refusal: DeviceRefusal?) : RefreshOutcome
+    data class NotObtained(val why: NoToken) : RefreshOutcome
 }

@@ -119,8 +119,10 @@ snapsync:
     includes:
       - '**/core/entrypoints/src/commonMain/**'
   CoroutinesInScheduling:
-    # Only the runtime (`:core:scheduling`) starts coroutines.
+    # Only the runtime (`:core:scheduling`) starts coroutines, shares flows and holds turns.
     active: true
+    # Classes whose lock guards only the state they hold themselves. This list may only shrink.
+    ownLock: ['DownloadStore', 'ReceivedPhotosReader', 'MemoizedWalk']
     includes:
       - '**/core/inbound/src/commonMain/**'
       - '**/core/entrypoints/src/commonMain/**'
@@ -128,6 +130,11 @@ snapsync:
       - '**/core/data/src/commonMain/**'
       - '**/core/application/src/commonMain/**'
       - '**/core/query/src/commonMain/**'
+      - '**/core/ports/src/commonMain/**'
+      - '**/core/format/src/commonMain/**'
+      - '**/core/wire/src/commonMain/**'
+      - '**/core/presentation/src/commonMain/**'
+      - '**/core/composition/**/src/commonMain/**'
   NoFunctionTypes:
     active: true
     includes:

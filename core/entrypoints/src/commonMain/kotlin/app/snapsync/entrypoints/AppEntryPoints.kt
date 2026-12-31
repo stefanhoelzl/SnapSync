@@ -23,7 +23,6 @@ import app.snapsync.data.links.LinkReading
 import app.snapsync.data.links.OpenedInvites
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.mobiledata.MobileDataStore
-import app.snapsync.data.network.NetworkReadings
 import app.snapsync.data.network.NetworkStatus
 import app.snapsync.data.process.MetricPayloadReading
 import app.snapsync.data.push.PushPayload
@@ -40,6 +39,7 @@ import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.membership.RestoreAnswer
 import app.snapsync.domain.mobiledata.MobileDataChoice
 import app.snapsync.domain.mobiledata.MobileDataOutcome
+import app.snapsync.domain.network.NetworkSighting
 import app.snapsync.domain.push.PushTailVerdict
 import app.snapsync.domain.push.PushTrigger
 import app.snapsync.domain.receiving.ReceivedAsk
@@ -73,7 +73,6 @@ import app.snapsync.query.mobiledata.MobileDataStatuses
 import app.snapsync.query.push.PushTailLookup
 import app.snapsync.scheduling.BackgroundEntryPoint
 import app.snapsync.scheduling.Delivery
-import app.snapsync.scheduling.GatedWatch
 import app.snapsync.scheduling.GrantedEntryPoint
 import app.snapsync.scheduling.InboundEntryPoint
 import app.snapsync.scheduling.Pass
@@ -81,7 +80,9 @@ import app.snapsync.scheduling.Run
 import app.snapsync.scheduling.Runtime
 import app.snapsync.scheduling.Sequence.Companion.orIfCut
 import app.snapsync.scheduling.SessionDrains
+import app.snapsync.scheduling.Settling
 import app.snapsync.scheduling.Steps
+import kotlin.time.Duration
 
 // ── What happens on each trigger of the app process ─────────────────────────────────────────────────────────────────
 //
@@ -97,7 +98,6 @@ class OnForeground(
     private val pushTokens: PushTokens,
     private val prelude: Prelude,
     private val host: HostAssembly,
-    private val network: ForegroundNetwork,
     private val work: ForegroundWork,
     private val wake: WakeWork,
 ) : BackgroundEntryPoint<Unit>(runtime) {
@@ -112,28 +112,30 @@ class OnForeground(
         isolated("membership") { prelude.membership() }
         isolated("key") { prelude.key() }
         required { host.assemble() }
-        // What only a visible screen needs, until the app leaves the front (`OnBackground`).
-        required { network.start() }
         isolated("own work") { work.run(on) }
         required { wake.full(WakeKind.FOREGROUND, on) }
     }
 }
 
-/** The app left the front, a transient interruption included: what only the screen needed stops. */
+/**
+ * The app left the front, a transient interruption included: what only the screen needed follows it there. Told on the
+ * lane, behind an arrival still queued there: told at once, it would be overtaken by that arrival and the app taken for
+ * in front while it is away.
+ */
 class OnBackground(
     runtime: Runtime,
     private val foreground: AppForeground,
-    private val network: ForegroundNetwork,
     private val footprints: RecordFootprint,
 ) : InboundEntryPoint<Unit>(runtime) {
     private val log = Log("OnBackground")
 
     @OptIn(EntryPointCall::class)
     override fun Delivery.run(arg: Unit) {
-        foreground.left()
-        network.stop()
         log.unlabelled.i("app entering background")
-        footprints("entering background")
+        detachedSteps {
+            required { foreground.left() }
+            isolated("footprint") { footprints("entering background") }
+        }
     }
 }
 
@@ -505,20 +507,12 @@ class Prelude(
     fun key() = keys.reload()
 }
 
-/**
- * The network watch the screen reads while the app is in front ([NetworkStatus]): started by the foreground's work, so
- * the platform's monitor runs only then, and stopped — the notice forgotten — when the app leaves the front.
- */
-class ForegroundNetwork(
-    private val gate: GatedWatch,
-    private val readings: NetworkReadings,
-    private val status: NetworkStatus,
-) {
-    fun start() = gate.start(readings.watch(), status::waitBefore, status::publish)
+/** The network as the app sees it, told to the member once it has lasted ([NetworkStatus]). */
+class ForegroundNetwork(private val status: NetworkStatus) : Settling<NetworkSighting> {
+    override fun waitBefore(value: NetworkSighting): Duration = status.waitBefore(value)
 
-    fun stop() {
-        gate.stop()
-        status.hide()
+    override fun settled(value: NetworkSighting) {
+        status.tell(value)
     }
 }
 

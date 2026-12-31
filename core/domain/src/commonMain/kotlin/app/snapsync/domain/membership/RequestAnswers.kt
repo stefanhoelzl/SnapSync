@@ -1,6 +1,6 @@
 package app.snapsync.domain.membership
 
-import app.snapsync.domain.service.ServiceFault
+import app.snapsync.domain.service.FailureCause
 
 // What a member's request of the membership came to, as they are told it — each use case's outcome carries its answer.
 
@@ -15,8 +15,8 @@ sealed interface JoinCommit {
     /** The event admits nobody any more. */
     data object EventOver : JoinCommit
 
-    /** Not joined; a retry may. [fault] is how the service failed the join — `null` when it was not the cause. */
-    data class Failed(val fault: ServiceFault? = null) : JoinCommit
+    /** Not joined, for [cause]; a retry may. */
+    data class Failed(val cause: FailureCause) : JoinCommit
 
     /** The server accepted no credential of this device's. */
     data object Unverified : JoinCommit
@@ -46,8 +46,8 @@ sealed interface RenameResult {
     /** The name is none the server takes. */
     data object InvalidName : RenameResult
 
-    /** Nothing changed. [fault] is how the service failed — `null` for an answer from a working one. */
-    data class Failed(val fault: ServiceFault? = null) : RenameResult
+    /** Nothing changed, for [cause]. */
+    data class Failed(val cause: FailureCause) : RenameResult
 
     /** The server answered that the event's photos were deleted: the event is over. */
     data object EventOver : RenameResult

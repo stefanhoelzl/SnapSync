@@ -14,6 +14,7 @@ import app.snapsync.data.membership.active
 import app.snapsync.data.membership.enrolled
 import app.snapsync.data.membership.event
 import app.snapsync.data.store.Stored
+import app.snapsync.data.store.StoredDate
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.membership.JoinChoice
@@ -21,6 +22,7 @@ import app.snapsync.domain.membership.KeptKey
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.membership.MintsKeptKey
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
@@ -65,8 +67,8 @@ class JoinAndLeaveTest {
     ) = JoinChoice(
         event = event(id).copy(encryption = EncryptionText.parse(keyId?.let(::testKeyId))),
         invite = InviteLink(testEventId(id), key?.let(::testKey)),
-        from = CaptureCutoff(TimestampText.parse(from)),
-        until = CaptureCeiling(TimestampText.parse(until)),
+        from = CaptureCutoff(TimestampText.parse(from)!!),
+        until = CaptureCeiling(TimestampText.parse(until)!!),
         direction = Direction.Both,
         album = AlbumChoice.LibraryOnly,
     )
@@ -112,12 +114,12 @@ class JoinAndLeaveTest {
         assertEquals(EnrollOutcome.AlreadyJoined, enroll(choice()))
         assertEquals(EnrollOutcome.JoinedElsewhere, enroll(choice(OTHER)))
         device.databases.lock()
-        assertEquals(EnrollOutcome.Failed(), enroll(choice(OTHER)))
+        assertEquals(EnrollOutcome.Failed(FailureCause.OnDevice), enroll(choice(OTHER)))
         device.databases.lock(on = false)
         leave()
         for (read in listOf(DeviceIdRead.Unavailable("locked"))) {
             device.identity.read = read
-            assertEquals(EnrollOutcome.Failed(), enroll(choice()))
+            assertEquals(EnrollOutcome.Failed(FailureCause.OnDevice), enroll(choice()))
         }
         assertEquals(emptyList(), device.transport.calls)
     }
@@ -129,8 +131,8 @@ class JoinAndLeaveTest {
         enter(enrolled())
         device.shared.execute {
             it.membershipQueries.updateShare(
-                minPhotoDate = CaptureCutoff(TimestampText.parse("2026-07-14T18:00:00Z")),
-                maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-09-01T00:00:00Z")),
+                minPhotoDate = StoredDate.Read(CaptureCutoff(TimestampText.parse("2026-07-14T18:00:00Z")!!)),
+                maxPhotoDate = StoredDate.Read(CaptureCeiling(TimestampText.parse("2026-09-01T00:00:00Z")!!)),
                 direction = Direction.Both,
                 saveToAlbum = AlbumChoice.LibraryOnly,
                 eventId = Stored.Valid(testEventId(EVENT)),
@@ -147,7 +149,7 @@ class JoinAndLeaveTest {
         for ((answer, outcome) in listOf(
             json(410, """{"error":"closed"}""") to EnrollOutcome.EventOver,
             text(401, "unattested") to EnrollOutcome.Unverified,
-            text(502, "down") to EnrollOutcome.Failed(ServiceFault.TROUBLE),
+            text(502, "down") to EnrollOutcome.Failed(FailureCause.Service(ServiceFault.TROUBLE)),
         )) {
             device.transport.answer = { answer }
             assertEquals(outcome, enroll(choice(key = "k1", keyId = "k1")), "$answer")

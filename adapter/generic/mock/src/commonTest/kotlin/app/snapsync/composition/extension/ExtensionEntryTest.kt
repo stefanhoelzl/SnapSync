@@ -7,6 +7,7 @@ import app.snapsync.data.receiving.DownloadDatabaseFile
 import app.snapsync.data.receiving.ReceivedPhotos
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.Stored
+import app.snapsync.data.store.StoredDate
 import app.snapsync.data.store.db.LedgerDatabase
 import app.snapsync.data.trust.SecureCredentialStore
 import app.snapsync.data.trust.TokenText
@@ -156,11 +157,11 @@ class ExtensionEntryTest {
             it.membershipQueries.saveMembership(
                 eventId = Stored.Valid(testEventId("11111111-1111-4111-8111-111111111111")),
                 name = "Anna's Birthday",
-                minPhotoDate = CaptureCutoff(TimestampText.parse("2026-07-14T18:00:00Z")),
-                startsAt = EventStart(TimestampText.parse("2026-07-14T18:00:00Z")),
-                endsAt = EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")),
-                maxPhotoDate = CaptureCeiling(TimestampText.parse("2026-07-21T18:00:00Z")),
-                deletesAt = DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")),
+                minPhotoDate = StoredDate.Read(CaptureCutoff(TimestampText.parse("2026-07-14T18:00:00Z")!!)),
+                startsAt = StoredDate.Read(EventStart(TimestampText.parse("2026-07-14T18:00:00Z")!!)),
+                endsAt = StoredDate.Read(EventEnd(TimestampText.parse("2099-12-31T00:00:00Z")!!)),
+                maxPhotoDate = StoredDate.Read(CaptureCeiling(TimestampText.parse("2026-07-21T18:00:00Z")!!)),
+                deletesAt = StoredDate.Read(DeletesAt(TimestampText.parse("2099-12-31T00:00:00Z")!!)),
                 direction = Direction.Both,
                 saveToAlbum = AlbumChoice.LibraryOnly,
                 membersActive = null,

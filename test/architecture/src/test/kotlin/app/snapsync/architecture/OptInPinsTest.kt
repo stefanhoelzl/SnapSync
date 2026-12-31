@@ -43,6 +43,10 @@ class OptInPinsTest {
         ),
         "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/ReceivingGraph.kt" to mapOf(
             "AppProcessOnly" to Pin(1, "the app's download store: its read-write file, the one writer and migrator"),
+            "CompositionOnly" to Pin(1, "the received counts shared as state, once for the process"),
+        ),
+        "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/StatusGraph.kt" to mapOf(
+            "CompositionOnly" to Pin(1, "the shared counts shared as state, once for the process"),
         ),
         "/core/entrypoints/src/commonMain/kotlin/app/snapsync/entrypoints/HostEntryPoints.kt" to mapOf(
             "CompositionOnly" to Pin(1, "host assembly: the subscriptions only a person's start installs"),

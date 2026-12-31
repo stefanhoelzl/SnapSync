@@ -3,6 +3,7 @@ package app.snapsync.data
 import app.snapsync.data.Parsed.Companion.parsed
 import app.snapsync.data.Parsed.Companion.then
 import app.snapsync.data.store.Stored
+import app.snapsync.data.store.StoredDate
 import app.snapsync.domain.event.EventName
 import app.snapsync.domain.event.EventNameVerdict
 import app.snapsync.domain.time.Timestamp
@@ -30,6 +31,18 @@ internal sealed interface Parsed<out T> {
             Stored.Empty -> Parsed.Refused("its $column is empty")
         }
 
+        /** The date [stored] holds, or that its [column] spells none. */
+        internal fun <T : Any> dated(stored: StoredDate<T>, column: String): Parsed<T> = when (stored) {
+            is StoredDate.Read -> Parsed.Ok(stored.value)
+            is StoredDate.Unreadable -> Parsed.Refused("its $column is no instant")
+        }
+
+        /** The date [stored] holds, none for a row without one, or that its [column] spells none. */
+        internal fun <T : Any> datedIfAny(stored: StoredDate<T>?, column: String): Parsed<T?> = when (stored) {
+            null -> Parsed.Ok(null)
+            is StoredDate -> dated(stored, column)
+        }
+
         /** The ids [stored] hold, or that one of its [column]s spells none. */
         internal fun <T : Any> parsedAll(stored: Collection<Stored<T>>, column: String): Parsed<List<T>> =
             stored.fold<Stored<T>, Parsed<List<T>>>(Parsed.Ok(emptyList())) { ids, next ->
@@ -44,6 +57,6 @@ internal sealed interface Parsed<out T> {
 
         /** [text] as an instant, or why it is none. */
         internal fun instant(text: String): Parsed<Timestamp> =
-            TimestampText.parseOrNull(text)?.let { Parsed.Ok(it) } ?: Parsed.Refused("$text is no instant")
+            TimestampText.parse(text)?.let { Parsed.Ok(it) } ?: Parsed.Refused("$text is no instant")
     }
 }

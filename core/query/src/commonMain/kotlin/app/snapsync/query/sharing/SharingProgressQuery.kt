@@ -14,17 +14,13 @@ import app.snapsync.domain.sharing.SharingProgressRead
 import app.snapsync.domain.upload.AssetProgress
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
-import kotlinx.coroutines.flow.stateIn
 import kotlin.time.TimeSource
 
 /**
@@ -32,8 +28,8 @@ import kotlin.time.TimeSource
  * shared database changes — this process's commit or the upload extension's — and set against the admitted total.
  *
  * Read only while the app is in front ([AppForeground.whileInFront]) and only while a screen follows it: away, a commit
- * reads nothing, and nothing is read before a screen asks. A read the store refuses keeps the last one. [scope] is the
- * process's, which the reads run on.
+ * reads nothing, and nothing is read before a screen asks. A read the store refuses keeps the last one. The composition
+ * shares it as state (`SharedState`), [SharingProgressRead.NotYetRead] until its first value.
  */
 private val log = Log("SharingProgressQuery")
 
@@ -43,20 +39,18 @@ class SharingProgressQuery(
     private val membership: MembershipRepository,
     private val rows: UploadProgress,
     admitted: AdmittedPhotos,
-    scope: CoroutineScope,
 ) {
     /**
      * Never back to [SharingProgressRead.NotYetRead] once read, by construction: the rows held are the last read (a
      * refused one keeps it), and the total, once counted, is never uncounted.
      */
-    val state: StateFlow<SharingProgressRead> =
+    val progress: Flow<SharingProgressRead> =
         combine(
             foreground.whileInFront(rowsLooks()).scan<RowsLook, Map<AssetId, AssetProgress>?>(null, ::keptOnFailure),
             admitted.state,
             ::readOf,
         )
             .distinctUntilChanged()
-            .stateIn(scope, SharingStarted.WhileSubscribed(), SharingProgressRead.NotYetRead)
 
     /**
      * One read of the rows per change of the store or of the membership whose rows they are. Deferred into the flow:

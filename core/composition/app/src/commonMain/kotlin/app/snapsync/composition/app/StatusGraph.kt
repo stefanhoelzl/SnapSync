@@ -4,11 +4,13 @@ import app.snapsync.application.mobiledata.SetMobileData
 import app.snapsync.application.sharing.CountOwnPhotos
 import app.snapsync.data.foreground.AppForeground
 import app.snapsync.data.network.NetworkReadings
+import app.snapsync.data.network.NetworkSightings
 import app.snapsync.data.network.NetworkStatus
 import app.snapsync.data.sharing.AdmittedPhotos
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.store.ChangedElsewhere
-import app.snapsync.entrypoints.ForegroundNetwork
+import app.snapsync.domain.sharing.SharingProgressRead
+import app.snapsync.inbound.CompositionOnly
 import app.snapsync.ports.NetworkMonitor
 import app.snapsync.query.mobiledata.MobileDataLookup
 import app.snapsync.query.mobiledata.MobileDataQuery
@@ -16,8 +18,9 @@ import app.snapsync.query.mobiledata.MobileDataStatuses
 import app.snapsync.query.network.NetworkStatusLookup
 import app.snapsync.query.network.NetworkStatusQuery
 import app.snapsync.query.sharing.SharingProgressQuery
-import app.snapsync.scheduling.GatedWatch
 import app.snapsync.scheduling.Runtime
+import app.snapsync.scheduling.SharedState
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The joined screen's status (`docs/patterns.md`): the member's admitted photos and the use case that counts them, the
@@ -38,13 +41,16 @@ class StatusGraph(
     val count: CountOwnPhotos = CountOwnPhotos(services.membership, receiving.received, ownPhotos, admitted)
 
     /** How far the member's photos are shared. */
-    val sharing: SharingProgressQuery = SharingProgressQuery(
-        foreground,
-        services.sharedDatabase.changes,
-        services.membership,
-        uploader.progress,
-        admitted,
-        runtime.scope,
+    @OptIn(CompositionOnly::class)
+    val sharing: StateFlow<SharingProgressRead> = SharedState(runtime).of(
+        SharingProgressQuery(
+            foreground,
+            services.sharedDatabase.changes,
+            services.membership,
+            uploader.progress,
+            admitted,
+        ).progress,
+        SharingProgressRead.NotYetRead,
     )
 
     /** The app's stores, as the `Databases` port names them when the upload extension committed to one. */
@@ -60,14 +66,14 @@ class MobileDataGraph(services: ServicesGraph) {
 
 /**
  * The app's network watch — the app says when it cannot reach the network — over the [NetworkMonitor] port: what it
- * tells, the foreground's watch the lifecycle's entry points start and stop, and the screen's read of it.
+ * tells, what the app sees of it while it is in front, and the screen's read.
  */
-class NetworkGraph(runtime: Runtime, monitor: NetworkMonitor) {
+class NetworkGraph(monitor: NetworkMonitor, foreground: AppForeground) {
     /** What the member is told about the network, and when a missing one returns. */
     val status: NetworkStatus = NetworkStatus()
 
-    /** Followed only while the app is in front — the platform's monitor runs only then. */
-    val foreground: ForegroundNetwork = ForegroundNetwork(GatedWatch(runtime), NetworkReadings(monitor), status)
+    /** The platform's readings while the app is in front — its monitor runs only then. */
+    val sightings: NetworkSightings = NetworkSightings(NetworkReadings(monitor), foreground)
 
     /** The screen's read of [status]. */
     val query: NetworkStatusQuery = NetworkStatusLookup(status)

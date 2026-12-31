@@ -11,7 +11,6 @@ import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.format.TimestampText
 import app.snapsync.mock.DatabasesMock
-import app.snapsync.ports.DbOpen
 import app.snapsync.ports.DbResult
 import app.snapsync.testids.testEventId
 import kotlin.test.Test
@@ -49,14 +48,6 @@ class SharedDatabaseTest {
     }
 
     @Test
-    fun `an adapter breaking the read-write contract is unavailable, never guessed around`() {
-        listOf(DbOpen.Missing, DbOpen.OldSchema, DbOpen.Failed("refused")).forEach { refusal ->
-            val shared = SharedDatabase(DatabasesMock(mapOf(LEDGER_DB_NAME to refusal)).port(), legacy = null)
-            assertIs<DbResult.Failed>(shared.execute { }, "$refusal")
-        }
-    }
-
-    @Test
     fun `the legacy copy runs once, right after the open`() {
         val copies = mutableListOf<LedgerDatabase>()
         val shared = SharedDatabase(device.port(), RecordingCopy(copies))
@@ -90,29 +81,29 @@ class SharedDatabaseTest {
             db.membershipQueries.saveMembership(
                 eventId = Stored.Valid(event),
                 name = "Picnic",
-                minPhotoDate = CaptureCutoff(TimestampText.parse(FROM)),
-                startsAt = EventStart(TimestampText.parse(FROM)),
-                endsAt = EventEnd(TimestampText.parse(UNTIL)),
-                maxPhotoDate = CaptureCeiling(TimestampText.parse(UNTIL)),
-                deletesAt = DeletesAt(TimestampText.parse(UNTIL)),
+                minPhotoDate = StoredDate.Read(CaptureCutoff(TimestampText.parse(FROM)!!)),
+                startsAt = StoredDate.Read(EventStart(TimestampText.parse(FROM)!!)),
+                endsAt = StoredDate.Read(EventEnd(TimestampText.parse(UNTIL)!!)),
+                maxPhotoDate = StoredDate.Read(CaptureCeiling(TimestampText.parse(UNTIL)!!)),
+                deletesAt = StoredDate.Read(DeletesAt(TimestampText.parse(UNTIL)!!)),
                 direction = Direction.UploadOnly,
                 saveToAlbum = AlbumChoice.SaveToAlbum,
                 membersActive = 2,
                 membersSettled = 1,
                 membersWaiting = 1,
                 keyId = "k1",
-                openUntil = OpenUntil(TimestampText.parse(UNTIL)),
+                openUntil = StoredDate.Read(OpenUntil(TimestampText.parse(UNTIL)!!)),
                 deleted = false,
             )
         }
         val row = shared.use { it.membershipQueries.selectMembership().executeAsOne() }
         assertEquals(Stored.Valid(event), row.eventId)
-        assertEquals(CaptureCutoff(TimestampText.parse(FROM)), row.minPhotoDate)
-        assertEquals(EventStart(TimestampText.parse(FROM)), row.startsAt)
-        assertEquals(EventEnd(TimestampText.parse(UNTIL)), row.endsAt)
-        assertEquals(CaptureCeiling(TimestampText.parse(UNTIL)), row.maxPhotoDate)
-        assertEquals(DeletesAt(TimestampText.parse(UNTIL)), row.deletesAt)
-        assertEquals(OpenUntil(TimestampText.parse(UNTIL)), row.openUntil)
+        assertEquals(StoredDate.Read(CaptureCutoff(TimestampText.parse(FROM)!!)), row.minPhotoDate)
+        assertEquals(StoredDate.Read(EventStart(TimestampText.parse(FROM)!!)), row.startsAt)
+        assertEquals(StoredDate.Read(EventEnd(TimestampText.parse(UNTIL)!!)), row.endsAt)
+        assertEquals(StoredDate.Read(CaptureCeiling(TimestampText.parse(UNTIL)!!)), row.maxPhotoDate)
+        assertEquals(StoredDate.Read(DeletesAt(TimestampText.parse(UNTIL)!!)), row.deletesAt)
+        assertEquals(StoredDate.Read(OpenUntil(TimestampText.parse(UNTIL)!!)), row.openUntil)
         assertEquals(Direction.UploadOnly, row.direction)
     }
 

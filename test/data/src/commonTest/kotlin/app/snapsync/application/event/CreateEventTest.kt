@@ -54,8 +54,8 @@ class CreateEventTest {
     private fun request(name: String = "Party") = CreateRequest(
         RequestId(1),
         name,
-        EventStart(TimestampText.parse("2026-07-14T18:00:00Z")),
-        EventEnd(TimestampText.parse("2026-07-21T18:00:00Z")),
+        EventStart(TimestampText.parse("2026-07-14T18:00:00Z")!!),
+        EventEnd(TimestampText.parse("2026-07-21T18:00:00Z")!!),
         openUntil = null,
         zone = "Europe/Berlin",
     )

@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.AfterVersion
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
+import app.snapsync.domain.program.InvalidProgramState
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.Databases
@@ -68,9 +69,8 @@ abstract class OwnedDatabase<D>(
             opened.database.execute { driver -> Kept(opened.database, over(AnnouncingDriver(driver, changes))) },
         )
         is DbOpen.Failed -> refused(opened)
-        // Only a read-only open may answer these; an adapter that does breaks the `Databases` contract.
         DbOpen.Missing, DbOpen.OldSchema ->
-            DbResult.Failed("a read-write open answered $opened, which only a read-only open may")
+            throw InvalidProgramState("only a read-only open answers a missing or an older database")
     }
 
     private fun refused(open: DbOpen.Failed): DbResult<Kept<D>> {

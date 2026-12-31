@@ -10,14 +10,13 @@ import app.snapsync.domain.membership.SwitchVerdict
 import app.snapsync.domain.request.JoinRequest
 import app.snapsync.domain.request.KeyRestoreRequest
 import app.snapsync.domain.request.SwitchRequest
-import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.PhotoGrant
-import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.AttestationState
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.presentation.JoinGateRules.forUnreadableKey
 import app.snapsync.presentation.JoinGateRules.loadedOf
-import app.snapsync.presentation.JoinGateRules.reloadWhileUpdating
+import app.snapsync.presentation.JoinGateRules.reloadAfter
 import app.snapsync.presentation.JoinGateRules.settled
 import app.snapsync.presentation.JoinGateRules.showing
 import app.snapsync.presentation.RangeResolution.resolve
@@ -28,7 +27,6 @@ import app.snapsync.query.membership.JoinDetails
 import app.snapsync.query.membership.MembershipShown
 import app.snapsync.ui.state.JoinPhase
 import app.snapsync.ui.state.Overlays
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -40,8 +38,7 @@ internal class GateReads(
     val membership: StateFlow<MembershipShown>,
     val permission: StateFlow<PhotoGrant>,
     val keyPresence: StateFlow<KeyPresence>,
-    val refusal: StateFlow<DeviceRefusal?>,
-    val attestFault: StateFlow<ServiceFault?>,
+    val attestation: StateFlow<AttestationState>,
 )
 
 /**
@@ -59,7 +56,6 @@ internal class JoinGate(
     private val commands: UserCommands,
     private val requests: RequestStatusFlows,
     private val joinDetails: ScreenLookup<InviteLink, JoinDetails>,
-    private val scope: CoroutineScope,
 ) {
     private val local = cells.local
     private val pending = cells.pending
@@ -262,7 +258,13 @@ internal class JoinGate(
     /** [loaded] shown on [eventId]'s pending join, and reloaded while the service is being updated. */
     private fun showLoaded(eventId: EventId, loaded: Loaded) {
         pending.update { it.showing(eventId, loaded) }
-        scope.reloadWhileUpdating(loaded, pending) { onRetryLoad() }?.let { maintenanceReload = it }
+        val wait = reloadAfter(loaded) ?: return
+        val shown = pending.value
+        // Once, or never when the gate no longer shows that failed load.
+        maintenanceReload = runner.intent {
+            runner.pause(wait)
+            if (pending.value === shown) onRetryLoad()
+        }
     }
 
     /**
@@ -308,7 +310,7 @@ internal class JoinGate(
         commands.join.fire(JoinRequest(id, choice))
         val commit = requests.join.answerTo(id)
         val joined = reads.membership.value.held
-        pending.update { it.settled(p, detailed, commit, joined, reads.refusal.value, reads.attestFault.value) }
+        pending.update { it.settled(p, detailed, commit, joined, reads.attestation.value.latest) }
     }
 
     /**

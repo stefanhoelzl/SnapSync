@@ -12,7 +12,7 @@ import app.snapsync.domain.event.KeyPresence
 import app.snapsync.domain.membership.DeletionVerdict
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.RenameResult
-import app.snapsync.domain.service.ServiceFault
+import app.snapsync.domain.service.FailureCause
 
 /**
  * Rename the joined event for every member. A name that is none is refused before anything is sent; the name kept is
@@ -47,7 +47,7 @@ class RenameEvent(
         when (val presence = KeyPresence.of(active, keys.state.value)) {
             KeyPresence.NotNeeded -> renamed(active, rename.rename(active.event.id, name))
             is KeyPresence.Held -> renamed(active, rename.renameSealed(active.event.id, name, presence.key))
-            KeyPresence.Lost, KeyPresence.Unknown -> RenameOutcome.Failed(fault = null)
+            KeyPresence.Lost, KeyPresence.Unknown -> RenameOutcome.Failed(FailureCause.OnDevice)
         }
 
     private fun renamed(active: Membership.Active, fact: RenameFact): RenameOutcome = when (fact) {
@@ -70,7 +70,7 @@ class RenameEvent(
 
     private fun unrenamed(fact: RenameFact.NotRenamed): RenameOutcome = when (fact) {
         RenameFact.Refused -> RenameOutcome.InvalidName
-        is RenameFact.Unanswered -> RenameOutcome.Failed(fact.fault)
+        is RenameFact.Unanswered -> RenameOutcome.Failed(fact.cause)
     }
 }
 
@@ -88,9 +88,9 @@ sealed interface RenameOutcome {
         override val answer = RenameResult.InvalidName
     }
 
-    /** No answer: nothing changed. [fault] is how the service failed — `null` for an answer from a working one. */
-    data class Failed(val fault: ServiceFault?) : RenameOutcome {
-        override val answer = RenameResult.Failed(fault)
+    /** Nothing changed, for [cause]. */
+    data class Failed(val cause: FailureCause) : RenameOutcome {
+        override val answer = RenameResult.Failed(cause)
     }
 
     /** The event's photos are deleted: the membership is marked so, and nothing was renamed. */
@@ -100,6 +100,6 @@ sealed interface RenameOutcome {
 
     /** The membership asked about is no longer the active one: nothing was sent. */
     data object NotCurrent : RenameOutcome {
-        override val answer = RenameResult.Failed()
+        override val answer = RenameResult.Failed(FailureCause.OnDevice)
     }
 }

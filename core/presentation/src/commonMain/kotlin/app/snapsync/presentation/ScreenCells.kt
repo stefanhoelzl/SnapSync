@@ -3,12 +3,11 @@ package app.snapsync.presentation
 import app.snapsync.domain.event.EventId
 import app.snapsync.ui.state.Overlays
 import app.snapsync.ui.state.ScreenMessage
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** The non-idempotent commands whose taps claim an in-flight slot (see `StatusContainerHost.guardedIntent`). */
 internal enum class Guarded { Create, Rename, SwitchLeave, MembershipRead }
@@ -33,6 +32,9 @@ internal data class Owned<T>(val eventId: EventId?, val value: T) {
 internal interface IntentRunner {
     fun intent(block: suspend () -> Unit): Job
 
+    /** Wait [time] inside an intent, on the clock the process keeps. */
+    suspend fun pause(time: Duration)
+
     fun guarded(command: Guarded, block: suspend () -> Unit)
 
     /** The screen's model as the container holds it now. */
@@ -48,7 +50,6 @@ internal class ScreenCells(
     val pending: MutableStateFlow<PendingJoin?>,
     val ids: RequestIds,
     val runner: IntentRunner,
-    private val scope: CoroutineScope,
 ) {
     private var invalidLinkClear: Job? = null
 
@@ -67,8 +68,8 @@ internal class ScreenCells(
     fun flashInvalidLink() {
         local.update { it.copy(transientError = ScreenMessage.INVALID_LINK) }
         invalidLinkClear?.cancel()
-        invalidLinkClear = scope.launch {
-            delay(TRANSIENT_ERROR_MILLIS)
+        invalidLinkClear = runner.intent {
+            runner.pause(TRANSIENT_ERROR)
             local.update { it.copy(transientError = null) }
         }
     }
@@ -87,4 +88,4 @@ internal class ScreenCells(
 }
 
 /** How long the transient invalid-link error stays on screen after it last appeared. */
-private const val TRANSIENT_ERROR_MILLIS = 4_000L
+private val TRANSIENT_ERROR = 4.seconds

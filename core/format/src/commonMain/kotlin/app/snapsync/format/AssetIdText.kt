@@ -25,25 +25,22 @@ object AssetIdText {
         return AssetId.parse(encoded.toString()) ?: throw InvalidProgramState("the encoding emits only canonical characters")
     }
 
-    /** The platform's id of the asset the app calls [id]: [fromPlatform] read backwards. */
-    fun platform(id: AssetId): String {
-        val text = id.value
-        val decoded = StringBuilder()
-        var at = 0
-        while (at < text.length) {
-            val c = text[at]
-            when {
-                c == SLASH -> decoded.append('/')
-                c != ESCAPE -> decoded.append(c)
-                text[at + 1] in ESCAPED -> decoded.append(text[++at])
-                else -> {
-                    decoded.append(text.substring(at + 1, at + 1 + CODE_DIGITS).toInt(HEX).toChar())
-                    at += CODE_DIGITS
-                }
-            }
-            at++
-        }
-        return decoded.toString()
+    /**
+     * The platform's id of the asset the app calls [id]: [fromPlatform] read backwards — or `null` for an id that
+     * encodes none, which the platform never named. An id is canonical without being this encoding's: another device or a
+     * damaged row may hold one that ends in the middle of an escape.
+     */
+    fun platform(id: AssetId): String? {
+        val pieces = PIECE.findAll(id.value).map { it.value }.toList()
+        val whole = pieces.sumOf { it.length } == id.value.length
+        return if (whole) pieces.joinToString("", transform = ::decode) else null
+    }
+
+    /** What one encoded [piece] stands for. */
+    private fun decode(piece: String): String = when {
+        piece == SLASH.toString() -> "/"
+        piece.length > ESCAPED_LENGTH -> piece.drop(1).toInt(HEX).toChar().toString()
+        else -> piece.removePrefix(ESCAPE.toString())
     }
 
     private fun encode(c: Char, previous: Char?): String = when {
@@ -58,7 +55,10 @@ object AssetIdText {
 
     private const val ESCAPE = '~'
     private const val SLASH = '_'
-    private const val ESCAPED = "~_."
+    private const val ESCAPED_LENGTH = 2
     private const val HEX = 16
     private const val CODE_DIGITS = 4
+
+    /** One encoded character: an escaped one, a hex code, or a plain one. A broken escape is no piece. */
+    private val PIECE = Regex("$ESCAPE[~_.]|$ESCAPE[0-9a-f]{$CODE_DIGITS}|[^$ESCAPE]")
 }

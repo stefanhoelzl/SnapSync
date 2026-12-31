@@ -9,8 +9,8 @@ import app.snapsync.ports.NetworkAccess as PortAccess
 /**
  * The device's network as the operating system reports it to the app — the [NetworkMonitor] port's cold flow, in the
  * domain's words: a collection runs the platform's monitor, and its cancellation stops it. It decides nothing: how long
- * a missing network must last before it is told is the domain's (`NetworkNotice`), and when the watch runs is the
- * entry points'.
+ * a missing network must last before it is told is the domain's (`NetworkNotice`), and when the app watches is
+ * [NetworkSightings]'.
  */
 class NetworkReadings(private val monitor: NetworkMonitor) {
     fun watch(): Flow<NetworkAccess> = monitor.watch().map { it.access() }

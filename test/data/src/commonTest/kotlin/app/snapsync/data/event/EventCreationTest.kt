@@ -38,8 +38,8 @@ class EventCreationTest {
     private val cipher = MetaCipher(fakeCrypto())
     private val creation = EventCreation(BackendGateway(exchangeOver(transport), ScriptedCredential("T1")), cipher)
 
-    private val start = EventStart(TimestampText.parse("2026-07-14T18:00:00Z"))
-    private val end = EventEnd(TimestampText.parse("2026-07-21T18:00:00Z"))
+    private val start = EventStart(TimestampText.parse("2026-07-14T18:00:00Z")!!)
+    private val end = EventEnd(TimestampText.parse("2026-07-21T18:00:00Z")!!)
 
     private fun event(id: String = testEventId("E1").value) =
         """{"eventId":"$id","name":"Party","createdAt":"2026-06-01T00:00:00Z","startsAt":"2026-07-01T00:00:00Z",""" +
@@ -66,7 +66,7 @@ class EventCreationTest {
 
     @Test
     fun `the name, the range, the open-until and the zone are sent as they were chosen`() = runTest {
-        answered(json(201, event()), openUntil = OpenUntil(TimestampText.parse("2026-07-28T18:00:00Z")))
+        answered(json(201, event()), openUntil = OpenUntil(TimestampText.parse("2026-07-28T18:00:00Z")!!))
         val sent = sent()
         assertEquals("Party", sent.name, "the name is sent trimmed, as the server keeps it")
         assertEquals("2026-07-14T18:00:00Z" to "2026-07-21T18:00:00Z", sent.startsAt to sent.endsAt)
