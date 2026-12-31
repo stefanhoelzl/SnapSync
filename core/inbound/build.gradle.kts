@@ -13,8 +13,5 @@ plugins {
 // in phase 38 (missing levers and world events). Measured 99.25 %, two runs.
 coverage {
     unit()
-    // → 97 in phase 5 (clean-up), when every adapter moved onto `Log` and it gained `d` for their platform
-    // callbacks' debug lines: the JVM world's mocks write none, so the debug path is the unit suite's (`LogTest`)
-    // and the devices'. No test was lost. Measured 97.72 %.
-    integration(instructions = 97)
+    integration() // at the goal since phase 46 (coverage to the goal)
 }

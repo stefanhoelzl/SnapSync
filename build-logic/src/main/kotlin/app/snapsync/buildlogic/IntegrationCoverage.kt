@@ -79,7 +79,8 @@ abstract class IntegrationModule {
 
 /**
  * The INTEGRATION measurement (`docs/architecture.md`, "Coverage"): per module, what `:test:integration` alone
- * covers, through Kover's own report library over the suite's binary report and the module's JVM classes. Writes one
+ * covers, through Kover's own report library over the suite's binary report and the module's JVM classes, less what
+ * the serialization plugin wrote into them ([SerializationGlue.generated]). Writes one
  * Kover XML per module and `summary.md`, the table the coverage phases read, and fails on every target missed and every
  * exception no longer needed — all of them in one run.
  */
@@ -132,7 +133,8 @@ abstract class IntegrationCoverageTask : DefaultTask() {
             val excusal = CoverageZero.unreachable(text, InvalidProgramStateGlue.find(bytes))
             mismatches += excusal.mismatches.map { "${m.path.get()}: $it" }
             logExcused(m.path.get(), excusal)
-            Measured(m.path.get(), without(counters(text), excusal), m.instructions.get(), m.branches.get())
+            val generated = GeneratedCode.removed(text, SerializationGlue.generated(bytes), excusal.sites)
+            Measured(m.path.get(), without(counters(text), excusal, generated), m.instructions.get(), m.branches.get())
         }
         val goal = goalInstructions.get() to goalBranches.get()
         dir.resolve("summary.md").writeText(IntegrationVerdict.summary(measured, goal))
@@ -161,13 +163,26 @@ abstract class IntegrationCoverageTask : DefaultTask() {
         }
     }
 
-    /** [counters] less [excusal]'s unreachable instructions and branches: they were never reachable. */
-    private fun without(counters: Map<String, Pair<Long, Long>>, excusal: CoverageZero.Excusal) =
+    /**
+     * [counters] less [excusal]'s unreachable instructions and branches — they were never reachable — and less the
+     * [generated] ones, covered and missed: nobody wrote them.
+     */
+    private fun without(
+        counters: Map<String, Pair<Long, Long>>,
+        excusal: CoverageZero.Excusal,
+        generated: GeneratedCode.Removed,
+    ) =
         counters.mapValues { (unit, counted) ->
             val (covered, total) = counted
             when (unit) {
-                "INSTRUCTION" -> covered to total - excusal.instructions
-                "BRANCH" -> covered to total - excusal.branches
+                "INSTRUCTION" -> {
+                    val left = covered - generated.coveredInstructions
+                    left to left + (total - covered) - excusal.instructions - generated.missedInstructions
+                }
+                "BRANCH" -> {
+                    val left = covered - generated.coveredBranches
+                    left to left + (total - covered) - excusal.branches - generated.missedBranches
+                }
                 else -> counted
             }
         }

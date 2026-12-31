@@ -331,6 +331,85 @@ class CoverageZeroTest {
         assertEquals(1, excusal.mismatches.size)
     }
 
+    @Test
+    fun `the serialization plugin's constructor and writer are generated, whatever their mask`() {
+        val found = SerializationGlue.generated(listOf(deserializingConstructor(mask = 1), serializingWriter()))
+        assertEquals(listOf("app.ui.Settings.<init>", "app.ui.Settings.write\$Self\$ui"), found.map { it.site })
+        assertEquals(listOf(17 to 2, 17 to 2), found.map { it.line to it.branches })
+        assertEquals(5, found.last().instructions)
+    }
+
+    @Test
+    fun `a constructor or a writer the plugin did not write is not generated`() {
+        assertEquals(
+            emptyList(),
+            SerializationGlue.generated(
+                listOf(
+                    deserializingConstructor(mask = 0, marker = false),
+                    serializingWriter(encoder = "Ljava/lang/Object;"),
+                    serializingWriter(access = Opcodes.ACC_PUBLIC),
+                    serializingWriter(name = "write"),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `generated code leaves the totals covered and missed alike, its misses first`() {
+        val generated = listOf(CoverageZero.Glue("app/ui/Screen.kt", 17, 10, 4, "app.ui.Settings.write"))
+        assertEquals(
+            GeneratedCode.Removed(7, 3, 3, 1),
+            GeneratedCode.removed(report(emptyList(), listOf(Line(17, mi = 3, mb = 1, ci = 20, cb = 5))), generated),
+        )
+        assertEquals(
+            GeneratedCode.Removed(0, 10, 0, 4),
+            GeneratedCode.removed(report(emptyList(), listOf(Line(17, mi = 12, mb = 6))), generated),
+            "a miss beyond what was generated stays",
+        )
+        assertEquals(
+            GeneratedCode.Removed.NONE,
+            GeneratedCode.removed(report(emptyList(), listOf(Line(18, mi = 3, mb = 1))), generated),
+            "another line",
+        )
+    }
+
+    @Test
+    fun `a miss already excused on the line is not taken out twice`() {
+        val generated = listOf(CoverageZero.Glue("app/ui/Screen.kt", 17, 10, 4, "app.ui.Settings.write"))
+        val excused = listOf(CoverageZero.Glue("app/ui/Screen.kt", 17, 5, 1, "app.ui.Settings.check"))
+        assertEquals(
+            GeneratedCode.Removed(1, 1, 0, 1),
+            GeneratedCode.removed(report(emptyList(), listOf(Line(17, mi = 6, mb = 2))), generated, excused),
+        )
+    }
+
+    /** The plugin's `write$Self$ui` for `app.ui.Settings`, on line 17: one encoded field behind one test. */
+    private fun serializingWriter(
+        encoder: String = "Lkotlinx/serialization/encoding/CompositeEncoder;",
+        access: Int = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+        name: String = "write\$Self\$ui",
+    ): ByteArray {
+        val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
+        cw.visit(Opcodes.V1_6, Opcodes.ACC_PUBLIC, "app/ui/Settings", null, "java/lang/Object", null)
+        cw.visitSource("Screen.kt", null)
+        val mv = cw.visitMethod(access, name, "(Lapp/ui/Settings;$encoder)V", null, null)
+        mv.visitCode()
+        val start = Label()
+        mv.visitLabel(start)
+        mv.visitLineNumber(17, start)
+        val end = Label()
+        mv.visitVarInsn(Opcodes.ALOAD, 1)
+        mv.visitJumpInsn(Opcodes.IFNULL, end)
+        mv.visitVarInsn(Opcodes.ALOAD, 0)
+        mv.visitInsn(Opcodes.POP)
+        mv.visitLabel(end)
+        mv.visitInsn(Opcodes.RETURN)
+        mv.visitMaxs(0, 0)
+        mv.visitEnd()
+        cw.visitEnd()
+        return cw.toByteArray()
+    }
+
     private enum class Entry { ELVIS, ELVIS_BROKEN, IF, TWO_ARMS, FALL_THROUGH }
 
     /** A method `mint` in `app/core/Keys.kt` throwing an exception of [type] the way Kotlin compiles [entry]. */
@@ -433,17 +512,19 @@ class CoverageZeroTest {
         return cw.toByteArray()
     }
 
-    private data class Line(val nr: Int, val mi: Int = 0, val mb: Int = 0)
+    private data class Line(val nr: Int, val mi: Int = 0, val mb: Int = 0, val ci: Int = 1, val cb: Int = 0)
 
     private fun report(methods: List<Pair<String, String>>, lines: List<Line>): String {
         val ms = methods.joinToString("") { (n, d) -> """<method name="$n" desc="$d"/>""" }
-        val ls = lines.joinToString("") { """<line nr="${it.nr}" mi="${it.mi}" ci="1" mb="${it.mb}" cb="0"/>""" }
+        val ls = lines.joinToString("") {
+            """<line nr="${it.nr}" mi="${it.mi}" ci="${it.ci}" mb="${it.mb}" cb="${it.cb}"/>"""
+        }
         val mi = lines.sumOf { it.mi }
         val mb = lines.sumOf { it.mb }
         return """<report name="x"><package name="app/ui"><class name="app/ui/ScreenKt" sourcefilename="Screen.kt">$ms</class>""" +
             """<sourcefile name="Screen.kt">$ls</sourcefile></package>""" +
-            """<counter type="BRANCH" missed="$mb" covered="0"/>""" +
-            """<counter type="INSTRUCTION" missed="$mi" covered="${lines.size}"/></report>"""
+            """<counter type="BRANCH" missed="$mb" covered="${lines.sumOf { it.cb }}"/>""" +
+            """<counter type="INSTRUCTION" missed="$mi" covered="${lines.sumOf { it.ci }}"/></report>"""
     }
 
     private companion object {
