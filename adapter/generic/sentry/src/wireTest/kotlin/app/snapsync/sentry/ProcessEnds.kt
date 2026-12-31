@@ -4,20 +4,24 @@ import app.snapsync.contracts.CrashReporterContract
 import app.snapsync.contracts.FatalRoute
 import app.snapsync.domain.program.InvalidProgramState
 import app.snapsync.entry.NoEntryEvents
+import app.snapsync.inbound.Completion
 import app.snapsync.ports.ThreadLabel
+import app.snapsync.scheduling.BackgroundEntryPoint
 import app.snapsync.scheduling.Delivery
+import app.snapsync.scheduling.DeliveryRun
 import app.snapsync.scheduling.InboundEntryPoint
 import app.snapsync.scheduling.Runtime
 import app.snapsync.scheduling.RuntimePorts
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 
 // The roads an `InvalidProgramState` takes to the end of a process, through the production runtime itself — what a
 // crash child of the process-death binding runs (`CrashReporterContract`, `AFTER_A_PROCESS_DEATH`).
 
 /** Throws in work nobody awaits: the runtime's process scope, whose handler ends the process. */
-internal fun endOnUnawaitedWork() = runBlocking {
-    process().detached("OnContractDeath") {
+internal fun endOnUnawaitedWork() = OnContractWork(process()).handle(Unit, Completion.None)
+
+private class OnContractWork(runtime: Runtime) : BackgroundEntryPoint<Unit>(runtime) {
+    override suspend fun run(arg: Unit, on: DeliveryRun) {
         throw InvalidProgramState(CrashReporterContract.becauseOf(FatalRoute.UNAWAITED_WORK))
     }
 }

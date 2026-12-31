@@ -26,6 +26,7 @@ import app.snapsync.inbound.Log
 import app.snapsync.ports.ProcessingAnswer
 import app.snapsync.scheduling.AnsweredEntryPoint
 import app.snapsync.scheduling.Delivery
+import app.snapsync.scheduling.DeliveryRun
 import app.snapsync.scheduling.InboundEntryPoint
 import app.snapsync.scheduling.Run
 import app.snapsync.scheduling.Runtime
@@ -49,7 +50,7 @@ class OnProcess(
     private val pass: ExtensionPass,
 ) : AnsweredEntryPoint<Unit, ProcessingAnswer>(runtime, onFailure = ProcessingAnswer.FAILED) {
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: Unit, on: Run): ProcessingAnswer = on.steps {
+    override suspend fun run(arg: Unit, on: DeliveryRun): ProcessingAnswer = on.steps {
         // The app renews into the shared protected item, which this process's copy cannot see: read it again.
         required { credential.reread() }
         required { membership.reload() }

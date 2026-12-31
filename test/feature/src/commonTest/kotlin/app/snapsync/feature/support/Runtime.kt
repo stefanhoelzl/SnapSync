@@ -14,8 +14,8 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 
 /**
- * The process's runtime over the test's scheduler: work it starts [outliving][Runtime.outliving] a caller runs in its
- * scope, over the test's scheduler, and outlives a cancelled caller as it does in the app.
+ * The process's runtime over the test's scheduler: what a run drains runs in its scope, over
+ * the test's scheduler, and outlives a cancelled caller as it does in the app.
  */
 fun TestScope.testRuntime(): Runtime =
     Runtime(

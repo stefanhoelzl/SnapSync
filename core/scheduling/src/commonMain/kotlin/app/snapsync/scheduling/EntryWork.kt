@@ -15,8 +15,6 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.decrementAndFetch
 import kotlin.concurrent.atomics.fetchAndIncrement
 import kotlin.concurrent.atomics.incrementAndFetch
-import kotlin.coroutines.AbstractCoroutineContextElement
-import kotlin.coroutines.CoroutineContext
 import kotlin.time.TimeSource
 
 /**
@@ -24,7 +22,7 @@ import kotlin.time.TimeSource
  * own run, and every run started inside it without being awaited — transitively. Each is [opened] before it starts and
  * [closed] when it ends; the last to close tells `done`.
  *
- * Its root is a delivery, which tells `delivered` as it opens, or work started inside the process for no delivery.
+ * Its root is a delivery, which tells `delivered` as it opens.
  */
 internal class EntryWork private constructor(
     private val entry: String,
@@ -84,9 +82,6 @@ internal class EntryWork private constructor(
                 events.tell(EntryEvent.Delivered(entry, it.run, about))
             }
 
-        /** Work started inside the process for no delivery: told `done` only. */
-        fun started(entry: String, events: EntryEvents, log: Log): EntryWork = EntryWork(entry, events, log)
-
         /**
          * How a run ended, as its work's outcome counts it: a cancellation — the operating system's expiry — is
          * EXPIRED.
@@ -97,9 +92,4 @@ internal class EntryWork private constructor(
             else -> EntryOutcome.FAILED
         }
     }
-}
-
-/** The entry point's work a coroutine runs for, so the runs it starts belong to it. */
-internal class WorkElement(val work: EntryWork) : AbstractCoroutineContextElement(WorkElement) {
-    companion object Key : CoroutineContext.Key<WorkElement>
 }

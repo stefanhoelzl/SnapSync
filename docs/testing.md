@@ -830,8 +830,9 @@ backend mock's operator has answers `409` with the reason.
 **The JVM host plays the operating system, its expiry and its record included:**
 - `played-os.expire` is the OS saying time is up: every wake it granted is withdrawn (the `Running` each delivery
   answered is expired) and every background-time hold expires; `played-os.expireNext` hands the next wake over already
-  withdrawn. `played-os` needs the background-time holds mocked, so the app host honours it only when its adapter
-  choice mocks them — a real OS's expiry is its own.
+  withdrawn, and `background-time.refuseNext` refuses the next hold,
+  as the OS does with no time left to give. `played-os` needs the background-time holds mocked, so the app host honours
+  it only when its adapter choice mocks them — a real OS's expiry is its own.
 - `played-os.forceQuit` is the member force-quitting the app. The process dies, and the session's transfers are
   cancelled; their ends are reported when the member next opens the app (measured on the SE2). Until then the OS
   launches the app for nothing: a background task, a silent push, session events, a push token or a move to the

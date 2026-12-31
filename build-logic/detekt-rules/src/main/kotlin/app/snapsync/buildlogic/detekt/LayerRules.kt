@@ -139,8 +139,8 @@ class OneCallPerStep(config: Config = Config.empty) : Rule(config) {
 
 /**
  * Only the runtime starts coroutines (`docs/patterns.md`, "Runs"): a run is started by an entry point's base, detached
- * work by `detached`, outliving work by `outliving` — each labelled, held and contained by `scheduling`. A `launch`,
- * an `async` or a scope built anywhere else escapes all three; so does a flow shared in a scope (`SharedState` shares
+ * work by `detached`, work that outlives its run by `drain` — each labelled and contained by `scheduling`. A `launch`,
+ * an `async` or a scope built anywhere else escapes both; so does a flow shared in a scope (`SharedState` shares
  * it), and a `Mutex` is a turn nobody can name (`Exclusion` is one). [ownLock] names the classes whose lock guards only
  * the state they hold; it may only shrink.
  */
@@ -163,7 +163,7 @@ class CoroutinesInScheduling(config: Config = Config.empty) : Rule(config) {
                 CodeSmell(
                     issue,
                     Entity.from(expression),
-                    "`$name` belongs to the runtime: use a step (`detached`, `outliving`), `SharedState` or " +
+                    "`$name` belongs to the runtime: use a step (`detached`, `drain`), `SharedState` or " +
                         "`Exclusion`.",
                 ),
             )

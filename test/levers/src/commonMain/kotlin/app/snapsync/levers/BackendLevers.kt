@@ -134,6 +134,10 @@ enum class BackendCall(val key: String) {
     /** A report of what this device received, and the delivery facts it carries. */
     @SerialName("received")
     RECEIVED("received"),
+
+    /** The renewal of the token every gated request carries. */
+    @SerialName("renew")
+    RENEW("renew"),
     ;
 
     companion object {

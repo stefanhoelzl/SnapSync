@@ -15,7 +15,7 @@ import app.snapsync.mock.ProcessInfoMock
 import app.snapsync.mock.ThreadLabelMock
 import app.snapsync.mock.inMemoryFiles
 import app.snapsync.scheduling.BackgroundEntryPoint
-import app.snapsync.scheduling.Run
+import app.snapsync.scheduling.DeliveryRun
 import app.snapsync.scheduling.Runtime
 import app.snapsync.scheduling.RuntimePorts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,7 +37,7 @@ class OnBackgroundTest {
     private class Arrival(runtime: Runtime, private val foreground: AppForeground) : BackgroundEntryPoint<Unit>(
         runtime,
     ) {
-        override suspend fun run(arg: Unit, on: Run) = foreground.entered()
+        override suspend fun run(arg: Unit, on: DeliveryRun) = foreground.entered()
     }
 
     private fun TestScope.runtime() = Runtime(

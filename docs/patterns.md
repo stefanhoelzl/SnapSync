@@ -64,7 +64,7 @@ class OnSilentPush(runtime: Runtime, private val prelude: Prelude, …) : Backgr
         required { prelude.run() }
         isolated("receive") { receiver.onSilentPush(arg.payload) }
         when (required { tail.of(pushEventId(arg.payload)) }) {
-            PushTailVerdict.Joins -> detached { wake.full(WakeKind.SILENT_PUSH) }
+            PushTailVerdict.Joins -> on.detached { wake.full(WakeKind.SILENT_PUSH) }
             PushTailVerdict.OtherEvent, PushTailVerdict.NamesNoEvent, PushTailVerdict.MembershipUnreadable -> Unit
         }
     }
@@ -73,7 +73,7 @@ class OnSilentPush(runtime: Runtime, private val prelude: Prelude, …) : Backgr
 
 - **Pick the base by the interface the delivery comes through:** each base is named for the one it implements —
   `InboundEntryPoint` (`Inbound`, runs on the delivering thread and persists before it returns — its `run` is an
-  extension of the `Delivery`, whose `detached { }` starts work the delivery does not await),
+  extension of the `Delivery`, whose `detachedSteps { }` starts work the delivery does not await),
   `BackgroundEntryPoint` (`Background`), `GrantedEntryPoint` (`Granted`), `AnsweredEntryPoint` (`Answered`, with the
   answer a failure gives).
 - **`run` orders and never decides.** Each step makes one call; what the step does is that call's. A `when` over a
@@ -88,9 +88,8 @@ class OnSilentPush(runtime: Runtime, private val prelude: Prelude, …) : Backgr
   suspend the process the moment it does), and the expiry.
 - Work several entry points share is a plain class beside them (`Prelude`, `ForegroundWork`, `WakeWork`, `Joining`,
   `Leaving`, `EndOfWake`), written in steps too. Work started from inside the process for a trigger that is not the platform's
-  (a staged download, a transition's arm) is a small class whose `requested()` starts it
-  `detached` under that name (`OnDownloadStaged`, `OnArm`). Started inside an entry point's work,
-  it is that work's; started outside any, it is its own.
+  (a staged download, a transition's arm) is a small class handed the `DeliveryRun` that
+  asks for it, which starts it `detached` under that name (`OnDownloadStaged`, `OnArm`): it is that entry point's work.
 - A person's tap is no entry point: the UI port hands the intent to the status screen's intent table (`onIntent`),
   which logs its name and reduces. What the tap asks of the core it fires through the screen's door — every command
   a `UserCommand` over an entry point of its own (`OnCreateTapped`, `OnShareTapped`, the join, the leave, a settings
@@ -127,18 +126,19 @@ background-time holds, and the expiry. Nothing else launches.
 **Steps** (`on.steps { }`, inside an entry point or a sequence). `steps` is a member of the run's `Run` — the runtime
 hands one to an entry point's `run(arg, on)`, a sequence's `pass(on)` and detached work (`{ on -> … }`), and a helper
 the steps call takes it as `on: Run` — so steps written outside a run do not compile. (Not a Kotlin context parameter:
-detekt's parser cannot read one.) `Runtime.outliving` needs no run: it is the process scope's.
+detekt's parser cannot read one.)
 
 | step | means |
 |---|---|
 | `required { }` | the run cannot go on without it: a failure ends the run |
 | `isolated("name") { }` | a failure is logged as an `Error` line and the run goes on |
 | `concurrently { child("a") { }; child("b") { } }` | children run at once, each isolated; the step ends when all have |
-| `detached { }` | work this run does not await: it runs in the process scope under its own background-time hold, labelled with this run's trigger — and its entry point's `done` waits for it |
+| `on.detached { }` | work this run does not await (an entry point's `DeliveryRun` only: a sequence's pass, which may be for several deliveries, has no `done` to wait for it): it runs in the process scope under its own background-time hold, labelled with this run's trigger — and its entry point's `done` waits for it |
 | `run(sequence)` | a pass of a single-flight `Sequence`, answering `Pass.Completed(result)` or `Pass.Cut` |
 | `ensure("name") { }` | runs when the other steps are done **however they ended** — failed, or cancelled because time is up — before the run answers the OS (the heartbeat's re-arm) |
+| `drain { }` | the step repeated until it answers `false`, each call outliving the run |
 
-`runtime.outliving { }` is for work the platform cannot stop once started (a photo-library import): it runs in the process
+A `drain`'s call is for work the platform cannot stop once started (a photo-library import): it runs in the process
 scope, and if its caller stops waiting it runs on to its end, whose own report records what it did.
 
 **Expiry.** Time is up when the OS says so: a `Granted` delivery's `Running.expire()`, or the end of a held
@@ -175,11 +175,9 @@ line beside each (`Info`; a `done` that failed or expired is a `Warn`):
 
 `done`, not `answered`, means "finished": a silent push and a session's relaunch answer after their prelude and then
 run the wake detached, and an upload's finish answers at once and tops up detached. The work of a delivery is every
-run started inside it — `detached` steps, a `Delivery`'s `detached`, `Runtime.detached(name)` called from inside
-it and `outliving` work (which runs on after its caller is cancelled) — carried in the coroutine context. Work
-started for no delivery (`OnArm` from a grant change) is its own: a `done` with nothing
-before it. A sequence's pass runs in the process scope, never in a waiter's: what it detaches is its own, named by the
-pass's trigger, and a waiter's `done` covers the pass only while it waits for it.
+run started inside it — a run's `detached`, and a `Delivery`'s `detachedSteps` — handed on by the `DeliveryRun` itself,
+so no work starts unowned. A sequence's pass runs in the process scope, never in a waiter's: it detaches nothing, and a
+waiter's `done` covers the pass only while it waits for it.
 
 A shipped build's adapter keeps nothing (`NoEntryEvents`): the log line is the diagnostic. A rig build and the JVM feed
 the control channel's event stream (`docs/testing.md`, "How a test waits"). The iOS upload extension, its own process
