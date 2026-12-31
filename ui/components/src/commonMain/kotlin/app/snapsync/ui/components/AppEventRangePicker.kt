@@ -39,10 +39,12 @@ import app.snapsync.ui.components.resources.wheel_end_minute
 import app.snapsync.ui.components.resources.wheel_start_hour
 import app.snapsync.ui.components.resources.wheel_start_minute
 import app.snapsync.ui.state.PickerView
+import app.snapsync.ui.state.TimeSpan
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringResource
 
@@ -117,6 +119,9 @@ internal fun RangeEditor(picker: PickerView, gestures: RangeGestures, endTime: E
     RangeCalendar(picker, gestures)
     RangeTimes(picker, gestures, endTime.showRequests)
 }
+
+/** Whether a time wheel may settle on [time]: within the span, both ends included; no span admits none. */
+internal fun TimeSpan?.admits(time: LocalTime): Boolean = this != null && time in first..last
 
 /**
  * Both ends in words: the start as set, the end as set or as the next thing to do — and then, given
@@ -207,7 +212,7 @@ private fun RangeTimes(range: PickerView, gestures: RangeGestures, showRequests:
             hour = range.from.hour,
             minute = range.from.minute,
             anchor = range.from.time,
-            allowed = { range.fromTimes?.contains(it) == true },
+            allowed = { range.fromTimes.admits(it) },
             onHour = gestures.onFromHour,
             onMinute = gestures.onFromMinute,
         )
@@ -220,7 +225,7 @@ private fun RangeTimes(range: PickerView, gestures: RangeGestures, showRequests:
             hour = range.untilHour,
             minute = range.untilMinute,
             anchor = range.from.time,
-            allowed = { range.untilTimes?.contains(it) == true },
+            allowed = { range.untilTimes.admits(it) },
             onHour = gestures.onUntilHour,
             onMinute = gestures.onUntilMinute,
             // Moving the minutes with the hour blank means "this hour".

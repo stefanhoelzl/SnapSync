@@ -74,6 +74,7 @@ object RangeEditing {
         endDay = endDay,
         untilHour = untilHour,
         untilMinute = untilMinute,
+        until = until,
         endPending = endPending,
         today = today,
         firstDay = bounds.earliest?.date,
