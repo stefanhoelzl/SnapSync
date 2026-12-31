@@ -28,6 +28,7 @@ import app.snapsync.domain.upload.UploaderChange
 import app.snapsync.entrypoints.MembershipEntryPoints.membership
 import app.snapsync.query.membership.MembershipQuery
 import app.snapsync.scheduling.Delivery
+import app.snapsync.scheduling.DeliveryRun
 import app.snapsync.scheduling.InboundEntryPoint
 import app.snapsync.scheduling.Run
 import app.snapsync.scheduling.Runtime
@@ -209,9 +210,9 @@ class AlbumPlacement(private val own: PlaceOwnPhotos) {
  * requested, on its own run; disarmed, its scheduled wakes cancelled — nothing else: in-flight transfers finish and
  * record. Nothing, when the transition left it as it was ([UploaderArming.UNCHANGED]).
  */
-class UploaderArm(private val runtime: Runtime, private val wake: WakeWork, private val arming: WakeArming) {
-    suspend fun apply(armed: UploaderArming) = when (armed) {
-        UploaderArming.ARM -> runtime.detached("OnArm") { run -> wake.full(WakeKind.ARM, run) }
+class UploaderArm(private val wake: WakeWork, private val arming: WakeArming) {
+    suspend fun apply(armed: UploaderArming, on: DeliveryRun) = when (armed) {
+        UploaderArming.ARM -> on.detached("OnArm") { run -> wake.full(WakeKind.ARM, run) }
         UploaderArming.DISARM -> arming.cancelAll()
         UploaderArming.UNCHANGED -> Unit
     }
@@ -230,9 +231,9 @@ class OnUploaderChange(
 ) : InboundEntryPoint<UploaderChange>(runtime) {
     @OptIn(EntryPointCall::class)
     override fun Delivery.run(arg: UploaderChange) {
-        detachedSteps {
+        detachedSteps { on ->
             val armed = required { reconcile(arg) }
-            isolated("arm") { arm.apply(armed) }
+            isolated("arm") { arm.apply(armed, on) }
         }
     }
 }

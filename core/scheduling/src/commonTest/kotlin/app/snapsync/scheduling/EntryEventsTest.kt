@@ -11,7 +11,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -27,21 +26,22 @@ import kotlin.time.Duration.Companion.seconds
  * system hands it over, `answered` with its answer, and `done` once its run and everything it started have ended.
  */
 class EntryEventsTest {
-    private class OnWork(world: World, val body: suspend Steps.() -> Unit) : BackgroundEntryPoint<Unit>(world.runtime) {
-        override suspend fun run(arg: Unit, on: Run) = on.steps { body() }
+    private class OnWork(world: World, val body: suspend Steps.(DeliveryRun) -> Unit) :
+        BackgroundEntryPoint<Unit>(world.runtime) {
+        override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps { body(on) }
     }
 
     private class OnWake(world: World, val body: suspend () -> Unit) : GrantedEntryPoint<Unit>(world.runtime) {
-        override suspend fun run(arg: Unit, on: Run) = body()
+        override suspend fun run(arg: Unit, on: DeliveryRun) = body()
     }
 
     private class OnReport(world: World, val body: Delivery.() -> Unit) : InboundEntryPoint<Unit>(world.runtime) {
         override fun Delivery.run(arg: Unit) = body()
     }
 
-    private class OnAsk(world: World, val body: suspend () -> String) :
+    private class OnAsk(world: World, val body: suspend (DeliveryRun) -> String) :
         AnsweredEntryPoint<Unit, String>(world.runtime, onFailure = "FAILED") {
-        override suspend fun run(arg: Unit, on: Run) = body()
+        override suspend fun run(arg: Unit, on: DeliveryRun) = body(on)
     }
 
     @Test
@@ -72,8 +72,8 @@ class EntryEventsTest {
         val world = World(this)
         val inner = CompletableDeferred<Unit>()
         OnWork(world) {
-            detached { on ->
-                on.steps { detached { inner.await() } }
+            it.detached { on ->
+                on.steps { on.detached { inner.await() } }
             }
         }.handle(Unit, CountingCompletion())
         runCurrent()
@@ -87,7 +87,7 @@ class EntryEventsTest {
     @Test
     fun `a failure anywhere in the work makes its done a failure - told as a warning`() = runTest {
         val world = World(this)
-        OnWork(world) { detached { error("boom") } }.handle(Unit, CountingCompletion())
+        OnWork(world) { on -> on.detached { error("boom") } }.handle(Unit, CountingCompletion())
         runCurrent()
         assertEquals("done OnWork FAILED", world.entries.seen().last())
         assertEquals(LogLevel.WARN, world.log.lines.last().level)
@@ -115,18 +115,10 @@ class EntryEventsTest {
     }
 
     @Test
-    fun `work started for no delivery is told done - and nothing before it`() = runTest {
-        val world = World(this)
-        world.runtime.detached("OnArm") {}
-        runCurrent()
-        assertEquals(listOf("done OnArm COMPLETED"), world.entries.seen())
-    }
-
-    @Test
     fun `work a run starts by name is that run's work`() = runTest {
         val world = World(this)
         val arm = CompletableDeferred<Unit>()
-        OnWork(world) { world.runtime.detached("OnArm") { arm.await() } }.handle(Unit, CountingCompletion())
+        OnWork(world) { on -> on.detached("OnArm") { arm.await() } }.handle(Unit, CountingCompletion())
         runCurrent()
         assertEquals(listOf("delivered OnWork", "answered OnWork"), world.entries.seen())
         arm.complete(Unit)
@@ -172,57 +164,13 @@ class EntryEventsTest {
         val world = World(this)
         val tail = CompletableDeferred<Unit>()
         OnAsk(world) {
-            world.runtime.detached("OnTail") { tail.await() }
+            it.detached("OnTail") { tail.await() }
             "ok"
         }.answer(Unit)
         assertEquals(listOf("delivered OnAsk", "answered OnAsk"), world.entries.seen())
         tail.complete(Unit)
         runCurrent()
         assertEquals("done OnAsk COMPLETED", world.entries.seen().last())
-    }
-
-    @Test
-    fun `outliving work its caller stopped waiting for is still the delivery's work`() = runTest {
-        val world = World(this)
-        OnWork(world) {
-            required {
-                world.runtime.outliving { delay(5.seconds) }
-            }
-        }.handle(Unit, CountingCompletion())
-        runCurrent()
-        world.backgroundTime.holds.single().expiry.expire()
-        runCurrent()
-        assertEquals(
-            listOf("delivered OnWork", "answered OnWork"),
-            world.entries.seen(),
-            "done before the import ended",
-        )
-        advanceTimeBy(5001.milliseconds)
-        assertEquals("done OnWork EXPIRED", world.entries.seen().last())
-    }
-
-    @Test
-    fun `outliving work that fails makes the delivery's done a failure`() = runTest {
-        val world = World(this)
-        OnWork(world) {
-            isolated("import") { world.runtime.outliving { error("the library refused") } }
-        }.handle(Unit, CountingCompletion())
-        runCurrent()
-        assertEquals("done OnWork FAILED", world.entries.seen().last())
-    }
-
-    @Test
-    fun `work a sequence's pass detaches is its own - named by the pass`() = runTest {
-        val world = World(this)
-        val sequence = object : Sequence<Unit>("TopUp") {
-            override suspend fun pass(on: Run) = on.steps { detached {} }
-        }
-        OnWork(world) { run(sequence) }.handle(Unit, CountingCompletion())
-        runCurrent()
-        val delivered = world.entries.told.filterIsInstance<EntryEvent.Delivered>().single()
-        val done = world.entries.told.filterIsInstance<EntryEvent.Done>()
-        assertEquals(listOf("OnWork", "OnWork"), done.map { it.entry }, "the pass is labelled by who joined it")
-        assertEquals(1, done.count { it.run == delivered.run }, "the pass's own work is not the delivery's")
     }
 
     @Test
@@ -237,21 +185,6 @@ class EntryEventsTest {
         assertEquals("ConfirmCreate", (world.entries.told.first() as EntryEvent.Delivered).about)
         val line = world.log.lines.first()
         assertEquals(listOf("entry" to "OnPick", "about" to "ConfirmCreate"), line.fields.map { it.name to it.value })
-    }
-
-    @Test
-    fun `work a delivery's handling starts elsewhere, in its context, is its work until it ends`() = runTest {
-        val world = World(this)
-        val elsewhere = CompletableDeferred<Unit>()
-        OnReport(world) {
-            // Elsewhere — as a screen's container runs an intent — in the delivery's context.
-            joining(world.runtime.scope.launch(context) { elsewhere.await() })
-        }.deliver(Unit)
-        runCurrent()
-        assertEquals(listOf("delivered OnReport", "answered OnReport"), world.entries.seen(), "not done while it runs")
-        elsewhere.complete(Unit)
-        runCurrent()
-        assertEquals("done OnReport COMPLETED", world.entries.seen().last())
     }
 
     @Test

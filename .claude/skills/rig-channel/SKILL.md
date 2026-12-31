@@ -761,7 +761,7 @@ throws `LeverRefused`; an omitted `event` is the joined one, an omitted `device`
 - `backend` (`BackendLevers`) — the backend mock's operator; refused over the real `api/` ("unavailable on this
   backend"): levers `offline(on)`, `failListing(on)`, `failUnion(on)`, `minAppVersion(minimum?)`
   (none: the gate is off), `nextEventId(id)` (the next create mints this id, once), `hold(call)` / `release(call)`
-  (`BackendCall.EVENT|CREATE|JOIN|LEAVE`: the call waits unanswered until released — the only way to catch a screen
+  (`BackendCall.EVENT|CREATE|JOIN|LEAVE|PUBLISH|UNION|RECEIVED|RENEW`: the call waits unanswered until released — the only way to catch a screen
   the app shows while it waits), `fail(operation, fault, times?)` (the next `times` — once by default — requests to that
   `api/openapi.yaml` operationId answer `BackendFault.SERVER_ERROR|MAINTENANCE|UNREACHABLE|MALFORMED|ENDED_FOR_GOOD|CLOSED`;
   an operation the API does not declare throws), `recover(operation?)` (lifts what `fail` set — for every operation when
@@ -938,7 +938,7 @@ The operating system as the app meets it (`docs/testing.md`, "Typed services") �
   registrations, kind, refusal), `wake` (the read `wakes()`: heartbeats accepted, and every request pending with its
   cadence and delay; `carriesLibraryWake(on)`, Android's library-change wake, read at launch — where carried and
   requested, each `library add` wakes the app on the JVM host), `background-time` (the read `holds()`, each by the name the app began it under, verbatim;
-  `expireAll()`), `extension-registry` (the read `registered()`, `null` where the platform has no extension; and
+  `expireAll()`, `refuseNext()`), `extension-registry` (the read `registered()`, `null` where the platform has no extension; and
   `carried(on)`, whether the OS carries the extension at all, iOS 26.1 and later, read at launch so it takes effect at the
   next relaunch).
 

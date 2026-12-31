@@ -147,7 +147,7 @@ class WorkGraph(
         WakeWork(prelude, importReceived, uploadOwn, wake.rearm, receiving.counts, endOfWake, footprints)
 
     /** What a membership transition arms the app's uploader with. */
-    private val uploaderArm: UploaderArm = UploaderArm(runtime, wakeWork, wake.arming)
+    private val uploaderArm: UploaderArm = UploaderArm(wakeWork, wake.arming)
 
     /** The app launched with its UI, or the grant really changed. */
     val uploaderChange: OnUploaderChange = OnUploaderChange(runtime, uploader.reconcile, uploaderArm)
@@ -170,7 +170,7 @@ class WorkGraph(
     )
 
     /** A staging recorded in a running process asks for the import, then tells what it added. */
-    val downloadStaged: OnDownloadStaged = OnDownloadStaged(runtime, importReceived, receivedReport)
+    val downloadStaged: OnDownloadStaged = OnDownloadStaged(importReceived, receivedReport)
 
     /** The photo grant changed after the launch: the uploads follow it, and the received photos are recognised. */
     val grantChanged: OnGrantChanged = OnGrantChanged(runtime, uploaderChange, recognitionBeforeImporting, status.count)

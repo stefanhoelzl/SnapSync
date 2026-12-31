@@ -3,6 +3,7 @@ package app.snapsync.control.behaviour
 import app.snapsync.client.RigClient
 import app.snapsync.control.Person
 import app.snapsync.levers.BackendLevers
+import app.snapsync.levers.BackgroundTimeLevers
 import app.snapsync.levers.BuildLevers
 import app.snapsync.levers.DatabasesLevers
 import app.snapsync.levers.DeviceConditionsLevers
@@ -285,6 +286,9 @@ class Acts internal constructor(
 
     /** What only a played operating system does: its expiry. */
     val playedOs: PlayedOsLevers = client.levers(PlayedOsLevers)
+
+    /** The operating system's background-time holds. */
+    val backgroundTime: BackgroundTimeLevers = client.levers(BackgroundTimeLevers)
 
     /** The operating system's invocations of the upload extension. */
     val extensionHost: ExtensionHostLevers = client.levers(ExtensionHostLevers)

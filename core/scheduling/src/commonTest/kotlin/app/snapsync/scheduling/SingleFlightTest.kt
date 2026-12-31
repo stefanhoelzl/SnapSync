@@ -43,8 +43,8 @@ class SingleFlightTest {
 
     /** A waiter, in a scope of its own: a failing pass fails the waiter, not the test. */
     private fun TestScope.request(world: World, name: String, sequence: Sequence<Int>) =
-        CoroutineScope(coroutineContext + SupervisorJob()).async(Trigger.of(name)) {
-            world.runtime.flights.run(sequence)
+        CoroutineScope(coroutineContext + SupervisorJob()).async {
+            world.runtime.flights.run(sequence, Trigger.of(name))
         }
 
     @Test
@@ -184,17 +184,6 @@ class SingleFlightTest {
         gated.release()
         runCurrent()
         assertFailsWith<IllegalStateException> { a.await() }
-    }
-
-    @Test
-    fun `a request with no trigger runs under the sequence's own name`() = runTest {
-        val world = World(this)
-        val gated = Gated()
-        val request = async { world.runtime.flights.run(gated) }
-        runCurrent()
-        gated.release()
-        request.await()
-        assertEquals(listOf<String?>("gated"), gated.passes)
     }
 
     @Test

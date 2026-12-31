@@ -26,9 +26,8 @@ internal class SingleFlight(private val runtime: Runtime) {
     private val lock = Mutex()
     private val flights = HashMap<String, Flight>()
 
-    /** Requests a pass of [sequence], asking it [ask], and awaits the one that covers this request. */
-    suspend fun <R> run(sequence: SingleFlighted<R>, ask: Any? = null): Pass<R> {
-        val trigger = currentCoroutineContext()[Trigger]
+    /** Requests a pass of [sequence] for [trigger], asking it [ask], and awaits the one that covers this request. */
+    suspend fun <R> run(sequence: SingleFlighted<R>, trigger: Trigger, ask: Any? = null): Pass<R> {
         val slot = lock.withLock { admit(sequence, trigger, ask) }
         try {
             @Suppress("UNCHECKED_CAST")
@@ -41,9 +40,9 @@ internal class SingleFlight(private val runtime: Runtime) {
     }
 
     /** Under [lock]: the slot this request waits on — the pass after the running one. */
-    private fun admit(sequence: SingleFlighted<*>, trigger: Trigger?, ask: Any?): Slot {
+    private fun admit(sequence: SingleFlighted<*>, trigger: Trigger, ask: Any?): Slot {
         val flight = flights.getOrPut(sequence.key) { Flight(sequence).also { drive(it) } }
-        val slot = flight.waiting()
+        val slot = flight.waiting(trigger)
         if (sequence.yieldsToJoin) flight.yieldTo(slot)
         slot.join(trigger, ask)
         return slot
@@ -71,8 +70,8 @@ internal class SingleFlight(private val runtime: Runtime) {
         private var running: Slot? = null
         var next: Slot? = null
 
-        /** The slot a request now waits on: the pass after the running one. */
-        fun waiting(): Slot = next ?: Slot(this).also { next = it }
+        /** The slot a request for [trigger] now waits on: the pass after the running one. */
+        fun waiting(trigger: Trigger): Slot = next ?: Slot(this, trigger).also { next = it }
 
         /** The running pass gives way to [slot]: cancelled, its waiters answered by [slot]'s. */
         fun yieldTo(slot: Slot) {
@@ -102,15 +101,17 @@ internal class SingleFlight(private val runtime: Runtime) {
     }
 
     /** One pass, as its waiters see it. Its work is created with it, and started only when its turn comes. */
-    private inner class Slot(private val flight: Flight) {
-        private val triggers = LinkedHashSet<String>()
-
+    private inner class Slot(
+        private val flight: Flight,
+        /** Every trigger the pass runs for: the first request's, and each that joined it. */
+        private var trigger: Trigger,
+    ) {
         /** What the requests this pass covers asked, joined in order — a yielded pass's asked before this one's. */
         private var asked: Any? = null
         private var waiters = 0
         val outcome = CompletableDeferred<Pass<Any?>>()
         val pass: Deferred<Any?> = runtime.scope.async(start = CoroutineStart.LAZY) {
-            val trigger = triggers.map(Trigger::of).reduceOrNull(Trigger::plus) ?: Trigger.of(flight.sequence.key)
+            val trigger = trigger
             val abandoned = AbandonedPasses()
             withContext(trigger + abandoned) {
                 abandoned.endsAfterThem { flight.sequence.passFor(asked, Run(runtime, trigger)) }
@@ -127,9 +128,9 @@ internal class SingleFlight(private val runtime: Runtime) {
             else -> successor.live()
         }
 
-        fun join(trigger: Trigger?, ask: Any?) {
+        fun join(joining: Trigger, ask: Any?) {
             waiters++
-            trigger?.let { triggers += it.names }
+            trigger += joining
             asked = flight.sequence.joinedAsk(asked, ask)
         }
 
@@ -137,7 +138,7 @@ internal class SingleFlight(private val runtime: Runtime) {
             yielded.forward = this
             absorbed += yielded
             waiters += yielded.waiters
-            triggers += yielded.triggers
+            trigger = yielded.trigger + trigger
             asked = flight.sequence.joinedAsk(yielded.asked, asked)
         }
 

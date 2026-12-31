@@ -139,7 +139,15 @@ class BackgroundTimeMock {
         watcher = listener
     }
 
-    fun port(): BackgroundTime = InMemoryBackgroundTime(held) { watcher.told(it) }
+    /** Set by [refuseNext]: the next hold asked for is refused. */
+    private val refusing = MutableStateFlow(false)
+
+    fun port(): BackgroundTime = InMemoryBackgroundTime(held, refusing) { watcher.told(it) }
+
+    /** The operating system has no time left to give: it refuses the next hold. */
+    fun refuseNext() {
+        refusing.value = true
+    }
 
     /** The operating system says every outstanding hold's time is up. */
     fun expireAll() {
@@ -153,6 +161,8 @@ class BackgroundTimeOperator internal constructor(private val mock: BackgroundTi
     override suspend fun holds(): List<String> = mock.held.value.map { it.label }
 
     override suspend fun expireAll() = mock.expireAll()
+
+    override suspend fun refuseNext() = mock.refuseNext()
 }
 
 /**

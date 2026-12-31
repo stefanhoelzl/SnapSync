@@ -5,6 +5,7 @@ import app.snapsync.control.behaviour.Acts
 import app.snapsync.control.behaviour.Seen
 import app.snapsync.control.behaviour.behaviour
 import app.snapsync.levers.AttestationRefusal
+import app.snapsync.levers.BackendCall
 import app.snapsync.levers.PhotoGrant
 import app.snapsync.levers.WorldEvent
 import app.snapsync.ui.state.JoinPhase
@@ -99,6 +100,35 @@ class TrustIntegrationTest {
             landsOnRetry()
         }
         then { event<WorldEvent.BytesStored> { it.asset == "P1" } }
+    }
+
+    @Test
+    @Verifies(
+        spec = "privacy-security",
+        requirement = "A verification problem never loses a photo",
+        scenario = "The proof expires while the phone sits unused",
+    )
+    fun wakes_that_meet_an_expired_proof_together_wait_for_one_renewal_and_share_the_photo() = behaviour {
+        given {
+            val event = joinedEvent()
+            photoTaken("P1")
+            backgroundLaunch()
+            step("the proof expired, a wake waits for its renewal", act = {
+                backend.hold(BackendCall.RENEW)
+                advanceTo("2026-07-15T12:00:00Z")
+                heartbeat()
+            }, until = { event<WorldEvent.BackendHeld> { it.call == BackendCall.RENEW } })
+            step("a push and an opening wait behind it", act = {
+                os.silentPush(event)
+                os.foreground()
+            }, until = { event<WorldEvent.HoldBegun>() })
+        }
+
+        whenever { backend.release(BackendCall.RENEW) }
+        then {
+            event<WorldEvent.ManifestPublished> { "P1" in it.added }
+            settled { true }
+        }
     }
 
     @Test

@@ -31,7 +31,7 @@ class AbandonedPassesTest {
     }
 
     private inner class OnWake(world: World, val sequence: Sequence<Unit>) : GrantedEntryPoint<String>(world.runtime) {
-        override suspend fun run(arg: String, on: Run) = on.steps {
+        override suspend fun run(arg: String, on: DeliveryRun) = on.steps {
             ensure("re-arm") { told += "re-armed" }
             run(sequence).let { }
         }

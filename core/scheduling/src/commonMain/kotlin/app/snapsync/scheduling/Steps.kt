@@ -15,8 +15,6 @@ import kotlin.reflect.KClass
 class Steps internal constructor(
     private val runtime: Runtime,
     private val trigger: Trigger,
-    /** The entry point's work this run is part of, which what it detaches joins. */
-    private val work: EntryWork?,
 ) {
     private val log = Log("Steps")
     private val ensured = mutableListOf<Pair<String, suspend () -> Unit>>()
@@ -43,29 +41,22 @@ class Steps internal constructor(
         coroutineScope { children.forEach { (name, block) -> launch { isolated(name, block) } } }
     }
 
-    /**
-     * Work this run starts and does not await: it continues in the process scope, under its own background-time
-     * hold, labelled with this run's trigger — and its entry point's `done` waits for it.
-     */
-    fun detached(block: suspend (Run) -> Unit) {
-        runtime.detached(trigger, work, { block(Run(runtime, trigger)) })
-    }
-
     /** A pass of [sequence], single-flight across the process. */
-    suspend fun <R> run(sequence: Sequence<R>): Pass<R> = runtime.flights.run(sequence)
+    suspend fun <R> run(sequence: Sequence<R>): Pass<R> = runtime.flights.run(sequence, trigger)
 
     /** A pass of [sequence], single-flight across the process, asking it [ask]: the pass that covers it gets it. */
-    suspend fun <Q : Any, R> run(sequence: AskedSequence<Q, R>, ask: Q): Pass<R> = runtime.flights.run(sequence, ask)
+    suspend fun <Q : Any, R> run(sequence: AskedSequence<Q, R>, ask: Q): Pass<R> =
+        runtime.flights.run(sequence, trigger, ask)
 
     /**
      * Calls [next] until it answers `false` — a drain, one item at a time. Each call OUTLIVES this run: when the run is
      * cancelled — the operating system's time is up, or its pass yielded to a join — the call in flight runs on to its
-     * end in the process scope, still this entry point's work, and no further one starts. For work the platform cannot
+     * end in the process scope, and no further one starts. For work the platform cannot
      * stop once submitted, like a photo-library import, whose own report records what it did.
      */
     suspend fun drain(next: suspend () -> Boolean) {
         do {
-            val more = runtime.outliving(next)
+            val more = runtime.outliving(trigger, next)
         } while (more)
     }
 

@@ -20,7 +20,7 @@ import app.snapsync.inbound.Log
 import app.snapsync.ports.Handoff
 import app.snapsync.query.RequestStatusSink
 import app.snapsync.scheduling.BackgroundEntryPoint
-import app.snapsync.scheduling.Run
+import app.snapsync.scheduling.DeliveryRun
 import app.snapsync.scheduling.Runtime
 
 // ── The member's taps that hand something to the platform, or start work no other trigger starts ─────────────────────
@@ -41,7 +41,7 @@ class OnCreateTapped(
     private val statuses: RequestStatusSink<CreateResult>,
 ) : BackgroundEntryPoint<CreateRequest>(runtime) {
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: CreateRequest, on: Run) = on.steps {
+    override suspend fun run(arg: CreateRequest, on: DeliveryRun) = on.steps {
         statuses.begun(arg.id)
         ensure("answer") { statuses.settle(arg.id, CreateResult.Failed(ServiceFault.UNREACHABLE)) }
         val result = required { create(arg) }
@@ -54,7 +54,7 @@ class OnShareTapped(runtime: Runtime, private val surfaces: SystemSurfaces) :
     BackgroundEntryPoint<ShareRequest>(runtime) {
     // The one place the invite's text leaves the core: into the platform's share sheet, which shows it to the member.
     @OptIn(RendersInvite::class)
-    override suspend fun run(arg: ShareRequest, on: Run) = on.steps {
+    override suspend fun run(arg: ShareRequest, on: DeliveryRun) = on.steps {
         required { surfaces.share(arg.text.raw, arg.title) }
     }
 }
@@ -69,7 +69,7 @@ class OnOpenLinkTapped(
     private val surfaces: SystemSurfaces,
     private val statuses: RequestStatusSink<LinkOutcome>,
 ) : BackgroundEntryPoint<OpenLinkRequest>(runtime) {
-    override suspend fun run(arg: OpenLinkRequest, on: Run) = on.steps {
+    override suspend fun run(arg: OpenLinkRequest, on: DeliveryRun) = on.steps {
         statuses.begun(arg.id)
         ensure("answer") { statuses.settle(arg.id, LinkOutcome.NOT_OPENED) }
         val handoff = required { surfaces.open(arg.link) }
@@ -84,7 +84,7 @@ class OnOpenLinkTapped(
 /** The member opened the app's own Settings page. */
 class OnOpenSettingsTapped(runtime: Runtime, private val surfaces: SystemSurfaces) :
     BackgroundEntryPoint<Unit>(runtime) {
-    override suspend fun run(arg: Unit, on: Run) = on.steps {
+    override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps {
         required { surfaces.openSettings() }
     }
 }
@@ -94,14 +94,14 @@ class OnOpenSettingsTapped(runtime: Runtime, private val surfaces: SystemSurface
  * grant that changed arrives through the grant's own observer.
  */
 class OnRequestAccessTapped(runtime: Runtime, private val asks: PhotoAccessAsks) : BackgroundEntryPoint<Unit>(runtime) {
-    override suspend fun run(arg: Unit, on: Run) = on.steps {
+    override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps {
         required { asks.ask() }
     }
 }
 
 /** The member chose to revise a partial grant's selection: the platform's picker; the selection arrives on its own. */
 class OnChoosePhotosTapped(runtime: Runtime, private val asks: PhotoAccessAsks) : BackgroundEntryPoint<Unit>(runtime) {
-    override suspend fun run(arg: Unit, on: Run) = on.steps {
+    override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps {
         required { asks.widen() }
     }
 }
@@ -119,7 +119,7 @@ class OnSendDiagnosticsTapped(
     private val log = Log("OnSendDiagnosticsTapped")
 
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: ReportRequest, on: Run) = on.steps {
+    override suspend fun run(arg: ReportRequest, on: DeliveryRun) = on.steps {
         statuses.begun(arg.id)
         ensure("answer") { statuses.settle(arg.id, ReportOutcome.NOT_SENT) }
         val report = required { assemble(arg.note, arg.context) }

@@ -21,6 +21,7 @@ import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.scheduling.BackgroundEntryPoint
+import app.snapsync.scheduling.DeliveryRun
 import app.snapsync.scheduling.Run
 import app.snapsync.scheduling.Runtime
 import app.snapsync.scheduling.Sequence
@@ -37,7 +38,7 @@ class OnPhotoAccessChanged @AppProcessOnly constructor(
     private val ensure: EnsureEventAlbum,
     private val gathering: AlbumGathering,
 ) : BackgroundEntryPoint<AccessChange>(runtime) {
-    override suspend fun run(arg: AccessChange, on: Run) = on.steps {
+    override suspend fun run(arg: AccessChange, on: DeliveryRun) = on.steps {
         membership(membership, Freshness.Cached) {
             active { joined ->
                 when (GrantVerdict.of(arg.before, arg.now)) {
@@ -45,7 +46,7 @@ class OnPhotoAccessChanged @AppProcessOnly constructor(
                     GrantVerdict.EnsureOnly -> isolated("album") { ensure(joined, arg.now, AlbumAsk.Replay) }
                     GrantVerdict.EnsureAndGather -> {
                         isolated("album") { ensure(joined, arg.now, AlbumAsk.Replay) }
-                        isolated("album gather") { gathering.requested() }
+                        isolated("album gather") { gathering.requested(on) }
                     }
                 }
             }
@@ -58,8 +59,8 @@ class OnPhotoAccessChanged @AppProcessOnly constructor(
  * a Save's, or access becoming usable — under its own name: a join and a Save must not wait on a cost that grows with
  * the photos held.
  */
-class AlbumGathering(private val runtime: Runtime, private val pass: AlbumGatherPass) {
-    suspend fun requested() = runtime.detached("OnAlbumGather") { run -> run.steps { run(pass) } }
+class AlbumGathering(private val pass: AlbumGatherPass) {
+    fun requested(on: DeliveryRun) = on.detached("OnAlbumGather") { run -> run.steps { run(pass) } }
 }
 
 /**

@@ -61,6 +61,7 @@ import app.snapsync.query.membership.MembershipQuery
 import app.snapsync.query.membership.MembershipStatuses
 import app.snapsync.query.membership.SwitchLookup
 import app.snapsync.scheduling.BackgroundEntryPoint
+import app.snapsync.scheduling.DeliveryRun
 import app.snapsync.scheduling.Exclusion
 import app.snapsync.scheduling.Run
 import app.snapsync.scheduling.Runtime
@@ -79,7 +80,7 @@ class OnJoinConfirmed(
     private val enrolling: Enrolling,
     private val statuses: MembershipStatuses,
 ) : BackgroundEntryPoint<JoinRequest>(runtime) {
-    override suspend fun run(arg: JoinRequest, on: Run) = on.steps {
+    override suspend fun run(arg: JoinRequest, on: DeliveryRun) = on.steps {
         statuses.join.begun(arg.id)
         ensure("answer") { statuses.join.settle(arg.id, JoinCommit.Failed(FailureCause.OnDevice)) }
         when (val admitted = required { enroll.admit(arg.choice) }) {
@@ -100,7 +101,7 @@ class Enrolling(
     private val joining: Joining,
     private val statuses: MembershipStatuses,
 ) {
-    suspend fun run(id: RequestId, admitted: Admitted, on: Run) = on.steps {
+    suspend fun run(id: RequestId, admitted: Admitted, on: DeliveryRun) = on.steps {
         when (val kept = required { keys.keep(admitted.key, admitted.membership.event.id) }) {
             is KeepOutcome.Kept -> when (val enrolled = required { enroll(admitted, kept.evidence) }) {
                 is EnrollOutcome.Enrolled -> required { joining.run(id, enrolled.evidence, on) }
@@ -121,7 +122,7 @@ class OnLeaveConfirmed(
     private val leave: LeaveEvent,
     private val leaving: Leaving,
 ) : BackgroundEntryPoint<Unit>(runtime) {
-    override suspend fun run(arg: Unit, on: Run) = on.steps {
+    override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps {
         isolated("delivery facts") { run(received, setOf(ReceivedAsk.FACTS)) }
         when (val left = required { leave() }) {
             is LeaveOutcome.Left -> required { leaving.run(left.evidence, on) }
@@ -138,7 +139,7 @@ class OnInviteForOtherEvent(
     private val held: HeldCheck,
     private val statuses: MembershipStatuses,
 ) : BackgroundEntryPoint<SwitchRequest>(runtime) {
-    override suspend fun run(arg: SwitchRequest, on: Run) = on.steps {
+    override suspend fun run(arg: SwitchRequest, on: DeliveryRun) = on.steps {
         statuses.switch.begun(arg.id)
         ensure("answer") { statuses.switch.settle(arg.id, SwitchVerdict.Ask) }
         val facts = required { lookup.facts() }
@@ -158,7 +159,7 @@ class OnSettingsChanged(
     private val settled: AfterSettings,
     private val statuses: MembershipStatuses,
 ) : BackgroundEntryPoint<SettingsRequest>(runtime) {
-    override suspend fun run(arg: SettingsRequest, on: Run) = on.steps {
+    override suspend fun run(arg: SettingsRequest, on: DeliveryRun) = on.steps {
         statuses.settings.begun(arg.id)
         ensure("answer") { statuses.settings.settle(arg.id, SettingsResult.NotCurrent) }
         membership(membership, Freshness.Cached) {
@@ -179,7 +180,7 @@ class OnRenameRequested(
     private val rename: RenameEvent,
     private val statuses: MembershipStatuses,
 ) : BackgroundEntryPoint<RenameRequest>(runtime) {
-    override suspend fun run(arg: RenameRequest, on: Run) = on.steps {
+    override suspend fun run(arg: RenameRequest, on: DeliveryRun) = on.steps {
         statuses.rename.begun(arg.id)
         ensure("answer") { statuses.rename.settle(arg.id, RenameResult.Failed(FailureCause.OnDevice)) }
         membership(membership, Freshness.Cached) {
@@ -206,7 +207,7 @@ class Joining(
     private val statuses: MembershipStatuses,
 ) {
     @OptIn(EntryPointCall::class)
-    suspend fun run(id: RequestId, enrolled: Enrolled, on: Run) = on.steps {
+    suspend fun run(id: RequestId, enrolled: Enrolled, on: DeliveryRun) = on.steps {
         val turn = change.turn()
         ensure("membership change") { turn.release() }
         required { turn.take() }
@@ -237,9 +238,9 @@ class AfterJoin(
     private val statuses: MembershipStatuses,
 ) {
     @OptIn(EntryPointCall::class)
-    suspend fun run(id: RequestId, joined: Membership.Active, known: UnionPage?, on: Run) = on.steps {
+    suspend fun run(id: RequestId, joined: Membership.Active, known: UnionPage?, on: DeliveryRun) = on.steps {
         val armed = required { reconcile(UploaderChange.JOIN) }
-        isolated("arm") { arm.apply(armed) }
+        isolated("arm") { arm.apply(armed, on) }
         isolated("total") { count() }
         required { album.run(joined, AlbumAsk.OptIn, on) }
         // The join itself starts receiving the event's history — no opening, no wake.
@@ -264,12 +265,12 @@ class Leaving(
     private val log = Log("Leaving")
 
     @OptIn(EntryPointCall::class)
-    suspend fun run(left: LeftMembership, on: Run) = on.steps {
+    suspend fun run(left: LeftMembership, on: DeliveryRun) = on.steps {
         required { log.i("left", "event" of left.event) }
         isolated("stop uploads") { stop(left) }
         isolated("stop receiving") { receiving(StopReason.Left(left)) }
         isolated("forget key") { keys.forget(left) }
-        detached { deliver() }
+        on.detached { deliver() }
     }
 }
 
@@ -286,17 +287,17 @@ class AfterSettings(
     private val statuses: MembershipStatuses,
 ) {
     @OptIn(EntryPointCall::class)
-    suspend fun run(id: RequestId, before: Membership.Active, saved: Membership.Active, on: Run) = on.steps {
+    suspend fun run(id: RequestId, before: Membership.Active, saved: Membership.Active, on: DeliveryRun) = on.steps {
         isolated("total") { count() }
         // A kick whatever the direction: the cycle's policy decides what uploads; nothing in flight is cancelled.
         val armed = required { reconcile(UploaderChange.RECONFIGURE) }
-        isolated("arm") { arm.apply(armed) }
+        isolated("arm") { arm.apply(armed, on) }
         required { album.run(saved, AlbumAsk.ofSave(before, saved), on) }
         when (val receiving = required { receivingOf(saved) }) {
             // Receiving: the event hears it at once, so what a share-only phase told it never lets it finish early.
             is ReceivingVerdict.Receives -> {
-                detached { plan(receiving.receiving, UnionTrigger.RECONFIGURE) }
-                detached { it.steps { run(received, setOf(ReceivedAsk.RECEIVES_AGAIN)) } }
+                on.detached { plan(receiving.receiving, UnionTrigger.RECONFIGURE) }
+                on.detached { it.steps { run(received, setOf(ReceivedAsk.RECEIVES_AGAIN)) } }
             }
             ReceivingVerdict.SharesOnly -> isolated("stop receiving") { stop(StopReason.SharesOnly(saved)) }
             ReceivingVerdict.KeyLost -> Unit
@@ -316,9 +317,9 @@ class EventAlbum(
     private val gathering: AlbumGathering,
     private val grant: GrantRead,
 ) {
-    suspend fun run(membership: Membership.Active, ask: AlbumAsk, on: Run) = on.steps {
+    suspend fun run(membership: Membership.Active, ask: AlbumAsk, on: DeliveryRun) = on.steps {
         isolated("album") { ensure(membership, grant.access(), ask) }
-        isolated("album gather") { gathering.requested() }
+        isolated("album gather") { gathering.requested(on) }
     }
 }
 

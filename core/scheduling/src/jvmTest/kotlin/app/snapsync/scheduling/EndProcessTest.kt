@@ -4,7 +4,6 @@ import app.snapsync.domain.program.InvalidProgramState
 import app.snapsync.ports.ThreadLabel
 import app.snapsync.scheduling.Runtime.Companion.endProcess
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -46,6 +45,10 @@ class EndProcessTest {
     private val runtime =
         Runtime(parent = null, lane = Dispatchers.Unconfined, RuntimePorts(null, Unlabelled, RecordingEntryEvents()))
 
+    private inner class OnTest(val body: suspend (Run) -> Unit) : BackgroundEntryPoint<Unit>(runtime) {
+        override suspend fun run(arg: Unit, on: DeliveryRun) = body(on)
+    }
+
     @Test
     fun `it is handed to the last resort, and never returned to the caller as an answer`() {
         assertSame(fatal, assertFailsWith<InvalidProgramState> { onThisThread { endProcess(fatal) } })
@@ -68,7 +71,7 @@ class EndProcessTest {
 
     @Test
     fun `work nobody awaits ends the process through the scope's handler`() {
-        onThisThread { runBlocking { runtime.detached("OnTest") { throw fatal } } }
+        onThisThread { OnTest { throw fatal }.handle(Unit, CountingCompletion()) }
         assertSame(fatal, lastResort.first(), "the handler's own last resort, before anything it wraps")
     }
 
@@ -76,14 +79,12 @@ class EndProcessTest {
     fun `a concurrent step's child ends the process rather than being contained`() {
         var wentOn = false
         onThisThread {
-            runBlocking {
-                runtime.detached("OnTest") { on ->
-                    on.steps {
-                        concurrently { child("broken") { throw fatal } }
-                        wentOn = true
-                    }
+            OnTest { on ->
+                on.steps {
+                    concurrently { child("broken") { throw fatal } }
+                    wentOn = true
                 }
-            }
+            }.handle(Unit, CountingCompletion())
         }
         assertIs<InvalidProgramState>(lastResort.first())
         assertEquals(false, wentOn, "nothing after the step runs")

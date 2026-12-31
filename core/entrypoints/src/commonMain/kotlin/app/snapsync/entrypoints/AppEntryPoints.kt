@@ -73,6 +73,7 @@ import app.snapsync.query.mobiledata.MobileDataStatuses
 import app.snapsync.query.push.PushTailLookup
 import app.snapsync.scheduling.BackgroundEntryPoint
 import app.snapsync.scheduling.Delivery
+import app.snapsync.scheduling.DeliveryRun
 import app.snapsync.scheduling.GrantedEntryPoint
 import app.snapsync.scheduling.InboundEntryPoint
 import app.snapsync.scheduling.Pass
@@ -101,7 +102,7 @@ class OnForeground(
     private val work: ForegroundWork,
     private val wake: WakeWork,
 ) : BackgroundEntryPoint<Unit>(runtime) {
-    override suspend fun run(arg: Unit, on: Run) = on.steps {
+    override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps {
         // What a person sees must not start from an outcome of before the return (decision record
         // `changes/tell-service-faults`, D4): the service's condition is forgotten before the return is told.
         required { service.opening() }
@@ -142,7 +143,7 @@ class OnBackground(
 /** The network came back while the app was in front: what waited for it runs now. */
 class OnNetworkReturned(runtime: Runtime, private val work: ForegroundWork, private val wake: WakeWork) :
     BackgroundEntryPoint<Unit>(runtime) {
-    override suspend fun run(arg: Unit, on: Run) = on.steps {
+    override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps {
         isolated("own work") { work.run(on) }
         required { wake.full(WakeKind.NETWORK, on) }
     }
@@ -159,14 +160,14 @@ class OnSilentPush(
     private val receive: PlanJoined,
     private val wake: WakeWork,
 ) : BackgroundEntryPoint<PushMessage>(runtime) {
-    override suspend fun run(arg: PushMessage, on: Run) = on.steps {
+    override suspend fun run(arg: PushMessage, on: DeliveryRun) = on.steps {
         required { prelude.run(on) }
         when (required { tail.of(PushPayload.eventId(arg)) }) {
             // A push for the joined event: what it announced is read from the position it names (decision record
             // `changes/incremental-union`, D6) — a burst of pushes after one read costs no further reads.
             PushTailVerdict.Joins -> {
                 required { receive.run(on, UnionTrigger.PUSH, PushPayload.seq(arg)) }
-                detached { wake.full(WakeKind.SILENT_PUSH, on) }
+                on.detached { wake.full(WakeKind.SILENT_PUSH, on) }
             }
             // Notably a left event, whose backend membership persists and so keeps pushing: never received again.
             PushTailVerdict.OtherEvent, PushTailVerdict.NamesNoEvent, PushTailVerdict.MembershipUnreadable -> Unit
@@ -176,7 +177,7 @@ class OnSilentPush(
 
 /** The operating system's scheduled wake — the heartbeat, or a change to the library: the wake is the work. */
 class OnScheduledWake(runtime: Runtime, private val wake: WakeWork) : GrantedEntryPoint<WakeId>(runtime) {
-    override suspend fun run(arg: WakeId, on: Run) = on.steps {
+    override suspend fun run(arg: WakeId, on: DeliveryRun) = on.steps {
         required { wake.afterPrelude(WakeKind.SCHEDULED, on) }
     }
 }
@@ -187,9 +188,9 @@ class OnScheduledWake(runtime: Runtime, private val wake: WakeWork) : GrantedEnt
  */
 class OnUploadSessionEvents(runtime: Runtime, private val drains: SessionDrains, private val wake: WakeWork) :
     BackgroundEntryPoint<SessionRelaunch>(runtime) {
-    override suspend fun run(arg: SessionRelaunch, on: Run) = on.steps {
+    override suspend fun run(arg: SessionRelaunch, on: DeliveryRun) = on.steps {
         required { drains.awaitAfter(arg.drainsBefore) }
-        detached { wake.afterPrelude(WakeKind.UPLOAD_SESSION, on) }
+        on.detached { wake.afterPrelude(WakeKind.UPLOAD_SESSION, on) }
     }
 }
 
@@ -202,11 +203,11 @@ class OnDownloadSessionEvents(
     private val drains: SessionDrains,
     private val wake: WakeWork,
 ) : BackgroundEntryPoint<SessionRelaunch>(runtime) {
-    override suspend fun run(arg: SessionRelaunch, on: Run) = on.steps {
+    override suspend fun run(arg: SessionRelaunch, on: DeliveryRun) = on.steps {
         required { drains.awaitAfter(arg.drainsBefore) }
         // The session reports its own events drained, which says nothing about the store writes they caused.
         required { awaitDetachedOf(OnDownloadFinished::class) }
-        detached { wake.afterPrelude(WakeKind.DOWNLOAD_SESSION, on) }
+        on.detached { wake.afterPrelude(WakeKind.DOWNLOAD_SESSION, on) }
     }
 }
 
@@ -252,16 +253,17 @@ class OnDownloadFinished(
                     arg.tempPath,
                 )
         ) {
-            is StageOutcome.Landed -> detachedSteps { recorded(staged) }.let { }
+            is StageOutcome.Landed -> detachedSteps { on -> recorded(staged, on) }.let { }
             is StageOutcome.Dropped -> Unit
         }
 
     @OptIn(EntryPointCall::class)
-    private suspend fun Steps.recorded(landed: StageOutcome.Landed) = when (required { record(landed) }) {
-        // The import is requested, not run here: the session's drain report waits for the record only.
-        RecordOutcome.Recorded -> required { staged.requested() }
-        is RecordOutcome.NotRecorded -> Unit
-    }
+    private suspend fun Steps.recorded(landed: StageOutcome.Landed, on: DeliveryRun) =
+        when (required { record(landed) }) {
+            // The import is requested, not run here: the session's drain report waits for the record only.
+            RecordOutcome.Recorded -> required { staged.requested(on) }
+            is RecordOutcome.NotRecorded -> Unit
+        }
 }
 
 /**
@@ -271,12 +273,11 @@ class OnDownloadFinished(
  * download, with no push behind it.
  */
 class OnDownloadStaged(
-    private val runtime: Runtime,
     private val importReceived: ImportReceived,
     private val received: ReceivedPositionReport,
 ) {
-    suspend fun requested() = runtime.detached("OnDownloadStaged") { on ->
-        on.steps {
+    fun requested(on: DeliveryRun) = on.detached("OnDownloadStaged") { run ->
+        run.steps {
             run(importReceived, UnionTrigger.WAKE)
             isolated("delivery facts") { run(received, setOf(ReceivedAsk.FACTS)) }
         }
@@ -307,7 +308,7 @@ class OnKeyRestoreRequested(
     private val log = Log("OnKeyRestoreRequested")
 
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: KeyRestoreRequest, on: Run) = on.steps {
+    override suspend fun run(arg: KeyRestoreRequest, on: DeliveryRun) = on.steps {
         statuses.restore.begun(arg.id)
         ensure("answer") { statuses.restore.settle(arg.id, RestoreAnswer.Failed) }
         val restored = required { restore(arg.key) }
@@ -336,7 +337,7 @@ class OnMembershipReadRetried(
     private val statuses: MembershipStatuses,
 ) : BackgroundEntryPoint<MembershipReadRequest>(runtime) {
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: MembershipReadRequest, on: Run) = on.steps {
+    override suspend fun run(arg: MembershipReadRequest, on: DeliveryRun) = on.steps {
         statuses.read.begun(arg.id)
         ensure("answer") { statuses.read.settle(arg.id, Unit) }
         isolated("membership") { prelude.membership() }
@@ -382,7 +383,7 @@ class OnPushToken(runtime: Runtime, private val tokens: PushTokens, private val 
  */
 class OnCredentialChanged(runtime: Runtime, private val register: RegisterPush) : BackgroundEntryPoint<Unit>(runtime) {
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: Unit, on: Run) = on.steps {
+    override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps {
         isolated("register") { register(PushTrigger.CREDENTIAL) }
     }
 }
@@ -407,7 +408,7 @@ class OnLink(runtime: Runtime, private val reading: LinkReading, private val inv
 /** A screen opened the invite the app was opened with: it no longer waits — a newer one offered meanwhile stays. */
 class OnInviteOpened(runtime: Runtime, private val invites: OpenedInvites) :
     BackgroundEntryPoint<InviteLinkVerdict>(runtime) {
-    override suspend fun run(arg: InviteLinkVerdict, on: Run) = on.steps {
+    override suspend fun run(arg: InviteLinkVerdict, on: DeliveryRun) = on.steps {
         required { invites.opened(arg) }
     }
 }
@@ -431,7 +432,7 @@ class OnSelectionChanged(
     private val wake: WakeWork,
 ) : BackgroundEntryPoint<Unit>(runtime) {
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: Unit, on: Run) = on.steps {
+    override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps {
         run(recognition, UnionTrigger.GRANT) // a partial grant's selection is the photo access it gives
         isolated("total") { count() }
         run(walkAndPublish)
@@ -452,7 +453,7 @@ class OnMobileDataChanged(
     private val wake: WakeWork,
 ) : BackgroundEntryPoint<MobileDataRequest>(runtime) {
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: MobileDataRequest, on: Run) = on.steps {
+    override suspend fun run(arg: MobileDataRequest, on: DeliveryRun) = on.steps {
         statuses.change.begun(arg.id)
         ensure("answer") { statuses.change.settle(arg.id, MobileDataOutcome.NotSaved(store.read())) }
         val outcome = required { setMobileData(arg.choice) }
@@ -610,7 +611,7 @@ enum class WakeKind(val checksPhotos: Boolean, val boundsEventRead: Boolean, val
 class OnMembershipChanged(runtime: Runtime, private val describe: DescribeReporter) :
     BackgroundEntryPoint<MembershipRead>(runtime) {
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: MembershipRead, on: Run) = on.steps {
+    override suspend fun run(arg: MembershipRead, on: DeliveryRun) = on.steps {
         required { describe() }
     }
 }

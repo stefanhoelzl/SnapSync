@@ -25,7 +25,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.handleCoroutineException
 import kotlinx.coroutines.launch
@@ -112,48 +111,27 @@ class Runtime(
      * Starts [body] as the run of the delivery [trigger], answering [completion] when it ends. The run holds background
      * time when [time] says so. Answers the [Running] the delivering adapter expires.
      */
-    internal fun start(trigger: Trigger, time: OsTime, completion: Completion, body: suspend (Run) -> Unit): Running =
-        launch(trigger, time, delivered(trigger.label), completion) { body(Run(this, trigger)) }
-
-    /**
-     * Work nobody awaits, started from inside a run of [work] — or, with none, for no delivery: it runs in the process
-     * scope under its own background-time hold, labelled [trigger] — the caller's, so the lines of what a trigger
-     * started still name it — and belongs to [work], whose `done` waits for it.
-     */
-    internal fun detached(
+    internal fun start(
         trigger: Trigger,
-        work: EntryWork?,
-        body: suspend () -> Unit,
-        time: OsTime = OsTime.HELD,
-    ): Job {
-        val owner = if (work == null) EntryWork.started(trigger.label, entryEvents, log) else work.opened()
-        return launch(trigger, time, owner, completion = null, body).job
-    }
+        time: OsTime,
+        completion: Completion,
+        body: suspend (DeliveryRun) -> Unit,
+    ): Running = launch(trigger, time, delivered(trigger.label), completion, body)
 
     /**
-     * Starts [body] detached for a caller outside any entry point's steps — a membership transition arming its uploads,
-     * a staged download's import — labelled as the entry point [name]. Inside a run it is that run's work; outside any,
-     * its own.
+     * Work nobody awaits, started from inside a run of [work]: it runs in the process scope under its own
+     * background-time hold, labelled [trigger], and belongs to [work], whose `done` waits for it.
      */
-    suspend fun detached(name: String, body: suspend (Run) -> Unit) {
-        val trigger = Trigger.of(name)
-        detached(trigger, currentCoroutineContext()[WorkElement]?.work, { body(Run(this, trigger)) })
-    }
+    internal fun detached(trigger: Trigger, work: EntryWork, body: suspend (DeliveryRun) -> Unit): Job =
+        launch(trigger, OsTime.HELD, work.opened(), completion = null, body).job
 
     /**
-     * Awaits [block], run in the process scope: if the caller stops waiting — its time is up, or the pass it belongs to
-     * yielded — [block] runs on to its end. For work the platform cannot stop once started, like a photo-library
-     * import, whose own report records what it did. Labelled with the caller's trigger, when it has one; the entry
-     * point's work it outlives its caller for is still that work's: its `done` waits for it.
+     * Awaits [block], run in the process scope and labelled [trigger]: if the caller stops waiting — its time is up, or
+     * the pass it belongs to yielded — [block] runs on to its end. For work the platform cannot stop once started, like
+     * a photo-library import, whose own report records what it did.
      */
-    suspend fun <T> outliving(block: suspend () -> T): T {
-        val trigger = currentCoroutineContext()[Trigger]
-        val joined = currentCoroutineContext()[WorkElement]
-        val work = if (joined == null) null else joined.work.opened()
-        val outlived = scope.async((trigger ?: Trigger.of("outliving")) + (joined ?: EmptyCoroutineContext)) { block() }
-        work?.let { outlived.invokeOnCompletion { cause -> it.closed(EntryWork.endedAs(cause)) } }
-        return outlived.await()
-    }
+    internal suspend fun <T> outliving(trigger: Trigger, block: suspend () -> T): T =
+        scope.async(trigger) { block() }.await()
 
     /**
      * Runs [body] on the delivering thread, labelled [name], contained; what it starts is the delivery's work. [about]
@@ -182,14 +160,14 @@ class Runtime(
      * the caller is the platform's synchronous call, an Objective-C boundary any Kotlin throwable aborts the process
      * across, and nothing above it could act on a cancellation.
      */
-    internal fun <R> blocking(name: String, onFailure: R, body: suspend (Run) -> R): R {
+    internal fun <R> blocking(name: String, onFailure: R, body: suspend (DeliveryRun) -> R): R {
         val work = delivered(name)
         val replaced = threadLabel.swap(name)
         var failed: Throwable? = null
         val answer = try {
             val on: CoroutineContext = if (answerOn == null) EmptyCoroutineContext else labelling(answerOn, threadLabel)
             val trigger = Trigger.of(name)
-            runBlocking(on + trigger + WorkElement(work)) { body(Run(this@Runtime, trigger)) }
+            runBlocking(on + trigger) { body(DeliveryRun(this@Runtime, trigger, work)) }
         } catch (fatal: InvalidProgramState) {
             endProcess(fatal)
         } catch (failure: Throwable) {
@@ -217,12 +195,12 @@ class Runtime(
         time: OsTime,
         work: EntryWork,
         completion: Completion?,
-        body: suspend () -> Unit,
+        body: suspend (DeliveryRun) -> Unit,
     ): Expirable {
         val run = Expirable(trigger.label, completion, work)
         val abandoned = AbandonedPasses()
-        val job = scope.launch(trigger + WorkElement(work) + abandoned, start = CoroutineStart.LAZY) {
-            abandoned.endsAfterThem { run.contained { body() } }
+        val job = scope.launch(trigger + abandoned, start = CoroutineStart.LAZY) {
+            abandoned.endsAfterThem { run.contained { body(DeliveryRun(this@Runtime, trigger, work)) } }
         }
         // The hold is begun on the delivering thread, before it returns: the operating system may suspend the process
         // the moment its callback returns, so time asked for later, from the lane, may never be asked for at all.
@@ -365,20 +343,8 @@ class Delivery internal constructor(
      * the process scope as a run of this delivery's trigger, under its own background-time hold. Answers its job, for a
      * caller that must be able to wait for it — and it is tracked as this entry point's unawaited work.
      */
-    fun detachedSteps(block: suspend Steps.() -> Unit): Job =
-        runtime.unawaited.track(trigger.label, runtime.detached(trigger, work, { Run(runtime, trigger).steps(block) }))
-
-    /**
-     * Where work this delivery's handling starts elsewhere runs — a tap's intents, on the screen's container: labelled
-     * with this delivery's trigger, and what it starts in turn is this delivery's work.
-     */
-    val context: CoroutineContext get() = trigger + WorkElement(work)
-
-    /** Counts [job] — started by this delivery's handling, elsewhere — as this delivery's work until it ends. */
-    fun joining(job: Job) {
-        work.opened()
-        job.invokeOnCompletion { work.closed(EntryWork.endedAs(it)) }
-    }
+    fun detachedSteps(block: suspend Steps.(DeliveryRun) -> Unit): Job =
+        runtime.unawaited.track(trigger.label, runtime.detached(trigger, work) { on -> on.steps { block(on) } })
 }
 
 /**

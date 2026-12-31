@@ -8,7 +8,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
-import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -28,9 +27,9 @@ import kotlin.time.Duration.Companion.seconds
 class StepsTest {
     private class OnSteps(
         world: World,
-        val body: suspend Steps.() -> Unit,
+        val body: suspend Steps.(DeliveryRun) -> Unit,
     ) : BackgroundEntryPoint<Unit>(world.runtime) {
-        override suspend fun run(arg: Unit, on: Run) = on.steps { body() }
+        override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps { body(on) }
     }
 
     @Test
@@ -149,22 +148,22 @@ class StepsTest {
         val world = World(this)
         val release = CompletableDeferred<Unit>()
         var trigger: String? = null
+        var armed: String? = null
         val completion = CountingCompletion()
-        OnSteps(world) {
-            detached {
+        OnSteps(world) { on ->
+            on.detached {
                 release.await()
                 trigger = currentCoroutineContext()[Trigger]?.label
             }
+            on.detached("OnArm") { armed = currentCoroutineContext()[Trigger]?.label }
         }.handle(Unit, completion)
         runCurrent()
         assertEquals(1, completion.answers, "the run waited for its detached work")
         release.complete(Unit)
         runCurrent()
         assertEquals("OnSteps", trigger)
-        assertEquals(2, world.backgroundTime.holds.size)
-        world.runtime.detached("OnArm") { trigger = currentCoroutineContext()[Trigger]?.label }
-        runCurrent()
-        assertEquals("OnArm", trigger)
+        assertEquals("OnArm", armed)
+        assertEquals(listOf("OnSteps", "OnSteps", "OnArm"), world.backgroundTime.holds.map { it.label })
     }
 
     @Test
@@ -184,21 +183,16 @@ class StepsTest {
         val world = World(this)
         var finished: String? = null
         OnSteps(world) {
-            required {
-                world.runtime.outliving {
-                    delay(5.seconds)
-                    finished = currentCoroutineContext()[Trigger]?.label
-                }
+            drain {
+                delay(5.seconds)
+                finished = currentCoroutineContext()[Trigger]?.label
+                false
             }
         }.handle(Unit, CountingCompletion())
         runCurrent()
         world.backgroundTime.holds.single().expiry.expire() // the operating system's time is up
         settle()
         assertEquals("OnSteps", finished)
-        val bare = async {
-            world.runtime.outliving { currentCoroutineContext()[Trigger]?.label }
-        }
-        assertEquals("outliving", bare.await())
     }
 
     @Test
@@ -255,7 +249,7 @@ class StepsTest {
         val world = World(this)
         val seen = mutableListOf<String>()
         class OnChange : BackgroundEntryPoint<Int>(world.runtime) {
-            override suspend fun run(arg: Int, on: Run) {
+            override suspend fun run(arg: Int, on: DeliveryRun) {
                 seen += "start $arg"
                 yield()
                 seen += "end $arg"
@@ -270,7 +264,7 @@ class StepsTest {
     fun `work nobody awaits that fails reaches the process scope's handler`() = runTest {
         val world = World(this)
         class OnChange : BackgroundEntryPoint<Int>(world.runtime) {
-            override suspend fun run(arg: Int, on: Run) = Unit
+            override suspend fun run(arg: Int, on: DeliveryRun) = Unit
         }
         Observation(world.runtime).follow(flow<Int> { error("the source failed") }, OnChange())
         settle()
@@ -302,7 +296,7 @@ class StepsTest {
             )
         val completion = CountingCompletion()
         class OnPlain : BackgroundEntryPoint<Unit>(runtime) {
-            override suspend fun run(arg: Unit, on: Run) = Unit
+            override suspend fun run(arg: Unit, on: DeliveryRun) = Unit
         }
         OnPlain().handle(Unit, completion)
         runCurrent()

@@ -69,7 +69,7 @@ class AlbumGatherGraph(
     )
 
     /** The gather a join, a Save or a grant starts and does not await. */
-    val gathering: AlbumGathering = AlbumGathering(runtime, pass)
+    val gathering: AlbumGathering = AlbumGathering(pass)
 
     /** What a grant change does for the album. */
     val onAccessChanged: OnPhotoAccessChanged =

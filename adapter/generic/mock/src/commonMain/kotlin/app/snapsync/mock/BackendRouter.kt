@@ -553,7 +553,13 @@ internal class BackendRouter(private val state: BackendState) : HttpTransport {
         private val ROUTES = listOf(
             Route(Routes.Challenge.ID, Routes.Challenge.METHOD, Routes.Challenge.TEMPLATE, Access.OPEN),
             Route(Routes.MintToken.ID, Routes.MintToken.METHOD, Routes.MintToken.TEMPLATE, Access.OPEN),
-            Route(Routes.RenewToken.ID, Routes.RenewToken.METHOD, Routes.RenewToken.TEMPLATE, Access.OPEN),
+            Route(
+                Routes.RenewToken.ID,
+                Routes.RenewToken.METHOD,
+                Routes.RenewToken.TEMPLATE,
+                Access.OPEN,
+                hold = BackendCall.RENEW,
+            ),
             Route(
                 Routes.CreateEvent.ID,
                 Routes.CreateEvent.METHOD,

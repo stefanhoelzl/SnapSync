@@ -7,6 +7,7 @@ import app.snapsync.levers.WorldEvent
 import app.snapsync.ports.BackgroundTime
 import app.snapsync.ports.BackgroundTimeHold
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -34,14 +35,26 @@ class HeldBackgroundTime internal constructor(val label: String, private val exp
  */
 internal class InMemoryBackgroundTime(
     private val held: MutableStateFlow<List<HeldBackgroundTime>>,
+    /** Set when the system has no time left to give: it refuses the next hold asked for, and clears this. */
+    private val refusing: MutableStateFlow<Boolean> = MutableStateFlow(false),
     /** Told each hold begun and ended, as the system's table records it. */
     private val watcher: OsWatcher = OsWatcher {},
 ) : BackgroundTime {
     override fun begin(label: String, expiry: Running): BackgroundTimeHold {
+        if (refusing.getAndUpdate { false }) {
+            // A refusal is an immediate expiry, as the port says, and the system's table never lists the hold.
+            expiry.expire()
+            return Refused
+        }
         val entry = HeldBackgroundTime(label, expiry)
         held.update { it + entry }
         watcher.told(WorldEvent.HoldBegun(label))
         return Hold(entry)
+    }
+
+    /** A hold the system never granted: there is nothing to end. */
+    private object Refused : BackgroundTimeHold {
+        override fun end() = Unit
     }
 
     private inner class Hold(private val entry: HeldBackgroundTime) : BackgroundTimeHold {

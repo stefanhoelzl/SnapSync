@@ -271,6 +271,12 @@ interface BackgroundTimeLevers {
     /** Every outstanding hold's time is up: each one's expiry runs. The completion handlers are not told (`played-os`). */
     suspend fun expireAll()
 
+    /**
+     * The next hold the app asks for is refused: no background time is left, so the operating system grants none, and the
+     * app hears its time is up as it asks.
+     */
+    suspend fun refuseNext()
+
     @OptIn(ExperimentalRpcApi::class)
     companion object : LeverService<BackgroundTimeLevers>(
         BackgroundTimeLevers::class,

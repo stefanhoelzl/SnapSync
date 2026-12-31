@@ -37,6 +37,7 @@ import app.snapsync.query.membership.MembershipQuery
 import app.snapsync.scheduling.AskedSequence
 import app.snapsync.scheduling.BackgroundEntryPoint
 import app.snapsync.scheduling.Concurrent
+import app.snapsync.scheduling.DeliveryRun
 import app.snapsync.scheduling.Run
 import app.snapsync.scheduling.Runtime
 
@@ -274,7 +275,7 @@ class OnGrantChanged(
     private val count: CountOwnPhotos,
 ) : BackgroundEntryPoint<PhotoGrant>(runtime) {
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: PhotoGrant, on: Run) = on.steps {
+    override suspend fun run(arg: PhotoGrant, on: DeliveryRun) = on.steps {
         isolated("uploads") { uploaders.deliver(UploaderChange.GRANT_CHANGED) }
         run(recognition, UnionTrigger.GRANT)
         isolated("total") { count() }
@@ -292,7 +293,7 @@ class OnSelectionAnswerable(
     private val importReceived: ImportReceived,
 ) : BackgroundEntryPoint<Unit>(runtime) {
     @OptIn(EntryPointCall::class)
-    override suspend fun run(arg: Unit, on: Run) {
+    override suspend fun run(arg: Unit, on: DeliveryRun) {
         on.steps {
             isolated("settle") { settle() }
             run(importReceived, UnionTrigger.GRANT) // the grant became readable: the photo access it gives
