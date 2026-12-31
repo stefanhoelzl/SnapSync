@@ -161,9 +161,24 @@ class AppEventRangePickerTest {
     }
 
     @Test
+    fun `a wheel may settle on the times from a span's first to its last, both included, and on none without a span`() {
+        val span: TimeSpan? = TimeSpan(LocalTime(9, 0), LocalTime(17, 30))
+        val times = listOf(LocalTime(8, 59), LocalTime(9, 0), LocalTime(12, 0), LocalTime(17, 30), LocalTime(17, 31))
+        assertEquals(listOf(false, true, true, true, false), times.map { span.admits(it) })
+        val none: TimeSpan? = null
+        assertEquals(false, none.admits(LocalTime(12, 0)))
+    }
+
+    @Test
     fun `a set end's summary is not a button`() {
         var asked = 0
-        val set = FRESH.copy(endDay = LocalDate(2026, 3, 12), untilHour = 10, untilMinute = 30, endPending = false)
+        val set = FRESH.copy(
+            endDay = LocalDate(2026, 3, 12),
+            untilHour = 10,
+            untilMinute = 30,
+            until = LocalDateTime(2026, 3, 12, 10, 30),
+            endPending = false,
+        )
         setPicker(set, EndTimeGuide(showRequests = 0, onPickEndTime = { asked++ }))
         rule.onNodeWithText("12 Mar 2026, 10:30").assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         rule.onNodeWithText("12 Mar 2026, 10:30").performClick()

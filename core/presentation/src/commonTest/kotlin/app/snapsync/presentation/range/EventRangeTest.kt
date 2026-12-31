@@ -361,6 +361,12 @@ class EventRangeTest {
     }
 
     @Test
+    fun `the calendar shows the end once its time is set, and none before`() {
+        assertEquals(EVENT_START.until, EVENT_START.view(EVENT, TODAY).until)
+        assertNull(fresh.view(THIRTY_DAYS, TODAY).until)
+    }
+
+    @Test
     fun `on join every settle keeps the end complete`() {
         assertEquals(LocalDateTime(2026, 7, 25, 17, 0), EVENT_START.settleUntilHour(17, EVENT).until)
         assertEquals(

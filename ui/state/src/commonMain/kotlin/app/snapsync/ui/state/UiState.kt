@@ -893,6 +893,8 @@ data class PickerView(
     val endDay: LocalDate,
     val untilHour: Int?,
     val untilMinute: Int?,
+    /** The chosen end, or `null` while its time is still blank. */
+    val until: LocalDateTime?,
     /** The next tap on a day places the last day (rather than starting a new range). */
     val endPending: Boolean,
     /** The device's date, which the calendar marks. */
@@ -912,18 +914,7 @@ data class PickerView(
     val untilTimes: TimeSpan?,
     /** The range is complete and inside its bounds — what a calendar that confirms offers OK on. */
     val complete: Boolean,
-) {
-    /** The chosen end, or `null` while its time is still blank. */
-    val until: LocalDateTime?
-        get() = if (untilHour != null && untilMinute != null) {
-            LocalDateTime(
-                endDay,
-                LocalTime(untilHour, untilMinute),
-            )
-        } else {
-            null
-        }
-}
+)
 
 /** The days from [first] to [last], both included. */
 @Serializable
@@ -931,9 +922,7 @@ data class DaySpan(val first: LocalDate, val last: LocalDate)
 
 /** The times of day from [first] to [last], both included, to the minute. */
 @Serializable
-data class TimeSpan(val first: LocalTime, val last: LocalTime) {
-    operator fun contains(time: LocalTime): Boolean = time in first..last
-}
+data class TimeSpan(val first: LocalTime, val last: LocalTime)
 
 /** A duration named by its coarsest whole unit ("lasts 2 weeks"). */
 @Serializable

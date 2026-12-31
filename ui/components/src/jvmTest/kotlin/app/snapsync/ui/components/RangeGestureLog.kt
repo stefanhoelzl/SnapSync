@@ -34,6 +34,7 @@ internal fun picker(
     endDay = endDay,
     untilHour = untilHour,
     untilMinute = untilMinute,
+    until = untilHour?.let { hour -> untilMinute?.let { LocalDateTime(endDay, LocalTime(hour, it)) } },
     endPending = endPending,
     today = today,
     firstDay = firstDay,

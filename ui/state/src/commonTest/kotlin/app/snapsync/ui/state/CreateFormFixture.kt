@@ -13,6 +13,7 @@ internal val FRESH_CREATE_FORM = CreateForm(
         endDay = LocalDate(2026, 7, 6),
         untilHour = null,
         untilMinute = null,
+        until = null,
         endPending = true,
         today = LocalDate(2026, 7, 6),
         firstDay = null,
