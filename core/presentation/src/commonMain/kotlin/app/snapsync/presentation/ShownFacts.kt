@@ -8,6 +8,8 @@ import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.time.Timestamp
 import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.LatestRefresh
+import app.snapsync.domain.trust.NoToken
 import app.snapsync.presentation.ShownFacts.timeLeftOf
 import app.snapsync.ui.state.AppLink
 import app.snapsync.ui.state.EventTiming
@@ -91,3 +93,17 @@ object ShownFacts {
         }
     }
 }
+
+/** What the screen says of [this] latest attempt to verify the phone — `null` when it says nothing against it. */
+internal val LatestRefresh.message: ScreenMessage?
+    get() = when (this) {
+        is LatestRefresh.Missed -> why.message
+        LatestRefresh.Held, LatestRefresh.Unsettled -> null
+    }
+
+private val NoToken.message: ScreenMessage?
+    get() = when (this) {
+        is NoToken.Refused -> refusal.message
+        is NoToken.ServiceFailed -> fault.message
+        NoToken.NoVerdict -> null
+    }

@@ -66,7 +66,7 @@ internal class LegacyMembershipCopy(private val files: Files, private val homes:
         membersSettled = membership.members?.settled?.toLong(),
         membersWaiting = membership.members?.waiting?.toLong(),
         keyId = membership.keyId,
-        openUntil = membership.openUntil?.let { StoredDate.Read(it) },
+        openUntil = StoredDate.ofIfAny(membership.openUntil),
         deleted = membership.deleted,
     )
 

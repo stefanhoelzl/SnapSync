@@ -1,5 +1,3 @@
-@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-
 package app.snapsync.presentation
 
 import app.snapsync.domain.event.CreateResult
@@ -9,6 +7,7 @@ import app.snapsync.domain.request.LinkOutcome
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgressRead
 import app.snapsync.presentation.Switches.mobileData
+import app.snapsync.presentation.TestTimers.Companion.onTimers
 import app.snapsync.presentation.UiIntents.onIntent
 import app.snapsync.query.RequestStatus
 import app.snapsync.query.membership.MembershipShown
@@ -22,19 +21,16 @@ import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
@@ -43,30 +39,11 @@ import kotlin.time.Instant
  * a repeat re-arms the whole window — and a rejected link's message is told over whatever the create surface was
  * saying, which returns once it clears. A report's word and a page's share one place, the newer replacing the older.
  *
- * The timers run on the container's scope, which runs on a scheduler of its own — not `runTest`'s, which skips time
- * whenever the test waits — so the 4-second windows pass exactly when [Timers.advanceBy] says, never in real time.
+ * The timers run on [TestTimers], so the 4-second windows pass exactly when it says, never in real time.
  */
 class NoticeTimersTest {
 
-    private class Timers {
-        private val scheduler = TestCoroutineScheduler()
-        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(scheduler))
-
-        fun advanceBy(millis: Long) {
-            scheduler.advanceTimeBy(millis)
-            scheduler.runCurrent()
-        }
-    }
-
-    /** Run [body] over a container whose timers run on [Timers]. */
-    private fun onTimers(body: suspend (Timers) -> Unit) = runTest {
-        val timers = Timers()
-        try {
-            body(timers)
-        } finally {
-            timers.scope.cancel()
-        }
-    }
+    private val window = 4.seconds
 
     private fun host(
         scope: CoroutineScope,
@@ -109,13 +86,10 @@ class NoticeTimersTest {
         return screen.value
     }
 
-    private suspend fun Timers.openBadLink(host: StatusContainerHost) {
+    private suspend fun TestTimers.openBadLink(host: StatusContainerHost) {
         host.onInvite(InviteLinkVerdict.NotAnInvite).join()
-        advanceBy(0)
+        armed(window)
     }
-
-    /** A report hands back no job to await; its word's timer is armed just after the word shows. */
-    private suspend fun afterTheWordIsArmed() = withContext(Dispatchers.Default) { delay(200) }
 
     @Test
     fun `a rejected link's message stays four seconds after it last appeared`() = onTimers { timers ->
@@ -123,12 +97,12 @@ class NoticeTimersTest {
         timers.openBadLink(host)
         host.screen.first { it.createError() == ScreenMessage.INVALID_LINK }
 
-        timers.advanceBy(3_000)
+        timers.advanceBy(3.seconds)
         timers.openBadLink(host)
-        timers.advanceBy(2_000) // 5 s after the first, 2 s after the second
+        timers.advanceBy(2.seconds) // 5 s after the first, 2 s after the second
 
         assertEquals(ScreenMessage.INVALID_LINK, host.settledState().createError(), "cleared on the first link's clock")
-        timers.advanceBy(2_001)
+        timers.advanceBy(2_001.milliseconds)
         host.screen.first { it.createError() == null }
     }
 
@@ -141,7 +115,7 @@ class NoticeTimersTest {
         val passing = host.screen.first { it.createError() == ScreenMessage.INVALID_LINK }
         assertEquals(ScreenMessage.CREATE_NAME_REFUSED, passing.createFailure(), "the failure stays beneath it")
 
-        timers.advanceBy(4_001)
+        timers.advanceBy(4_001.milliseconds)
         val passed = host.screen.first { it.createError() == null }
         assertEquals(ScreenMessage.CREATE_NAME_REFUSED, passed.createFailure())
     }
@@ -152,17 +126,17 @@ class NoticeTimersTest {
         val host = host(timers.scope, report = { outcomes.removeFirst() })
         host.onSendDiagnostics("photos are missing", "create")
         host.screen.first { it.overlays.reportNotice == ReportNotice.SENT }
-        afterTheWordIsArmed()
+        timers.armed(window)
 
-        timers.advanceBy(3_000)
+        timers.advanceBy(3.seconds)
         host.onSendDiagnostics("still missing", "create")
         host.screen.first { it.overlays.reportNotice == ReportNotice.SAVED }
-        afterTheWordIsArmed()
-        timers.advanceBy(2_000)
+        timers.armed(window)
+        timers.advanceBy(2.seconds)
 
         val notice = host.settledState().overlays.reportNotice
         assertEquals(ReportNotice.SAVED, notice, "cleared on the first word's clock")
-        timers.advanceBy(2_001)
+        timers.advanceBy(2_001.milliseconds)
         host.screen.first { it.overlays.reportNotice == null }
     }
 
@@ -171,11 +145,11 @@ class NoticeTimersTest {
         val host = host(timers.scope, link = LinkOutcome.NOT_OPENED)
         host.onIntent(UiIntent.OpenLink(AppLink.PRIVACY_POLICY))
         host.screen.first { it.overlays.linkNotice == LinkNotice.Site(TEST_SITE_ADDRESS) }
-        afterTheWordIsArmed()
+        timers.armed(window)
 
-        timers.advanceBy(3_000)
+        timers.advanceBy(3.seconds)
         assertEquals(LinkNotice.Site(TEST_SITE_ADDRESS), host.settledState().overlays.linkNotice, "still being read")
-        timers.advanceBy(1_001)
+        timers.advanceBy(1_001.milliseconds)
         host.screen.first { it.overlays.linkNotice == null }
     }
 
@@ -203,17 +177,17 @@ class NoticeTimersTest {
         val host = host(timers.scope, link = LinkOutcome.NOT_OPENED)
         host.onSendDiagnostics("photos are missing", "create")
         host.screen.first { it.overlays.reportNotice == ReportNotice.SENT }
-        afterTheWordIsArmed()
+        timers.armed(window)
 
-        timers.advanceBy(3_000)
+        timers.advanceBy(3.seconds)
         host.onIntent(UiIntent.OpenLink(AppLink.WEBSITE))
         val replaced = host.screen.first { it.overlays.linkNotice != null }
         assertEquals(null, replaced.overlays.reportNotice, "one word at a time")
-        afterTheWordIsArmed()
-        timers.advanceBy(2_000)
+        timers.armed(window)
+        timers.advanceBy(2.seconds)
 
         assertEquals(LinkNotice.Site(TEST_SITE_ADDRESS), host.settledState().overlays.linkNotice)
-        timers.advanceBy(2_001)
+        timers.advanceBy(2_001.milliseconds)
         host.screen.first { it.overlays.linkNotice == null }
     }
 

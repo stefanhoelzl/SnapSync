@@ -34,23 +34,15 @@ class NetworkStatus {
     val returned: Flow<Unit> = returns.asSharedFlow()
 
     /** How long [sighting] must hold before it is told. */
-    fun waitBefore(sighting: NetworkSighting): Duration = when (sighting) {
-        is NetworkSighting.Reading -> NetworkNotice(shown.value).waitBefore(sighting.access)
-        NetworkSighting.NotWatched -> Duration.ZERO
-    }
+    fun waitBefore(sighting: NetworkSighting): Duration = NetworkNotice(shown.value).waitBefore(sighting)
 
     /**
      * Tell [sighting]: a reading, or — unwatched — nothing any more. Answers whether it was the network's return, which
      * is also emitted on [returned].
      */
-    fun tell(sighting: NetworkSighting): NetworkReturn = when (sighting) {
-        is NetworkSighting.Reading -> publish(sighting.access)
-        NetworkSighting.NotWatched -> NetworkReturn.UNCHANGED.also { shown.value = NetworkNotice.HIDDEN.shown }
-    }
-
-    private fun publish(reading: NetworkAccess): NetworkReturn {
-        val answer = NetworkNotice(shown.getAndUpdate { reading }).returns(reading)
-        return when (answer) {
+    fun tell(sighting: NetworkSighting): NetworkReturn {
+        val before = NetworkNotice(shown.getAndUpdate { NetworkNotice.of(sighting).shown })
+        return when (val answer = before.returns(sighting)) {
             NetworkReturn.RETURNED -> answer.also { returns.tryEmit(Unit) }
             NetworkReturn.UNCHANGED -> answer
         }

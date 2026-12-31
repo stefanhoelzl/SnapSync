@@ -106,7 +106,7 @@ object MembershipRows {
             membersSettled = event.members?.settled?.toLong(),
             membersWaiting = event.members?.waiting?.toLong(),
             keyId = EncryptionText.of(event.encryption),
-            openUntil = event.openUntil?.let { StoredDate.Read(it) },
+            openUntil = StoredDate.ofIfAny(event.openUntil),
             deleted = false,
         )
     }

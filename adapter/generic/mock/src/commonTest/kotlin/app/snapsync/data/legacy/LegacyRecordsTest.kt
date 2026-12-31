@@ -17,6 +17,7 @@ import app.snapsync.domain.album.AlbumFill
 import app.snapsync.domain.album.EventAlbumId
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
+import app.snapsync.domain.event.OpenUntil
 import app.snapsync.domain.membership.CheckedAt
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
@@ -140,6 +141,19 @@ class LegacyRecordsTest {
                     LegacyRecords(inMemoryFiles(shared = shared), inMemoryPreferences()),
                 )
             assertEquals(counts, joinedIn(db)?.members, "$counts")
+        }
+    }
+
+    @Test
+    fun `a membership's open-until moment is copied, or that it has none`() {
+        for (openUntil in listOf(OpenUntil(TimestampText.parse("2026-08-01T18:00:00Z")!!), null)) {
+            shared[LegacyRecords.CONFIG_FILE_NAME] = LegacyFiles.config(JOINED.copy(openUntil = openUntil))
+            val db =
+                SharedDatabase(
+                    DatabasesMock().port(),
+                    LegacyRecords(inMemoryFiles(shared = shared), inMemoryPreferences()),
+                )
+            assertEquals(JOINED.copy(openUntil = openUntil), joinedIn(db), "$openUntil")
         }
     }
 

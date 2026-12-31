@@ -134,21 +134,21 @@ internal class TokenObtainer(
             is RenewalAnswerVerdict.Accept -> accepted(verdict.token, "token renewed")
             RenewalAnswerVerdict.KeepHeld -> nothing(
                 "renewal got no answer — keeping the token for the next wake",
-                unanswered(answer),
+                NoToken.of(answer),
             )
             RenewalAnswerVerdict.AttestAfresh -> minted(device)
         }
 
     private suspend fun minted(device: DeviceId): RefreshRead = when (val minting = issuer.mint(device)) {
         is Minting.Proved -> afterMint(minting)
-        is Minting.Unproved -> nothing("attestation did not yield a token", unanswered(minting.issuance))
+        is Minting.Unproved -> nothing("attestation did not yield a token", NoToken.of(minting.issuance))
     }
 
     private suspend fun afterMint(minting: Minting.Proved): RefreshRead =
         when (val verdict = MintAnswerVerdict.of(minting.issuance)) {
             is MintAnswerVerdict.Accept -> keyKept(minting.key, verdict.token)
             is MintAnswerVerdict.Refused -> refused(verdict, minting.key)
-            MintAnswerVerdict.NoVerdict -> nothing("attestation did not yield a token", unanswered(minting.issuance))
+            MintAnswerVerdict.NoVerdict -> nothing("attestation did not yield a token", NoToken.of(minting.issuance))
         }
 
     /**
@@ -172,14 +172,6 @@ internal class TokenObtainer(
             log.i("a token kept", "how" of what)
         }
         is WriteOutcome.Failed -> nothing("the new token could not be kept")
-    }
-
-    /** Why an attempt that got no token and no refusal got none: the service failed, or there was no verdict. */
-    private fun unanswered(issuance: TokenIssuance): NoToken = when (issuance) {
-        is TokenIssuance.NoAnswer -> NoToken.ServiceFailed(issuance.fault)
-        is TokenIssuance.Minted, is TokenIssuance.Refused, TokenIssuance.ChallengeStale, TokenIssuance.NotAttested,
-        TokenIssuance.ProofFailed,
-        -> NoToken.NoVerdict
     }
 
     private suspend fun nothing(what: String, why: NoToken = NoToken.NoVerdict): RefreshRead =

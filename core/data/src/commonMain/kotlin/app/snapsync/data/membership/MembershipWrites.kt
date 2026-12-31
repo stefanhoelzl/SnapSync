@@ -76,7 +76,7 @@ object MembershipWrites {
                 membersActive = members?.active?.toLong(),
                 membersSettled = members?.settled?.toLong(),
                 membersWaiting = members?.waiting?.toLong(),
-                openUntil = openUntil?.let { StoredDate.Read(it) },
+                openUntil = StoredDate.ofIfAny(openUntil),
                 eventId = Stored.Valid(id),
             )
         }

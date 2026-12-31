@@ -17,26 +17,28 @@ class JoinedWork<R : Any> {
     @Volatile
     private var begun = 0L
 
-    /** The last pass that ended, none at first — read and written while [running] is held. */
-    private var ended = Ended<R>(0L, null)
+    /** The last pass that ended and what it came to, none at first — read and written while [running] is held. */
+    private var ended = 0L
+    private var result: R? = null
 
     /** What the first pass that began after this call and ended came to, or a pass of [work] of its own. */
     suspend fun latest(work: suspend () -> R): R {
         val asked = begun
-        return running.withLock { ended.since(asked) ?: pass(work) }
+        return running.withLock { answered(asked) ?: pass(work) }
     }
 
     /** [work] while no pass runs. */
     suspend fun <T> between(work: suspend () -> T): T = running.withLock { work() }
 
+    /** What the last pass came to, when it began after [asked] passes had. */
+    private fun answered(asked: Long): R? = if (ended > asked) result else null
+
     private suspend fun pass(work: suspend () -> R): R {
         val number = begun + 1
         begun = number
-        return work().also { ended = Ended(number, it) }
-    }
-
-    private class Ended<R : Any>(private val number: Long, private val result: R?) {
-        /** Its result, for a caller who asked when [asked] passes had begun — `null` when it had begun by then. */
-        fun since(asked: Long): R? = result.takeIf { number > asked }
+        return work().also {
+            result = it
+            ended = number
+        }
     }
 }
