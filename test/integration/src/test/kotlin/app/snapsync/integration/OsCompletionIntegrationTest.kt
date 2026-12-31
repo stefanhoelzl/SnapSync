@@ -3,6 +3,7 @@ package app.snapsync.integration
 import app.snapsync.control.Verifies
 import app.snapsync.control.behaviour.Given
 import app.snapsync.control.behaviour.behaviour
+import app.snapsync.levers.BackendCall
 import app.snapsync.levers.TransferEnd
 import app.snapsync.levers.WorldEvent
 import kotlin.test.Test
@@ -100,6 +101,26 @@ class OsCompletionIntegrationTest {
         then {
             never<WorldEvent.CompletionReleased>() // the release after the work does not release it again
         }
+    }
+
+    @Test
+    fun a_wake_expired_while_it_tells_the_service_what_is_shared_is_released_once_that_is_recorded() = behaviour {
+        given {
+            joinedEvent()
+            photoTaken("P")
+            backgroundLaunch()
+            step("the publish held", act = { backend.hold(BackendCall.PUBLISH) }, until = {})
+            step("a heartbeat wake is publishing", act = { heartbeat() }, until = {
+                event<WorldEvent.BackendHeld> { it.call == BackendCall.PUBLISH }
+            })
+        }
+
+        // The publish and its record are one step: a process suspended between the two would lose the record.
+        whenever { playedOs.expire() }
+        then { never<WorldEvent.CompletionReleased>() }
+
+        whenever { backend.release(BackendCall.PUBLISH) }
+        then { event<WorldEvent.CompletionReleased> { !it.again } }
     }
 
     @Test

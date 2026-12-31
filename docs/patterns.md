@@ -149,6 +149,11 @@ the other process shares, too late and the watchdog kills it. `EXPIRY_GRACE` is 
 creation, export included — took ~1.3 s; twice that, capped at 2 s. Every expired run logs `expired run unwound
 after=…`, the evidence for re-measuring. A completion is answered exactly once.
 
+A run waits for its passes to unwind too. A pass runs in the process scope, so a run that was its last waiter cancels it
+and would otherwise end while the pass is still inside a non-cancellable step — the hold gone between a job's creation
+and its row. The run therefore ends after every pass it abandoned (`AbandonedPasses`), and a pass after those IT
+abandoned; its `ensure`d steps come first, so a pass slow to unwind never costs the next wake its re-arm.
+
 **Atomic pairs.** Cancellation stops work at its next suspension, so two steps that must happen together are one
 `withContext(NonCancellable)` unit, short and with nothing slow inside. Today: a top-up's job creation and its
 ledger row `REQUESTED` — a job the platform created is recorded before the pass can end, or the next top-up would
