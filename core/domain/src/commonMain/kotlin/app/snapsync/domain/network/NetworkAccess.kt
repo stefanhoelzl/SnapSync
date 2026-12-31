@@ -34,14 +34,24 @@ sealed interface NetworkAccess {
  */
 data class NetworkNotice(val shown: NetworkAccess) {
 
-    /** How long [reading] must hold before it is told: [GRACE] for a network going missing, nothing otherwise. */
-    fun waitBefore(reading: NetworkAccess): Duration = when (shown) {
+    /** How long [sighting] must hold before it is told: [GRACE] for a network going missing, nothing otherwise. */
+    fun waitBefore(sighting: NetworkSighting): Duration = when (sighting) {
+        is NetworkSighting.Reading -> waitBefore(sighting.access)
+        NetworkSighting.NotWatched -> Duration.ZERO
+    }
+
+    /** Whether telling [sighting] is the network's return — what resumes the app's work. Leaving is none. */
+    fun returns(sighting: NetworkSighting): NetworkReturn = when (sighting) {
+        is NetworkSighting.Reading -> returns(sighting.access)
+        NetworkSighting.NotWatched -> NetworkReturn.UNCHANGED
+    }
+
+    private fun waitBefore(reading: NetworkAccess): Duration = when (shown) {
         is NetworkAccess.Online -> missing(reading)
         NetworkAccess.Offline, NetworkAccess.Blocked -> Duration.ZERO
     }
 
-    /** Whether telling [reading] is the network's return — what resumes the app's work. */
-    fun returns(reading: NetworkAccess): NetworkReturn = when (shown) {
+    private fun returns(reading: NetworkAccess): NetworkReturn = when (shown) {
         is NetworkAccess.Online -> NetworkReturn.UNCHANGED
         NetworkAccess.Offline, NetworkAccess.Blocked -> online(reading)
     }
@@ -57,8 +67,14 @@ data class NetworkNotice(val shown: NetworkAccess) {
     }
 
     companion object {
-        /** Nothing told: what a stopped watch shows, so returning to the front never shows a stale notice. */
+        /** Nothing told: what an app that is away shows, so returning to the front never shows a stale notice. */
         val HIDDEN: NetworkNotice = NetworkNotice(NetworkAccess.Online(restricted = false))
+
+        /** What the member is told once [sighting] is: the access read, or — unwatched — nothing. */
+        fun of(sighting: NetworkSighting): NetworkNotice = when (sighting) {
+            is NetworkSighting.Reading -> NetworkNotice(sighting.access)
+            NetworkSighting.NotWatched -> HIDDEN
+        }
 
         /** How long a missing network must last before the member is told. Chosen for human perception, not derived. */
         val GRACE: Duration = 5.seconds

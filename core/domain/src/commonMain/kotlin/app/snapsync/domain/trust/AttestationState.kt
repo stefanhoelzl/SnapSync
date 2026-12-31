@@ -49,28 +49,27 @@ value class RefreshTicket private constructor(private val number: Long) {
 }
 
 /** What the latest refresh came to. */
-sealed interface LatestRefresh {
+sealed class LatestRefresh {
     /** Why the service refused this phone — `null` when it did not, or gave no answer. */
-    val refusal: DeviceRefusal? get() = null
+    val refusal: DeviceRefusal? get() = (missed as? NoToken.Refused)?.refusal
 
     /**
      * How the service failed to answer — `null` when it answered, or none was asked: a member whose proof could not be
      * renewed because SnapSync failed is told SnapSync's condition, never that this device cannot be verified (decision
      * record `changes/tell-service-faults`).
      */
-    val fault: ServiceFault? get() = null
+    val fault: ServiceFault? get() = (missed as? NoToken.ServiceFailed)?.fault
+
+    private val missed: NoToken? get() = (this as? Missed)?.why
 
     /** It has not ended yet, or none began. */
-    data object Unsettled : LatestRefresh
+    data object Unsettled : LatestRefresh()
 
     /** The device holds a token that needs no renewal: the one it had, or a new one. */
-    data object Held : LatestRefresh
+    data object Held : LatestRefresh()
 
     /** No new token. */
-    data class Missed(val why: NoToken) : LatestRefresh {
-        override val refusal: DeviceRefusal? get() = (why as? NoToken.Refused)?.refusal
-        override val fault: ServiceFault? get() = (why as? NoToken.ServiceFailed)?.fault
-    }
+    data class Missed(val why: NoToken) : LatestRefresh()
 }
 
 /** Why a refresh obtained no token. */
@@ -83,4 +82,14 @@ sealed interface NoToken {
 
     /** Neither: the phone could not ask, could not prove itself, or could not keep what it was given. */
     data object NoVerdict : NoToken
+
+    companion object {
+        /** Why an [issuance] that was not kept obtained no token. */
+        fun of(issuance: TokenIssuance): NoToken = when (issuance) {
+            is TokenIssuance.Refused -> Refused(issuance.reason)
+            is TokenIssuance.NoAnswer -> ServiceFailed(issuance.fault)
+            is TokenIssuance.Minted, TokenIssuance.ChallengeStale, TokenIssuance.NotAttested, TokenIssuance.ProofFailed,
+            -> NoVerdict
+        }
+    }
 }

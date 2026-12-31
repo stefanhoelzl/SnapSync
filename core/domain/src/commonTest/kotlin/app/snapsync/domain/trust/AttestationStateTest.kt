@@ -45,4 +45,18 @@ class AttestationStateTest {
             assertNull(other.fault, "$other")
         }
     }
+
+    @Test
+    fun `every answer of the issuer says why it left no token`() {
+        val expected = mapOf(
+            TokenIssuance.Refused(DeviceRefusal.DEVICE_MODIFIED, "certificate") to
+                NoToken.Refused(DeviceRefusal.DEVICE_MODIFIED),
+            TokenIssuance.NoAnswer(ServiceFault.TROUBLE) to NoToken.ServiceFailed(ServiceFault.TROUBLE),
+            TokenIssuance.Minted(BearerToken("t", expiry = null)) to NoToken.NoVerdict,
+            TokenIssuance.ChallengeStale to NoToken.NoVerdict,
+            TokenIssuance.NotAttested to NoToken.NoVerdict,
+            TokenIssuance.ProofFailed to NoToken.NoVerdict,
+        )
+        assertEquals(expected, expected.mapValues { (issuance, _) -> NoToken.of(issuance) })
+    }
 }

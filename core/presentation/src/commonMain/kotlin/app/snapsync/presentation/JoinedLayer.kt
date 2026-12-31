@@ -7,6 +7,7 @@ import app.snapsync.domain.invite.RendersInvite
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.report.DiagnosticKeys
 import app.snapsync.domain.request.ShareRequest
+import app.snapsync.domain.service.FailureCause
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgress
@@ -226,7 +227,13 @@ object JoinedLayer {
     internal fun RenameFailure.message(): ScreenMessage = when (this) {
         RenameFailure.InvalidName -> ScreenMessage.RENAME_NAME_REFUSED
         // A failing service is told as what it is; an answer from a working one — a `404` among them — generically.
-        is RenameFailure.Unanswered -> cause.told?.message ?: ScreenMessage.RENAME_FAILED
+        is RenameFailure.Unanswered -> cause.renameMessage
         RenameFailure.EventOver -> ScreenMessage.EVENT_OVER
     }
+
+    private val FailureCause.renameMessage: ScreenMessage
+        get() = when (this) {
+            is FailureCause.Service -> fault.message
+            FailureCause.Answered, FailureCause.OnDevice -> ScreenMessage.RENAME_FAILED
+        }
 }

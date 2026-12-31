@@ -12,27 +12,35 @@ class NetworkNoticeTest {
 
     @Test
     fun `a network going missing is told only after the grace, everything else at once`() {
-        assertEquals(NetworkNotice.GRACE, online.waitBefore(NetworkAccess.Offline))
-        assertEquals(NetworkNotice.GRACE, online.waitBefore(NetworkAccess.Blocked))
-        assertEquals(Duration.ZERO, online.waitBefore(NetworkAccess.Online(restricted = true)))
+        assertEquals(NetworkNotice.GRACE, online.waitBefore(told(NetworkAccess.Offline)))
+        assertEquals(NetworkNotice.GRACE, online.waitBefore(told(NetworkAccess.Blocked)))
+        assertEquals(Duration.ZERO, online.waitBefore(told(NetworkAccess.Online(restricted = true))))
         // A changed cause while a notice already shows, and the return.
-        assertEquals(Duration.ZERO, offline.waitBefore(NetworkAccess.Blocked))
-        assertEquals(Duration.ZERO, offline.waitBefore(NetworkAccess.Online(restricted = false)))
-        assertEquals(Duration.ZERO, NetworkNotice(NetworkAccess.Blocked).waitBefore(NetworkAccess.Offline))
+        assertEquals(Duration.ZERO, offline.waitBefore(told(NetworkAccess.Blocked)))
+        assertEquals(Duration.ZERO, offline.waitBefore(told(NetworkAccess.Online(restricted = false))))
+        assertEquals(Duration.ZERO, NetworkNotice(NetworkAccess.Blocked).waitBefore(told(NetworkAccess.Offline)))
     }
 
     @Test
     fun `only a shown missing network coming back is the return`() {
-        assertEquals(NetworkReturn.RETURNED, offline.returns(NetworkAccess.Online(restricted = true)))
-        assertEquals(NetworkReturn.RETURNED, NetworkNotice(NetworkAccess.Blocked).returns(NetworkAccess.Online(false)))
-        assertEquals(NetworkReturn.UNCHANGED, offline.returns(NetworkAccess.Blocked))
-        assertEquals(NetworkReturn.UNCHANGED, NetworkNotice(NetworkAccess.Blocked).returns(NetworkAccess.Offline))
-        assertEquals(NetworkReturn.UNCHANGED, online.returns(NetworkAccess.Online(restricted = true)))
-        assertEquals(NetworkReturn.UNCHANGED, online.returns(NetworkAccess.Offline))
+        val blocked = NetworkNotice(NetworkAccess.Blocked)
+        assertEquals(NetworkReturn.RETURNED, offline.returns(told(NetworkAccess.Online(restricted = true))))
+        assertEquals(NetworkReturn.RETURNED, blocked.returns(told(NetworkAccess.Online(false))))
+        assertEquals(NetworkReturn.UNCHANGED, offline.returns(told(NetworkAccess.Blocked)))
+        assertEquals(NetworkReturn.UNCHANGED, blocked.returns(told(NetworkAccess.Offline)))
+        assertEquals(NetworkReturn.UNCHANGED, online.returns(told(NetworkAccess.Online(restricted = true))))
+        assertEquals(NetworkReturn.UNCHANGED, online.returns(told(NetworkAccess.Offline)))
     }
 
     @Test
-    fun `a watch that is not running tells nothing`() {
+    fun `a reading is told as it is, and an app that is away hides the notice at once - which is no return`() {
+        assertEquals(NetworkNotice(NetworkAccess.Blocked), NetworkNotice.of(told(NetworkAccess.Blocked)))
+
+        assertEquals(Duration.ZERO, offline.waitBefore(NetworkSighting.NotWatched))
+        assertEquals(NetworkReturn.UNCHANGED, offline.returns(NetworkSighting.NotWatched))
+        assertEquals(NetworkNotice.HIDDEN, NetworkNotice.of(NetworkSighting.NotWatched))
         assertEquals(NetworkAccess.Online(restricted = false), NetworkNotice.HIDDEN.shown)
     }
+
+    private fun told(access: NetworkAccess) = NetworkSighting.Reading(access)
 }

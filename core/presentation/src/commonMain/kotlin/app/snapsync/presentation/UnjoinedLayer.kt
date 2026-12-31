@@ -147,7 +147,7 @@ object UnjoinedLayer {
         is CreateResult.Created -> null
         CreateResult.InvalidName -> ScreenMessage.CREATE_NAME_REFUSED
         CreateResult.InvalidWindow -> ScreenMessage.CREATE_DATES_REFUSED
-        CreateResult.Unverified -> verified.refusal?.message ?: verified.fault?.message ?: ScreenMessage.CREATE_FAILED
+        CreateResult.Unverified -> verified.message ?: ScreenMessage.CREATE_FAILED
         is CreateResult.Failed -> fault.message
     }
 }

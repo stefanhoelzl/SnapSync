@@ -1,5 +1,3 @@
-@file:OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-
 package app.snapsync.presentation
 
 import app.snapsync.domain.event.CreateResult
@@ -16,11 +14,13 @@ import app.snapsync.domain.sharing.SharingProgress
 import app.snapsync.domain.sharing.SharingProgressRead
 import app.snapsync.domain.trust.AttestationState
 import app.snapsync.domain.trust.DeviceRefusal
+import app.snapsync.domain.trust.LatestRefresh
 import app.snapsync.domain.trust.NoToken
 import app.snapsync.presentation.JoinGateRules.maintenanceWait
 import app.snapsync.presentation.JoinedLayer.message
 import app.snapsync.presentation.JoinedLayer.shown
 import app.snapsync.presentation.Switches.mobileData
+import app.snapsync.presentation.TestTimers.Companion.onTimers
 import app.snapsync.presentation.UnjoinedLayer.message
 import app.snapsync.query.RequestStatus
 import app.snapsync.query.membership.JoinDetails
@@ -33,12 +33,8 @@ import app.snapsync.ui.state.SyncHealth
 import app.snapsync.ui.state.step
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -155,6 +151,22 @@ class ServiceFaultReductionTest {
     }
 
     @Test
+    fun only_a_failed_service_or_a_refusal_has_words_of_its_own() {
+        assertEquals(ServiceFault.TROUBLE, FailureCause.Service(ServiceFault.TROUBLE).told)
+        assertEquals(null, FailureCause.Answered.told)
+        assertEquals(null, FailureCause.OnDevice.told)
+
+        val words = mapOf(
+            LatestRefresh.Missed(NoToken.Refused(DeviceRefusal.DEVICE_MODIFIED)) to DeviceRefusal.DEVICE_MODIFIED.message,
+            LatestRefresh.Missed(NoToken.ServiceFailed(ServiceFault.TROUBLE)) to ScreenMessage.SERVICE_TROUBLE,
+            LatestRefresh.Missed(NoToken.NoVerdict) to null,
+            LatestRefresh.Held to null,
+            LatestRefresh.Unsettled to null,
+        )
+        assertEquals(words, words.mapValues { (latest, _) -> latest.message })
+    }
+
+    @Test
     fun an_update_s_wait_is_what_the_service_suggested_bounded() {
         assertEquals(60.seconds, maintenanceWait(60))
         assertEquals(30.seconds, maintenanceWait(null), "no hint: a default")
@@ -264,45 +276,23 @@ class ServiceFaultReductionTest {
 
     // ── an update's reload, on a scheduler of the test's own ─────────────────────────────────────────
 
-    /**
-     * The container's scope on a scheduler of its own — not `runTest`'s, which skips time whenever the test waits — so
-     * the service's suggested wait passes exactly when [advanceBy] says (as `NoticeTimersTest` does).
-     */
-    private class Timers {
-        private val scheduler = TestCoroutineScheduler()
-        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(scheduler))
-
-        fun advanceBy(seconds: Int) {
-            scheduler.advanceTimeBy(seconds * 1_000L)
-            scheduler.runCurrent()
-        }
-    }
-
-    private fun onTimers(body: suspend (Timers) -> Unit) = runTest {
-        val timers = Timers()
-        try {
-            body(timers)
-        } finally {
-            timers.scope.cancel()
-        }
-    }
-
     /** A join screen opened on an invite, its details loaded by the answers [answers] give in turn. */
-    private suspend fun opened(timers: Timers, loads: MutableList<Int>, answers: (Int) -> JoinDetails) = host(
+    private suspend fun opened(timers: TestTimers, loads: MutableList<Int>, answers: (Int) -> JoinDetails) = host(
         timers.scope,
         config = null,
         load = { answers(loads.size).also { loads += loads.size } },
     ).also {
         it.onInvite(invited(testEventId(EVENT_ID), null))
-        timers.advanceBy(0)
+        timers.armed(suggested)
     }
 
-    private suspend fun Timers.retried(host: StatusContainerHost) {
+    private suspend fun TestTimers.retried(host: StatusContainerHost) {
         host.onRetryLoad().join()
-        advanceBy(0)
+        armed(suggested)
     }
 
     private val updating = JoinDetails.Unanswered(ServiceFault.UPDATING, retryAfterSeconds = 60)
+    private val suggested = 60.seconds
 
     @Test
     fun an_invite_opened_during_an_update_loads_again_once_the_service_s_wait_has_passed() = onTimers { timers ->
@@ -313,10 +303,10 @@ class ServiceFaultReductionTest {
             load = { (if (loads.isEmpty()) updating else FOUND).also { loads += loads.size } },
         )
         host.onInvite(invited(testEventId(EVENT_ID), null)).join()
-        timers.advanceBy(0)
+        timers.armed(suggested)
         host.awaitJoin { it.phase == JoinPhase.LoadFailed && it.service == ServiceNotice.UPDATING }
 
-        timers.advanceBy(60)
+        timers.advanceBy(60.seconds)
         host.awaitJoin { it.phase is JoinPhase.Detailed }
         assertEquals(2, loads.size)
     }
@@ -325,13 +315,13 @@ class ServiceFaultReductionTest {
     fun a_retry_during_an_update_waits_afresh_and_loads_once() = onTimers { timers ->
         val loads = mutableListOf<Int>()
         val host = opened(timers, loads) { if (it < 2) updating else FOUND }
-        timers.advanceBy(30)
+        timers.advanceBy(30.seconds)
         timers.retried(host)
         assertEquals(2, loads.size, "the member's retry")
 
-        timers.advanceBy(59)
+        timers.advanceBy(59.seconds)
         assertEquals(2, loads.size, "the first wait was replaced by the retry's own")
-        timers.advanceBy(1)
+        timers.advanceBy(1.seconds)
         host.awaitJoin { it.phase is JoinPhase.Detailed }
         assertEquals(3, loads.size, "one reload — never two")
     }
@@ -341,7 +331,7 @@ class ServiceFaultReductionTest {
         val loads = mutableListOf<Int>()
         val host = opened(timers, loads) { updating }
         host.onCancelJoin().join()
-        timers.advanceBy(120)
+        timers.advanceBy(120.seconds)
         assertEquals(1, loads.size)
     }
 }

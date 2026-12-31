@@ -78,7 +78,7 @@ class EventRename(private val gateway: BackendGateway, private val cipher: MetaC
     private fun opened(opening: MetaOpening): Current = when (opening) {
         is MetaOpening.Opened -> Current.Record(opening.record)
         // The event's own key does not open what the server holds: no answer this build understands.
-        is MetaOpening.Damaged -> Current.Unanswered(NOT_UNDERSTOOD)
+        is MetaOpening.Damaged -> Current.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE))
     }
 
     private fun stored(echo: Event, key: IdentifiedKey?): RenameFact {
@@ -86,7 +86,8 @@ class EventRename(private val gateway: BackendGateway, private val cipher: MetaC
         return when (val name = NameVerdict.of(read, lastKnown = null)) {
             is NameVerdict.Named -> RenameFact.Renamed(name.name)
             // An answer the app does not understand.
-            NameVerdict.Unreadable, NameVerdict.Withheld -> RenameFact.Unanswered(NOT_UNDERSTOOD)
+            NameVerdict.Unreadable, NameVerdict.Withheld,
+            -> RenameFact.Unanswered(FailureCause.Service(ServiceFault.UNREACHABLE))
         }
     }
 
@@ -94,11 +95,6 @@ class EventRename(private val gateway: BackendGateway, private val cipher: MetaC
         class Record(val record: MetaRecord) : Current
 
         class Unanswered(val cause: FailureCause) : Current
-    }
-
-    private companion object {
-        /** An answer the app does not understand. */
-        val NOT_UNDERSTOOD = FailureCause.Service(ServiceFault.UNREACHABLE)
     }
 }
 

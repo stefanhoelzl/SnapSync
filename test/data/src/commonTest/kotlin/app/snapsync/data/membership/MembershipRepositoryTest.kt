@@ -16,6 +16,7 @@ import app.snapsync.domain.event.EventId
 import app.snapsync.domain.event.EventKeyId
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.event.MemberCounts
+import app.snapsync.domain.event.OpenUntil
 import app.snapsync.domain.membership.ConfirmedDeletion
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
@@ -140,6 +141,16 @@ class MembershipRepositoryTest {
         val unwaited = active().event.copy(members = MemberCounts(3, 1))
         repository.enter(enrolled(Membership.Active(unwaited, active().share)))
         assertEquals(unwaited, (repository.read() as MembershipRead.Joined).membership.event)
+    }
+
+    @Test
+    fun `an entry writes how long the event stays open, or that nothing says so`() {
+        for (openUntil in listOf(OpenUntil(TimestampText.parse("2026-08-01T18:00:00Z")!!), null)) {
+            val entered = active().event.copy(openUntil = openUntil)
+            repository.enter(enrolled(Membership.Active(entered, active().share)))
+            assertEquals(entered, (repository.read() as MembershipRead.Joined).membership.event)
+            repository.leave()
+        }
     }
 
     @Test

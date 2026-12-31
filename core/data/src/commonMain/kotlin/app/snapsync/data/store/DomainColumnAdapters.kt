@@ -107,6 +107,11 @@ sealed interface StoredDate<out T : Any> {
 
     /** The column holds [text], which names no instant. Written back as it was read. */
     data class Unreadable(val text: String) : StoredDate<Nothing>
+
+    companion object {
+        /** The column for a date that may be none. */
+        fun <T : Any> ofIfAny(value: T?): StoredDate<T>? = value?.let(::Read)
+    }
 }
 
 /** A date role's column: its timestamp's canonical text ([TimestampText]). Each role says how it wraps a timestamp. */
