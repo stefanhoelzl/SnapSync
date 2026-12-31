@@ -9,10 +9,14 @@ import io.gitlab.arturbosch.detekt.api.Rule
 import io.gitlab.arturbosch.detekt.api.Severity
 import io.gitlab.arturbosch.detekt.api.config
 import org.jetbrains.kotlin.lexer.KtTokens
+import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtBlockExpression
+import org.jetbrains.kotlin.psi.KtBreakExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
+import org.jetbrains.kotlin.psi.KtContinueExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFunctionLiteral
 import org.jetbrains.kotlin.psi.KtFunctionType
 import org.jetbrains.kotlin.psi.KtIfExpression
@@ -20,7 +24,10 @@ import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtNullableType
 import org.jetbrains.kotlin.psi.KtParameter
 import org.jetbrains.kotlin.psi.KtProperty
+import org.jetbrains.kotlin.psi.KtQualifiedExpression
 import org.jetbrains.kotlin.psi.KtReferenceExpression
+import org.jetbrains.kotlin.psi.KtReturnExpression
+import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtTypeReference
 import org.jetbrains.kotlin.psi.KtWhenExpression
@@ -32,13 +39,18 @@ import org.jetbrains.kotlin.psi.psiUtil.containingClass
 
 /**
  * A layer that does not decide (`docs/patterns.md`): no `if`, and a `when` only over a subject, with every case named —
- * no `else`, so a new case of the fact is a compile error rather than a silent default. [decider] names where a
- * decision belongs instead.
+ * no `else`, so a new case of the fact is a compile error rather than a silent default — and never over a Boolean,
+ * which names no case at all. The forms a decision hides in are read the same way: `takeIf` and `takeUnless`, `&&` and
+ * `||`, a `?:` that goes on to a call or a jump, and a `?.let { }` run for its effect. [decider] names where a decision
+ * belongs instead.
+ *
+ * What only gives "no value" a name passes: a `?:` onto a constant, a name or a constructor
+ * (`?: Parsed.Refused("…")`), one onto a `throw` (an `InvalidProgramState`), and a `?.let` whose value is used.
  */
 abstract class BranchShape(config: Config, private val layer: String, private val decider: String) : Rule(config) {
     override fun visitIfExpression(expression: KtIfExpression) {
         super.visitIfExpression(expression)
-        report(CodeSmell(issue, Entity.from(expression), "An `if` in $layer decides: move it into $decider."))
+        decides(expression, "An `if`")
     }
 
     override fun visitWhenExpression(expression: KtWhenExpression) {
@@ -49,6 +61,51 @@ abstract class BranchShape(config: Config, private val layer: String, private va
         if (expression.elseExpression != null) {
             report(CodeSmell(issue, Entity.from(expression), "A `when` in $layer names every case: no `else`."))
         }
+        if (expression.entries.any { entry -> entry.conditions.any { it.text in BOOLEANS } }) {
+            decides(expression, "A `when` over a Boolean")
+        }
+    }
+
+    override fun visitBinaryExpression(expression: KtBinaryExpression) {
+        super.visitBinaryExpression(expression)
+        when (expression.operationToken) {
+            KtTokens.ANDAND, KtTokens.OROR -> decides(expression, "`${expression.operationReference.text}`")
+            KtTokens.ELVIS -> if (expression.right.goesOn()) decides(expression, "A `?:` onto a call or a jump")
+        }
+    }
+
+    override fun visitCallExpression(expression: KtCallExpression) {
+        super.visitCallExpression(expression)
+        val name = expression.calleeExpression?.text
+        if (name in CONDITIONALS) decides(expression, "`$name`")
+        val safe = expression.parent as? KtSafeQualifiedExpression ?: return
+        if (name in SCOPES && safe.selectorExpression == expression && effectOnly(safe)) {
+            decides(expression, "A `?.$name` run for its effect")
+        }
+    }
+
+    /** Whether the value of [safe] — a `?.let { }` — is discarded: it stands as a statement no block answers with. */
+    protected open fun effectOnly(safe: KtSafeQualifiedExpression): Boolean {
+        val block = safe.parent as? KtBlockExpression ?: return false
+        val answers = block.parent is KtFunctionLiteral && block.statements.lastOrNull() == safe
+        return !answers
+    }
+
+    private fun decides(at: KtExpression, what: String) =
+        report(CodeSmell(issue, Entity.from(at), "$what in $layer decides: move it into $decider."))
+
+    /** Whether a `?:`'s right side goes on to do something: a jump, or a call that is no constructor's. */
+    private fun KtExpression?.goesOn(): Boolean = when (this) {
+        is KtReturnExpression, is KtBreakExpression, is KtContinueExpression -> true
+        is KtCallExpression -> calleeExpression?.text?.first()?.isLowerCase() == true
+        is KtQualifiedExpression -> selectorExpression.goesOn()
+        else -> false
+    }
+
+    private companion object {
+        val BOOLEANS = setOf("true", "false")
+        val CONDITIONALS = setOf("takeIf", "takeUnless")
+        val SCOPES = setOf("let", "run", "also", "apply")
     }
 }
 
@@ -64,6 +121,9 @@ class EntryPointShape(config: Config = Config.empty) : BranchShape(config, "an e
         "An entry point orders steps; a decision belongs in a feature.",
         Debt.TWENTY_MINS,
     )
+
+    /** An entry point's step on "if there is one" is a branch, whatever its value. */
+    override fun effectOnly(safe: KtSafeQualifiedExpression): Boolean = true
 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
@@ -101,6 +161,19 @@ class DataShape(config: Config = Config.empty) : BranchShape(config, "data", "a 
             report(CodeSmell(issue, Entity.from(expression), "A `when` in data is used as an expression: its value."))
         }
     }
+}
+
+/**
+ * A query reads and never decides (`docs/patterns.md`, "Queries and requests"): [BranchShape]. What a read means is a
+ * domain verdict's, so the screen and the entry points cannot read one state two ways.
+ */
+class QueryShape(config: Config = Config.empty) : BranchShape(config, "a query", "a domain verdict") {
+    override val issue = Issue(
+        javaClass.simpleName,
+        Severity.Maintainability,
+        "A query reads; a decision belongs in a domain verdict.",
+        Debt.TWENTY_MINS,
+    )
 }
 
 /**
@@ -180,10 +253,11 @@ class CoroutinesInScheduling(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * No behaviour stands in for a type (`docs/patterns.md`, "The inbound kinds"): no function-typed constructor
- * parameter or property, no `fun interface`, no type alias to a function type. A function-typed field is a seam
- * nothing names — the shape of an adapter written inline and of an unwired callback alike; an interface names it. A
- * function's own parameter (a step's block, a builder's lambda) is a call's argument, not a seam, and passes.
+ * No behaviour stands in for a type (`docs/patterns.md`, "The inbound kinds"): no function-typed constructor parameter
+ * or property, no `fun interface`, no type alias to a function type. A function-typed field is a seam nothing names —
+ * the shape of an adapter written inline and of an unwired callback alike; an interface names it. A function's own
+ * parameter (a step's block, a builder's lambda) is a call's argument, not a seam, and passes — but in data
+ * ([NoFunctionParameters]).
  */
 class NoFunctionTypes(config: Config = Config.empty) : Rule(config) {
     override val issue = Issue(
@@ -325,5 +399,34 @@ class DomainPurity(config: Config = Config.empty) : Rule(config) {
         )
         val CONSOLE = setOf("println", "print", "readln", "readlnOrNull")
         val WORLD = listOf("Clock.System", "TimeSource.Monotonic", "Random.", "Uuid.random")
+    }
+}
+
+/**
+ * Data is told what to do by a value, never by a passed function (`docs/patterns.md`, "Lambdas"): a parameter that is a
+ * function is a decision its caller made and this function carries out unread. The exceptions are [blockRunners] — the
+ * functions that only run a block inside something they hold open: a database, a transaction, a lock.
+ */
+class NoFunctionParameters(config: Config = Config.empty) : Rule(config) {
+    override val issue = Issue(
+        javaClass.simpleName,
+        Severity.Maintainability,
+        "A function takes values, never behaviour.",
+        Debt.TWENTY_MINS,
+    )
+
+    private val blockRunners: List<String> by config(emptyList())
+
+    override fun visitNamedFunction(function: KtNamedFunction) {
+        super.visitNamedFunction(function)
+        if (function.name in blockRunners) return
+        function.valueParameters.filter { it.isBehaviour() }.forEach {
+            report(CodeSmell(issue, Entity.from(it), "`${function.name}` takes a function: take a value instead."))
+        }
+    }
+
+    private fun KtParameter.isBehaviour(): Boolean {
+        val type = typeReference?.typeElement
+        return type is KtFunctionType || (type as? KtNullableType)?.innerType is KtFunctionType
     }
 }

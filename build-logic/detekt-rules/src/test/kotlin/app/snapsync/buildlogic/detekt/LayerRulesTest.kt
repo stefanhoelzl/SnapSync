@@ -19,7 +19,7 @@ class LayerRulesTest {
             }
             """.trimIndent(),
         )
-        assertEquals(3, findings.size, findings.map { it.message }.toString())
+        assertEquals(4, findings.size, findings.map { it.message }.toString())
     }
 
     @Test
@@ -53,8 +53,75 @@ class LayerRulesTest {
             """.trimIndent(),
         )
         // The `if`; the subject-less `when` (and it is a statement); the `else` (and it is a statement); the lambda's
-        // `else`. The expression-bodied, returned, assigned and lambda-valued `when`s pass.
-        assertEquals(6, findings.size, findings.map { it.message }.toString())
+        // `else`; and the four over a Boolean. As expressions they pass otherwise.
+        assertEquals(10, findings.size, findings.map { it.message }.toString())
+    }
+
+    @Test
+    fun `a decision in any other form is one too`() {
+        val findings = DataShape().lint(
+            """
+            fun decides(n: Int?, due: Boolean, late: Boolean): Int? {
+                n?.let { println(it) }
+                val kept = n?.takeIf { it > 1 }
+                val dropped = n?.takeUnless { it > 1 }
+                val either = due || late
+                val both = due && late
+                val called = n ?: compute()
+                val qualified = n ?: Numbers.compute()
+                return n ?: return null
+            }
+            """.trimIndent(),
+        )
+        assertEquals(8, findings.size, findings.map { it.message }.toString())
+    }
+
+    @Test
+    fun `naming a missing value is no decision`() {
+        val findings = DataShape().lint(
+            """
+            fun names(text: String?, n: Int?): Read {
+                val plain = n ?: 0
+                val named = n ?: Defaults.NONE
+                val sure = n ?: throw InvalidProgramState("a guarantee")
+                val mapped = n?.let(::Position)
+                listOf(n).map { it?.let(::Position) }
+                return text?.let(Read::Ok) ?: Read.Refused("no text")
+            }
+            """.trimIndent(),
+        )
+        assertEquals(0, findings.size, findings.map { it.message }.toString())
+    }
+
+    @Test
+    fun `an entry point's step on a value there may be is a branch even when its value is used`() {
+        val findings = EntryPointShape().lint("fun run(n: Int?) = n?.let { println(it) }")
+        assertEquals(1, findings.size, findings.map { it.message }.toString())
+    }
+
+    @Test
+    fun `a query reads - a branch is a finding`() {
+        val findings = QueryShape().lint(
+            """
+            fun shown(refused: Boolean, n: Int) = if (refused) 1 else 2
+            fun served(n: Int) = when (n) { 1 -> 2; else -> 3 }
+            """.trimIndent(),
+        )
+        assertEquals(2, findings.size, findings.map { it.message }.toString())
+    }
+
+    @Test
+    fun `data takes values - a function-typed parameter is a finding but a block runner's`() {
+        val rule = NoFunctionParameters(TestConfig("blockRunners" to listOf("locked")))
+        val findings = rule.lint(
+            """
+            fun written(failed: (String) -> Int) = failed("x")
+            fun maybe(failed: ((String) -> Int)?) = Unit
+            fun locked(work: () -> Unit) = work()
+            fun plain(n: Int) = n
+            """.trimIndent(),
+        )
+        assertEquals(2, findings.size, findings.map { it.message }.toString())
     }
 
     @Test
