@@ -54,11 +54,7 @@ fun rigServices(
     contracts: List<InAppContract>,
 ): (RigHooks) -> List<ServedService> = { hooks ->
     val world = launch.world
-    world.servedServices(
-        osServices,
-        hooks.world.acts,
-        reconcileUploads = { core().uploaderPinMoved.followed() },
-    ) +
+    world.servedServices(osServices, hooks.world.acts) +
         world.servedHostServices(
             listOf(
                 world.screenService(Dispatchers.Main, launch.ui, shown = { host().screen.value }),

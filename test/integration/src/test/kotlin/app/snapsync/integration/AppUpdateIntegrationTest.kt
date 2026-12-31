@@ -115,11 +115,7 @@ class AppUpdateIntegrationTest {
         lateinit var joined: Seen<Layer.Joined>
         lateinit var album: Seen<WorldEvent.LibraryAlbumCreated>
         val received = mutableListOf<Seen<WorldEvent.DownloadStarted>>()
-        step(
-            "events created plain, as every release before this build's creates them",
-            act = { devControls.encryptNewEvents(false) },
-            until = {},
-        )
+        creatingPlain() // as every release before this build's creates them
         val event = registeredEvent(name = EVENT)
         joinedEvent()
         step(

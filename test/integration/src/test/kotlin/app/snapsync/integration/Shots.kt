@@ -5,7 +5,6 @@ import app.snapsync.control.SCREEN_WAIT
 import app.snapsync.control.person
 import app.snapsync.levers.BackendLevers
 import app.snapsync.levers.ClockLevers
-import app.snapsync.levers.DevControlsLevers
 import app.snapsync.levers.DownloadSessionLevers
 import app.snapsync.levers.ExtensionHostLevers
 import app.snapsync.levers.LibraryLevers
@@ -86,6 +85,10 @@ enum class Shot(val id: String, val settled: (UiState) -> Boolean) {
  * process death and next launch over the same mocked systems: the create form reads the clock once, when it first
  * appears, so the clock is set before the launch that shows anything.
  *
+ * The host creates plain events (`PENDING_CLEANUPS.md`), as a shipped build does: the other member's photos are seeded as
+ * plain bytes, which an encrypted event's real cipher could not open, and an encrypted event's invite QR would carry a
+ * random key — a different `in_sync` raw on every run. A build's constant, so [relaunch] or what started the host says it.
+ *
  * The host must serve its events from where its latest act began, as a device host does — the JVM host started so
  * (`JvmRigHost.start(serving = …)`) — so a wait that follows an act misses nothing of it and sees nothing before it.
  */
@@ -94,11 +97,6 @@ suspend fun RigClient.reach(shot: Shot, relaunch: suspend RigClient.() -> Unit) 
     levers(LibraryLevers).permission(PhotoGrant.GRANTED)
     advanceTo(Shot.NOW)
     relaunch()
-    // Plain events, as a shipped build creates them (`PENDING_CLEANUPS.md`): the other member's photos are seeded
-    // as plain bytes, which an encrypted event's real cipher could not open, and an encrypted event's invite QR
-    // would carry a random key — a different `in_sync` raw on every run. The switch is the running process's, so it
-    // follows the launch.
-    levers(DevControlsLevers).encryptNewEvents(false)
     val person = person()
     when (shot) {
         Shot.CREATE -> Unit
@@ -112,10 +110,10 @@ suspend fun RigClient.reach(shot: Shot, relaunch: suspend RigClient.() -> Unit) 
             takePhotos()
             levers(BackendLevers).nextEventId(Shot.EVENT_ID)
             // Where the host composes the OS-driven extension, its cycle uploads (the app's own uploader would take the
-            // same photos, so it is switched off); where it does not — Android — the app's uploader does, and the
+            // same photos, so its session is full); where it does not — Android — the app's uploader does, and the
             // operating system lands its transfers.
             val osDriven = hasOsDrivenUploader()
-            if (osDriven) levers(DevControlsLevers).pin(app = false, extension = true)
+            if (osDriven) levers(UploadSessionLevers).transferLimit(0)
             person.createEvent(Shot.EVENT_NAME, Shot.EVENT_START, Shot.EVENT_END)
             awaitScreen(SCREEN_WAIT, "the created event's join gate, its details loaded") {
                 (it.layer as? Layer.JoiningEvent)?.phase is JoinPhase.Detailed

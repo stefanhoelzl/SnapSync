@@ -56,7 +56,6 @@ class JvmMocks(
                 links = links.port(),
                 pushNotifications = pushService.port(),
                 ui = screen.port(),
-                devControls = devControls.port(),
                 extensionHost = extensionHost.port(),
                 entryEvents = entryEvents.port(),
             ),

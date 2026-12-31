@@ -2,17 +2,18 @@ package app.snapsync.ios
 
 import app.snapsync.background.IosWake
 import app.snapsync.composition.app.AppDevicePorts
-import app.snapsync.dev.InertDevControls
 import app.snapsync.entry.NoEntryEvents
 import app.snapsync.inbound.Log
+import app.snapsync.ports.NewEvents
 
 /**
  * A production build's adapter set: the root's real adapters as they are — the Compose scene as the UI among them —
- * development controls that are inert and never deliver, and a launch that always composes. Compiled only WITHOUT
+ * events created plain, and a launch that always composes. Compiled only WITHOUT
  * `-Psnapsync.rig=true`; a rig build takes the control channel's instead.
  */
 internal fun platformAdapters(real: AppDevicePorts): PlatformAdapters = PlatformAdapters(
-    devControls = InertDevControls,
+    // Until the api stops admitting 0.4, which cannot open an encrypted event's invite (`PENDING_CLEANUPS.md`).
+    newEvents = NewEvents.PLAIN,
     ui = real.ui,
     ports = real,
     entryEvents = NoEntryEvents,

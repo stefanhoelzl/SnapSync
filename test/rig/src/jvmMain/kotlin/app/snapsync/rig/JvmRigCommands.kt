@@ -35,7 +35,7 @@ internal fun jvmWorld(rig: JvmRig, os: PlayedOs): MockWorld = MockWorld(
     os = os,
     ownDeviceId = { rig.mocks.ownDeviceId },
     joinedEventId = { joinedEventId(rig) },
-    controls = rig.mocks.devControls.operator,
+    newEvents = rig.newEvents,
     clockOwner = "the JVM host's loop owns the clock: `world.advanceTo` moves it, firing every timer due on the way",
     metricsRefusal = null,
 )

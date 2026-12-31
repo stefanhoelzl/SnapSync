@@ -1,12 +1,18 @@
 package app.snapsync.launchadapters
 
 import app.snapsync.mock.MockedSystem
+import app.snapsync.ports.NewEvents
 
 /**
- * A launch's choice: which systems are MOCK — every other one is REAL. Read by every process of a rig build at its start
- * (`LaunchAdapters`), so the app — whatever started it — and the upload extension compose over the same systems.
+ * A launch's choice: which systems are MOCK — every other one is REAL — which [uploaders] can work, and how the build
+ * creates its events ([newEvents]). Read by every process of a rig build at its start (`LaunchAdapters`), so the app —
+ * whatever started it — and the upload extension compose over the same systems.
  */
-class AdapterChoice(mocked: Set<MockedSystem>) {
+class AdapterChoice(
+    mocked: Set<MockedSystem>,
+    val uploaders: Uploaders = Uploaders.BOTH,
+    val newEvents: NewEvents = NewEvents.ENCRYPTED,
+) {
     val mocked: Set<MockedSystem> = mocked.toSet()
 
     fun isMocked(system: MockedSystem): Boolean = system in mocked
@@ -23,65 +29,101 @@ class AdapterChoice(mocked: Set<MockedSystem>) {
     fun incoherence(absent: Set<MockedSystem> = emptySet()): List<String> =
         RULES.filter { it.whenSystem !in absent }.mapNotNull { it.brokenBy(this) }
 
-    /** The adapters file's text: every system, one `key=mock|real` line each, in the vocabulary's order. */
+    /**
+     * Why this choice would leave nothing to upload on an operating system that [carriesExtension] or does not — empty
+     * where an uploader is left.
+     */
+    fun nothingUploads(carriesExtension: Boolean): List<String> =
+        if (uploaders == Uploaders.EXTENSION && !carriesExtension) {
+            listOf(
+                "$UPLOADERS=${uploaders.key}: this operating system has no upload extension, so nothing would upload",
+            )
+        } else {
+            emptyList()
+        }
+
+    /** The adapters file's text: every system, one `key=mock|real` line each, in the vocabulary's order, then the rest. */
     fun render(): String = MockedSystem.entries.joinToString("\n", postfix = "\n") {
         "${it.key}=${if (it in mocked) MOCK else REAL}"
-    }
+    } + "$UPLOADERS=${uploaders.key}\n$NEW_EVENTS=${newEvents.key}\n"
 
-    override fun equals(other: Any?): Boolean = other is AdapterChoice && other.mocked == mocked
+    override fun equals(other: Any?): Boolean =
+        other is AdapterChoice && other.mocked == mocked && other.uploaders == uploaders && other.newEvents == newEvents
 
-    override fun hashCode(): Int = mocked.hashCode()
+    override fun hashCode(): Int = listOf(mocked, uploaders, newEvents).hashCode()
 
-    override fun toString(): String =
+    /** In one line: the mocked systems, and what else differs from an ordinary rig build. */
+    override fun toString(): String = listOfNotNull(
         if (mocked.isEmpty()) {
             "all real"
         } else {
-            "mocked: " + MockedSystem.entries.filter {
-                it in mocked
-            }.joinToString(",") { it.key }
-        }
+            "mocked: " + MockedSystem.entries.filter { it in mocked }.joinToString(",") { it.key }
+        },
+        "$UPLOADERS=${uploaders.key}".takeIf { uploaders != Uploaders.BOTH },
+        "$NEW_EVENTS=${newEvents.key}".takeIf { newEvents != NewEvents.ENCRYPTED },
+    ).joinToString("; ")
 
     companion object {
         const val MOCK: String = "mock"
         const val REAL: String = "real"
 
+        /** The line that says which uploaders can work. */
+        const val UPLOADERS: String = "uploaders"
+
+        /** The line that says how the build creates events. */
+        const val NEW_EVENTS: String = "new-events"
+
         val ALL_REAL: AdapterChoice = AdapterChoice(emptySet())
         val ALL_MOCK: AdapterChoice = AdapterChoice(MockedSystem.entries.toSet())
 
         /**
-         * Parse an adapters file: one `key=mock|real` per line, blank lines and `#` comments ignored, a missing system REAL.
-         * An unknown system, an unknown value, a line that is not an assignment or a system named twice makes the
+         * Parse an adapters file: one `key=mock|real` per line, blank lines and `#` comments ignored, a missing system REAL;
+         * `uploaders=both|app|extension` and `new-events=encrypted|plain` beside them, a missing one the first of each.
+         * An unknown key, an unknown value, a line that is not an assignment or a key named twice makes the
          * whole file [AdapterParse.Invalid] — never a guess: a typo that silently left a system real is exactly the run
          * that believes itself mocked while it reaches a real one.
          */
         fun parse(text: String): AdapterParse {
             val problems = mutableListOf<String>()
-            val seen = mutableMapOf<MockedSystem, Boolean>()
+            val seen = mutableMapOf<String, String>()
             text.lines().forEachIndexed { index, raw ->
                 val line = raw.substringBefore('#').trim()
                 if (line.isEmpty()) return@forEachIndexed
                 val where = "line ${index + 1} ('${raw.trim()}')"
                 val key = line.substringBefore('=', missingDelimiterValue = "").trim()
                 val value = line.substringAfter('=', missingDelimiterValue = "").trim()
-                val system = MockedSystem.ofKey(key)
+                val allowed = VALUES[key]
                 when {
                     '=' !in line -> problems += "$where is not a `system=mock|real` assignment"
-                    system == null -> problems += "$where names no system; the systems are ${keys()}"
-                    value != MOCK && value != REAL -> problems += "$where must be `$MOCK` or `$REAL`, was '$value'"
-                    system in seen -> problems += "$where names ${system.key} a second time"
-                    else -> seen[system] = value == MOCK
+                    allowed == null -> problems += "$where names no system; the systems are ${keys()}"
+                    value !in allowed ->
+                        problems += "$where must be ${allowed.joinToString(" or ") { "`$it`" }}, was '$value'"
+                    key in seen -> problems += "$where names $key a second time"
+                    else -> seen[key] = value
                 }
             }
-            return if (problems.isEmpty()) {
-                AdapterParse.Parsed(AdapterChoice(seen.filterValues { it }.keys))
-            } else {
-                AdapterParse.Invalid(problems)
-            }
+            return if (problems.isEmpty()) AdapterParse.Parsed(chosen(seen)) else AdapterParse.Invalid(problems)
         }
+
+        /** The choice the file's assignments ([named]) make, each already checked. */
+        private fun chosen(named: Map<String, String>) = AdapterChoice(
+            mocked = MockedSystem.entries.filter { named[it.key] == MOCK }.toSet(),
+            uploaders = Uploaders.entries.firstOrNull { it.key == named[UPLOADERS] } ?: Uploaders.BOTH,
+            newEvents = NewEvents.entries.firstOrNull { it.key == named[NEW_EVENTS] } ?: NewEvents.ENCRYPTED,
+        )
+
+        /** Every key a line may assign, with the values it may take. */
+        private val VALUES: Map<String, List<String>> =
+            MockedSystem.entries.associate { it.key to listOf(MOCK, REAL) } +
+                (UPLOADERS to Uploaders.entries.map { it.key }) +
+                (NEW_EVENTS to NewEvents.entries.map { it.key })
 
         private fun keys(): String = MockedSystem.entries.joinToString("|") { it.key }
     }
 }
+
+/** How the adapters file names a [NewEvents]. */
+private val NewEvents.key: String get() = name.lowercase()
 
 /** What an adapters file parsed to. */
 sealed interface AdapterParse {

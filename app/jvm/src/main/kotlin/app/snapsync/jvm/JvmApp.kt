@@ -146,7 +146,6 @@ class JvmApp<D>(
                     app.crypto,
                     ports.device.logSinks,
                 ),
-                ports.entries.devControls,
                 app.ui.value,
             ),
             cutoffFormatter(),

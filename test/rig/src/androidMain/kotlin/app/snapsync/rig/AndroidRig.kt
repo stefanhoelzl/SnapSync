@@ -23,6 +23,7 @@ import app.snapsync.ports.EntryEvents
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileResult
 import app.snapsync.ports.Files
+import app.snapsync.ports.NewEvents
 import app.snapsync.presentation.StatusContainerHost
 import app.snapsync.rig.gallery.addMotionPhoto
 import app.snapsync.rig.gallery.androidGalleryReader
@@ -55,7 +56,6 @@ class AndroidRigLaunch internal constructor(
     val launch: LaunchAdapters.Chosen,
     /** What the app composes over: the root's real adapters, with the choice's mocked systems swapped in. */
     val ports: AppDevicePorts,
-    val controls: RigDevControls,
     val ui: RigUi,
     /** What the operator levers move: the mocked device. */
     val world: MockWorld,
@@ -74,6 +74,9 @@ class AndroidRigLaunch internal constructor(
     val entryEvents: EntryEvents = world.device.entryEvents.port()
 
     val uploadBase: String = if (MockedSystem.BACKEND in launch.choice.mocked) MOCK_BASE else realBase
+
+    /** How this launch creates events: its choice's. */
+    val newEvents: NewEvents = launch.newEvents
 
     /** This launch's choice, in one line — `/health` reports it. */
     val description: String = launch.choice.toString()
@@ -104,11 +107,10 @@ fun androidRigLaunch(real: AppDevicePorts, uploadBase: String): AndroidRigLaunch
     val device = launch.device
     val mocked = launch.choice.mocked
     val ports = launch.portsFor(real)
-    val controls = RigDevControls()
-    val world = launchWorld(device, mocked, ports, controls, mockBase = MOCK_BASE, realBackend = REAL_BACKEND)
+    val world = launchWorld(device, mocked, ports, mockBase = MOCK_BASE, realBackend = REAL_BACKEND)
     val events = deviceEvents(world)
     val ui = RigUi(ports.ui, screenShown(events))
-    return AndroidRigLaunch(launch, ports, controls, ui, world, events, real.files.value, uploadBase)
+    return AndroidRigLaunch(launch, ports, ui, world, events, real.files.value, uploadBase)
 }
 
 /**
@@ -128,7 +130,7 @@ private fun adapterVerbs(launch: AndroidRigLaunch): AdapterVerbs =
             )
         },
         refusal = { choice ->
-            val broken = choice.incoherence(ANDROID_ABSENT_SYSTEMS) +
+            val broken = choice.incoherence(ANDROID_ABSENT_SYSTEMS) + choice.nothingUploads(carriesExtension = false) +
                 MockedSystem.entries.filter { it !in ANDROID_REAL_ADAPTERS && !choice.isMocked(it) }
                     .map { "${it.key}=real: Android has no real ${it.key} adapter yet" }
             if (broken.isEmpty()) null else "the adapter choice cannot compose: " + broken.joinToString("; ")
@@ -176,11 +178,8 @@ private fun AndroidRigLaunch.hooks(
     deviceLog = deviceLogText(ports.files.value),
     osExtensionEnabled = { null },
     servicesOf = { hooks ->
-        world.servedServices(
-            androidHostServices(world, lifecycle, links),
-            hooks.world.acts,
-            reconcileUploads = { core().uploaderPinMoved.followed() },
-        ) + world.servedHostServices(hostServices(hooks, core, host, context), hooks.world.acts)
+        world.servedServices(androidHostServices(world, lifecycle, links), hooks.world.acts) +
+            world.servedHostServices(hostServices(hooks, core, host, context), hooks.world.acts)
     },
     publishBoundPort = { bound ->
         rigPortFilePath(

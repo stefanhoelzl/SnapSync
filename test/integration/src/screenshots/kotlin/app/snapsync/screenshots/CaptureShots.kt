@@ -139,6 +139,7 @@ private class Capture(private val host: CaptureHost, private val out: File) {
         /**
          * Every system mocked but two. The SCREEN stays real because a mocked screen renders nothing — the capture is
          * of the real Compose scene. The LIFECYCLE stays real so the app's own foreground drives it, as on a phone.
+         * Events are created plain, as a shipped build creates them ([reach]).
          */
         val CHOICE = """
             backend=mock
@@ -162,6 +163,7 @@ private class Capture(private val host: CaptureHost, private val out: File) {
             push=mock
             screen=real
             system-ui=mock
+            new-events=plain
         """.trimIndent()
     }
 }

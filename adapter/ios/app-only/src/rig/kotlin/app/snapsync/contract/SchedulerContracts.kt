@@ -25,6 +25,7 @@ import app.snapsync.contracts.render
 import app.snapsync.contracts.run
 import app.snapsync.inbound.Log
 import app.snapsync.objc.ObjCFailure
+import app.snapsync.ports.NewEvents
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.delay
 import platform.BackgroundTasks.BGAppRefreshTaskRequest
@@ -348,7 +349,7 @@ internal fun recordScheduler(): String {
     }
     val recorder = Recorder()
     val results = run(WakeContract, DeviceSchedulerBinding(recorder))
-    val env = IosBuildInfo()
+    val env = IosBuildInfo(NewEvents.PLAIN)
     val header = listOf(
         "contract" to WakeContract.name,
         "host" to Host.IOS_DEVICE_APP.name,

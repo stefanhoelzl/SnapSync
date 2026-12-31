@@ -74,9 +74,9 @@ One variable survives, and it is not read by shipped code:
 
 It lives in build-property-gated source, so a production build contains neither the file nor the read.
 
-**Exercising one uploader alone is a channel call:** `rig dev-controls pin --app true|false --extension true|false`
-(load `rig-channel`). Both uploaders run by default on ≥26.1 under a full grant; `extension=off` deregisters
-the extension so the app's uploader runs alone.
+**Exercising one uploader alone is the next launch's choice:** `uploaders=app` or `uploaders=extension`, through
+`rig adapters choose` (load `rig-channel`). Both uploaders run by default on ≥26.1 under a full grant; `uploaders=app` keeps
+the extension from registering, so the app's uploader runs alone.
 
 ## Reading the logs
 

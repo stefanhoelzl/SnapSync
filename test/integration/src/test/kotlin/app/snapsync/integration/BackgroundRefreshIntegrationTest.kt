@@ -22,7 +22,6 @@ class BackgroundRefreshIntegrationTest {
                 act = { deviceConditions.set(mapOf(DiagnosticKeys.BACKGROUND_REFRESH to "denied")) },
                 until = {},
             )
-            appUploadsOnly()
             joinedEvent()
         }
 

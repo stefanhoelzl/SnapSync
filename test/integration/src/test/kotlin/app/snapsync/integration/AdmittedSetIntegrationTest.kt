@@ -61,7 +61,7 @@ class AdmittedSetIntegrationTest {
         // ① the join preview
         val preview = previewOf(closedStart, closedEnd)
         assertEquals(1, preview.count(), "the preview counts only the in-window photo")
-        joined(excluded = listOf("AFTER"))
+        joined("IN", excluded = listOf("AFTER"))
 
         // ③ the byte upload: only the in-window photo's bytes are uploaded.
         whenever { cycle() }
@@ -97,7 +97,7 @@ class AdmittedSetIntegrationTest {
 
         val preview = previewOf("2026-06-10T00:00:00", "2026-07-09T00:00:00")
         assertEquals(2, preview.count())
-        joined()
+        joined("IN", "AFTER")
 
         whenever { os.foreground() }
         then { screen<Layer.Joined> { it.health is SyncHealth.Syncing } }
@@ -105,8 +105,6 @@ class AdmittedSetIntegrationTest {
         whenever { cycle() }
         then {
             times(2) { event<WorldEvent.UploadJobCreated>() }
-            event<WorldEvent.ManifestPublished> { "IN" in it.added }
-            event<WorldEvent.ManifestPublished> { "AFTER" in it.added }
             settled {
                 it.state.inFlight?.jobs?.mapTo(mutableSetOf(), ::assetIdOfJob) == setOf(testAssetId("IN"), testAssetId("AFTER"))
             }
@@ -137,7 +135,7 @@ class AdmittedSetIntegrationTest {
 
         val preview = previewOf(closedStart, closedEnd)
         assertEquals(1, preview.count())
-        joined(excluded)
+        joined("CAM", excluded = excluded)
 
         whenever { cycle() }
         then { onlyJobs("CAM", excluded) }
@@ -163,20 +161,20 @@ class AdmittedSetIntegrationTest {
         return preview
     }
 
-    /** The open join gate confirmed — and from the join on, none of [excluded] is ever declared. */
-    private suspend fun Behaviour.joined(excluded: List<String> = emptyList()) {
+    /** The open join gate confirmed: the device manifest declares [declared], and from the join on none of [excluded]. */
+    private suspend fun Behaviour.joined(vararg declared: String, excluded: List<String> = emptyList()) {
         whenever { confirmJoin() }
         then {
             screen<Layer.Joined>()
+            declared.forEach { id -> event<WorldEvent.ManifestPublished> { id in it.added } }
             neverDeclared(excluded)
             settled { true }
         }
     }
 
-    /** The one live job is [photo]'s, and the device manifest declares it as it goes — and nothing of [excluded]. */
+    /** The one live job is [photo]'s, and nothing of [excluded] is declared. */
     private fun Expectations.onlyJobs(photo: String, excluded: List<String>) {
         times(1) { event<WorldEvent.UploadJobCreated>() }
-        event<WorldEvent.ManifestPublished> { photo in it.added }
         neverDeclared(excluded)
         settled { it.state.inFlight?.jobs == listOf(primaryJob(photo)) }
     }

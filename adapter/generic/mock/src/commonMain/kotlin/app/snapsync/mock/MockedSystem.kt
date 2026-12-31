@@ -36,9 +36,4 @@ enum class MockedSystem(val key: String, val what: String) {
     PUSH("push", "the push service"),
     SCREEN("screen", "the screen"),
     SYSTEM_UI("system-ui", "the share sheet, the URL opener and the Settings page"),
-    ;
-
-    companion object {
-        fun ofKey(key: String): MockedSystem? = entries.firstOrNull { it.key == key }
-    }
 }

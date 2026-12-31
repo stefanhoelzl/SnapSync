@@ -174,6 +174,7 @@ class SnapSyncRoot(internal val application: Application) {
                 processId = application.packageName,
                 dsn = BuildConfig.SENTRY_DSN,
                 reporterEnvironment = BuildConfig.SENTRY_ENVIRONMENT,
+                newEvents = adapters.newEvents,
             ),
         )
     }
@@ -190,7 +191,7 @@ class SnapSyncRoot(internal val application: Application) {
             reduction = Dispatchers.Default,
             cutoffFormatter = cutoffFormatter,
             // The app's uploader transport is the only uploader Android has (no OS-driven tier).
-            ports = ports.appPorts(processPorts, adapters.devControls, adapters.ui.value),
+            ports = ports.appPorts(processPorts, adapters.ui.value),
         ).also { adapters.bootLines.forEach { line -> log.unlabelled.i("boot", "line" of line) } }
     }
 

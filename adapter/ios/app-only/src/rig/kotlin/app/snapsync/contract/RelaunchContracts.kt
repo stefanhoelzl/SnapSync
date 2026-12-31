@@ -42,6 +42,7 @@ import app.snapsync.ios.urlsession.UploadSessionApi
 import app.snapsync.ios.urlsession.transferSessionConfiguration
 import app.snapsync.link.SystemUrlOpenerApi
 import app.snapsync.logging.documentsDirectory
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.SystemUi
 import app.snapsync.ports.TransferHandlers
 import app.snapsync.ports.TransferSource
@@ -463,7 +464,7 @@ private fun runRelaunched(handler: () -> Unit) {
         single(TransferSessionContract, RELAUNCH_CLAUSE),
         DeviceRelaunchedUploadBinding(recorder, handler),
     )
-    val env = IosBuildInfo()
+    val env = IosBuildInfo(NewEvents.PLAIN)
     val header = listOf(
         "contract" to TransferSessionContract.name,
         "host" to Host.IOS_DEVICE_APP.name,

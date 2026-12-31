@@ -137,7 +137,7 @@ object UploadExtensionRoot {
                 threadLabel = IosThreadLabel,
                 // Its own process: no control channel there hears it, and its log line is the diagnostic.
                 entryEvents = NoEntryEvents,
-                build = IosBuildInfo(),
+                build = IosBuildInfo(newEvents),
             ),
             host = extensionHost(host),
         ),

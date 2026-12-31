@@ -10,6 +10,7 @@ import app.snapsync.contracts.Host
 import app.snapsync.contracts.proxy.recorded
 import app.snapsync.contracts.verify
 import app.snapsync.ports.BuildInfo
+import app.snapsync.ports.NewEvents
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
@@ -31,15 +32,24 @@ class IosBuildInfoContractTest {
         override val host = Host.IOS_SIM_KEXE
         override val kind = BindingKind.Live
         override val adapter = IosBuildInfo::class
-        override val reaches =
-            setOf(BuildInfoState.UNREPORTED_AND_UNLISTED, BuildInfoState.UNBUNDLED, BuildInfoState.ON_IOS)
+        override val reaches = setOf(
+            BuildInfoState.UNREPORTED_AND_UNLISTED,
+            BuildInfoState.UNBUNDLED,
+            BuildInfoState.ON_IOS,
+            BuildInfoState.CREATES_PLAIN_EVENTS,
+            BuildInfoState.CREATES_ENCRYPTED_EVENTS,
+        )
         override fun create(state: BuildInfoState, clauseId: String, log: CallLog): Entered<BuildInfo> =
             if (state in reaches) {
-                Entered.Ready(IosBuildInfo().recorded(log))
+                Entered.Ready(IosBuildInfo(newEventsIn(state)).recorded(log))
             } else {
                 Entered.Unreachable("a test executable has no bundle: nothing distributed, no app on a device")
             }
     }
+
+    /** What the root hands a build in [state]. */
+    private fun newEventsIn(state: BuildInfoState): NewEvents =
+        if (state == BuildInfoState.CREATES_ENCRYPTED_EVENTS) NewEvents.ENCRYPTED else NewEvents.PLAIN
 
     @Test
     fun `the bundle-less build facts satisfy the BuildInfo contract`() = verify(BuildInfoContract, binding)
@@ -75,7 +85,7 @@ class IosBuildInfoContractTest {
             val written = (plist as NSString).writeToFile("$dir/Deployment.plist", true, NSUTF8StringEncoding, null)
             check(written) { "the bundle's Deployment.plist could not be written" }
             val bundle = checkNotNull(NSBundle.bundleWithPath(dir)) { "no bundle at $dir" }
-            return Entered.Ready(IosBuildInfo(bundle).recorded(log)) {
+            return Entered.Ready(IosBuildInfo(NewEvents.PLAIN, bundle).recorded(log)) {
                 NSFileManager.defaultManager.removeItemAtPath(dir, error = null)
             }
         }

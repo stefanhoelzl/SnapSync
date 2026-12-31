@@ -29,7 +29,7 @@ class PlannedPhotoLookupIntegrationTest {
             step("A deleted", act = { library.remove("A") }, until = { settled { true } })
         }
 
-        whenever { theAppAloneUploads() }
+        whenever { theAppUploads() }
         then {
             event<WorldEvent.ManifestPublished> { "A" in it.withdrawn }
             never<WorldEvent.SessionTransferCreated>()
@@ -47,7 +47,7 @@ class PlannedPhotoLookupIntegrationTest {
             // A's placement in the album, just before its transfer, waits: B is not looked up yet.
             step("the app's top-up holding at A's album placement", act = {
                 library.holdAdds(true)
-                theAppAloneUploads()
+                theAppUploads()
             }, until = { event<WorldEvent.LibraryAddHeld>() })
         }
 

@@ -76,7 +76,6 @@ class LostUploadAckIntegrationTest {
     @Verifies(spec = "delivery", requirement = "A finished upload is recognised no later than the next opening")
     fun a_completion_heard_while_the_membership_cannot_be_read_is_settled_at_the_next_opening() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             step("A taken, its transfer created", act = {
                 takePhoto("A")
@@ -136,7 +135,7 @@ class LostUploadAckIntegrationTest {
             })
             step("access narrowed to both photos", act = {
                 library.permission(PhotoGrant.LIMITED)
-                devControls.pin(app = true, extension = true)
+                uploadSession.transferLimit()
                 library.changeSelection(all)
             }, until = { settled { true } })
         }

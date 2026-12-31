@@ -27,7 +27,6 @@ import app.snapsync.data.upload.UploadExport
 import app.snapsync.data.upload.UploadProgress
 import app.snapsync.data.upload.UploadRowsReset
 import app.snapsync.data.upload.UploadStandings
-import app.snapsync.data.upload.UploaderSwitches
 import app.snapsync.domain.upload.UploadHost
 
 /**
@@ -41,15 +40,14 @@ class UploaderGraph(
     services: ServicesGraph,
     backend: BackendGraph,
     ownPhotos: OwnPhotos,
-    switches: UploaderSwitches,
     receiving: ReceivingGraph,
     album: AlbumGraph,
     osUploader: OsUploader,
     grant: GrantRead,
     wake: WakeGraph,
 ) {
-    /** The app's admission: the grant's read plan — and the rig's switch, on in every shipped build. */
-    val admission: AppUploaderAdmission = AppUploaderAdmission(ownPhotos, switches)
+    /** The app's admission: the grant's read plan. */
+    val admission: AppUploaderAdmission = AppUploaderAdmission(ownPhotos)
 
     /** The upload's layers over the app's own pieces — the identity that mints, the credential that attests. */
     val layers: UploadGraph = UploadGraph(

@@ -3,9 +3,6 @@ package app.snapsync.mock
 import app.snapsync.contracts.Binding
 import app.snapsync.contracts.BindingKind
 import app.snapsync.contracts.CallLog
-import app.snapsync.contracts.DevControlsContract
-import app.snapsync.contracts.DevControlsState
-import app.snapsync.contracts.DevControlsUnderTest
 import app.snapsync.contracts.Entered
 import app.snapsync.contracts.ExtensionHostContract
 import app.snapsync.contracts.ExtensionHostState
@@ -117,23 +114,6 @@ class EntryMockContractBindingsTest {
         }
     }
 
-    private val devControls = object : Binding<DevControlsState, DevControlsUnderTest> {
-        override val host = currentHost
-        override val kind = BindingKind.Fake
-        override val adapter = DevControlsMock.Face::class
-        override val reaches = setOf(DevControlsState.SHIPPED, DevControlsState.SWITCHED)
-        override fun create(state: DevControlsState, clauseId: String, log: CallLog): Entered<DevControlsUnderTest> {
-            val mock = DevControlsMock()
-            if (state == DevControlsState.SHIPPED) {
-                mock.encrypts = false
-                return Entered.Ready(DevControlsUnderTest(mock.port().recorded(log)))
-            }
-            mock.pin = DevControlsContract.PINNED
-            mock.encrypts = true
-            return Entered.Ready(DevControlsUnderTest(mock.port().recorded(log)))
-        }
-    }
-
     private val extensionHost = object : Binding<ExtensionHostState, ExtensionHostUnderTest> {
         override val host = currentHost
         override val kind = BindingKind.Fake
@@ -192,9 +172,6 @@ class EntryMockContractBindingsTest {
 
     @Test
     fun `the push service mock satisfies the PushNotifications contract`() = verify(PushNotificationsContract, push)
-
-    @Test
-    fun `the dev controls mock satisfies the DevControls contract`() = verify(DevControlsContract, devControls)
 
     @Test
     fun `the extension host mock satisfies the ExtensionHost contract`() = verify(ExtensionHostContract, extensionHost)

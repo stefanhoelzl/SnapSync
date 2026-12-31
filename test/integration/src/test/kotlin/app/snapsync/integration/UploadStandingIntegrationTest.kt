@@ -95,7 +95,6 @@ class UploadStandingIntegrationTest {
     /** On an Android phone sharing through the app's session, [photo]'s upload cut off by a revoke in Settings. */
     private suspend fun Given.cutOff(photo: String) {
         androidProcess()
-        appUploadsOnly()
         joinedEvent()
         photos(photo)
         uploading(photo)

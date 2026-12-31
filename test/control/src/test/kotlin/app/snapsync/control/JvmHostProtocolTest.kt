@@ -9,7 +9,6 @@ import app.snapsync.levers.BackendLevers
 import app.snapsync.levers.BackgroundTimeLevers
 import app.snapsync.levers.ClockLevers
 import app.snapsync.levers.ContractLevers
-import app.snapsync.levers.DevControlsLevers
 import app.snapsync.levers.EntryOutcomeKind
 import app.snapsync.levers.ExtensionAnswer
 import app.snapsync.levers.ExtensionHostLevers
@@ -28,6 +27,7 @@ import app.snapsync.levers.RigLevers
 import app.snapsync.levers.ScreenLevers
 import app.snapsync.levers.SeedKind
 import app.snapsync.levers.UploadQueueLevers
+import app.snapsync.levers.UploadSessionLevers
 import app.snapsync.levers.WakeLevers
 import app.snapsync.levers.WipeScope
 import app.snapsync.levers.WorldEvent
@@ -379,7 +379,7 @@ class JvmHostProtocolTest {
         client.awaitJoined()
 
         // The extension's cycle alone: the app's uploader, running beside it as on a phone, would take the same photo.
-        client.levers(DevControlsLevers).pin(app = false, extension = true)
+        client.levers(UploadSessionLevers).transferLimit(0)
         client.levers(GalleryLevers).seed(1, SeedKind.POLICY)
         val extension = client.levers(ExtensionHostLevers)
         assertEquals(ExtensionAnswer.PROCESSING, extension.process(), "the cycle waits on the upload it started")
@@ -408,7 +408,7 @@ class JvmHostProtocolTest {
         client.person().confirmJoin()
         val event = client.awaitJoined()
         // The extension's cycle alone: the app's uploader, running beside it as on a phone, would take the same photo.
-        client.levers(DevControlsLevers).pin(app = false, extension = true)
+        client.levers(UploadSessionLevers).transferLimit(0)
         client.levers(GalleryLevers).seed(1, SeedKind.POLICY)
         client.levers(ExtensionHostLevers).process()
 

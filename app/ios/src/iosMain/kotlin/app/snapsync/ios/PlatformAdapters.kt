@@ -1,8 +1,8 @@
 package app.snapsync.ios
 
 import app.snapsync.composition.app.AppDevicePorts
-import app.snapsync.ports.DevControls
 import app.snapsync.ports.EntryEvents
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.Ui
 import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
@@ -11,12 +11,12 @@ import app.snapsync.ui.state.UiState
  * The adapters a production build and a rig build supply differently — the one place the two builds differ
  * (`docs/architecture.md`, "A build-time-only module is contained by compilation"). `platformAdapters()` answers it
  * from this module's `src/prod`, or — only under `-Psnapsync.rig=true` — from the control channel's source, which
- * decorates the UI, supplies its own development controls and hands the root the ports its launch-time adapters chose
- * (`docs/testing.md`, "Launch-time adapters"). There is no flag and no inert stub in either binary.
+ * decorates the UI, takes how it creates events from the launch's choice and hands the root the ports its launch-time
+ * adapters chose (`docs/testing.md`, "Launch-time adapters"). There is no flag and no inert stub in either binary.
  */
 internal class PlatformAdapters(
-    /** The build's development controls: inert in production. */
-    val devControls: DevControls,
+    /** How this build creates events: plain in production, for now ([app.snapsync.ports.BuildInfo.newEvents]). */
+    val newEvents: NewEvents,
     /**
      * The platform's UI, as this build registers it: the Compose scene itself in production. Lazy, because the scene
      * reads the process's clock, which this set is built before.

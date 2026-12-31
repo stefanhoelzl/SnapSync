@@ -4,11 +4,14 @@ import app.snapsync.composition.app.AppDevicePorts
 import app.snapsync.composition.extension.ExtensionDevicePorts
 import app.snapsync.mock.MockDevice
 import app.snapsync.mock.MockedSystem
+import app.snapsync.ports.ExtensionRegistry
+import app.snapsync.ports.TransferSession
 
 /**
  * [real] with each system [choice] mocks swapped for [device]'s mock of it — the app's faces, one per port, built on
  * first use like the real adapter each stands in for. A system the choice leaves real hands its real lazy through
- * untouched, so its adapter is built exactly when it would have been.
+ * untouched, so its adapter is built exactly when it would have been. An uploader the
+ * choice takes away is taken over whichever half was picked ([Uploaders]).
  *
  * A launch read from the adapters file composes through this ([LaunchAdapters.Chosen.ports]); so does a build whose
  * choice is fixed rather than read — the Android rig build, whose platform has no real adapter for most systems yet.
@@ -37,12 +40,13 @@ fun chosenAppPorts(real: AppDevicePorts, choice: AdapterChoice, device: MockDevi
         http = pick(MockedSystem.BACKEND, real.http) { device.backend.port(device.declaredVersion) },
         backgroundTime = pick(MockedSystem.BACKGROUND_TIME, real.backgroundTime) { device.backgroundTime.port() },
         wake = pick(MockedSystem.WAKE, real.wake) { device.wakes.port() },
-        extensionRegistry = pick(
-            MockedSystem.EXTENSION_REGISTRY,
-            real.extensionRegistry,
-        ) { device.extensionRegistry.port() },
+        extensionRegistry = choice.registryOver(
+            pick(MockedSystem.EXTENSION_REGISTRY, real.extensionRegistry) { device.extensionRegistry.port() },
+        ),
         gallery = pick(MockedSystem.LIBRARY, real.gallery) { device.library.port() },
-        uploadSession = pick(MockedSystem.UPLOAD_SESSION, real.uploadSession) { device.uploadSession.port() },
+        uploadSession = choice.sessionOver(
+            pick(MockedSystem.UPLOAD_SESSION, real.uploadSession) { device.uploadSession.port() },
+        ),
         download = pick(MockedSystem.DOWNLOADS, real.download) { device.downloads.port() },
         systemUi = pick(MockedSystem.SYSTEM_UI, real.systemUi) { device.systemUi.port() },
         lifecycle = pick(MockedSystem.LIFECYCLE, real.lifecycle) { device.lifecycle.port() },
@@ -53,6 +57,18 @@ fun chosenAppPorts(real: AppDevicePorts, choice: AdapterChoice, device: MockDevi
         // a rig build captures reads its dates as the phone writes them.
         dateFormatting = real.dateFormatting,
     )
+}
+
+/** The registration this choice composes over: [picked], unless the extension is taken away. */
+private fun AdapterChoice.registryOver(picked: Lazy<ExtensionRegistry>): Lazy<ExtensionRegistry> = when (uploaders) {
+    Uploaders.APP -> lazy { WithheldExtensionRegistry(picked.value) }
+    Uploaders.BOTH, Uploaders.EXTENSION -> picked
+}
+
+/** The app's transfer session this choice composes over: [picked], unless uploading is left to the extension. */
+private fun AdapterChoice.sessionOver(picked: Lazy<TransferSession>): Lazy<TransferSession> = when (uploaders) {
+    Uploaders.EXTENSION -> lazy { FullTransferSession(picked.value) }
+    Uploaders.BOTH, Uploaders.APP -> picked
 }
 
 /**

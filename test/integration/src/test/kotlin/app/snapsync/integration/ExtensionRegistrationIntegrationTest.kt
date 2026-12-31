@@ -8,10 +8,9 @@ import kotlin.test.Test
 
 /**
  * **When the app registers iOS's own background uploader** (decision record `changes/own-work-per-wake`), read off the
- * operating system's record: only while it may upload — a full grant, and the uploader switched on — and only when iOS
+ * operating system's record: only while it may upload — a full grant — and only when iOS
  * does not already hold the registration. A grant widened to full registers it; a launch over a registration iOS holds
- * registers nothing again; a revoke leaves the registration as iOS holds it; an uploader switched off is
- * never registered.
+ * registers nothing again; a revoke leaves the registration as iOS holds it.
  */
 @Verifies(spec = "delivery", requirement = "Photos travel without the app being opened")
 class ExtensionRegistrationIntegrationTest {
@@ -65,22 +64,6 @@ class ExtensionRegistrationIntegrationTest {
         whenever { library.permission(PhotoGrant.DENIED) }
         then {
             never<WorldEvent.ExtensionRegistered>()
-            settled { true }
-        }
-    }
-
-    @Test
-    fun a_join_with_ios_uploader_switched_off_never_registers_it() = behaviour {
-        given {
-            iosUploaderCarried()
-            appUploadsOnly()
-            createdEvent()
-        }
-
-        whenever { confirmJoin() }
-        then {
-            event<WorldEvent.MemberJoined>()
-            never<WorldEvent.ExtensionRegistered> { it.on }
             settled { true }
         }
     }

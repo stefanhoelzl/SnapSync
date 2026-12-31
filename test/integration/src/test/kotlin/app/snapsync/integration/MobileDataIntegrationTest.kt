@@ -31,9 +31,6 @@ import kotlin.time.Duration.Companion.seconds
  */
 class MobileDataIntegrationTest {
 
-    private suspend fun Given.appUploadsOnly() =
-        step("only the app uploads", act = { devControls.pin(app = true, extension = false) }, until = {})
-
     /** The app menu's switch: the device's choice, applied as it is flipped. */
     private suspend fun Given.mobileData(on: Boolean) =
         step("mobile data ${if (on) "on" else "off"}", act = {
@@ -69,7 +66,6 @@ class MobileDataIntegrationTest {
     )
     fun an_untouched_choice_shares_over_mobile_data() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             network(NetworkState.RESTRICTED)
             sharedFromForeground("P1")
@@ -87,7 +83,6 @@ class MobileDataIntegrationTest {
     )
     fun with_mobile_data_off_an_upload_waits_for_wifi_and_says_so() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             mobileData(false)
             network(NetworkState.RESTRICTED)
@@ -168,7 +163,6 @@ class MobileDataIntegrationTest {
     @Verifies(spec = "mobile-data", requirement = "A change applies to transfers that start afterwards")
     fun a_change_governs_only_the_transfers_that_start_after_it() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             mobileData(false)
             network(NetworkState.RESTRICTED)
@@ -213,7 +207,6 @@ class MobileDataIntegrationTest {
     )
     fun the_choice_carries_to_the_next_event() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             mobileData(false)
             step("left", act = { tap(UiIntent.LeaveEvent) }, until = { screen<Layer.CreateEvent>() })
@@ -257,7 +250,6 @@ class MobileDataIntegrationTest {
     )
     fun chosen_before_joining() = behaviour {
         given {
-            appUploadsOnly()
             mobileData(false)
             network(NetworkState.RESTRICTED)
             joinedEvent()
@@ -351,7 +343,6 @@ class MobileDataIntegrationTest {
     )
     fun turning_mobile_data_off_holds_every_transfer_that_starts_afterwards() = behaviour {
         given {
-            appUploadsOnly()
             joinedEvent()
             network(NetworkState.RESTRICTED)
         }
@@ -434,7 +425,6 @@ class MobileDataIntegrationTest {
      * and a fellow member's FA to the download session, both held by the platform until an unrestricted network.
      */
     private suspend fun Given.waitingInBothDirections() {
-        appUploadsOnly()
         joinedEvent()
         mobileData(false)
         network(NetworkState.RESTRICTED)

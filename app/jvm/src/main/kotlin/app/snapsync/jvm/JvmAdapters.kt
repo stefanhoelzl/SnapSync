@@ -6,7 +6,6 @@ import app.snapsync.ports.Clock
 import app.snapsync.ports.CrashReporter
 import app.snapsync.ports.Crypto
 import app.snapsync.ports.Databases
-import app.snapsync.ports.DevControls
 import app.snapsync.ports.DeviceConditions
 import app.snapsync.ports.DeviceIntegrity
 import app.snapsync.ports.Download
@@ -91,7 +90,6 @@ class JvmEntries(
     val links: Links,
     val pushNotifications: PushNotifications,
     val ui: Ui<UiState, UiIntent>,
-    val devControls: DevControls,
     val extensionHost: ExtensionHost,
     /** Where both processes' runtimes tell their entry points' work — the control channel's stream, over the mocks. */
     val entryEvents: EntryEvents,

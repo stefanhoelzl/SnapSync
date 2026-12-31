@@ -64,8 +64,8 @@ import platform.Foundation.writeToFile
  * The set differs from production in the launch-time adapters (`docs/testing.md`, "Launch-time adapters"): the ports
  * the app composes over are [real] with every system the adapters file mocks swapped for its mock ([rigLaunch], which
  * reads it), and an adapter choice the process refuses composes nothing. Besides, the UI is decorated ([RigUi] — the
- * channel's `screen.tap` reach the core as the intents a tap produces, through the same handlers) and the development
- * controls are the channel's ([RigDevControls] — the uploader switch, invite-link hints honoured). The `os` service
+ * channel's `screen.tap` reach the core as the intents a tap produces, through the same handlers) and how the
+ * build creates events is the launch's choice. The `os` service
  * delivers through the platform's own adapters ([IosEntryDriver]) — or a mocked system's operator face.
  *
  * Being compiled INTO `:app:ios` is what lets this file reach the root's adapters without widening anything to
@@ -83,7 +83,7 @@ internal fun platformAdapters(real: AppDevicePorts): PlatformAdapters {
     val launch = rigLaunch(real)
     startWhenReady { startRig(launch) }
     return PlatformAdapters(
-        devControls = launch.controls,
+        newEvents = launch.launch.newEvents,
         ui = lazyOf(launch.ui),
         ports = launch.ports,
         entryEvents = launch.entryEvents,

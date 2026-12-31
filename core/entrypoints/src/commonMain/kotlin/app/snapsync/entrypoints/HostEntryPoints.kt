@@ -10,8 +10,6 @@ import app.snapsync.data.network.NetworkStatus
 import app.snapsync.data.process.BuildRead
 import app.snapsync.data.sharing.BeforePublish
 import app.snapsync.data.sharing.SelectionSnapshots
-import app.snapsync.data.upload.ExtensionRegistrar
-import app.snapsync.data.upload.UploaderSwitches
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.sharing.CaptureRange
@@ -174,21 +172,6 @@ class HostIntents(private val assembly: AssembleHost) : Inbound<UiIntent, Unit> 
 @OptIn(InboundImplementation::class)
 class HostScreen(private val assembly: AssembleHost) : Inbound<Unit, UiState> {
     override fun deliver(arg: Unit): UiState = assembly.host.screen.value
-}
-
-/**
- * **The rig moved its uploader pin** (`DevControls`, a rig build only): the extension switched off is deregistered at
- * once, then both uploaders are reconciled by comparison, as at a launch.
- */
-class UploaderPinMoved(
-    private val registrar: ExtensionRegistrar,
-    private val switches: UploaderSwitches,
-    private val uploaderChange: Inbound<UploaderChange, Unit>,
-) {
-    suspend fun followed() {
-        registrar.followSwitch(switches.extension())
-        uploaderChange.deliver(UploaderChange.LAUNCH)
-    }
 }
 
 /**

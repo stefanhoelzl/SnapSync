@@ -15,7 +15,6 @@ class InstantUploadFailureIntegrationTest {
     @Verifies(spec = "delivery", requirement = "A photo is never lost on the way")
     fun a_photo_whose_upload_failed_at_once_is_shared_at_the_next_opening() = behaviour {
         given {
-            appUploadsOnly()
             androidProcess()
             joinedEvent()
             photos("A")

@@ -25,9 +25,9 @@ class InviteFormsIntegrationTest {
     )
     fun a_plain_events_fragment_form_invite_opens_the_join_screen() = behaviour {
         // The core's part: a new plain event's invite is the fragment form, and it opens the join screen for that event.
-        // That a shipped build creates plain events is `InertDevControlsTest`'s.
+        // That a shipped build creates plain events is `ShippedNewEventsTest`'s.
         val link = given {
-            step("events are created plain", act = { devControls.encryptNewEvents(false) }, until = {})
+            creatingPlain()
             inviteFor(registeredEvent(name = "Anna's 40th"))
         }
         assertTrue(link.startsWith("$LINK_ORIGIN/join#v=3&d="), "the fragment form: $link")
@@ -40,7 +40,7 @@ class InviteFormsIntegrationTest {
     @Verifies(spec = "invite-link", requirement = "Every invite form opens in every future version")
     fun a_path_form_invite_with_no_key_field_opens_the_join_screen() = behaviour {
         val event = given {
-            step("events are created plain", act = { devControls.encryptNewEvents(false) }, until = {})
+            creatingPlain()
             registeredEvent(name = "Anna's 40th")
         }
 

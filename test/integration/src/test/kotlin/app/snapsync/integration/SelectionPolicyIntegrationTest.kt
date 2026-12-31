@@ -213,7 +213,10 @@ class SelectionPolicyIntegrationTest {
         }
 
         whenever { os.foreground() }
-        then { screen<Layer.Joined> { it.health is SyncHealth.Syncing } } // the admitted photo is outstanding
+        then {
+            screen<Layer.Joined> { it.health is SyncHealth.Syncing } // the admitted photo is outstanding
+            event<WorldEvent.ManifestPublished> { "CAM" in it.added }
+        }
 
         // Drive the admitted photo all the way to landed, and the screen reports fully in sync.
         whenever {
@@ -224,7 +227,6 @@ class SelectionPolicyIntegrationTest {
         }
         then {
             screen<Layer.Joined> { it.health == SyncHealth.InSync }
-            event<WorldEvent.ManifestPublished> { "CAM" in it.added }
             onlyCameraShared(excluded = "SHOT")
             never<WorldEvent.ManifestPublished> { "WA" in it.added }
             never<WorldEvent.BytesStored> { it.asset == "WA" }

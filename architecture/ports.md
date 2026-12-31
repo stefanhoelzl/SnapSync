@@ -16,7 +16,6 @@ differs.
 | `Crypto` | `:adapter:android` AndroidCrypto<br>`:adapter:generic:app` JcaCrypto<br>`:adapter:ios:ext-safe` IosCrypto | FakeCrypto |
 | `Databases` | `:adapter:android` AndroidDatabases<br>`:adapter:generic:app` JdbcDatabases<br>`:adapter:ios:ext-safe` IosDatabases | Process |
 | `DateFormatting` | `:adapter:android` AndroidDateFormatting<br>`:adapter:generic:app` JvmDateFormatting<br>`:adapter:ios:app-only` IosDateFormatting | — |
-| `DevControls` | `:adapter:generic:app` InertDevControls | DevControlsMock.Face |
 | `DeviceConditions` | `:adapter:android` AndroidDeviceConditions<br>`:adapter:ios:app-only` IosDeviceConditions<br>`:adapter:ios:ext-safe` IosProcessConditions | InMemoryDeviceConditions |
 | `DeviceIntegrity` | `:adapter:android` AndroidDeviceIntegrity<br>`:adapter:ios:ext-safe` IosDeviceIntegrity | InMemoryDeviceIntegrity |
 | `Download` | `:adapter:android` AndroidDownload<br>`:adapter:ios:app-only` IosDownload | DownloadSessionMock.Face |

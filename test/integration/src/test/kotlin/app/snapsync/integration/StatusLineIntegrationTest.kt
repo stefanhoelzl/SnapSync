@@ -434,7 +434,6 @@ class StatusLineIntegrationTest {
     )
     fun reaching_wifi_turns_the_waiting_line_into_photos_on_their_way() = behaviour {
         given {
-            step("only the app uploads", act = { devControls.pin(app = true, extension = false) }, until = {})
             joinedEvent()
             step("mobile data off, on mobile data", act = {
                 tap(UiIntent.MobileData(SwitchTo.OFF))
@@ -470,7 +469,6 @@ class StatusLineIntegrationTest {
         // see it: that walk must move the total, and the upload arrow with it.
         given {
             androidLibraryWake()
-            appUploadsOnly()
             inFrontInSync()
         }
 
@@ -596,7 +594,6 @@ class StatusLineIntegrationTest {
     )
     fun counts_in_both_directions_show_done_of_total() = behaviour {
         given {
-            step("only the app uploads", act = { devControls.pin(app = true, extension = false) }, until = {})
             joinedEvent()
             step("three photos on their way, two of them shared", act = {
                 listOf("P1", "P2", "P3").forEach { takePhoto(it) }

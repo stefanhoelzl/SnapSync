@@ -26,7 +26,6 @@ import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.data.upload.DeviceListing
 import app.snapsync.data.upload.OsUploader
-import app.snapsync.data.upload.UploaderSwitches
 import app.snapsync.domain.event.CreateResult
 import app.snapsync.domain.foreground.ForegroundReturn
 import app.snapsync.domain.foreground.InFront
@@ -43,7 +42,6 @@ import app.snapsync.entrypoints.OnPushTokenFailure
 import app.snapsync.entrypoints.OnSelectionChanged
 import app.snapsync.entrypoints.OnSilentPush
 import app.snapsync.entrypoints.StartSubscriptions
-import app.snapsync.entrypoints.UploaderPinMoved
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.ports.PushHandlers
@@ -113,11 +111,8 @@ class AppGraph(
     /** The photo-library grant as it stands now, in the domain's words. */
     val grant: GrantRead = GrantRead(ports.gallery.grant)
 
-    /** The rig's per-uploader switches — on in every shipped build. */
-    val uploaderSwitches: UploaderSwitches = UploaderSwitches(ports.devControls)
-
     /** The OS's own uploader: whether it may be registered now and whether the OS confirms it is — read at use. */
-    val osUploader: OsUploader = OsUploader(ports.extensionRegistry, uploaderSwitches, grant)
+    val osUploader: OsUploader = OsUploader(ports.extensionRegistry, grant)
 
     /** Receiving: its store, the staging, the transfers, the library's import, and its use cases. */
     val receiving: ReceivingGraph =
@@ -153,7 +148,6 @@ class AppGraph(
         services,
         backend,
         ownPhotos,
-        uploaderSwitches,
         receiving,
         album,
         osUploader,
@@ -206,7 +200,7 @@ class AppGraph(
     private val createEvent: CreateEvent =
         CreateEvent(
             EventCreation(backend.gateway, services.metaCipher),
-            NewEventKeys(services.eventKeyIds, ports.devControls),
+            NewEventKeys(services.eventKeyIds, ports.process.build),
         )
 
     /** The transfer sessions' drain reports, which a relaunch for their events waits for. */
@@ -307,9 +301,6 @@ class AppGraph(
         work.selectionRecognition,
         selectionChanged,
     )
-
-    /** The rig moved its uploader pin (a rig build only): the extension follows it, then both are reconciled. */
-    val uploaderPinMoved: UploaderPinMoved = UploaderPinMoved(uploader.registrar, uploaderSwitches, work.uploaderChange)
 
     // ── What the status host and the control channel read of the graph, as values ──────────────────────────────────
     val joinDetails: JoinDetailsLookup get() = membershipLayers.joinDetails

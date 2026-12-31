@@ -16,9 +16,7 @@ import app.snapsync.domain.upload.UploadAdmission
 import app.snapsync.domain.upload.UploadGate
 import app.snapsync.domain.upload.UploadHost
 import app.snapsync.domain.upload.UploadPause
-import app.snapsync.ports.DevControls
 import app.snapsync.ports.LibraryGrant
-import app.snapsync.ports.UploaderPin
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -154,12 +152,9 @@ class PassGateTest {
     @Test
     fun `each uploader states its own admission`() = runTest {
         val library = Library(grant = LibraryGrant.GRANTED)
-        assertEquals(UploadAdmission.ADMIT, AppUploaderAdmission(library.own, NO_PIN).admission())
+        assertEquals(UploadAdmission.ADMIT, AppUploaderAdmission(library.own).admission())
         library.grant.value = LibraryGrant.DENIED
-        assertEquals(UploadAdmission.WITHHELD, AppUploaderAdmission(library.own, NO_PIN).admission())
-        library.grant.value = LibraryGrant.GRANTED
-        val pinnedOff = AppUploaderAdmission(library.own, switches(UploaderPin(app = false)))
-        assertEquals(UploadAdmission.WITHHELD, pinnedOff.admission(), "the rig switched the app off")
+        assertEquals(UploadAdmission.WITHHELD, AppUploaderAdmission(library.own).admission())
 
         library.grant.value = LibraryGrant.GRANTED
         assertEquals(UploadAdmission.ADMIT, ExtensionUploaderAdmission(library.reader).admission())
@@ -167,14 +162,3 @@ class PassGateTest {
         assertEquals(UploadAdmission.WITHHELD, ExtensionUploaderAdmission(library.reader).admission())
     }
 }
-
-/** The rig's switches under [pin] — none, as a production build reads them, unless a test pins one. */
-private fun switches(pin: UploaderPin?) = UploaderSwitches(
-    object : DevControls {
-        override fun uploaderPin(): UploaderPin? = pin
-
-        override fun createsPlainEvents(): Boolean = false
-    },
-)
-
-private val NO_PIN = switches(pin = null)

@@ -17,19 +17,13 @@ enum class OsSupport {
     }
 }
 
-/** The development switch for the extension: on everywhere but in a test build that turned it off. */
-enum class ExtensionSwitch { ON, OFF }
-
-/** The development switch for the app's own uploader: on everywhere but in a test build that turned it off. */
-enum class AppUploaderSwitch { ON, OFF }
-
 /**
  * Whether the upload extension **may be registered** right now (decision record `changes/both-uploaders-active`, D4).
  * Both uploaders run beside each other, so nothing here chooses which one runs; what the transitions need is whether
  * the OS will accept a registration at all:
  *
  * - **Never below iOS 26.1** ([OsSupport.NOT_CARRIED]): the registration selector does not exist there, and calling it
- *   would trap and abort the process — so no switch can make it registrable there.
+ *   would trap and abort the process.
  * - **Only under a full grant**: under a partial one every registration write is refused (`3311`, measured SE2/26.6),
  *   and under no access there is nothing to register for.
  *
@@ -42,20 +36,14 @@ enum class OsUploaderAdmission {
     ;
 
     companion object {
-        fun of(support: OsSupport, access: PhotoAccess, extension: ExtensionSwitch): OsUploaderAdmission =
-            when (support) {
-                OsSupport.CARRIED -> granted(access, extension)
-                OsSupport.NOT_CARRIED -> NOT_REGISTRABLE
-            }
-
-        private fun granted(access: PhotoAccess, extension: ExtensionSwitch) = when (access) {
-            PhotoAccess.FULL -> switched(extension)
-            PhotoAccess.LIMITED, PhotoAccess.NONE -> NOT_REGISTRABLE
+        fun of(support: OsSupport, access: PhotoAccess): OsUploaderAdmission = when (support) {
+            OsSupport.CARRIED -> granted(access)
+            OsSupport.NOT_CARRIED -> NOT_REGISTRABLE
         }
 
-        private fun switched(extension: ExtensionSwitch) = when (extension) {
-            ExtensionSwitch.ON -> REGISTRABLE
-            ExtensionSwitch.OFF -> NOT_REGISTRABLE
+        private fun granted(access: PhotoAccess) = when (access) {
+            PhotoAccess.FULL -> REGISTRABLE
+            PhotoAccess.LIMITED, PhotoAccess.NONE -> NOT_REGISTRABLE
         }
     }
 }

@@ -29,6 +29,7 @@ import app.snapsync.download.SystemDownloadSessionApi
 import app.snapsync.inbound.Log
 import app.snapsync.ios.urlsession.BackgroundSessions
 import app.snapsync.ios.urlsession.transferSessionConfiguration
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.TransferOutcome
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSData
@@ -348,7 +349,7 @@ private fun runDownloadRelaunched(handler: () -> Unit) {
         single(DownloadContract, DOWNLOAD_RELAUNCH_CLAUSE),
         DeviceRelaunchedDownloadBinding(recorder, handler),
     )
-    val env = IosBuildInfo()
+    val env = IosBuildInfo(NewEvents.PLAIN)
     val header = listOf(
         "contract" to DownloadContract.name,
         "host" to Host.IOS_DEVICE_APP.name,

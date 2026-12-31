@@ -97,7 +97,6 @@ open class MockDevice(
     val links = LinksMock()
     val pushService = PushServiceMock()
     val screen = ScreenMock()
-    val devControls = DevControlsMock()
     val extensionHost = ExtensionHostMock()
     val systemUi = SystemUiMock()
 

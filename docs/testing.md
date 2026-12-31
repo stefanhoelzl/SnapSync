@@ -138,7 +138,7 @@ The reasons differ, so keep them separate:
 **Remaining risk, which must be stated wherever shell correctness is relied on:** the gates do not catch
 *mis-transcription*. A forwarding with no conditional that names the wrong collaborator passes every gate.
 Most of this risk has been removed by moving code:
-- OS callbacks arrive through entry ports (`Lifecycle`, `Links`, `PushNotifications`, `Ui`, `DevControls`,
+- OS callbacks arrive through entry ports (`Lifecycle`, `Links`, `PushNotifications`, `Ui`,
   `ExtensionHost`). The shell forwards each Swift callback to its adapter in one line; what a delivery runs is the
   composition's entry point. The rig's entry tests (`EntryIntegrationTest`, `OsCompletionIntegrationTest`) deliver each
   entry to the JVM root and read what it did; `ExtensionEntryTest`, beside the mocks, pins the extension's re-read on
@@ -741,9 +741,9 @@ The screen's "now" is the launch's `Clock`, like the core's: a test runs on mock
 (`UploadSessionMock`: a `URLSession`'s shape — four live transfers, no free retry, each end reported to the app as it
 happens), whose transfers the operator lands (`upload-session`'s `complete`); the extension's cycle runs when a caller
 invokes it (`extension-host.process()`) and its jobs land through `upload-queue`'s `completeJob`. Both would take the
-same photos, so a test about one of them says so: a test driving the extension's cycle switches the app's uploader off
-first (`extensionUploadsOnly()`, over `dev-controls.pin(app = false, extension = true)` — the build's development controls, which the JVM
-host honours like a device's rig build), and a test under a partial grant, where the extension withholds by its own
+same photos, so a test about one of them says so: a test driving the extension's cycle fills the app's session
+first (`extensionUploadsOnly()`, over `upload-session.transferLimit(0)`: the app starts no transfer, and still walks,
+declares and places what it finds, as on a phone whose session is full), and a test under a partial grant, where the extension withholds by its own
 admission, lands the app's transfers. The push service re-delivers the token it issued to a relaunched process's
 request, as the OS answers every launch's.
 
@@ -785,8 +785,8 @@ encoding. Both bind loopback only.
 **On the app host the rig is an adapter set, chosen at build time.** The root builds its real adapters as one lazy
 bundle (`AppDevicePorts`, `:core:compose`) and calls `platformAdapters(real, …)`, which a rig build compiles from
 `:test:rig`'s hook directory instead of the app's `src/prod`: the ports are the launch-time adapters' (below), the UI is
-decorated (`RigUi`, which forwards everything to the screen it wraps), the development controls are the channel's
-(`RigDevControls`: the per-uploader switch, invite-link hints, the reset), and the server starts once the root has
+decorated (`RigUi`, which forwards everything to the screen it wraps), how the build creates events is
+the launch's choice, and the server starts once the root has
 finished initializing. Nothing runs at image load and the root holds no rig field. The extension's rig build hands its
 root the adapter choice's ports too, and decorates its `ExtensionHost` so a requested contract runs in place of a cycle.
 
@@ -816,7 +816,7 @@ download progress read-model, the build's facts and the OS's extension answer. I
 follows the stores while the app is in front, as on the phone, so its counts move then and stand still while the app is
 away. It reports no ledger count: the ledger is the app's own bookkeeping, and bytes that landed — the app away
 included — are read from the backend. 11g2 dropped `ledger`, `permission`,
-`inviteUrl`, `eventName` and `transientError` (the last four are inside `ui`); the reset is `dev-controls.reset()`.
+`inviteUrl`, `eventName` and `transientError` (the last four are inside `ui`).
 
 **On the JVM host every lever and read is a mock's operator face** — the backend's, the photo library's, the upload
 queue's, the download session's, the disk's, the clock's, the reporter's, the screen's — never the composed core
@@ -885,14 +885,9 @@ There are **no click, semantics or pixel verbs**. Taps and pixels belong to the 
   mock's operator, a reachable backend or a changeable build version. A host honours a service exactly when its needs
   are met — the JVM host all of them (the backend mock's operator aside over the real `api/`), the app host those over
   the systems its adapter choice mocks — and refuses the rest naming the real system.
-- `dev-controls.reset()` voids this device's durable sync state without telling any backend, through the
-  development controls' reset (`DevControls.onReset`). Use it
-  **whenever a build crosses backends** (for example device ↔ local rig). Otherwise leftover `COMPLETED`
-  rows make the device upload nothing, with no error anywhere. It clears the upload ledger, the membership
-  config (locally), and prunable download rows. It keeps every row that carries an import handle, and it
-  keeps the attestation credential, because a foreign token heals itself through a `401`. It is
-  best-effort per step. An upload cycle already running may write rows back afterwards, and a second reset
-  clears them. The runbook is in `rig-channel` (`changes/archive/2026-08-24-retire-launch-env-triggers`).
+- **A device's durable sync state has no reset verb.** Uninstall and reinstall the app **whenever a
+  build crosses backends** (for example device ↔ local rig). Otherwise leftover `COMPLETED` rows make the device upload
+  nothing, with no error anywhere. The runbook is in `rig-channel`, "Resetting durable state".
 - `:test:client` holds `RigClient` (a typed method's refusal a `LeverRefused`). Its one connection is replaced when it
   drops: a call whose connection never opened is sent once it opens, a call that may have reached the host is never
   sent again, and a wait on the host's events (`awaitScreen`) follows the stream again until its bound — an app a caller
@@ -955,13 +950,11 @@ hand-over). Four differ:
 - `clock` (`ClockLevers`) also needs a clock no loop owns, so the JVM host refuses it: its loop moves the clock with the
   timers due on the way (`world.advanceTo`), and a lever that set the clock alone would leave them behind — the app would
   read one time while its timers ran on another. A device host whose adapter choice mocks the clock serves it.
-- `dev-controls` (`DevControlsLevers`) is the build's own, served on every host over the mocked controls or the rig's
-  `RigDevControls`: the uploader pin (reconciled with the app's uploads as it lands — the host's work, which no mock can
-  reach), the invite-link hints, encrypted creation and the reset.
 - `build` (`BuildLevers`) declares another marketing version, where the backend is the mock that reads it; and, where
-  the build itself is the mock (`BuildInfoMock`), names another store page, or none, and plays the platform the build
-  is for (`platform(IOS|ANDROID)`) — the JVM host only, since a device's store page and platform are its bundle's, so a
-  device host refuses those two methods. The app reads both as it starts, so a test relaunches after them. The device's
+  the build itself is the mock (`BuildInfoMock`), names another store page, or none, plays the platform the build
+  is for (`platform(IOS|ANDROID)`) and how it creates events (`newEvents(PLAIN|ENCRYPTED)`) — the JVM host only, since a
+  device's store page and platform are its bundle's and its events its launch's choice, so a device host refuses those
+  three methods. The app reads them as it starts, so a test relaunches after them. The device's
   integrity mock proves as the played platform does, from the same cell (`MockDevice.platform`), never on a lever of
   its own: an iPhone's App Attest proof carries no certificates, an Android phone's is a Keystore certificate chain the
   backend mock verifies, whose summary a report offered for a refused phone carries. (Over the real `api/` the app
@@ -1159,22 +1152,24 @@ that did it, so the order is the app's.
 chosen at launch** (11h): its launch adapters. The systems are the mocks of `MockDevice`, one key each
 (`MockedSystem`): `backend`, `library`, `files`, `databases`, `preferences`, `keychain`, `integrity`, `crash-reporter`,
 `process-info`, `network`, `clock`, `wake`, `background-time`, `extension-registry`, `upload-queue`, `upload-session`,
-`downloads`, `lifecycle`, `links`, `push`, `screen`, `system-ui`. Not among them: the development controls (always the
-channel's), the extension's entry port (the channel already plays its invocations through the real adapter) and
+`downloads`, `lifecycle`, `links`, `push`, `screen`, `system-ui`. Not among them: the extension's entry port (the channel already plays its invocations through the real adapter) and
 MetricKit (`host.processMetrics` feeds the real handler; the JVM host plays reports through `process-metrics` —
 a recorded one by kind — and through `host.processMetrics`, a bag of any shape, both into the mocked provider).
 Code: `:test:launch-adapters`.
 
 - **The adapters file** is `rig/adapters` in the App Group — the adapter choice: one `system=mock|real` per line, `#`
-  comments, a missing system real. `adapters.choose(choice)` takes it, checks it, writes it and **exits the
+  comments, a missing system real; and two more lines, each with a default. `uploaders=both|app|extension` says which
+  uploaders can work (`Uploaders`): the one taken away is an adapter that cannot do it, over the real system or its
+  mock, and `extension` is refused where the operating system has none. `new-events=encrypted|plain` says how the build
+  creates events (`BuildInfo.newEvents`). A member of an event may change these two, never which systems are mocked. `adapters.choose(choice)` takes it, checks it, writes it and **exits the
   app**; the next start of any process — a manual launch, a BGTask, a URLSession relaunch, a silent push, the upload
   extension — reads it, and the app and the extension compose over ONE adapter choice. `adapters.current()`
   reads it (and names the folder it lives in); `adapters.clear()` deletes the `rig/` folder — the choice
   and every mocked system's state — and exits. On a simulator a script may write the file itself, into the `folder`
   that verb names (`simctl` does not list an ad-hoc-signed app's App Group). On the phone the App Group is not
   reachable over USB, so only the verb writes it, and the relaunch is the `snapsync-device` launch step. The verb
-  refuses while the device is a member of an event: the membership would be carried into another set of systems —
-  reset first.
+  refuses to change which systems are mocked while the device is a member of an event, since the membership would be
+  carried into another set of systems: leave first.
 - **Only the rig build reads it.** The rig variants of `platformAdapters()` and the extension's `extensionPorts()` read
   it through a real files adapter of their own (never a port the choice may have mocked) and hand each root its ports;
   production has no code for it and links no mock (`MockContainmentTest`).
@@ -1593,7 +1588,7 @@ Facts worth knowing:
   `401` drops its token and it attests anew.
 - `src/dev/` cannot ship: the bundle is rooted at `src/main.ts`, which imports nothing under it. Running
   `src/main.ts` directly targets the **real** zone and database.
-- Crossing backends with a device build requires `dev-controls.reset()` (section 6).
+- Crossing backends with a device build requires uninstalling the app first (section 6).
 
 Pointing a device or simulator build at the rig, and the step whose omission fails silently, are in
 `.claude/skills/local-backend`.

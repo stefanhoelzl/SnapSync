@@ -84,7 +84,6 @@ class ReceivedCopyIntegrationTest {
     fun a_copy_of_a_received_photo_in_an_android_library_is_not_shared() = behaviour {
         given {
             androidLibrary()
-            appUploadsOnly()
             joinedEvent()
             copied(received())
         }

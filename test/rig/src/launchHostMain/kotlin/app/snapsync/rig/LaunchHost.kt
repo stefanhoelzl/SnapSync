@@ -48,7 +48,6 @@ internal fun launchWorld(
     device: MockDevice,
     mocked: Set<MockedSystem>,
     ports: AppDevicePorts,
-    controls: RigDevControls,
     mockBase: String,
     realBackend: String,
 ): MockWorld = MockWorld(
@@ -74,13 +73,13 @@ internal fun launchWorld(
     version = device.declaredVersion.takeIf { MockedSystem.BACKEND in mocked },
     store = null,
     platform = null,
+    newEvents = null,
     os = PlayedOs(device) { it in mocked },
     ownDeviceId = { (ports.secureStore.value.read(TrustSlots.DEVICE_ID) as? SecureStoreRead.Found)?.value.orEmpty() },
     joinedEventId = {
         val membership = MembershipRepository(SharedDatabase(ports.databases.value, legacy = null))
         (membership.read() as? MembershipRead.Joined)?.membership?.event?.id?.value
     },
-    controls = controls.levers,
 )
 
 /**
@@ -157,8 +156,8 @@ internal class AdapterVerbs(
  * - `current` — the choice this launch runs, the file behind it and the folder it lives in, and the host's own facts
  *   ([AdapterVerbs.current]).
  * - `choose` — the next choice, as the adapters file holds it. One that does not parse is a bad argument; one this host
- *   cannot compose ([AdapterVerbs.refusal]), or one written while the device is a member of an event, is refused — a
- *   membership would be carried from one set of systems into another, a real event's into a mocked backend or the
+ *   cannot compose ([AdapterVerbs.refusal]) is refused, and so is one written while the device is a member of an event
+ *   that changes which systems are mocked — a membership would be carried from one set of systems into another, a real event's into a mocked backend or the
  *   reverse. Written, the state saved, the app EXITS once the answer has left; the next start reads it.
  * - `clear` — [AdapterVerbs.clear], and the app exits.
  */
@@ -182,9 +181,9 @@ internal fun adaptersService(verbs: AdapterVerbs): HostService<AdaptersLevers> =
                 is AdapterParse.Parsed -> read.choice
             }
             verbs.refusal(parsed)?.let { throw LeverRefused(it) }
-            verbs.world.joinedEventId()?.let { joined ->
+            verbs.world.joinedEventId()?.takeIf { parsed.mocked != verbs.world.mocked }?.let { joined ->
                 throw LeverRefused(
-                    "this device is a member of event $joined; an adapter choice change would carry the membership into " +
+                    "this device is a member of event $joined; changing which systems are mocked would carry the membership into " +
                         "another set of systems. Leave, or reset, first",
                 )
             }

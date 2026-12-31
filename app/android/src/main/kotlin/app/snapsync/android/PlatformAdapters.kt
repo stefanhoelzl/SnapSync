@@ -1,8 +1,8 @@
 package app.snapsync.android
 
 import app.snapsync.composition.app.AppDevicePorts
-import app.snapsync.ports.DevControls
 import app.snapsync.ports.EntryEvents
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.Ui
 import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
@@ -14,8 +14,8 @@ import app.snapsync.ui.state.UiState
  * and no inert stub in either binary.
  */
 internal class PlatformAdapters(
-    /** The build's development controls. */
-    val devControls: DevControls,
+    /** How this build creates events: plain in production, for now ([app.snapsync.ports.BuildInfo.newEvents]). */
+    val newEvents: NewEvents,
     /** The platform's UI, as this build registers it — decorated for the channel on a rig build. */
     val ui: Lazy<Ui<UiState, UiIntent>>,
     /** The ports this launch composes over. */

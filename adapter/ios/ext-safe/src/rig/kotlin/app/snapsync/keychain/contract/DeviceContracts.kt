@@ -29,6 +29,7 @@ import app.snapsync.keychain.SystemKeychainApi
 import app.snapsync.logging.documentsDirectory
 import app.snapsync.network.contract.recordNetwork
 import app.snapsync.ports.DeviceIntegrity
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.SecureStore
 import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
@@ -162,7 +163,7 @@ internal fun <K : Enum<K>, T> recordOnDevice(
     }
     val recorder = Recorder()
     val results = run(contract, binding(recorder))
-    val env = IosBuildInfo()
+    val env = IosBuildInfo(NewEvents.PLAIN)
     val name = recordingName(contract.name, Host.IOS_DEVICE_APP, null, precondition)
     val header = listOf("contract" to contract.name, "host" to Host.IOS_DEVICE_APP.name) +
         listOfNotNull(precondition?.let { "precondition" to it }) +

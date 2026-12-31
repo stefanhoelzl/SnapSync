@@ -3,6 +3,7 @@ package app.snapsync.mock
 import app.snapsync.domain.report.Platform
 import app.snapsync.domain.version.Store
 import app.snapsync.ports.BuildInfo
+import app.snapsync.ports.NewEvents
 import kotlin.concurrent.Volatile
 
 /**
@@ -11,7 +12,8 @@ import kotlin.concurrent.Volatile
  * read per use, as the backend mock reads the same cell per request; [store], the build's store page, read per use
  * too (the app takes it once, at launch), so an operator plays a build listed in another store, or in none; and
  * [platform], the phone the build is for, read per use as well (the app takes it at launch), so an operator plays an
- * Android build — the same cell the device's integrity mock proves by ([DeviceIntegrityMock]). Everything else is fixed
+ * Android build — the same cell the device's integrity mock proves by ([DeviceIntegrityMock]); and [newEvents], how the
+ * build creates events, read once per launch. Everything else is fixed
  * at construction: an off-device build knows no device, so its facts read `unknown` unless given them.
  */
 class BuildInfoMock(
@@ -35,6 +37,8 @@ class BuildInfoMock(
     val platform: BuildPlatform = BuildPlatform(Platform.IOS),
     /** The process's own identifier, or `null` for none. */
     val processId: String? = null,
+    /** How the build creates events — a cell the caller holds: a build's constant, which a process reads as it launches. */
+    val newEvents: BuildNewEvents = BuildNewEvents(NewEvents.ENCRYPTED),
 ) {
     fun port(): BuildInfo = Face()
 
@@ -51,6 +55,9 @@ class BuildInfoMock(
         override val dsn: String? = this@BuildInfoMock.dsn
         override val platform: Platform get() = this@BuildInfoMock.platform.value
         override val processId: String? = this@BuildInfoMock.processId
+
+        /** Taken as the face is handed over, once per launch: a running process's build does not change. */
+        override val newEvents: NewEvents = this@BuildInfoMock.newEvents.value
     }
 }
 
@@ -66,6 +73,11 @@ class StorePage(value: Store?) {
  */
 class BuildPlatform(value: Platform) {
     @Volatile var value: Platform = value
+}
+
+/** How a build creates events, as a cell its holder changes: a build's constant, which a process reads as it launches. */
+class BuildNewEvents(value: NewEvents) {
+    @Volatile var value: NewEvents = value
 }
 
 /** What an off-device build reads for a device fact it does not have. */

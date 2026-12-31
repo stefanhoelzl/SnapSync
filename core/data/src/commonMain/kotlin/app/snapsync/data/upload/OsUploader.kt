@@ -13,13 +13,9 @@ import app.snapsync.ports.RegistrationState
  * now ([admission]), and whether the OS confirms it is ([standing]). Both are read fresh at every call: the grant
  * changes at runtime.
  */
-class OsUploader(
-    private val registry: ExtensionRegistry,
-    private val switches: UploaderSwitches,
-    private val grant: GrantRead,
-) {
+class OsUploader(private val registry: ExtensionRegistry, private val grant: GrantRead) {
     /** Whether the extension may be registered now. Asks the OS nothing. */
-    fun admission(): OsUploaderAdmission = OsUploaderAdmission.of(support(), grant.access(), switches.extension())
+    fun admission(): OsUploaderAdmission = OsUploaderAdmission.of(support(), grant.access())
 
     /** Whether the OS confirms the extension is registered — asked only while it may be. */
     fun standing(): OsUploaderStanding = when (val admission = admission()) {

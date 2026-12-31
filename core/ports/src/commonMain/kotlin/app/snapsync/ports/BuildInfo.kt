@@ -58,4 +58,11 @@ interface BuildInfo : Port {
      * executable). The crash channel's `process` tag, which tells the app's reports from the extension's.
      */
     val processId: String?
+
+    /**
+     * How the events this build creates are stored. [NewEvents.PLAIN] in every shipped build for now, so its invite is
+     * the form every app version in use opens: 0.4 cannot open an encrypted event's, and the api still admits it
+     * (`PENDING_CLEANUPS.md`, "Shipped builds create encrypted events again").
+     */
+    val newEvents: NewEvents
 }

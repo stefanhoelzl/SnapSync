@@ -22,6 +22,7 @@ import app.snapsync.domain.report.Platform
 import app.snapsync.domain.version.Store
 import app.snapsync.ports.BuildInfo
 import app.snapsync.ports.Clock
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.SystemUi
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -44,6 +45,8 @@ class ProcessMockContractBindingsTest {
             BuildInfoState.UNBUNDLED,
             BuildInfoState.ON_ANDROID,
             BuildInfoState.ON_IOS,
+            BuildInfoState.CREATES_PLAIN_EVENTS,
+            BuildInfoState.CREATES_ENCRYPTED_EVENTS,
         )
         override fun create(state: BuildInfoState, clauseId: String, log: CallLog): Entered<BuildInfo> {
             val mock = when (state) {
@@ -59,6 +62,7 @@ class ProcessMockContractBindingsTest {
                     reporterEnvironment = "development",
                 )
                 BuildInfoState.ON_ANDROID -> BuildInfoMock(platform = BuildPlatform(Platform.ANDROID))
+                BuildInfoState.CREATES_PLAIN_EVENTS -> BuildInfoMock(newEvents = BuildNewEvents(NewEvents.PLAIN))
                 else -> BuildInfoMock()
             }
             return Entered.Ready(mock.port().recorded(log))

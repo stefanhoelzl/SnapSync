@@ -151,7 +151,7 @@ kotlin {
             implementation(libs.ktor.client.cio)
         }
 
-        // The rig's own port implementation held to its contract: `RigDevControls`, the one DevControls that switches.
+        // The rig's own dispatch and hosts, tested on the JVM.
         jvmTest.dependencies {
             implementation(kotlin("test"))
         }

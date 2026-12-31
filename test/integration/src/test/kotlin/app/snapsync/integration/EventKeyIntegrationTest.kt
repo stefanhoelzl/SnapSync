@@ -33,7 +33,6 @@ class EventKeyIntegrationTest {
     fun what_the_app_stores_of_an_encrypted_event_opens_only_with_the_invites_key() = behaviour {
         // The app's part: what its own uploads store is sealed under the invite's key, and opens with no other.
         val event = given {
-            appUploadsOnly()
             joinedEvent().also {
                 photos("A", "B")
                 step("both uploading", act = { os.foreground() }, until = {
@@ -67,7 +66,6 @@ class EventKeyIntegrationTest {
     fun a_camera_sized_photo_is_stored_sealed_segment_by_segment_and_opens_whole_with_the_invites_key() = behaviour {
         // A camera's photo is megabytes: its file runs past the format's first segment, so every later one is sealed too.
         val event = given {
-            appUploadsOnly()
             joinedEvent().also {
                 step("a camera-sized photo taken", act = {
                     library.add(CAMERA_SIZED, date = Defaults.PHOTO_DATE, size = CAMERA_SIZE)

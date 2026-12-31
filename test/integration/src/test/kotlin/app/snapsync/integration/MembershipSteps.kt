@@ -1,6 +1,7 @@
 package app.snapsync.integration
 
 import app.snapsync.control.behaviour.Given
+import app.snapsync.levers.PlayedNewEvents
 import app.snapsync.ui.state.JoinPhase
 import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.UiIntent
@@ -24,5 +25,7 @@ suspend fun Given.gateOpenOn(event: String) {
  * The events this device creates are plain, as a shipped build creates them until encrypted creation is re-enabled
  * (`PENDING_CLEANUPS.md`) — a rig build creates encrypted ones unless asked.
  */
-suspend fun Given.creatingPlain() =
-    step("events created plain", act = { devControls.encryptNewEvents(false) }, until = {})
+suspend fun Given.creatingPlain() = step("a build that creates plain events", act = {
+    build.newEvents(PlayedNewEvents.PLAIN)
+    host.relaunch()
+}, until = { settled { true } })

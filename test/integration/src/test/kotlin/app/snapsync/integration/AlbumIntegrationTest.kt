@@ -813,12 +813,7 @@ class AlbumIntegrationTest {
         then {
             screen<Layer.Joined>()
             event<WorldEvent.LibraryAlbumCreated> { it.title == "Second" }
-            settled { true }
-        }
-
-        // The device's first pass over the library.
-        whenever { cycle() }
-        then {
+            // The device's first pass over the library, which the join starts.
             event<WorldEvent.LibraryJoinedAlbum> { it.asset == "A" }
             settled { it.state.albums?.singleOrNull()?.photos == listOf("A") }
         }

@@ -173,13 +173,11 @@ class ReconfigureIntegrationTest {
         whenever { reconfigure(Choices(direction = Direction.Neither)) }
         then {
             neither = screen<Layer.Joined> { !it.membership.shares && !it.membership.receives }
+            // The device lists nothing from here on: the member's photos are withdrawn from the event.
+            event<WorldEvent.ManifestPublished> { it.event == event && "A" in it.withdrawn }
             never<WorldEvent.MemberLeft>()
         }
         assertEquals(event, neither.value.membership.eventId, "same membership, never left")
-
-        // The next cycle lists nothing: the member's photos are withdrawn from the event.
-        whenever { cycle() }
-        then { event<WorldEvent.ManifestPublished> { it.event == event && "A" in it.withdrawn } }
 
         // And the joined screen says so, ahead of everything else.
         whenever {

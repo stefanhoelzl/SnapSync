@@ -19,6 +19,7 @@ import app.snapsync.ports.ExtensionHost
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileResult
 import app.snapsync.ports.Files
+import app.snapsync.ports.NewEvents
 import app.snapsync.ports.ProcessingAnswer
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -126,6 +127,9 @@ sealed interface LaunchAdapters {
     /** What the extension composes over — [portsFor]'s twin. */
     fun portsFor(real: ExtensionDevicePorts): ExtensionDevicePorts = (this as? Chosen)?.ports(real) ?: real
 
+    /** How this launch's build creates events: the choice's answer, or an ordinary rig build's where nothing chose. */
+    val newEvents: NewEvents get() = ((this as? Chosen)?.choice ?: AdapterChoice.ALL_REAL).newEvents
+
     companion object {
         private val loaded = AtomicReference<LaunchAdapters?>(null)
 
@@ -155,16 +159,17 @@ sealed interface LaunchAdapters {
             when (val text = files.read(FileArea.SHARED, AdapterFiles.CHOICE)) {
                 is FileResult.Ok -> when (val parsed = AdapterChoice.parse(text.value.decodeToString())) {
                     is AdapterParse.Invalid -> Refused(parsed.problems.map { "${AdapterFiles.CHOICE}: $it" })
-                    is AdapterParse.Parsed -> (parsed.choice.incoherence(facts.absentSystems) + parsed.choice.unwritten(facts)).takeIf {
-                        it.isNotEmpty()
-                    }
-                        ?.let(::Refused)
+                    is AdapterParse.Parsed -> parsed.choice.refusedBy(facts).takeIf { it.isNotEmpty() }?.let(::Refused)
                         ?: restore(parsed.choice, files, process, facts)
                 }
                 // The platform's default launch keeps nothing: no file chose it, so there is no state to carry.
                 FileResult.NotFound -> facts.whenAbsent?.let { restore(it, files, process, facts, persisted = false) } ?: AllReal
                 else -> Refused(listOf("${AdapterFiles.CHOICE} could not be read: $text"))
             }
+
+        /** Why this choice cannot compose on the platform of [facts], one reason per broken rule. */
+        private fun AdapterChoice.refusedBy(facts: AdapterFacts): List<String> =
+            incoherence(facts.absentSystems) + unwritten(facts) + nothingUploads(facts.osDrivenUpload)
 
         /** Every system [facts] has no real adapter for that this choice leaves real, each naming why. */
         private fun AdapterChoice.unwritten(facts: AdapterFacts): List<String> {
@@ -223,13 +228,19 @@ sealed interface LaunchAdapters {
 
 /**
  * The upload extension's entry port under a launch's adapter choice: [inner] itself, unless this launch cannot compose the cycle —
- * a [LaunchAdapters.Refused] choice, or the extension's OWN process invoked while the adapter choice mocks its registration (a registration
- * an earlier all-real run left behind; the operating system still honours it). Then the invocation is answered
- * `completed` and nothing is composed: nothing the adapter choice says is mocked can be reached from here.
+ * a [LaunchAdapters.Refused] choice, one that takes the extension away ([Uploaders.APP] — a registration an earlier
+ * launch left may still be honoured, and must then upload nothing), or the extension's OWN process invoked while the
+ * adapter choice mocks its registration (one an earlier all-real run left behind; the operating system still honours
+ * it). Then the invocation is answered `completed` and nothing is composed: nothing the adapter choice says is mocked can be reached from here.
  */
 fun chosenExtensionHost(inner: ExtensionHost, launch: LaunchAdapters): ExtensionHost {
-    val refuses = launch is LaunchAdapters.Refused ||
-        (launch is LaunchAdapters.Chosen && launch.process == AdapterProcess.EXTENSION && launch.choice.isMocked(MockedSystem.EXTENSION_REGISTRY))
+    val refuses = when (launch) {
+        LaunchAdapters.AllReal -> false
+        is LaunchAdapters.Refused -> true
+        is LaunchAdapters.Chosen ->
+            launch.choice.uploaders == Uploaders.APP ||
+                (launch.process == AdapterProcess.EXTENSION && launch.choice.isMocked(MockedSystem.EXTENSION_REGISTRY))
+    }
     return if (refuses) UncomposedExtensionHost(inner) else inner
 }
 

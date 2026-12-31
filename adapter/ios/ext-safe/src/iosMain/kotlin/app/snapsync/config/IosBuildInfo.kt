@@ -8,6 +8,7 @@ import app.snapsync.domain.report.Platform
 import app.snapsync.domain.version.Store
 import app.snapsync.logging.appMarketingVersion
 import app.snapsync.ports.BuildInfo
+import app.snapsync.ports.NewEvents
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -28,7 +29,11 @@ import platform.posix.utsname
 @NeverAnswers(
     Never(member = "platform", answer = "Platform.ANDROID"),
 )
-class IosBuildInfo(private val bundle: NSBundle = NSBundle.mainBundle) : BuildInfo {
+class IosBuildInfo(
+    /** The root's to say: its build's adapter set differs in it. */
+    override val newEvents: NewEvents,
+    private val bundle: NSBundle = NSBundle.mainBundle,
+) : BuildInfo {
     private val deployment by lazy {
         if (bundle == NSBundle.mainBundle) DeploymentValues.main else DeploymentValues.of(bundle)
     }

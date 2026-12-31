@@ -25,7 +25,6 @@ class RefusedMembershipIntegrationTest {
     )
     fun a_refused_range_shares_nothing_until_the_member_joins_again() = behaviour {
         val link = given {
-            step("only the app uploads", act = { devControls.pin(app = true, extension = false) }, until = {})
             val link = inviteFor(joinedEvent())
             step("an older build's range, read by this one", act = {
                 olderInstall.refusedShareRange()
