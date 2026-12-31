@@ -215,6 +215,41 @@ class StepsTest {
     }
 
     @Test
+    fun `items run in turn until one stops the rest - and answer the end when none does`() = runTest {
+        val world = World(this)
+        val tried = mutableListOf<Int>()
+        val answers = mutableListOf<String>()
+        OnSteps(world) {
+            answers += Items(listOf(1, 2, 3)).untilStopped(end = "all") { item ->
+                tried += item
+                if (item == 2) Next.Stop("stopped") else Next.GoOn
+            }
+            answers += Items(listOf(4, 5)).untilStopped(end = "all") { item ->
+                tried += item
+                Next.GoOn
+            }
+        }.handle(Unit, CountingCompletion())
+        settle()
+        assertEquals(listOf(1, 2, 4, 5), tried)
+        assertEquals(listOf("stopped", "all"), answers)
+    }
+
+    @Test
+    fun `expiry between two items starts no further one`() = runTest {
+        val world = World(this)
+        val tried = mutableListOf<Int>()
+        OnSteps(world) {
+            Items(listOf(1, 2)).untilStopped(end = Unit) { item ->
+                tried += item
+                world.backgroundTime.holds.single().expiry.expire()
+                Next.GoOn
+            }
+        }.handle(Unit, CountingCompletion())
+        settle()
+        assertEquals(listOf(1), tried)
+    }
+
+    @Test
     fun `a run awaits what an inline delivery started and did not await - once`() = runTest {
         val world = World(this)
         val release = CompletableDeferred<Unit>()

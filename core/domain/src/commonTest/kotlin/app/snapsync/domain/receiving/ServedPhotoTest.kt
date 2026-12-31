@@ -4,7 +4,6 @@ import app.snapsync.domain.asset.CaptureDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 
 /**
  * A served photo, from what each of its resources' names came to (decision record `changes/seal-file-names`, D6): read
@@ -49,8 +48,9 @@ class ServedPhotoTest {
         val read = ServedPhoto.of(ref("A"), CaptureDate.Undated, listOf(named))
         val left = ServedPhoto.Left(ref("B"), listOf("altered"))
 
-        assertEquals(listOf(ref("A")), ServedPhoto.pageOf(listOf(read, left))?.map { it.ref })
-        assertNull(ServedPhoto.pageOf(listOf(read, ServedPhoto.Malformed)))
+        val page = assertIs<ServedPage.Read>(ServedPage.of(listOf(read, left)))
+        assertEquals(listOf(ref("A")), page.photos.map { it.ref })
+        assertEquals(ServedPage.Malformed, ServedPage.of(listOf(read, ServedPhoto.Malformed)))
     }
 
     @Test

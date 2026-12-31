@@ -35,3 +35,22 @@ sealed interface VersionVerdict {
         }
     }
 }
+
+/** What an answer changed of whether this build is refused — told once per change, not once per request. */
+sealed interface RefusalChange {
+    /** Refused now, as [refusal] says: it was not before, or it names another version. */
+    data class Refused(val refusal: VersionRefusal) : RefusalChange
+
+    data object ServedAgain : RefusalChange
+
+    data object Unchanged : RefusalChange
+
+    companion object {
+        /** From the refusal held [before] to the one held [now]; `null` is none. */
+        fun of(before: VersionRefusal?, now: VersionRefusal?): RefusalChange = when {
+            before == now -> Unchanged
+            now == null -> ServedAgain
+            else -> Refused(now)
+        }
+    }
+}

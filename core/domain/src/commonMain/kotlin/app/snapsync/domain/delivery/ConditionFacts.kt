@@ -12,8 +12,9 @@ import kotlin.time.Instant
  * are read again — a read may hop onto the main thread, so the context reads them at most once per refresh.
  */
 object ConditionFacts {
-    /** Whether the device's conditions are due to be read again: never read, or last read [refresh] ago or more. */
-    fun due(readAt: Instant?, now: Instant, refresh: Duration): Boolean = readAt == null || now - readAt >= refresh
+    /** Whether the device's conditions are read again: when never read, or last read [refresh] ago or more. */
+    fun reading(readAt: Instant?, now: Instant, refresh: Duration): ConditionsReading =
+        if (readAt == null || now - readAt >= refresh) ConditionsReading.DUE else ConditionsReading.STANDS
 
     /**
      * `low_power` and `background` from a [reading] — or the [previous] ones when the reading did not come in time.
@@ -41,3 +42,6 @@ object ConditionFacts {
         Fact.Unsupported, is Fact.Failed -> emptyMap()
     }
 }
+
+/** Whether the device's conditions are read again, or the last reading stands. */
+enum class ConditionsReading { DUE, STANDS }

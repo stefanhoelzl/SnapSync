@@ -13,6 +13,11 @@ sealed interface RegistrationReply {
 
     /** This platform has no upload extension: nothing was asked of the operating system. */
     data object NotCarried : RegistrationReply
+
+    companion object {
+        /** An answer that says whether the write took ([ok]), with the platform's error [code] when it did not. */
+        fun of(ok: Boolean, code: Long?): RegistrationReply = if (ok) Took else Refused(code)
+    }
 }
 
 /**

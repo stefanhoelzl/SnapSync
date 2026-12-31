@@ -51,11 +51,22 @@ sealed interface ServedPhoto {
                 UnionPhoto(ref, captured, resources.filterIsInstance<ServedResource.Named>().map { it.resource }),
             )
         }
+    }
+}
 
-        /** The photos a page serves, those left out dropped — `null` when one is malformed: no page to go on from. */
-        fun pageOf(photos: List<ServedPhoto>): List<UnionPhoto>? = when {
-            photos.any { it is Malformed } -> null
-            else -> photos.filterIsInstance<Read>().map { it.photo }
+/** What one served page comes to. */
+sealed interface ServedPage {
+    /** Its [photos], those left out dropped. */
+    class Read(val photos: List<UnionPhoto>) : ServedPage
+
+    /** One of its photos is malformed: no page to go on from. */
+    data object Malformed : ServedPage
+
+    companion object {
+        /** From what each of the page's [photos] came to. */
+        fun of(photos: List<ServedPhoto>): ServedPage = when {
+            photos.any { it is ServedPhoto.Malformed } -> Malformed
+            else -> Read(photos.filterIsInstance<ServedPhoto.Read>().map { it.photo })
         }
     }
 }

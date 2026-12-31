@@ -103,21 +103,21 @@ class DiagnosticDump(
 /** What became of a report. Delivery itself is the channel's business, and never claimed. */
 sealed interface DumpResult {
     /** What the user is told became of their report: a hand-off, never a delivery. */
-    val outcome: ReportOutcome
+    val outcome: ReportAnswer
 
     /** Handed to the channel, which queues and retransmits it. Returning does NOT mean it left the device. */
     data object Queued : DumpHandOff {
-        override val outcome: ReportOutcome get() = ReportOutcome.SENT
+        override val outcome: ReportAnswer get() = ReportAnswer.SENT
     }
 
     /** Kept on the device at [path] (in the app's own files), because this build reports nowhere. It never leaves. */
     data class Saved(val path: String) : DumpResult {
-        override val outcome: ReportOutcome get() = ReportOutcome.SAVED
+        override val outcome: ReportAnswer get() = ReportAnswer.SAVED
     }
 
     /** Nothing was sent or saved, and [reason] says why (the channel is not running, or the write was refused). */
     data class NotSent(val reason: String) : DumpHandOff {
-        override val outcome: ReportOutcome get() = ReportOutcome.NOT_SENT
+        override val outcome: ReportAnswer get() = ReportAnswer.NOT_SENT
     }
 }
 

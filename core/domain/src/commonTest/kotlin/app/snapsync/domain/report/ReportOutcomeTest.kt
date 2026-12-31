@@ -8,8 +8,8 @@ class ReportOutcomeTest {
 
     @Test
     fun each_dump_result_is_told_as_what_happened_and_no_more() {
-        assertEquals(ReportOutcome.SENT, DumpResult.Queued.outcome)
-        assertEquals(ReportOutcome.SAVED, DumpResult.Saved("diagnostic-report.json").outcome)
-        assertEquals(ReportOutcome.NOT_SENT, DumpResult.NotSent("the channel is not running").outcome)
+        assertEquals(ReportAnswer.SENT, DumpResult.Queued.outcome)
+        assertEquals(ReportAnswer.SAVED, DumpResult.Saved("diagnostic-report.json").outcome)
+        assertEquals(ReportAnswer.NOT_SENT, DumpResult.NotSent("the channel is not running").outcome)
     }
 }

@@ -1,26 +1,11 @@
 package app.snapsync.domain.receiving
 
+import app.snapsync.domain.event.anEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class TransfersTest {
-
-    @Test
-    fun a_resource_stages_under_its_events_folder_or_where_an_eventless_transfer_always_did() {
-        val ref = ref("A")
-        assertEquals(
-            "download-staging/E_1/${ref.sourceDeviceId.value}/A-primary_x.heic",
-            StagedPath.of(StagingFolder.of("E/1"), ref, "A-primary/x.heic").value,
-            "a `/` in an event or a key is no segment",
-        )
-        assertEquals(
-            "download-staging/${ref.sourceDeviceId.value}/A-primary.heic",
-            StagedPath.of(StagingFolder.of(""), ref, "A-primary.heic").value,
-        )
-        assertEquals("E", assertIs<StagingFolder.Event>(StagingFolder.of("E")).name)
-        assertEquals(StagingFolder.Legacy, StagingFolder.of(""))
-    }
 
     @Test
     fun a_body_is_rejected_only_on_positive_evidence() {
@@ -45,5 +30,15 @@ class TransfersTest {
     @Test
     fun the_window_stays_well_under_the_platforms_limit() {
         assertEquals(24, TransferSlots.MAX)
+    }
+
+    @Test
+    fun a_transfers_tag_names_its_photo_its_resource_and_the_folder_its_bytes_stage_under() {
+        val folders = listOf(StagingFolder.Event(anEvent().id), StagingFolder.Unrecognised("odd"), StagingFolder.Legacy)
+        val tags = folders.map { TransferTag(ref("A"), "A-primary.heic", it) }
+        assertEquals(folders, tags.map { it.folder })
+        assertEquals(listOf(ref("A") to "A-primary.heic"), tags.map { it.ref to it.resourceKey }.distinct())
+        assertEquals(anEvent().id, assertIs<StagingFolder.Event>(tags[0].folder).id)
+        assertEquals("odd", assertIs<StagingFolder.Unrecognised>(tags[1].folder).text)
     }
 }

@@ -3,8 +3,10 @@ package app.snapsync.scheduling
 import app.snapsync.inbound.Background
 import app.snapsync.inbound.Completion
 import app.snapsync.inbound.CompositionOnly
+import app.snapsync.inbound.Inbound
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -24,6 +26,15 @@ class Observation(private val runtime: Runtime) {
             }
         }
     }
+
+    /**
+     * As [follow], for a change that must be kept whatever happens to the run it starts: each emission is delivered to
+     * [arrived] first, which persists what it means on the collecting thread, before the run that [entry] starts for it
+     * could be expired.
+     */
+    @CompositionOnly
+    fun <T> follow(flow: Flow<T>, arrived: Inbound<T, Unit>, entry: Background<Unit>) =
+        follow(flow.map(arrived::deliver), entry)
 
     private class Done : Completion {
         val ended = CompletableDeferred<Unit>()

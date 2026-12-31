@@ -30,6 +30,9 @@ class LogLine(
     val fields: List<Field>,
     val cause: Throwable?,
 ) {
+    /** The label to file the line under: its own trigger, or the one the writing [thread] carries when it has none. */
+    fun labelOr(thread: String?): String? = trigger ?: thread
+
     /** The line as text: its event, then each field as `name=value`. */
     fun text(): String = (listOf(event) + fields.map { "${it.name}=${it.value}" }).joinToString(" ")
 }

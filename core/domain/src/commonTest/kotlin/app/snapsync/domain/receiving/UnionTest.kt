@@ -2,10 +2,8 @@ package app.snapsync.domain.receiving
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class UnionTest {
 
@@ -45,10 +43,11 @@ class UnionTest {
     @Test
     fun a_read_moves_the_store_only_when_its_position_or_the_others_declaration_moved() {
         val page = UnionPage(emptyList(), position = 4, othersDeclared = 7)
-        assertFalse(page.moved(stored = 4, storedOthers = 7))
-        assertTrue(page.moved(stored = 3, storedOthers = 7))
-        assertTrue(page.moved(stored = 4, storedOthers = 6))
-        assertFalse(
+        assertEquals(PositionMove.UNMOVED, page.moved(stored = 4, storedOthers = 7))
+        assertEquals(PositionMove.MOVED, page.moved(stored = 3, storedOthers = 7))
+        assertEquals(PositionMove.MOVED, page.moved(stored = 4, storedOthers = 6))
+        assertEquals(
+            PositionMove.UNMOVED,
             UnionPage(emptyList(), 0, null).moved(stored = null, storedOthers = null),
             "no position is position 0",
         )

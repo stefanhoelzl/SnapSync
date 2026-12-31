@@ -1,5 +1,6 @@
 package app.snapsync.domain.receiving
 
+import app.snapsync.domain.event.EventId
 import kotlin.jvm.JvmInline
 
 /**
@@ -7,26 +8,13 @@ import kotlin.jvm.JvmInline
  * may move, and a row that kept the old one would point at nothing, its bytes present and read as consumed.
  */
 @JvmInline
-value class StagedPath(val value: String) {
-    companion object {
-        /** The directory every staged file lives under — runtime identity: devices hold files under it. */
-        const val ROOT: String = "download-staging"
+value class StagedPath(val value: String)
 
-        /**
-         * Where a resource of [ref] fetched for [folder] lands: under its event, so one event's staged bytes are one
-         * folder. `/` is not legal in a segment: a device id never holds one, and a key or an event may.
-         */
-        fun of(folder: StagingFolder, ref: AssetRef, resourceKey: String): StagedPath {
-            val leaf = "${ref.sourceDeviceId.value}/${resourceKey.replace('/', '_')}"
-            return StagedPath(
-                when (folder) {
-                    is StagingFolder.Event -> "$ROOT/${folder.name.replace('/', '_')}/$leaf"
-                    StagingFolder.Legacy -> "$ROOT/$leaf"
-                },
-            )
-        }
-    }
-}
+/**
+ * What names a transfer: the photo, its resource, and the event whose folder its bytes stage under — the one thing the
+ * platform keeps across a relaunch, so a relaunched process that never started a transfer still knows what it fetched.
+ */
+class TransferTag(val ref: AssetRef, val resourceKey: String, val folder: StagingFolder)
 
 /**
  * The event a transfer fetches bytes for, and so the folder they are staged under. [Legacy] is a transfer — or a
@@ -34,17 +22,12 @@ value class StagedPath(val value: String) {
  * they always did.
  */
 sealed interface StagingFolder {
-    class Event(val name: String) : StagingFolder
+    class Event(val id: EventId) : StagingFolder
+
+    /** A stored text that is no event id: its bytes stay in the folder that text always named. */
+    class Unrecognised(val text: String) : StagingFolder
 
     data object Legacy : StagingFolder
-
-    companion object {
-        /** The folder a stored or tagged event text names; the empty text is the one no event was named in. */
-        fun of(event: String): StagingFolder = when (event.isEmpty()) {
-            true -> Legacy
-            false -> Event(event)
-        }
-    }
 }
 
 /**

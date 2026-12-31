@@ -23,7 +23,7 @@ class MobileDataChoiceTest {
 
     @Test
     fun `an outcome carries the choice in effect`() {
-        assertEquals(MobileDataChoice.WIFI_ONLY, MobileDataOutcome.Saved(MobileDataChoice.WIFI_ONLY).inEffect)
-        assertEquals(MobileDataChoice.ALLOWED, MobileDataOutcome.NotSaved(MobileDataChoice.ALLOWED).inEffect)
+        assertEquals(MobileDataChoice.WIFI_ONLY, MobileDataAnswer.Saved(MobileDataChoice.WIFI_ONLY).inEffect)
+        assertEquals(MobileDataChoice.ALLOWED, MobileDataAnswer.NotSaved(MobileDataChoice.ALLOWED).inEffect)
     }
 }

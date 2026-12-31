@@ -75,19 +75,19 @@ class EventKeyTest {
 
     @Test
     fun `only an encrypted event whose own key is not kept has lost it`() {
-        assertSame(own, assertIs<KeyPresence.Held>(KeyPresence.of(encrypted, KeyFact.Kept(own))).key)
-        assertEquals(KeyPresence.Lost, KeyPresence.of(encrypted, KeyFact.Kept(other)), "another event's key")
-        assertEquals(KeyPresence.Lost, KeyPresence.of(encrypted, KeyFact.Absent))
-        assertEquals(KeyPresence.Lost, KeyPresence.of(encrypted, KeyFact.Invalid), "a slot holding no key")
+        assertSame(own, assertIs<KeyPresence.Held>(KeyPresence.of(encrypted, KeyRead.Kept(own))).key)
+        assertEquals(KeyPresence.Lost, KeyPresence.of(encrypted, KeyRead.Kept(other)), "another event's key")
+        assertEquals(KeyPresence.Lost, KeyPresence.of(encrypted, KeyRead.Absent))
+        assertEquals(KeyPresence.Lost, KeyPresence.of(encrypted, KeyRead.Invalid), "a slot holding no key")
         assertEquals(
             KeyPresence.Unknown,
-            KeyPresence.of(encrypted, KeyFact.Unreadable),
+            KeyPresence.of(encrypted, KeyRead.Unreadable),
             "a locked phone is no lost key",
         )
-        assertEquals(KeyPresence.NotNeeded, KeyPresence.of(plain, KeyFact.Absent))
-        assertEquals(KeyPresence.NotNeeded, KeyPresence.of(null, KeyFact.Kept(own)), "no membership")
+        assertEquals(KeyPresence.NotNeeded, KeyPresence.of(plain, KeyRead.Absent))
+        assertEquals(KeyPresence.NotNeeded, KeyPresence.of(null, KeyRead.Kept(own)), "no membership")
         val deleted = Membership.Deleted(encrypted.event, share)
-        assertEquals(KeyPresence.Lost, KeyPresence.of(deleted, KeyFact.Absent), "any membership's event")
+        assertEquals(KeyPresence.Lost, KeyPresence.of(deleted, KeyRead.Absent), "any membership's event")
     }
 
     @Test

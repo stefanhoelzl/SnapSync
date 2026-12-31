@@ -22,12 +22,27 @@ object DeviceLogText {
 
     /**
      * One device-log line, without its stamp: `[<trigger>] [<Level>/<tag>] <message>`, with ` | <stack trace>` when a
-     * cause rides it. The `[<trigger>]` prefix — the entry point that triggered the line — is what lets a reader trace an
-     * engine or HTTP line back to its trigger; it is absent when none is claimed. Every sink writes this same text.
+     * cause rides it. The `[<trigger>]` prefix — the entry point that triggered the line — is what lets a reader trace
+     * an engine or HTTP line back to its trigger; it is absent when none is claimed. Every sink writes this same text.
      */
     fun body(trigger: String?, level: String, tag: String, message: String, cause: Throwable?): String = buildString {
         if (trigger != null) append('[').append(trigger).append("] ")
         append('[').append(level).append('/').append(tag).append("] ").append(message)
         if (cause != null) append(" | ").append(cause.stackTraceToString())
+    }
+
+    /**
+     * A log's tail as text, or `null` when it holds nothing. A [cut] one — read from past the log's first byte — starts
+     * at its first whole line: the log is UTF-8, and a tail may start mid-codepoint, which decodes to a replacement
+     * character and goes with that partial line. A cut tail with no newline at all is one very long line, kept whole:
+     * dropping it would return nothing.
+     */
+    fun tail(bytes: ByteArray, cut: Boolean): String? {
+        val text = bytes.decodeToString()
+        return when {
+            bytes.isEmpty() -> null
+            cut -> text.substringAfter('\n', missingDelimiterValue = text)
+            else -> text
+        }
     }
 }

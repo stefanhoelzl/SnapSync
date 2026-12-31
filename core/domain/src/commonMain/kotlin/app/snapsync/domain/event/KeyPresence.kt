@@ -3,18 +3,18 @@ package app.snapsync.domain.event
 import app.snapsync.domain.membership.Membership
 
 /** What the key slot holds, as read. */
-sealed interface KeyFact {
+sealed interface KeyRead {
     /** A key, and its id. */
-    class Kept(val key: IdentifiedKey) : KeyFact
+    class Kept(val key: IdentifiedKey) : KeyRead
 
     /** Nothing: the slot is empty. */
-    data object Absent : KeyFact
+    data object Absent : KeyRead
 
     /** Something that is no key — an earlier build's, or damaged. None of it is carried. */
-    data object Invalid : KeyFact
+    data object Invalid : KeyRead
 
     /** The store did not answer — a phone locked since it started: read again at the next entry. */
-    data object Unreadable : KeyFact
+    data object Unreadable : KeyRead
 }
 
 /** Whether this device holds the key of its membership's event. Only [Lost] stops anything. */
@@ -40,17 +40,17 @@ sealed interface KeyPresence {
         /** [membership]'s (any, active or deleted) key presence, given what the slot holds. */
         fun of(
             membership: Membership?,
-            fact: KeyFact,
+            fact: KeyRead,
         ): KeyPresence = when (val encryption = membership?.event?.encryption) {
             null, is Encryption.Plain -> NotNeeded
             is Encryption.Encrypted -> of(encryption, fact)
         }
 
         /** An event encrypted as [encryption]: its key presence, given what the slot holds. */
-        fun of(encryption: Encryption.Encrypted, fact: KeyFact): Needed = when (fact) {
-            is KeyFact.Kept -> if (fact.key.id == encryption.keyId) Held(fact.key) else Lost
-            KeyFact.Absent, KeyFact.Invalid -> Lost
-            KeyFact.Unreadable -> Unknown
+        fun of(encryption: Encryption.Encrypted, fact: KeyRead): Needed = when (fact) {
+            is KeyRead.Kept -> if (fact.key.id == encryption.keyId) Held(fact.key) else Lost
+            KeyRead.Absent, KeyRead.Invalid -> Lost
+            KeyRead.Unreadable -> Unknown
         }
     }
 }

@@ -2,6 +2,7 @@ package app.snapsync.domain.delivery
 
 import app.snapsync.domain.mobiledata.PhotoNetwork
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.domain.report.Platform
 import app.snapsync.domain.sharing.PhotoAccess
 
@@ -54,14 +55,14 @@ object DeliveryFacts {
     /** `network`, from the platform's answer — nothing when it gave none in time. */
     fun network(access: NetworkAccess?): Map<String, String> = when (access) {
         null -> emptyMap()
-        is NetworkAccess.Online -> mapOf("network" to restricted(access.restricted))
+        is NetworkAccess.Online -> mapOf("network" to cost(access.cost))
         NetworkAccess.Offline -> mapOf("network" to "offline")
         NetworkAccess.Blocked -> mapOf("network" to "blocked")
     }
 
-    private fun restricted(restricted: Boolean): String = when (restricted) {
-        true -> "restricted"
-        false -> "unrestricted"
+    private fun cost(cost: NetworkCost): String = when (cost) {
+        NetworkCost.RESTRICTED -> "restricted"
+        NetworkCost.UNRESTRICTED -> "unrestricted"
     }
 
     /** A yes/no as the header writes it. */

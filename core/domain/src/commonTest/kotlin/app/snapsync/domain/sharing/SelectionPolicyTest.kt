@@ -30,7 +30,7 @@ class SelectionPolicyTest {
     @Test
     fun `a member who shares contributes their range, which a walk is narrowed to`() {
         val policy = policy()
-        assertTrue(policy.contributes)
+        assertEquals(Sharing.SHARES, policy.sharing)
         assertEquals(WalkBounds.Within(RANGE), policy.walkBounds)
     }
 
@@ -38,7 +38,7 @@ class SelectionPolicyTest {
     fun `a member who does not share contributes nothing and reads nothing`() {
         for (direction in listOf(Direction.DownloadOnly, Direction.Neither)) {
             val policy = policy(direction)
-            assertFalse(policy.contributes)
+            assertEquals(Sharing.SHARES_NOTHING, policy.sharing)
             assertEquals(WalkBounds.None, policy.walkBounds)
             assertEquals(emptyList(), policy.admitted(asset("CAM")))
             assertEquals(
@@ -255,10 +255,10 @@ class SelectionPolicyTest {
 
     @Test
     fun `the album denylist is read only for a walk of a library a member shares from`() {
-        assertTrue(ReadPlan.Walk.readsAlbums(Direction.Both))
-        assertFalse(ReadPlan.Walk.readsAlbums(Direction.DownloadOnly))
-        assertFalse(ReadPlan.Snapshot("picked").readsAlbums(Direction.Both))
-        assertFalse(ReadPlan.NotReadable.readsAlbums(Direction.UploadOnly))
+        assertEquals(AlbumDenylistNeed.NEEDED, ReadPlan.Walk.denylist(Direction.Both))
+        assertEquals(AlbumDenylistNeed.NOT_NEEDED, ReadPlan.Walk.denylist(Direction.DownloadOnly))
+        assertEquals(AlbumDenylistNeed.NOT_NEEDED, ReadPlan.Snapshot("picked").denylist(Direction.Both))
+        assertEquals(AlbumDenylistNeed.NOT_NEEDED, ReadPlan.NotReadable.denylist(Direction.UploadOnly))
     }
 
     private fun dated(text: String): CaptureDate = CaptureDate.Dated(ts(text))

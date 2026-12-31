@@ -50,4 +50,16 @@ class OsUploaderTest {
         assertEquals(OsSupport.CARRIED, OsSupport.of(carried = true))
         assertEquals(OsSupport.NOT_CARRIED, OsSupport.of(carried = false))
     }
+
+    @Test
+    fun `a switch is on unless a test build pins it off`() {
+        assertEquals(
+            listOf(ExtensionSwitch.ON, ExtensionSwitch.ON, ExtensionSwitch.OFF),
+            listOf(null, true, false).map(ExtensionSwitch::of),
+        )
+        assertEquals(
+            listOf(AppUploaderSwitch.ON, AppUploaderSwitch.ON, AppUploaderSwitch.OFF),
+            listOf(null, true, false).map(AppUploaderSwitch::of),
+        )
+    }
 }

@@ -21,22 +21,22 @@ enum class PhotoAccess { FULL, LIMITED, NONE }
  */
 sealed interface ReadPlan<out S> {
     /**
-     * Whether a membership of [direction] needs the album denylist read for this plan: only when the library itself is
+     * Whether a membership of [direction] needs the album denylist for this plan: only when the library itself is
      * walked for photos it shares. A selection is not judged by it, and under no grant or an undecided one the album
      * structure must not be touched (on iOS a fetch there raises the permission dialog).
      */
-    fun readsAlbums(direction: Direction): Boolean
+    fun denylist(direction: Direction): AlbumDenylistNeed
 
     data object Walk : ReadPlan<Nothing> {
-        override fun readsAlbums(direction: Direction): Boolean = direction.includesUpload
+        override fun denylist(direction: Direction): AlbumDenylistNeed = AlbumDenylistNeed.of(direction)
     }
 
     class Snapshot<out S>(val selection: S) : ReadPlan<S> {
-        override fun readsAlbums(direction: Direction): Boolean = false
+        override fun denylist(direction: Direction): AlbumDenylistNeed = AlbumDenylistNeed.NOT_NEEDED
     }
 
     data object NotReadable : ReadPlan<Nothing> {
-        override fun readsAlbums(direction: Direction): Boolean = false
+        override fun denylist(direction: Direction): AlbumDenylistNeed = AlbumDenylistNeed.NOT_NEEDED
     }
 
     companion object {
@@ -49,6 +49,18 @@ sealed interface ReadPlan<out S> {
             }
             PhotoAccess.NONE -> NotReadable
         }
+    }
+}
+
+/** Whether a read of the member's photos must know which are in a denylisted album ([ReadPlan.denylist]). */
+enum class AlbumDenylistNeed {
+    NEEDED,
+    NOT_NEEDED,
+    ;
+
+    companion object {
+        /** For a walk of the library: only a membership that shares judges what it finds. */
+        internal fun of(direction: Direction): AlbumDenylistNeed = if (direction.includesUpload) NEEDED else NOT_NEEDED
     }
 }
 

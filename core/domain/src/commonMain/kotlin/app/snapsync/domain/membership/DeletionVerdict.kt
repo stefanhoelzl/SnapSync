@@ -1,7 +1,8 @@
 package app.snapsync.domain.membership
 
 import app.snapsync.domain.event.Event
-import app.snapsync.domain.event.EventLookupFact
+import app.snapsync.domain.event.EventLookupRead
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.time.Timestamp
 
 /**
@@ -22,18 +23,18 @@ sealed interface DeletionVerdict {
     companion object {
         /** What [lookup], answered at [now], says of [event]. */
         @OptIn(MintsConfirmedDeletion::class)
-        fun of(event: Event, lookup: EventLookupFact, now: Timestamp): DeletionVerdict = when (lookup) {
-            is EventLookupFact.Found -> when (lookup.completed) {
-                true -> Confirmed(ConfirmedDeletion(event.id))
-                false -> NotDeleted(lookup.event)
+        fun of(event: Event, lookup: EventLookupRead, now: Timestamp): DeletionVerdict = when (lookup) {
+            is EventLookupRead.Found -> when (lookup.photos) {
+                EventPhotos.DELETED -> Confirmed(ConfirmedDeletion(event.id))
+                EventPhotos.KEPT -> NotDeleted(lookup.event)
             }
-            EventLookupFact.NotFound -> when (now > event.deletesAt.at) {
+            EventLookupRead.NotFound -> when (now > event.deletesAt.at) {
                 true -> Confirmed(ConfirmedDeletion(event.id))
                 false -> Inconclusive
             }
             // A name withheld is no answer to a membership: its own lookups always know the event's name, so none
             // meets it.
-            is EventLookupFact.Withheld, is EventLookupFact.Unanswered -> Inconclusive
+            is EventLookupRead.Withheld, is EventLookupRead.Unanswered -> Inconclusive
         }
 
         /**

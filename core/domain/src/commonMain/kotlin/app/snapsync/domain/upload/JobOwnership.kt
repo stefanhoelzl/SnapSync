@@ -20,6 +20,11 @@ enum class JobRoute {
         UPLOAD -> Ownerless.WITHDRAWN
         OTHER -> Ownerless.UNMAPPABLE
     }
+
+    companion object {
+        /** The route of a destination that [matches] one of the byte routes, or none. */
+        fun of(matches: Boolean): JobRoute = if (matches) UPLOAD else OTHER
+    }
 }
 
 /** An OS-held job that no row owns. Either way it is acknowledged, and nothing is written for it. */

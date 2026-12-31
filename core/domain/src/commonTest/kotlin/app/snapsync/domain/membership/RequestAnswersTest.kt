@@ -22,15 +22,15 @@ class RequestAnswersTest {
                 JoinCommit.WrongLink,
             ).map { it.kind() },
         )
-        assertEquals(listOf("Saved", "SaveFailed", "NotCurrent", "Refused"), SettingsResult.entries.map { it.name })
+        assertEquals(listOf("Saved", "SaveFailed", "NotCurrent", "Refused"), SettingsAnswer.entries.map { it.name })
         assertEquals(listOf("Restored", "NothingChanged", "Failed"), RestoreAnswer.entries.map { it.name })
         assertEquals(
             listOf("Renamed", "InvalidName", "Failed", "EventOver"),
             listOf(
-                RenameResult.Renamed,
-                RenameResult.InvalidName,
-                RenameResult.Failed(FailureCause.Answered),
-                RenameResult.EventOver,
+                RenameAnswer.Renamed,
+                RenameAnswer.InvalidName,
+                RenameAnswer.Failed(FailureCause.Answered),
+                RenameAnswer.EventOver,
             )
                 .map { it.kind() },
         )
@@ -44,10 +44,10 @@ class RequestAnswersTest {
         JoinCommit.WrongLink -> "WrongLink"
     }
 
-    private fun RenameResult.kind(): String = when (this) {
-        RenameResult.Renamed -> "Renamed"
-        RenameResult.InvalidName -> "InvalidName"
-        is RenameResult.Failed -> "Failed"
-        RenameResult.EventOver -> "EventOver"
+    private fun RenameAnswer.kind(): String = when (this) {
+        RenameAnswer.Renamed -> "Renamed"
+        RenameAnswer.InvalidName -> "InvalidName"
+        is RenameAnswer.Failed -> "Failed"
+        RenameAnswer.EventOver -> "EventOver"
     }
 }

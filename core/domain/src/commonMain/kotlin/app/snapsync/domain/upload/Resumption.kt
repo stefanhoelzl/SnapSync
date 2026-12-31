@@ -17,7 +17,18 @@ sealed interface ResumePoint {
 
 /** Which byte a staged file's transfer starts at, or that it starts not now. */
 sealed interface TransferStart {
-    data class At(val offset: Long) : TransferStart
+    /** It starts now, at byte [offset]. */
+    sealed interface Now : TransferStart {
+        val offset: Long
+    }
+
+    /** The file goes whole. */
+    data object Whole : Now {
+        override val offset: Long = 0
+    }
+
+    /** It goes on from where its bytes stopped. */
+    data class Resumed(override val offset: Long) : Now
 
     /** Where the bytes stand could not be learned: no transfer now, the next pass asks again. */
     data object NotNow : TransferStart
@@ -29,10 +40,12 @@ sealed interface TransferStart {
          * platform reports the landing the ledger waits for; or none now.
          */
         fun of(point: ResumePoint, size: Long): TransferStart = when (point) {
-            ResumePoint.Landed -> At(size - 1)
-            is ResumePoint.From -> At(point.offset)
+            ResumePoint.Landed -> at(size - 1)
+            is ResumePoint.From -> at(point.offset)
             ResumePoint.Deferred -> NotNow
         }
+
+        private fun at(offset: Long): Now = if (offset > 0) Resumed(offset) else Whole
     }
 }
 
@@ -49,6 +62,9 @@ enum class StagedFile {
     ;
 
     companion object {
+        /** One [present] on disk, or not. */
+        fun of(present: Boolean): StagedFile = if (present) KEPT else RELEASED
+
         /** After its transfer [ended]: a failure's file stays, so the next attempt sends the same bytes on. */
         fun after(ended: TransferEnd): StagedFile = when (ended) {
             TransferEnd.LANDED -> RELEASED

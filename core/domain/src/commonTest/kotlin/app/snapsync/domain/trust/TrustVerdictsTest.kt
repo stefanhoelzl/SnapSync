@@ -144,4 +144,12 @@ class TrustVerdictsTest {
         assertTrue((token as Any) != "D.1800000000.secret", "a token equals only a token")
         assertTrue((AttestKeyId("key-1") as Any) != "key-1", "a key id equals only a key id")
     }
+
+    @Test
+    fun only_the_refresh_that_began_last_publishes_and_a_caller_joins_one_that_began_after_it_asked() {
+        assertEquals(RefreshStanding.LATEST, RefreshStanding.of(refresh = 2, latest = 2))
+        assertEquals(RefreshStanding.OUTDATED, RefreshStanding.of(refresh = 1, latest = 2))
+        assertEquals(RefreshShare.JOINS, RefreshShare.of(begun = 3, asked = 2))
+        assertEquals(RefreshShare.RUNS, RefreshShare.of(begun = 2, asked = 2))
+    }
 }

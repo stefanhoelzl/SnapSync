@@ -9,11 +9,7 @@ package app.snapsync.domain.report
 data class ReportContext(
     val screen: String,
     val shown: Map<String, String> = emptyMap(),
-    /**
-     * The report was opened from "Report this" beside a refusal: only then does it carry the refused verification's
-     * facts.
-     */
-    val verification: Boolean = false,
+    val origin: ReportOrigin = ReportOrigin.MENU,
 )
 
 /**
@@ -21,7 +17,7 @@ data class ReportContext(
  * to the reporting service, kept on this device, or neither. [SENT] is a hand-off, never a delivery — the channel
  * may queue and retry, and nothing reports back.
  */
-enum class ReportOutcome { SENT, SAVED, NOT_SENT }
+enum class ReportAnswer { SENT, SAVED, NOT_SENT }
 
 /**
  * The build's version and build number as the app menu shows them.
@@ -33,3 +29,11 @@ data class BuildLabel(val version: String, val buildNumber: String)
  * the developer's error-tracking service; a build that reports nowhere keeps it on this device.
  */
 enum class ReportDestination { DEVELOPER, THIS_DEVICE }
+
+/** Where a bug report was opened from. */
+enum class ReportOrigin {
+    MENU,
+
+    /** "Report this" beside a refusal: only then does the report carry the refused verification's facts. */
+    REFUSAL,
+}

@@ -12,18 +12,30 @@ import kotlin.time.Duration.Companion.seconds
  */
 sealed interface NetworkAccess {
     /**
-     * A path to the network exists for this app. [restricted] says the path is one the member may want photos kept off:
-     * mobile data, a personal hotspot or any other network the platform treats as costly, or a network under Low Data
-     * Mode (iOS) / Data Saver (Android). Anything that only asks "is there a network" matches [Online] and ignores the
-     * flag.
+     * A path to the network exists for this app. [cost] says whether the path is one the member may want photos kept
+     * off: mobile data, a personal hotspot or any other network the platform treats as costly, or a network under Low
+     * Data Mode (iOS) / Data Saver (Android). Anything that only asks "is there a network" matches [Online] and ignores
+     * the cost.
      */
-    data class Online(val restricted: Boolean) : NetworkAccess
+    data class Online(val cost: NetworkCost) : NetworkAccess
 
     /** The device has no usable network: airplane mode, no signal, no Wi-Fi joined. */
     data object Offline : NetworkAccess
 
     /** A network exists, but the operating system withholds it from this app. */
     data object Blocked : NetworkAccess
+}
+
+/** Whether a network is one the member may want photos kept off ([NetworkAccess.Online]). */
+enum class NetworkCost {
+    UNRESTRICTED,
+    RESTRICTED,
+    ;
+
+    companion object {
+        /** From the platform's own answer. */
+        fun of(restricted: Boolean): NetworkCost = if (restricted) RESTRICTED else UNRESTRICTED
+    }
 }
 
 /**
@@ -68,7 +80,7 @@ data class NetworkNotice(val shown: NetworkAccess) {
 
     companion object {
         /** Nothing told: what an app that is away shows, so returning to the front never shows a stale notice. */
-        val HIDDEN: NetworkNotice = NetworkNotice(NetworkAccess.Online(restricted = false))
+        val HIDDEN: NetworkNotice = NetworkNotice(NetworkAccess.Online(NetworkCost.UNRESTRICTED))
 
         /** What the member is told once [sighting] is: the access read, or — unwatched — nothing. */
         fun of(sighting: NetworkSighting): NetworkNotice = when (sighting) {

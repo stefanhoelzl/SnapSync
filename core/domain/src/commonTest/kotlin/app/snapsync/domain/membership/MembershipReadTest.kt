@@ -7,9 +7,9 @@ import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.sharing.CaptureRange
 import app.snapsync.domain.sharing.CaptureRangeVerdict
 import app.snapsync.domain.sharing.Direction
+import app.snapsync.testids.testEventId
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertSame
 
@@ -41,10 +41,28 @@ class MembershipReadTest {
     }
 
     @Test
-    fun `an unreadable membership says why, and whether the store refused its row`() {
-        val locked = MembershipRead.Unavailable("locked")
-        assertEquals("locked", locked.detail)
-        assertFalse(locked.refused, "a store that cannot be read is no refused row")
-        assertEquals(true, MembershipRead.Unavailable("inverted", refused = true).refused)
+    fun `an unreadable membership says why`() {
+        val unreadable = listOf(MembershipRead.Unavailable("locked"), MembershipRead.Refused("inverted"))
+        assertEquals(listOf("locked", "inverted"), unreadable.map(MembershipRead.Unreadable::detail))
+    }
+
+    @Test
+    fun `an event about to be joined finds none, its own, another's, or a store it cannot read`() {
+        val held = MembershipRead.Joined(membership)
+        assertEquals(HeldMembership.SAME, HeldMembership.of(held, event.id))
+        assertEquals(HeldMembership.OTHER, HeldMembership.of(held, testEventId("other")))
+        assertEquals(HeldMembership.NONE, HeldMembership.of(MembershipRead.NotJoined(ConfirmedNotJoined()), event.id))
+        assertEquals(
+            HeldMembership.NONE,
+            HeldMembership.of(MembershipRead.Refused("inverted"), event.id),
+            "the join replaces a row this build refuses",
+        )
+        assertEquals(HeldMembership.UNREADABLE, HeldMembership.of(MembershipRead.Unavailable("locked"), event.id))
+    }
+
+    @Test
+    fun `a membership is active until its event's photos are deleted`() {
+        assertIs<Membership.Active>(Membership.of(event, membership.share, deleted = false))
+        assertIs<Membership.Deleted>(Membership.of(event, membership.share, deleted = true))
     }
 }

@@ -25,4 +25,11 @@ class CheckCadenceTest {
     fun `a read the clock puts in the future says nothing`() {
         assertEquals(CheckCadence.Due, CheckCadence.of(CheckedAt.At(ts("2026-07-22T12:00:01Z")), now))
     }
+
+    @Test
+    fun `a wake that asks the event now reads whatever the last read said`() {
+        val justNow = CheckedAt.At(ts("2026-07-22T11:59:00Z"))
+        assertEquals(CheckCadence.Due, CheckCadence.of(StateReadLimit.ALWAYS, justNow, now))
+        assertEquals(CheckCadence.NotYet, CheckCadence.of(StateReadLimit.HOURLY, justNow, now))
+    }
 }
