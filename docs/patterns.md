@@ -78,7 +78,9 @@ class OnSilentPush(runtime: Runtime, private val prelude: Prelude, …) : Backgr
   answer a failure gives).
 - **`run` orders and never decides.** Each step makes one call; what the step does is that call's. A `when` over a
   fact a use case or a query answered selects between steps — with a subject, no `else`, as an expression — and
-  nothing more. A decision is a domain verdict's. The `entrypoints` detekt tier holds the claim (threshold 4).
+  nothing more. A decision is a domain verdict's, and so is one that hides in another form: `true ->`, `takeIf`, `&&`,
+  a `?.let` that runs a step only when there is a value (section 17 lists them; `EntryPointShape`). The `entrypoints`
+  detekt tier holds the claim (threshold 4).
 - **The screen host is assembled by a step, not by the graph**: `AssembleHost` (entrypoints) builds the
   `StatusContainerHost`, installs the permission subscriptions, follows network returns and starts the UI
   collection, once, when a person first reaches the app (`OnForeground`, the UI's `onLive` or intents). A push, a
@@ -97,20 +99,24 @@ class OnSilentPush(runtime: Runtime, private val prelude: Prelude, …) : Backgr
   answer the screen needs it reads from the request's status.
 - State whose change starts work is **followed**, not polled: `Observation.follow(flow, entryPoint)` hands each
   emission to an entry point as a delivery, and the next waits for that run (`OnSelectionChanged`, `OnPhotoAccessChanged`,
-  `OnNetworkReturned`).
+  `OnNetworkReturned`). A change that must be kept whatever happens to its run goes through an inbound entry point
+  first: `follow(flow, arrived, entryPoint)` delivers it to `arrived` on the collecting thread, before the run it starts
+  can expire (`OnSelectionRead` withholds the recognition, then publishes the selection).
 - **What the membership reads decides which steps run, through one builder**:
   `membership(branch, Cached | Refreshed) { active { … } deleted { … } notJoined { … } }` reads the membership — as
   held, or after bringing an active one up to the server's word — and runs the steps of the branch it is in, each
   branch handed what it proves (the active membership, the deleted one, the evidence that none is held). A membership
   that cannot be read runs nothing; an omitted branch does nothing; a block that names none is refused
-  (`EntryPointShape`).
+  (`EntryPointShape`). A later step that needs the active membership takes it from the fact an earlier one answered
+  (`ReceivedCheck.Of(joined)`), never from a variable the block fills in.
 - **A use case's outcome carries what the member is told.** A refusal is one case of a sealed group whose `answer` is
   the request's answer (`EnrollOutcome.NotEnrolled.answer: JoinCommit`), so an entry point branches only on whether the
   operation went ahead, and the mapping is the use case's — unit-tested with it.
 - **A failure always says why** (`FailureCause`): the service failed (and how), it answered "no", or this phone could
   not. `ServiceFault.toldAs` is the condition told of an answer nothing could be done with. Neither is ever `null` or
   defaulted, so a new failure cannot be told as nothing.
-- A member's request is answered on its **status** (section 13): the entry point's first step is
+- A member's request is answered on its **status** (section 13): the entry point's first line marks it `begun`, so the
+  screen shows it running before anything can fail, and its first step is
   `ensure("answer") { status.settle(id, …) }`, so a run that ends early still answers, and the step that knows the
   outcome writes it with `done`.
 - `entrypoints/` sees the ports' vocabulary for its arguments and calls no port (`EntryPointsCallNoPortTest`).
@@ -158,7 +164,7 @@ abandoned; its `ensure`d steps come first, so a pass slow to unwind never costs 
 `withContext(NonCancellable)` unit, short and with nothing slow inside. Today: a top-up's job creation and its
 ledger row `REQUESTED` — a job the platform created is recorded before the pass can end, or the next top-up would
 create it again (each tier makes the pair one step — `SessionCreate` for the app's session, `OsQueueTier` for the
-OS's queue); `CreateJobs` checks cancellation **between** creations. A manifest publish and its record are a pair too: a
+OS's queue); `Items.untilStopped` checks cancellation **between** creations (`JobCreation`). A manifest publish and its record are a pair too: a
 snapshot the backend took is recorded before the pass ends. A walk is cancelled outright and records nothing; an
 import runs on, `outliving` its pass, and its own settlement (`OnImportSettled`) records what it did.
 
@@ -329,8 +335,12 @@ the format, the ports, the generated wire and the inbound log — never `applica
 
 - **Data translates and never decides.** Its only branch is an exhaustive `when` over a fact or a domain verdict,
   with a subject and no `else`, **used as an expression** — its value is the answer, so no case can quietly do nothing
-  (`DataShape`). No `if`. Loops, safe calls and typed catches of a library's exceptions pass; the decision a branch
-  stands for is a domain verdict (`RenewalVerdict`, `CredentialVerdict`, `VersionVerdict`).
+  (`DataShape`). No `if`, and none of the forms that hide one (section 17). Loops, a safe call whose value is used, a
+  name for a missing value (`?: Parsed.Refused(…)`) and typed catches of a library's exceptions pass; the decision a
+  branch stands for is a domain verdict (`RenewalVerdict`, `CredentialVerdict`, `GuardedWrite`). A platform's or a
+  column's Boolean becomes a type where it is read (`AlbumChoice.of(saved)`).
+- **Data takes values, never behaviour.** No function of the layer has a function-typed parameter but the few that only
+  run a block inside what they hold open — a database, a transaction, a lock (`NoFunctionParameters`, which names them).
 - **Nothing throws** (§15). A store answers what it read (`TokenRead`, `KeyIdRead`, `DeviceIdRead`, `MembershipRead`:
   the value, none, or `Unavailable` — never mistaken for absence) and what it wrote (`WriteOutcome`, `StoreWrite`). A
   statement runs through the `Databases` port's `OpenDatabase.execute`, whose adapter catches its platform's SQL
@@ -423,7 +433,7 @@ first is trust's `RefreshAttestation`, the step every wake's `Prelude` runs; the
 `application.membership`'s (`EnrollDevice`, `EnterMembership`, `LeaveEvent`, `RefreshMembership`, `ReconfigureEvent`,
 `RenameEvent`, `DeliverPendingLeaves`, `ClaimStateCheck`), and the small concepts' (`RegisterPush`, `SetMobileData`,
 `RearmHeartbeat`), the upload's, `application.upload`'s (`DeriveContribution`, `WalkOwnPhotos`, `RecordWalk`,
-`PlanTopUp`, `CreateJobs`, `SettlePresentedJobs`, `RecordFinishedUpload`, `ReturnLostUploads`, `SettleStoredUploads`,
+`PlanTopUp`, `LocateUpload`, `CreateJob`, `SettlePresentedJobs`, `RecordFinishedUpload`, `ReturnLostUploads`, `SettleStoredUploads`,
 `ReconcileUploader`, `StopUploads`), the manifest's, `application.sharing`'s (`PublishManifest`, `CheckSettleNeed`), receiving's (`application.receiving`: `PlanReceiving`, `StageDownload`, `RecordStaged`, `ImportNextStaged`, `RecognizeReceivedPhotos`, `StopReceiving` and their kin), and the album's (`application.album`: `EnsureEventAlbum`, `PlaceOwnPhotos`, `PlaceReceivedPhotos`, `AlbumForImport`, `MarkAlbumFilled`, `OwnAlbumPhotos`, `ReceivedAlbumPhotos`). A use case answers an `XOutcome`, and logs what it decided through the structured log;
 `:core:application` claims 3 / 3, measured on it (`config/detekt/application.yml`).
 
@@ -454,7 +464,7 @@ screen over the rows it changed would stay stale with no error anywhere.
 
 What the screen **asks** is a query, in `:core:query`: a read over the data layer, never a write
 (`QueryReadOnlyTest`) — the membership as shown (`MembershipQuery.shown`), the joined event's key and its invite
-(`EventKeyQuery`), the counts (`SharingProgressQuery`, `ReceivingProgress`), each a state the store's change notices
+(`EventKeyQuery`), the counts (`SharingProgressQuery`, `ReceivingProgressQuery`), each a state the store's change notices
 re-read while the app is in front. What the screen asks once is a **lookup** (`ScreenLookup`): an invite's event
 (`JoinDetailsLookup`), how many photos a range would share (`ShareableCountLookup`) — read on the composition lane,
 never on the thread that asked. A lookup asked inside an entry point's run (`SwitchLookup`) is on the lane already.
@@ -487,8 +497,9 @@ and the cipher. It holds its bytes as a `List<Byte>` (the domain holds no `ByteA
 
 ### Result naming
 
-One suffix per layer, strictly: a port's `XResult` · a read's `XRead` · a gateway's `XReply` · a use case's
-`XOutcome` · a domain decision's `XVerdict`. A case that means the same thing has the same name in each hierarchy —
+One suffix per kind, strictly: a port's `XResult` · a read's `XRead` · a store's write's `XWrite` · the backend's
+`XReply` · a use case's `XOutcome` · a domain decision's `XVerdict` · what a member's request is told, `XAnswer`. A port's
+write may answer an `XOutcome` too (`WriteOutcome`). A case that means the same thing has the same name in each hierarchy —
 `Ok(value)`, `Absent`, `Unreachable`, `Refused(reason)`, `Unavailable` — duplicated per hierarchy, since a sealed
 subclass cannot cross modules.
 
@@ -583,7 +594,16 @@ silent default. *Why:* a decision outside the domain is one no domain test sees.
 when (RegistrationVerdict.of(write, reply)) { is Applied -> …; NothingToDisable -> …; … }   // good
 if (reply.code == 3201L) …                                                                  // bad: decided in data
 ```
-*Gate:* `DataShape`, `EntryPointShape`.
+A decision is one in whatever form it is written, so data, the queries and the entry points use none of these:
+
+| form | allowed instead |
+|---|---|
+| `if`, a `when` without a subject, an `else` in a `when`, a `when` with a `true ->` or `false ->` branch | a verdict, minted by its `of` |
+| `takeIf`, `takeUnless`, `&&`, `\|\|` | the same |
+| `a ?: b()`, `a ?: return` | `a ?: Name`, `a ?: Constructor(…)`, `a ?: throw InvalidProgramState(…)`: a name for no value |
+| `a?.let { … }` (`run`, `also`, `apply`) with its value discarded — in an entry point, at all | `when (a) { null -> …; is T -> … }` for a `T` of the project's own; for a built-in type, which the iOS compile cannot prove exhaustive (`String`, `Long`, a `List`), a sealed answer instead of the nullable |
+
+*Gate:* `DataShape`, `QueryShape`, `EntryPointShape`.
 
 **No exceptions: outcomes are sealed.** An expected failure is a case of the answer (`XResult`, `XRead`, `XReply`,
 `XOutcome`, `XVerdict`, §14), never a throw; a library's failure is caught where it is translated, typed (§5); the one
@@ -603,7 +623,8 @@ unwired callback alike.
 class CutoffFormatter(private val now: CurrentInstant, …)     // good: a named reading
 class CutoffFormatter(private val now: () -> Instant, …)      // bad
 ```
-*Gate:* `NoFunctionTypes` (every core module).
+A function of `:core:data` takes no function either, except the block runners the rule names. *Gate:* `NoFunctionTypes`
+(every core module), `NoFunctionParameters` (`:core:data`).
 
 **No top-level functions.** A function lives on the type it belongs to — a verdict on its value, a translation on the
 translating object (`GalleryTranslation`), a parse helper on `Parsed`'s companion, a helper as a private member of the
@@ -655,9 +676,11 @@ same variability where a rig build is composed. *Gate:* `ModuleSetTest`, `MockCo
 
 | rule | gate |
 |---|---|
-| An entry point holds no `if`; a `when` only over a subject, every case named; a `membership { }` block names a branch | detekt `EntryPointShape` (`:core:entrypoints`) |
+| An entry point holds no `if` in any form (section 17); a `when` only over a subject, every case named; a `membership { }` block names a branch | detekt `EntryPointShape` (`:core:entrypoints`) |
 | A query only reads | `QueryReadOnlyTest` |
-| Data holds no `if`; a `when` only over a subject, every case named, used as an expression | detekt `DataShape` (`:core:data`) |
+| A query decides nothing: the entry points' and data's forms | detekt `QueryShape` (`:core:query`) |
+| Data holds no `if` in any form (section 17); a `when` only over a subject, every case named, used as an expression | detekt `DataShape` (`:core:data`) |
+| Data takes values, never behaviour, but for its block runners | detekt `NoFunctionParameters` (`:core:data`) |
 | Only an entry point calls a use case | `EntryPointCall` + `OptInPinsTest` |
 | A step is one call | detekt `OneCallPerStep` (`:core:entrypoints`) |
 | Only the runtime starts coroutines, shares a flow as state or holds a turn | detekt `CoroutinesInScheduling` (every core module but `scheduling`; `ownLock` lists the classes whose lock guards only their own state) |
