@@ -147,16 +147,16 @@ such membership is live.
     delete `Empty`, its `''` decoding, and every reader's `Empty` arm.
   - **Keep:** 12.sqm itself, until the migration chain is squashed again.
 - **3-field download task tags.**
-  - **What:** `TransferTag.parse` (`core/data/.../receiving/DownloadTransfers.kt`, `FIELDS` from three) reads tags
+  - **What:** `TransferTagText.parse` (`core/format/.../TransferTagText.kt`, `FIELDS` from three) reads tags
     written by a transfer that ≤0.4 started.
   - **Covered by:** the update test's downloads.db v3–v6 cases, whose received photo in flight finishes under 0.4's tag
     (`OlderInstalls.kt`, `startedWithNoEvent`).
-  - **Remove:** it and its cases in `TransferTagTest`, and `startedWithNoEvent`. Squash the downloads chain to a v7
+  - **Remove:** it and its cases in `StagedTransferTextTest`, and `startedWithNoEvent`. Squash the downloads chain to a v7
     baseline in the same PR, or the v3–v6 cases lose that photo.
 - **Download rows with an empty event.**
   - **What:** rows planned before 6.sqm, handled in:
-    - `StagingFolder.Legacy` (`core/domain/.../receiving/Transfers.kt`), which `StagedPath.of` stages in the root,
-      and `StagingFolder.of`'s empty event read as it
+    - `StagingFolder.Legacy` (`core/domain/.../receiving/Transfers.kt`), which `StagedPathText.of` stages in the root,
+      and the empty event `StagedPathText.folderOf` reads as it (`core/format/.../StagedPathText.kt`)
     - `landings` in `core/data/.../receiving/PathStatements.kt` (the root path kept in use) and `fetchedFor` in
       `core/application/.../receiving/Staging.kt` (a legacy folder names no event to open with)
     - `core/domain/.../event/SealVerdicts.kt` (`OpenVerdict.of`'s `fetchedFor: null`: the event joined then is the
@@ -291,8 +291,8 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
   - `UploadPause.LEGACY_RECORDS` and its check at the head of `UploadGateRead.read` (`core/data/.../upload/`).
   - `PushRegistrationRecord.legacy` / `moved` (`core/data/.../push/`: `push-registration/last-registered.txt` into the
     Preferences key) and its `files` parameter.
-  - `LegacyMembershipText` (`core/format/`, the 0.4 membership file's decoder and its `LegacyMembership` values),
-    read only by the copy.
+  - `LegacyMembershipText`, `LegacyManifestText`, `LegacyLeavesText` and `LegacyAlbumText` (`core/format/`, the 0.4
+    files' decoders and their values), and `LegacyProgress` (`core/domain/.../store/`), read only by the copy.
 - **Why:** a device that updated mid-event must keep its membership, its pending leaves and its albums — one the version
   gate refused too, which updates later.
 - **Covered by:** `AppUpdateIntegrationTest`'s cases at ledger.db v12–v13: the extension waits
@@ -302,7 +302,7 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
 - **Remove:** `data/legacy/` and its tests (`LegacyRecordsTest`, `LegacyFailuresTest`, `LegacyFiles`);
   `SharedDatabase`'s `legacy` parameter (and the `LegacyCopy`
   interface beside it, `core/data/.../store/SharedDatabase.kt`), `readiness`; the pause reason and its gate branch; the membership read's legacy answer; the push record's legacy
-  copy and its two tests; `LegacyMembershipText` and its test; `writeLegacyRecords`, `forgetLegacyRecords` and the `RECORDS_MOVED` layer
+  copy and its two tests; the four `Legacy…Text` decoders and their tests (`LegacyMembershipTextTest`, `LegacyRecordsTextTest`), `LegacyProgress`; `writeLegacyRecords`, `forgetLegacyRecords` and the `RECORDS_MOVED` layer
   in `OlderInstalls.kt`. Squash the ledger chain to a v14 baseline, or the update test's v12–v13 cases lose their
   membership. Add a migration that drops `legacyImport`. Then the `Files` adapter's
   not-found classification is no longer load-bearing for the leave decision (`FileAbsence.kt`, `docs/architecture.md` §11, "Entitlements & Info.plist").
