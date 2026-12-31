@@ -220,7 +220,10 @@ class Runtime(
         body: suspend () -> Unit,
     ): Expirable {
         val run = Expirable(trigger.label, completion, work)
-        val job = scope.launch(trigger + WorkElement(work), start = CoroutineStart.LAZY) { run.contained { body() } }
+        val abandoned = AbandonedPasses()
+        val job = scope.launch(trigger + WorkElement(work) + abandoned, start = CoroutineStart.LAZY) {
+            abandoned.endsAfterThem { run.contained { body() } }
+        }
         // The hold is begun on the delivering thread, before it returns: the operating system may suspend the process
         // the moment its callback returns, so time asked for later, from the lane, may never be asked for at all.
         run.attach(job)

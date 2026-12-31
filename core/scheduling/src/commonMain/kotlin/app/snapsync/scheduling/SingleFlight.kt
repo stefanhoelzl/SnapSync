@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
@@ -18,7 +19,8 @@ import kotlinx.coroutines.withContext
  * The process's single-flight runner of [Sequence]s (`docs/patterns.md`, "Sequences"). Owned by the [Runtime]: a
  * pass runs in the process scope, never in a waiter's, so a waiter whose time is up withdraws without cancelling
  * work others still wait for. A pass is cancelled only once **every** waiter of it has withdrawn — and a waiter
- * then gets its own cancellation, never another waiter's.
+ * then gets its own cancellation, never another waiter's. The last to withdraw ends only once the pass has unwound
+ * ([AbandonedPasses]).
  */
 internal class SingleFlight(private val runtime: Runtime) {
     private val lock = Mutex()
@@ -32,7 +34,8 @@ internal class SingleFlight(private val runtime: Runtime) {
             @Suppress("UNCHECKED_CAST")
             return slot.outcome.await() as Pass<R>
         } catch (cancelled: CancellationException) {
-            withContext(NonCancellable) { lock.withLock { slot.live().withdraw() } }
+            val abandoned = withContext(NonCancellable) { lock.withLock { slot.live().withdraw() } }
+            currentCoroutineContext()[AbandonedPasses]?.add(abandoned)
             throw cancelled
         }
     }
@@ -108,7 +111,10 @@ internal class SingleFlight(private val runtime: Runtime) {
         val outcome = CompletableDeferred<Pass<Any?>>()
         val pass: Deferred<Any?> = runtime.scope.async(start = CoroutineStart.LAZY) {
             val trigger = triggers.map(Trigger::of).reduceOrNull(Trigger::plus) ?: Trigger.of(flight.sequence.key)
-            withContext(trigger) { flight.sequence.passFor(asked, Run(runtime, trigger)) }
+            val abandoned = AbandonedPasses()
+            withContext(trigger + abandoned) {
+                abandoned.endsAfterThem { flight.sequence.passFor(asked, Run(runtime, trigger)) }
+            }
         }
 
         /** Slots whose pass yielded to this one: answered with this one's outcome. */
@@ -135,16 +141,23 @@ internal class SingleFlight(private val runtime: Runtime) {
             asked = flight.sequence.joinedAsk(yielded.asked, asked)
         }
 
-        /** One waiter stopped waiting. A pass nobody waits for any more is not run, or stops. */
-        fun withdraw() {
+        /**
+         * One waiter stopped waiting. A pass nobody waits for any more is not run, or stops: answers what then
+         * unwinds — the pass, and every pass that gave way to it — or nothing, while others wait.
+         */
+        fun withdraw(): List<Job> {
             waiters--
-            if (waiters > 0) return
+            if (waiters > 0) return emptyList()
             if (flight.next === this) {
                 flight.next = null
                 settle(Pass.Cut)
             }
             pass.cancel(CancellationException("every waiter of ${flight.sequence.key} has stopped waiting"))
+            return passes()
         }
+
+        /** This slot's pass and, through the chain of yields, every pass that gave way to it. */
+        private fun passes(): List<Job> = absorbed.flatMap { it.passes() } + pass
 
         /** The pass ended with [result]: a value, a failure, or a cancellation. */
         fun finish(result: Result<Any?>) {
