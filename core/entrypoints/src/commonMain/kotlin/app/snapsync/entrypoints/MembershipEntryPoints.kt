@@ -29,7 +29,7 @@ import app.snapsync.application.sharing.CountOwnPhotos
 import app.snapsync.application.upload.ReconcileUploader
 import app.snapsync.application.upload.StopUploads
 import app.snapsync.data.crypto.EventKeyStore
-import app.snapsync.data.crypto.KeepOutcome
+import app.snapsync.data.crypto.KeepWrite
 import app.snapsync.data.gallery.GrantRead
 import app.snapsync.domain.album.AlbumAsk
 import app.snapsync.domain.membership.CheckCadence
@@ -39,8 +39,9 @@ import app.snapsync.domain.membership.JoinCommit
 import app.snapsync.domain.membership.LeftMembership
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
-import app.snapsync.domain.membership.RenameResult
-import app.snapsync.domain.membership.SettingsResult
+import app.snapsync.domain.membership.ReceivedCheck
+import app.snapsync.domain.membership.RenameAnswer
+import app.snapsync.domain.membership.SettingsAnswer
 import app.snapsync.domain.membership.SwitchVerdict
 import app.snapsync.domain.push.PushTrigger
 import app.snapsync.domain.receiving.ReceivedAsk
@@ -103,11 +104,11 @@ class Enrolling(
 ) {
     suspend fun run(id: RequestId, admitted: Admitted, on: DeliveryRun) = on.steps {
         when (val kept = required { keys.keep(admitted.key, admitted.membership.event.id) }) {
-            is KeepOutcome.Kept -> when (val enrolled = required { enroll(admitted, kept.evidence) }) {
+            is KeepWrite.Kept -> when (val enrolled = required { enroll(admitted, kept.evidence) }) {
                 is EnrollOutcome.Enrolled -> required { joining.run(id, enrolled.evidence, on) }
                 is EnrollOutcome.NotEnrolled -> required { statuses.join.done(id, enrolled.answer) }
             }
-            is KeepOutcome.Refused -> required { statuses.join.done(id, JoinCommit.Failed(FailureCause.OnDevice)) }
+            is KeepWrite.Refused -> required { statuses.join.done(id, JoinCommit.Failed(FailureCause.OnDevice)) }
         }
     }
 }
@@ -143,11 +144,11 @@ class OnInviteForOtherEvent(
         statuses.switch.begun(arg.id)
         ensure("answer") { statuses.switch.settle(arg.id, SwitchVerdict.Ask) }
         val facts = required { lookup.facts() }
-        val holds = when (facts.needsReceivedCheck) {
-            true -> required { held.run(on) }
-            false -> null
+        val holding = when (val check = facts.receivedCheck) {
+            is ReceivedCheck.Of -> required { held.run(check.joined, on) }
+            ReceivedCheck.NotNeeded -> null
         }
-        required { statuses.switch.done(arg.id, SwitchVerdict.of(facts, holds, arg.invite)) }
+        required { statuses.switch.done(arg.id, SwitchVerdict.of(facts, holding, arg.invite)) }
     }
 }
 
@@ -161,7 +162,7 @@ class OnSettingsChanged(
 ) : BackgroundEntryPoint<SettingsRequest>(runtime) {
     override suspend fun run(arg: SettingsRequest, on: DeliveryRun) = on.steps {
         statuses.settings.begun(arg.id)
-        ensure("answer") { statuses.settings.settle(arg.id, SettingsResult.NotCurrent) }
+        ensure("answer") { statuses.settings.settle(arg.id, SettingsAnswer.NotCurrent) }
         membership(membership, Freshness.Cached) {
             active { joined ->
                 when (val saved = required { reconfigure(joined, arg.choice) }) {
@@ -182,7 +183,7 @@ class OnRenameRequested(
 ) : BackgroundEntryPoint<RenameRequest>(runtime) {
     override suspend fun run(arg: RenameRequest, on: DeliveryRun) = on.steps {
         statuses.rename.begun(arg.id)
-        ensure("answer") { statuses.rename.settle(arg.id, RenameResult.Failed(FailureCause.OnDevice)) }
+        ensure("answer") { statuses.rename.settle(arg.id, RenameAnswer.Failed(FailureCause.OnDevice)) }
         membership(membership, Freshness.Cached) {
             active { joined ->
                 val renamed = required { rename(joined, arg.event, arg.name) }
@@ -302,7 +303,7 @@ class AfterSettings(
             ReceivingVerdict.SharesOnly -> isolated("stop receiving") { stop(StopReason.SharesOnly(saved)) }
             ReceivingVerdict.KeyLost -> Unit
         }
-        required { statuses.settings.done(id, SettingsResult.Saved) }
+        required { statuses.settings.done(id, SettingsAnswer.Saved) }
     }
 }
 
@@ -438,15 +439,15 @@ class EndOfWake(
     private val received: ReceivedPositionReport,
 ) {
     suspend fun run(kind: WakeKind, on: Run) = on.steps {
-        when (kind.checksPhotos) {
-            true -> required { photoCheck.run(on) }
-            false -> Unit
+        when (kind.photoCheck) {
+            EndPhotoCheck.RUNS -> required { photoCheck.run(on) }
+            EndPhotoCheck.SKIPPED -> Unit
         }
         isolated("pending leaves") { deliver() }
         required { settle.run(on) }
         membership(membership, Freshness.Cached) {
             active { joined ->
-                when (required { claim(joined, kind.boundsEventRead) }) {
+                when (required { claim(joined, kind.stateRead) }) {
                     CheckCadence.Due -> required { stateRefresh.run(on) }
                     CheckCadence.NotYet -> Unit
                 }
@@ -472,13 +473,15 @@ object MembershipEntryPoints {
     }
 
     /** The active membership held, if any, brought up to the server's word. */
-    private suspend fun Steps.refreshed(of: MembershipBranch) =
-        of.query.active()?.let { active -> required { of.refresh(active) } }
+    private suspend fun Steps.refreshed(of: MembershipBranch) = when (val active = of.query.active()) {
+        null -> Unit
+        is Membership.Active -> required { of.refresh(active) }.let { }
+    }
 
     private suspend fun read(read: MembershipRead, branches: MembershipBranches) = when (read) {
         is MembershipRead.Joined -> held(read.membership, branches)
         is MembershipRead.NotJoined -> branches.notJoined.run(read.evidence)
-        is MembershipRead.Unavailable -> log.i("membership: unreadable, nothing to do")
+        is MembershipRead.Unreadable -> log.i("membership: unreadable, nothing to do")
     }
 
     private suspend fun held(held: Membership, branches: MembershipBranches) = when (held) {

@@ -19,8 +19,8 @@ import app.snapsync.ports.LinkDelivery
 class LinkReading {
     private val log = Log("LinkReading").unlabelled
 
-    /** The invite [delivery] opens, read, or `null` when it opens none. */
-    fun inviteIn(delivery: LinkDelivery): InviteLinkVerdict? {
+    /** What [delivery] opens. */
+    fun read(delivery: LinkDelivery): LinkRead {
         val verdict = when (delivery) {
             is LinkDelivery.Link -> InviteLinkText.parse(delivery.url)
             is LinkDelivery.InstallReferrer ->
@@ -28,7 +28,7 @@ class LinkReading {
             is LinkDelivery.NotALink, is LinkDelivery.NoUrl -> null
         }
         log.i("delivered", "hook" of delivery.hook, "from" of describe(delivery), "opens" of opened(verdict))
-        return verdict
+        return verdict?.let(LinkRead::Opens) ?: LinkRead.OpensNothing
     }
 
     /** What was read, for the line: never the link itself. */
@@ -46,4 +46,13 @@ class LinkReading {
         is LinkDelivery.NotALink -> "kind=${delivery.kind ?: "«none»"}"
         is LinkDelivery.NoUrl -> "url=«absent»"
     }
+}
+
+/** What the app was opened with. */
+sealed interface LinkRead {
+    /** An [invite], as far as it could be read. */
+    data class Opens(val invite: InviteLinkVerdict) : LinkRead
+
+    /** Nothing: no link, or one that is no invite of this app's. */
+    data object OpensNothing : LinkRead
 }

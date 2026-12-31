@@ -4,7 +4,6 @@ import app.snapsync.domain.report.Fact
 import app.snapsync.format.DeviceLogText
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileResult
-import app.snapsync.ports.FileTail
 import app.snapsync.ports.Files
 
 /**
@@ -30,26 +29,12 @@ class DeviceLogTails(private val files: Files) {
     /** The last [maxBytes]-ish bytes of [process]'s log, line-aligned. */
     fun tail(process: LoggingProcess, maxBytes: Int): Fact<String> =
         when (val read = files.readTail(process.area, process.file, maxBytes)) {
-            is FileResult.Ok -> text(read.value)
+            is FileResult.Ok -> held(DeviceLogText.tail(read.value.bytes, read.value.cut))
             FileResult.NotFound -> Fact.Unsupported
             FileResult.AreaUnavailable -> Fact.Failed("the ${process.named} log's area is unavailable")
             is FileResult.Denied -> Fact.Failed("the ${process.named} log was denied: ${read.detail}")
             is FileResult.Failed -> Fact.Failed("the ${process.named} log could not be read: ${read.detail}")
         }
 
-    /** The tail as text: none when it holds nothing. */
-    private fun text(tail: FileTail): Fact<String> = when (tail.bytes.isEmpty()) {
-        true -> Fact.Unsupported
-        false -> Fact.Known(aligned(tail.bytes.decodeToString(), tail.cut))
-    }
-
-    /**
-     * A cut tail from its first whole line — the log is UTF-8, and a tail may start mid-codepoint, which decodes to a
-     * replacement character and goes with that partial line. A cut tail with no newline at all is one very long line,
-     * kept whole: dropping it would return nothing.
-     */
-    private fun aligned(text: String, cut: Boolean): String = when (cut) {
-        true -> text.substringAfter('\n', missingDelimiterValue = text)
-        false -> text
-    }
+    private fun held(text: String?): Fact<String> = text?.let { Fact.Known(it) } ?: Fact.Unsupported
 }

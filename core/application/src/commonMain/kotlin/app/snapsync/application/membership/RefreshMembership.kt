@@ -3,9 +3,9 @@ package app.snapsync.application.membership
 import app.snapsync.application.EntryPointCall
 import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.data.event.EventDirectory
-import app.snapsync.data.membership.MarkResult
+import app.snapsync.data.membership.MarkWrite
 import app.snapsync.data.membership.MembershipRepository
-import app.snapsync.data.membership.UpdateResult
+import app.snapsync.data.membership.UpdateWrite
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.event.KeyPresence
 import app.snapsync.domain.membership.DeletionVerdict
@@ -35,10 +35,10 @@ class RefreshMembership(
         }
     }
 
-    private fun marked(marked: MarkResult): RefreshOutcome = when (marked) {
-        is MarkResult.Marked -> RefreshOutcome.Deleted(marked.deleted)
-        MarkResult.Superseded -> RefreshOutcome.Superseded
-        is MarkResult.Failed -> RefreshOutcome.Inconclusive
+    private fun marked(marked: MarkWrite): RefreshOutcome = when (marked) {
+        is MarkWrite.Marked -> RefreshOutcome.Deleted(marked.deleted)
+        MarkWrite.Superseded -> RefreshOutcome.Superseded
+        is MarkWrite.Failed -> RefreshOutcome.Inconclusive
     }
 
     private fun updated(active: Membership.Active, update: MembershipUpdate): RefreshOutcome = when (update) {
@@ -46,11 +46,11 @@ class RefreshMembership(
         MembershipUpdate.Unchanged -> RefreshOutcome.Current(active)
     }
 
-    private fun written(active: Membership.Active, written: UpdateResult): RefreshOutcome = when (written) {
-        is UpdateResult.Updated -> RefreshOutcome.Current(written.active)
-        UpdateResult.Superseded -> RefreshOutcome.Superseded
+    private fun written(active: Membership.Active, written: UpdateWrite): RefreshOutcome = when (written) {
+        is UpdateWrite.Updated -> RefreshOutcome.Current(written.active)
+        UpdateWrite.Superseded -> RefreshOutcome.Superseded
         // The next refresh converges it again: nothing a member relies on waits for this one.
-        is UpdateResult.Failed -> RefreshOutcome.Current(active)
+        is UpdateWrite.Failed -> RefreshOutcome.Current(active)
     }
 }
 

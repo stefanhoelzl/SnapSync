@@ -17,8 +17,8 @@ class ChangedElsewhere(shared: SharedDatabase, downloads: DownloadDatabaseFile) 
         mapOf(LEDGER_DB_NAME to shared.changes, DOWNLOADS_DB_NAME to downloads.changes)
 
     /** Another process committed to the database [name]. */
-    fun changed(name: String) {
-        byName[name]?.announce()
-            ?: log.unlabelled.w("another process changed a database no store opens", "database" of name)
+    fun changed(name: String) = when (val changes = byName[name]) {
+        null -> log.unlabelled.w("another process changed a database no store opens", "database" of name)
+        is StoreChanges -> changes.announce()
     }
 }

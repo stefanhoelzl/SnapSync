@@ -2,9 +2,9 @@ package app.snapsync.application.membership
 
 import app.snapsync.application.EntryPointCall
 import app.snapsync.data.membership.MembershipRepository
-import app.snapsync.data.membership.UpdateResult
+import app.snapsync.data.membership.UpdateWrite
 import app.snapsync.domain.membership.Membership
-import app.snapsync.domain.membership.SettingsResult
+import app.snapsync.domain.membership.SettingsAnswer
 import app.snapsync.domain.membership.Share
 import app.snapsync.domain.membership.ShareChoice
 import app.snapsync.domain.sharing.CaptureRange
@@ -33,10 +33,10 @@ class ReconfigureEvent(private val membership: MembershipRepository) {
         is CaptureRangeVerdict.Refused -> ReconfigureOutcome.Refused
     }
 
-    private fun saved(saved: UpdateResult): ReconfigureOutcome = when (saved) {
-        is UpdateResult.Updated -> ReconfigureOutcome.Saved(saved.active)
-        UpdateResult.Superseded -> ReconfigureOutcome.NotCurrent
-        is UpdateResult.Failed -> ReconfigureOutcome.SaveFailed
+    private fun saved(saved: UpdateWrite): ReconfigureOutcome = when (saved) {
+        is UpdateWrite.Updated -> ReconfigureOutcome.Saved(saved.active)
+        UpdateWrite.Superseded -> ReconfigureOutcome.NotCurrent
+        is UpdateWrite.Failed -> ReconfigureOutcome.SaveFailed
     }
 }
 
@@ -47,21 +47,21 @@ sealed interface ReconfigureOutcome {
 
     /** Nothing changed; [answer] is what the member is told. */
     sealed interface NotSaved : ReconfigureOutcome {
-        val answer: SettingsResult
+        val answer: SettingsAnswer
     }
 
     /** The range breaks the share-range rule: nothing changed. */
     data object Refused : NotSaved {
-        override val answer = SettingsResult.Refused
+        override val answer = SettingsAnswer.Refused
     }
 
     /** It could not be saved: nothing changed. */
     data object SaveFailed : NotSaved {
-        override val answer = SettingsResult.SaveFailed
+        override val answer = SettingsAnswer.SaveFailed
     }
 
     /** The membership the settings were for is no longer the active one: nothing changed. */
     data object NotCurrent : NotSaved {
-        override val answer = SettingsResult.NotCurrent
+        override val answer = SettingsAnswer.NotCurrent
     }
 }

@@ -5,7 +5,7 @@ package app.snapsync.presentation
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
-import app.snapsync.domain.membership.SettingsResult
+import app.snapsync.domain.membership.SettingsAnswer
 import app.snapsync.domain.request.SettingsRequest
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
@@ -59,7 +59,7 @@ class SettingsQueueTest {
         val log = TestLog()
 
         /** Where every change the door takes is saved, and answered — each recorded as it is handed over. */
-        val saved = TestCommands(reconfigure = { SettingsResult.Saved }).apply {
+        val saved = TestCommands(reconfigure = { SettingsAnswer.Saved }).apply {
             handedOver = { request ->
                 if (request is SettingsRequest) reconfigured += request.choice.direction
             }

@@ -49,15 +49,3 @@ enum class KeyMatch {
         fun of(held: EventKeyId, named: EventKeyId): KeyMatch = if (held == named) OURS else OTHER
     }
 }
-
-/** Whether a new event is created encrypted. */
-enum class NewEventEncryption {
-    ENCRYPTED,
-    PLAIN,
-    ;
-
-    companion object {
-        /** For a build that asks for plain events, or does not. */
-        fun of(asksForPlain: Boolean): NewEventEncryption = if (asksForPlain) PLAIN else ENCRYPTED
-    }
-}

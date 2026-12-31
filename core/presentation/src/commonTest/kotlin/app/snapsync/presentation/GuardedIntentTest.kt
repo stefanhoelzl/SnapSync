@@ -4,7 +4,7 @@ import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.event.EventStart
-import app.snapsync.domain.membership.RenameResult
+import app.snapsync.domain.membership.RenameAnswer
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.sharing.PhotoGrant
@@ -72,7 +72,7 @@ class GuardedIntentTest {
     private fun onHost(
         spy: Spy,
         config: MutableStateFlow<TestMembership?>,
-        rename: suspend (EventId, String) -> RenameResult? = { _, _ -> null },
+        rename: suspend (EventId, String) -> RenameAnswer? = { _, _ -> null },
         body: suspend (StatusContainerHost) -> Unit,
     ) = runTest {
         withContext(Dispatchers.Default) {
@@ -175,7 +175,7 @@ class GuardedIntentTest {
         // The sheet closes itself on a success. Each edit's answer is keyed by its own request, so an answer that
         // landed for an earlier edit is none of the next one's: reopening the sheet shows a fresh edit.
         val spy = Spy()
-        onHost(spy, MutableStateFlow(CONFIG), rename = { _, _ -> RenameResult.Renamed }) { host ->
+        onHost(spy, MutableStateFlow(CONFIG), rename = { _, _ -> RenameAnswer.Renamed }) { host ->
             host.onRenameEvent(CONFIG.eventId.value, "Lake week")
             host.stateWhere("the rename answered") { (it.layer as? Layer.Joined)?.renameState == RenameState.Succeeded }
             host.onIntent(UiIntent.RenameOpen)

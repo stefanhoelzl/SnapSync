@@ -2,6 +2,7 @@ package app.snapsync.data.receiving
 
 import app.snapsync.domain.receiving.StagedEvidence
 import app.snapsync.domain.receiving.StagedPath
+import app.snapsync.format.StagedPathText
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.FileArea
@@ -41,7 +42,7 @@ class StagingArea(private val files: Files) {
      * Every staged file on disk — or that the directory could not be read, which is never "nothing staged": a sweep
      * that read a failed listing as empty would find nothing to keep.
      */
-    fun listed(): Listed = when (val listed = files.list(FileArea.SHARED, StagedPath.ROOT)) {
+    fun listed(): Listed = when (val listed = files.list(FileArea.SHARED, StagedPathText.ROOT)) {
         is FileResult.Ok -> Listed.Files(listed.value.map(::StagedPath))
         is FileFailure -> Listed.Unreadable("$listed")
     }

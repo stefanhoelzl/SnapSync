@@ -73,11 +73,13 @@ class DeviceListing(
      * A listing that decodes but names an asset this build cannot read will not heal, unlike the network: its own
      * case, so it is told louder — and none of it is seeded, rather than a part.
      */
-    private fun listedOf(items: List<ItemRead>): ListingRead = when (items.none { it is ItemRead.Unreadable }) {
-        true -> ListingRead.Listed(items.mapNotNull { (it as? ItemRead.Stored)?.bytes })
-        false -> ListingRead.Unreadable(
-            "${items.count { it is ItemRead.Unreadable }} listed resource(s) name no readable asset",
-        )
+    private fun listedOf(items: List<ItemRead>): ListingRead {
+        val unreadable = items.filterIsInstance<ItemRead.Unreadable>()
+        return when (unreadable.firstOrNull()) {
+            null -> ListingRead.Listed(items.filterIsInstance<ItemRead.Stored>().map { it.bytes })
+            is ItemRead.Unreadable ->
+                ListingRead.Unreadable("${unreadable.size} listed resource(s) name no readable asset")
+        }
     }
 
     private fun stored(listing: Listing, item: StoredResource): ItemRead =

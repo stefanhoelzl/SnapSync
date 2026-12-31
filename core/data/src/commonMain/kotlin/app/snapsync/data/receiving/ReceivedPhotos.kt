@@ -16,6 +16,7 @@ import app.snapsync.domain.event.EventId
 import app.snapsync.domain.receiving.MintsRecognised
 import app.snapsync.domain.receiving.ReceivedPhotoName
 import app.snapsync.domain.receiving.Recognised
+import app.snapsync.domain.receiving.RecognitionRecord
 import app.snapsync.domain.sharing.Received
 import app.snapsync.ports.Databases
 import app.snapsync.ports.DbOpen
@@ -83,7 +84,10 @@ class ReceivedPhotos(private val file: DownloadDatabaseFile) : ReceivedPhotosRea
     /** Always ready: a read-write open creates and migrates, so this process never finds the store at an old schema. */
     override suspend fun readiness(): ReceivedReadiness = ReceivedReadiness.Ready
 
-    override suspend fun received(): ReceivedRead = receivedOf(file.execute(::receivedIn))
+    override suspend fun received(): ReceivedRead = recorded()
+
+    /** The received photos, for a delivery that must decide before it returns. */
+    fun recorded(): ReceivedRead = receivedOf(file.execute(::receivedIn))
 
     override suspend fun recognition(event: EventId): RecognitionRead =
         recognitionOf(file.execute { q -> recognised(q, event) }, event)
@@ -99,7 +103,7 @@ class ReceivedPhotos(private val file: DownloadDatabaseFile) : ReceivedPhotosRea
      * Withdraw [event]'s recognition: the photos the app can see now include marked ones no pass has recognised, so
      * nothing of the membership may be shared until the next pass has.
      */
-    suspend fun withdrawRecognition(event: EventId): StoreWrite =
+    fun withdrawRecognition(event: EventId): StoreWrite =
         written(file.execute { q -> q.unmarkRecognised(Stored.Valid(event)).let { } })
 
     /** The reads both the app's and the extension's view of the download store share. */
@@ -112,9 +116,8 @@ class ReceivedPhotos(private val file: DownloadDatabaseFile) : ReceivedPhotosRea
                 .mapTo(mutableSetOf(), ReceivedPhotoName::token),
         )
 
-        internal fun recognised(q: DownloadStoreQueries, event: EventId): Boolean = q.isRecognised(
-            Stored.Valid(event),
-        ).executeAsOne()
+        internal fun recognised(q: DownloadStoreQueries, event: EventId): RecognitionRecord =
+            RecognitionRecord.of(recorded = q.isRecognised(Stored.Valid(event)).executeAsOne())
 
         internal fun receivedOf(read: DbResult<Received>): ReceivedRead = when (read) {
             is DbResult.Ok -> ReceivedRead.Ok(read.value)
@@ -122,10 +125,10 @@ class ReceivedPhotos(private val file: DownloadDatabaseFile) : ReceivedPhotosRea
         }
 
         @OptIn(MintsRecognised::class)
-        internal fun recognitionOf(read: DbResult<Boolean>, event: EventId): RecognitionRead = when (read) {
+        internal fun recognitionOf(read: DbResult<RecognitionRecord>, event: EventId): RecognitionRead = when (read) {
             is DbResult.Ok -> when (read.value) {
-                true -> RecognitionRead.Recognised(Recognised(event))
-                false -> RecognitionRead.NotRecognised
+                RecognitionRecord.RECORDED -> RecognitionRead.Recognised(Recognised(event))
+                RecognitionRecord.NOT_RECORDED -> RecognitionRead.NotRecognised
             }
             is DbResult.Failed -> RecognitionRead.Unavailable(read.detail)
         }
@@ -169,7 +172,12 @@ class ReceivedPhotosReader(private val databases: Databases) : ReceivedPhotosRea
         is Found.Failed -> RecognitionRead.Unavailable(found.detail)
     }
 
-    private suspend fun found(): Found = lock.withLock { opened?.let(Found::Open) ?: opening() }
+    private suspend fun found(): Found = lock.withLock {
+        when (val open = opened) {
+            null -> opening()
+            is OpenDatabase -> Found.Open(open)
+        }
+    }
 
     private fun opening(): Found = when (
         val open = databases.open(

@@ -5,13 +5,15 @@ import app.snapsync.data.event.EventDirectory
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.event.Event
-import app.snapsync.domain.event.EventLookupFact
+import app.snapsync.domain.event.EventLookupRead
 import app.snapsync.domain.event.EventPhase
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.event.KeyVerdict
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.membership.SwitchFacts
+import app.snapsync.domain.program.Occurrence
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.query.ScreenLookup
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,7 +34,7 @@ class MembershipQuery(private val membership: MembershipRepository) {
     /** The active membership held, or `null` when none is — a deleted one, none at all, or one that cannot be read. */
     fun active(): Membership.Active? = when (val read = state.value) {
         is MembershipRead.Joined -> read.membership as? Membership.Active
-        is MembershipRead.NotJoined, is MembershipRead.Unavailable -> null
+        is MembershipRead.NotJoined, is MembershipRead.Unreadable -> null
     }
 }
 
@@ -70,22 +72,25 @@ private class ShownFlow(private val membership: MembershipRepository) : StateFlo
     override val replayCache: List<MembershipShown> get() = listOf(value)
 
     override suspend fun collect(collector: FlowCollector<MembershipShown>): Nothing {
-        var told: Any? = NothingTold
+        var told: MembershipShown? = null
         membership.state.collect { read ->
             val shown = read.shown()
-            if (shown != told) collector.emit(shown)
+            collector.tell(shown, Occurrence.of(seenBefore = shown == told))
             told = shown
         }
     }
 
+    private suspend fun FlowCollector<MembershipShown>.tell(shown: MembershipShown, occurrence: Occurrence) =
+        when (occurrence) {
+            Occurrence.FIRST -> emit(shown)
+            Occurrence.AGAIN -> Unit
+        }
+
     private fun MembershipRead.shown(): MembershipShown = when (this) {
         is MembershipRead.Joined -> MembershipShown.Held(this.membership)
-        is MembershipRead.NotJoined -> MembershipShown.None
-        is MembershipRead.Unavailable -> if (refused) MembershipShown.None else MembershipShown.Unreadable
+        is MembershipRead.NotJoined, is MembershipRead.Refused -> MembershipShown.None
+        is MembershipRead.Unavailable -> MembershipShown.Unreadable
     }
-
-    /** What was told before anything was: unequal to every membership and to none. */
-    private object NothingTold
 }
 
 /**
@@ -100,26 +105,26 @@ class JoinDetailsLookup(
     override suspend fun read(arg: InviteLink): JoinDetails = when (
         val found = directory.lookup(arg.event, arg.key?.let(ids::identify), lastKnown = null)
     ) {
-        is EventLookupFact.Found -> keyed(arg, found)
+        is EventLookupRead.Found -> keyed(arg, found)
         // Named only under a key the invite does not carry: the invite is not the whole invite.
-        is EventLookupFact.Withheld -> JoinDetails.WrongLink
-        EventLookupFact.NotFound -> JoinDetails.NotFound
-        is EventLookupFact.Unanswered -> JoinDetails.Unanswered(found.fault, found.retryAfterSeconds)
+        is EventLookupRead.Withheld -> JoinDetails.WrongLink
+        EventLookupRead.NotFound -> JoinDetails.NotFound
+        is EventLookupRead.Unanswered -> JoinDetails.Unanswered(found.fault, found.retryAfterSeconds)
     }
 
     override fun about(arg: InviteLink): String = "eventId=${arg.event}"
 
-    private fun keyed(invite: InviteLink, found: EventLookupFact.Found): JoinDetails =
+    private fun keyed(invite: InviteLink, found: EventLookupRead.Found): JoinDetails =
         when (found.event.encryption.openedBy(invite.key?.let(ids::identify))) {
-            is KeyVerdict.Opens -> JoinDetails.Found(found.event, found.completed)
+            is KeyVerdict.Opens -> JoinDetails.Found(found.event, found.photos)
             KeyVerdict.WrongKey -> JoinDetails.WrongLink
         }
 }
 
 /** What the join screen found for an invite. */
 sealed interface JoinDetails {
-    /** [event] as the server holds it; [completed] when its photos are deleted already. */
-    data class Found(val event: Event, val completed: Boolean) : JoinDetails
+    /** [event] as the server holds it, and whether its [photos] are deleted already. */
+    data class Found(val event: Event, val photos: EventPhotos) : JoinDetails
 
     /** The invite's key does not open the event. */
     data object WrongLink : JoinDetails
@@ -141,21 +146,15 @@ class SwitchLookup(
 ) {
     suspend fun facts(): SwitchFacts = when (val held = membership.read()) {
         is MembershipRead.Joined -> held(held.membership)
-        is MembershipRead.NotJoined, is MembershipRead.Unavailable -> SwitchFacts.Undecided
+        is MembershipRead.NotJoined, is MembershipRead.Unreadable -> SwitchFacts.Undecided
     }
 
     private suspend fun held(held: Membership): SwitchFacts = when (held) {
         is Membership.Deleted -> SwitchFacts.Deleted
         is Membership.Active -> when (held.event.range.phaseAt(clock.now())) {
-            EventPhase.Ended -> served(directory.lookup(held.event.id, key = null, lastKnown = held.event.name))
+            EventPhase.Ended ->
+                SwitchFacts.of(held, directory.lookup(held.event.id, key = null, lastKnown = held.event.name))
             EventPhase.Upcoming, EventPhase.Running -> SwitchFacts.Undecided
         }
-    }
-
-    private fun served(lookup: EventLookupFact): SwitchFacts = when (lookup) {
-        is EventLookupFact.Found -> SwitchFacts.served(lookup.event, lookup.completed)
-        // Every other answer is undecided — a withheld name among them, which a membership's own read, knowing the
-        // name, never meets.
-        else -> SwitchFacts.Undecided
     }
 }

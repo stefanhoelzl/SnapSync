@@ -94,5 +94,6 @@ coverage {
     // → 86/64 in phase 38 (missing levers and world events). Measured 86.51 / 64.88 %, two runs.
     // → 92/76 in phase 43 (coverage to the goal): the file and Keychain faults, an Android phone's proof, and the id
     // columns' one empty text. Measured 92.23 / 76.31 %, three runs.
-    integration(instructions = 92, branches = 76)
+    // → 93/77 when its texts moved to `:core:format`. Measured 93.42 / 77.64 %.
+    integration(instructions = 93, branches = 77)
 }

@@ -1,7 +1,6 @@
 package app.snapsync.application.upload
 
 import app.snapsync.application.EntryPointCall
-import app.snapsync.application.upload.CreateJobs.Companion.endedPass
 import app.snapsync.data.upload.OfferedRetry
 import app.snapsync.data.upload.OsQueueDrain
 import app.snapsync.data.upload.OsQueueTier
@@ -12,6 +11,7 @@ import app.snapsync.data.upload.SendFrom
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.sharing.SelectionPolicy
+import app.snapsync.domain.sharing.Sharing
 import app.snapsync.domain.upload.UploadPass
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.inbound.Field.Companion.of
@@ -60,9 +60,9 @@ class SettlePresentedJobs(
     }
 
     /** The photos among [rows] the membership shares now: none when it shares nothing, else what its policy admits. */
-    private fun shared(policy: SelectionPolicy, rows: List<UploadRow>): Set<AssetId> = when (policy.contributes) {
-        true -> policy.admitRecorded(rows.map { it.recorded }).mapTo(mutableSetOf()) { it.assetId }
-        false -> emptySet()
+    private fun shared(policy: SelectionPolicy, rows: List<UploadRow>): Set<AssetId> = when (policy.sharing) {
+        Sharing.SHARES -> policy.admitRecorded(rows.map { it.recorded }).mapTo(mutableSetOf()) { it.assetId }
+        Sharing.SHARES_NOTHING -> emptySet()
     }
 
     private suspend fun retried(event: EventId, offered: OfferedRetry, shared: Boolean) = when (shared) {
@@ -75,7 +75,10 @@ class SettlePresentedJobs(
 
     private suspend fun recreated(event: EventId, returned: List<Pair<UploadRow.Discovered, SendFrom>>): UploadPass {
         for ((row, from) in returned) {
-            tier.create(event, row, from).endedPass()?.let { return it }
+            when (val outcome = JobOutcome.of(tier.create(event, row, from))) {
+                JobOutcome.GoesOn -> Unit
+                is JobOutcome.EndsPass -> return outcome.pass
+            }
         }
         return UploadPass.CAUGHT_UP
     }

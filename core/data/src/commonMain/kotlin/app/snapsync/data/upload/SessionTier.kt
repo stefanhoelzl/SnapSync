@@ -3,6 +3,7 @@ package app.snapsync.data.upload
 import app.snapsync.data.crypto.UploadSeal
 import app.snapsync.data.crypto.UploadSealing
 import app.snapsync.domain.event.EventId
+import app.snapsync.domain.upload.PlainSend
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.ports.TransferSession
 import app.snapsync.ports.TransferSource
@@ -50,8 +51,8 @@ class SessionTier(
         is UploadSeal.Sealed -> fromFiles.sent(upload, seal.order)
     }
 
-    private suspend fun plain(upload: SessionUpload): CreateAnswer = when (session.takesResources) {
-        true -> create.made(upload, TransferSource.Resource(upload.handle), upload.request.headers).answer
-        false -> fromFiles.sent(upload, order = null)
+    private suspend fun plain(upload: SessionUpload): CreateAnswer = when (PlainSend.of(session.takesResources)) {
+        PlainSend.STREAMED -> create.made(upload, TransferSource.Resource(upload.handle), upload.request.headers).answer
+        PlainSend.FROM_A_FILE -> fromFiles.sent(upload, order = null)
     }
 }

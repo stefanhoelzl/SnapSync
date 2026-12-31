@@ -3,8 +3,8 @@ package app.snapsync.query.encryption
 import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.domain.event.Encryption
-import app.snapsync.domain.event.KeyFact
 import app.snapsync.domain.event.KeyPresence
+import app.snapsync.domain.event.KeyRead
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.invite.JoinedInvite
 import app.snapsync.domain.membership.MembershipRead
@@ -34,7 +34,7 @@ class EventKeyQuery(
 
     override fun invite(): JoinedInvite? = inviteOf(membership.state.value, keys.state.value)
 
-    private fun inviteOf(read: MembershipRead, fact: KeyFact): JoinedInvite? = read.held()?.let { joined ->
+    private fun inviteOf(read: MembershipRead, fact: KeyRead): JoinedInvite? = read.held()?.let { joined ->
         when (joined.event.encryption) {
             Encryption.Plain -> forms(InviteLink(joined.event.id, null), joined.event.name.text)
             is Encryption.Encrypted -> (KeyPresence.of(joined, fact) as? KeyPresence.Held)
@@ -48,11 +48,11 @@ class EventKeyQuery(
 
     companion object {
         /** What the screen reads of the joined event's key, from the membership [read] and the store's [fact]. */
-        internal fun presenceOf(read: MembershipRead, fact: KeyFact): KeyPresence = KeyPresence.of(read.held(), fact)
+        internal fun presenceOf(read: MembershipRead, fact: KeyRead): KeyPresence = KeyPresence.of(read.held(), fact)
 
         private fun MembershipRead.held() = when (this) {
             is MembershipRead.Joined -> membership
-            is MembershipRead.NotJoined, is MembershipRead.Unavailable -> null
+            is MembershipRead.NotJoined, is MembershipRead.Unreadable -> null
         }
     }
 }

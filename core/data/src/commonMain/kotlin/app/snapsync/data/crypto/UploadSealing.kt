@@ -35,7 +35,7 @@ class UploadSealing(
     }
 
     /** Seal [from] into [to] in the shared area — a platform that uploads files sends the sealed one. */
-    fun seal(order: SealOrder, from: String, to: String): SealOutcome =
+    fun seal(order: SealOrder, from: String, to: String): SealWrite =
         cipher.seal(order.key, order.binding, FileArea.SHARED, from, to)
 
     /**
@@ -56,7 +56,7 @@ class UploadSealing(
 
         internal fun held(read: MembershipRead): Membership? = when (read) {
             is MembershipRead.Joined -> read.membership
-            is MembershipRead.NotJoined, is MembershipRead.Unavailable -> null
+            is MembershipRead.NotJoined, is MembershipRead.Unreadable -> null
         }
 
         private fun device(read: DeviceIdRead): DeviceId? = when (read) {

@@ -1,6 +1,6 @@
 package app.snapsync.presentation
 
-import app.snapsync.domain.membership.RenameResult
+import app.snapsync.domain.membership.RenameAnswer
 import app.snapsync.domain.request.RequestId
 import app.snapsync.domain.service.FailureCause
 import app.snapsync.presentation.JoinedLayer.shown
@@ -37,21 +37,26 @@ internal sealed interface RenameFailure {
 object RenameRequests {
     /**
      * The member's own rename [mine] as [status] answers it — another request's answer is none of the screen's. A
-     * rename
-     * asked for and not yet answered is in flight, whether or not its run has begun: the screen fires it, and the entry
-     * point marks it begun once it runs.
+     * rename asked for and not yet answered is in flight, whether or not its run has begun: the screen fires it, and
+     * the entry point marks it begun once it runs. A text that is no name asked for nothing ([nameRefused]), and is
+     * told as a name the service refused.
      */
-    internal fun renameOf(status: RequestStatus<RenameResult>, mine: RequestId?): RenameStatus = when {
+    internal fun renameOf(
+        status: RequestStatus<RenameAnswer>,
+        mine: RequestId?,
+        nameRefused: Boolean = false,
+    ): RenameStatus = when {
+        nameRefused -> RenameStatus.Failed(RenameFailure.InvalidName)
         mine == null -> RenameStatus.Idle
         status is RequestStatus.Done && status.id == mine -> status.value.shown()
         else -> RenameStatus.InFlight
     }
 
-    private fun RenameResult.shown(): RenameStatus = when (this) {
-        RenameResult.Renamed -> RenameStatus.Succeeded
-        RenameResult.InvalidName -> RenameStatus.Failed(RenameFailure.InvalidName)
-        is RenameResult.Failed -> RenameStatus.Failed(RenameFailure.Unanswered(cause))
-        RenameResult.EventOver -> RenameStatus.Failed(RenameFailure.EventOver)
+    private fun RenameAnswer.shown(): RenameStatus = when (this) {
+        RenameAnswer.Renamed -> RenameStatus.Succeeded
+        RenameAnswer.InvalidName -> RenameStatus.Failed(RenameFailure.InvalidName)
+        is RenameAnswer.Failed -> RenameStatus.Failed(RenameFailure.Unanswered(cause))
+        RenameAnswer.EventOver -> RenameStatus.Failed(RenameFailure.EventOver)
     }
 
     /** The answer to the member's own request [mine], once it arrives. */

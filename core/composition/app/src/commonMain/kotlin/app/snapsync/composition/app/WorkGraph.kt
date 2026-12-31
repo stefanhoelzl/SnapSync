@@ -3,8 +3,8 @@ package app.snapsync.composition.app
 import app.snapsync.application.membership.LoadShareSet
 import app.snapsync.application.process.RecordFootprint
 import app.snapsync.application.push.RegisterPush
-import app.snapsync.application.receiving.RecognitionAsk
 import app.snapsync.data.gallery.GrantRead
+import app.snapsync.domain.receiving.RecognitionAsk
 import app.snapsync.entrypoints.AfterJoin
 import app.snapsync.entrypoints.AfterSettings
 import app.snapsync.entrypoints.DeletedTransfers
@@ -34,7 +34,6 @@ import app.snapsync.entrypoints.PlanJoined
 import app.snapsync.entrypoints.Prelude
 import app.snapsync.entrypoints.ReceivedPositionReport
 import app.snapsync.entrypoints.Recognition
-import app.snapsync.entrypoints.SelectionRecognition
 import app.snapsync.entrypoints.SettleShare
 import app.snapsync.entrypoints.StateRefresh
 import app.snapsync.entrypoints.SweepLeftovers
@@ -74,8 +73,7 @@ class WorkGraph(
         uploader.layers.gate,
         uploader.layers.contribute,
         uploader.layers.plan,
-        uploader.createJobs,
-        uploader.layers.album,
+        uploader.creation,
     )
 
     /** The walk → publish: a wake's under a full grant, a selection change's, and the end of a wake's settle. */
@@ -83,8 +81,6 @@ class WorkGraph(
         uploader.layers.gate,
         uploader.layers.contribute,
         uploader.layers.walk,
-        uploader.layers.recordWalk,
-        uploader.layers.album,
         uploader.layers.publish,
     )
 
@@ -129,7 +125,15 @@ class WorkGraph(
 
     /** What this device received, told its event: at a wake's end, after an import outside one, and before a leave. */
     private val receivedReport: ReceivedPositionReport =
-        ReceivedPositionReport(membership.branch, receiving.receivingOf, receiving.holds, receiving.report)
+        ReceivedPositionReport(
+            membership.branch,
+            receiving.receivingOf,
+            receiving.holds,
+            receiving.reportDue,
+            receiving.reportPosition,
+            receiving.reportFacts,
+            receiving.reportAgain,
+        )
 
     private val endOfWake: EndOfWake = EndOfWake(
         membership.branch,
@@ -174,9 +178,6 @@ class WorkGraph(
 
     /** The photo grant changed after the launch: the uploads follow it, and the received photos are recognised. */
     val grantChanged: OnGrantChanged = OnGrantChanged(runtime, uploaderChange, recognitionBeforeImporting, status.count)
-
-    /** A selection about to be published withholds the recognition its unrecognised marked photos need. */
-    val selectionRecognition: SelectionRecognition = SelectionRecognition(membership.query, receiving.withhold)
 
     /** The process's one recovery of what a dead process's imports left, once the grant can be read. */
     val selectionAnswerable: OnSelectionAnswerable =
@@ -232,7 +233,7 @@ class WorkGraph(
     val inviteForOtherEvent: OnInviteForOtherEvent = OnInviteForOtherEvent(
         runtime,
         membership.switchLookup,
-        HeldCheck(membership.branch, receiving.receivingOf, receiving.holds),
+        HeldCheck(receiving.receivingOf, receiving.holds),
         statuses,
     )
 

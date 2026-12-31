@@ -6,6 +6,7 @@ import app.snapsync.domain.album.AlbumContents
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventKey
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.event.KeyPresence
 import app.snapsync.domain.event.MakesEventKey
@@ -508,7 +509,7 @@ class JoinGateEdgesTest {
     fun `a link whose key cannot be read tells a missing, closed or unanswered event as itself`() = runTest {
         val answers = mapOf(
             JoinDetails.NotFound to JoinProgress.NotFound,
-            JoinDetails.Found(FOUND.event, completed = true) to JoinProgress.Closed,
+            JoinDetails.Found(FOUND.event, EventPhotos.DELETED) to JoinProgress.Closed,
             JoinDetails.Unanswered(ServiceFault.UNREACHABLE) to JoinProgress.LoadFailed,
         )
         for ((answer, phase) in answers) {

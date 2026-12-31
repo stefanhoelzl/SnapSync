@@ -2,6 +2,7 @@ package app.snapsync.presentation
 
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgress
@@ -206,7 +207,7 @@ object StatusHealth {
      */
     private fun readHealth(progress: SharingProgress, observed: Observed): SyncHealth {
         if (!observed.download.read) return SyncHealth.Loading
-        val heldForWifi = !observed.mobileData && observed.network == NetworkAccess.Online(restricted = true)
+        val heldForWifi = !observed.mobileData && observed.network == NetworkAccess.Online(NetworkCost.RESTRICTED)
         return syncHealth(progress, observed.download, heldForWifi)
     }
 

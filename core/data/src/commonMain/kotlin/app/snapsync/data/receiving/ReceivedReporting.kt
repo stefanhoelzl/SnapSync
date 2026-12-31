@@ -42,15 +42,16 @@ class ReceivedReporting(private val gateway: BackendGateway, private val identit
     }
 
     /** None when there is nothing to tell: a report without facts is the one it always was. */
-    private fun wire(delivered: List<DeliveredPhoto>): List<Delivered>? = delivered.map {
-        Delivered(
-            owner = it.ref.sourceDeviceId.value,
-            asset = it.ref.sourceAssetId.value,
-            downloaded = text(it.downloaded),
-            added = TimestampText.format(it.added),
-            by = it.by,
-        )
-    }.takeUnless { it.isEmpty() }
+    private fun wire(delivered: List<DeliveredPhoto>): List<Delivered>? =
+        delivered.map(::wire).ifEmpty { null }
+
+    private fun wire(photo: DeliveredPhoto): Delivered = Delivered(
+        owner = photo.ref.sourceDeviceId.value,
+        asset = photo.ref.sourceAssetId.value,
+        downloaded = text(photo.downloaded),
+        added = TimestampText.format(photo.added),
+        by = photo.by,
+    )
 
     private fun text(at: Timestamp?): String? = when (at) {
         null -> null

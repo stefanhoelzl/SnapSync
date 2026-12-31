@@ -2,6 +2,7 @@ package app.snapsync.presentation
 
 import app.snapsync.domain.event.Event
 import app.snapsync.domain.event.EventId
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.membership.InviteFact
 import app.snapsync.domain.membership.JoinCommit
 import app.snapsync.domain.membership.Membership
@@ -135,7 +136,7 @@ object JoinGateRules {
     }
 
     /** An event whose photos are deleted is refused before any choice is offered. */
-    private fun found(load: JoinDetails.Found): Loaded = if (load.completed) {
+    private fun found(load: JoinDetails.Found): Loaded = if (load.photos == EventPhotos.DELETED) {
         Loaded(JoinProgress.Closed, load.event, InviteFact.NotJoinable)
     } else {
         Loaded(

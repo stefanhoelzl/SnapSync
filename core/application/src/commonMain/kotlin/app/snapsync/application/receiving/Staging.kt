@@ -9,12 +9,15 @@ import app.snapsync.data.receiving.ImportQueue
 import app.snapsync.data.receiving.Landed
 import app.snapsync.data.receiving.StageRecord
 import app.snapsync.data.receiving.StagingArea
-import app.snapsync.data.receiving.TransferTag
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.domain.receiving.StagingFolder
 import app.snapsync.domain.receiving.TransferFacts
+import app.snapsync.domain.receiving.TransferTag
 import app.snapsync.domain.receiving.TransferVerdict
+import app.snapsync.format.ResourceRoleText
+import app.snapsync.format.StagedPathText
+import app.snapsync.format.TransferTagText
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 
@@ -34,7 +37,7 @@ class StageDownload(private val staging: StagingArea, private val opening: Downl
     @EntryPointCall
     operator fun invoke(tag: String, facts: TransferFacts, temp: String): StageOutcome = logged(
         when (TransferVerdict.of(facts)) {
-            TransferVerdict.Stage -> tagged(TransferTag.parse(tag), temp)
+            TransferVerdict.Stage -> tagged(TransferTagText.parse(tag), temp)
             // Never recorded as staged: the next read downloads it again.
             TransferVerdict.Reject -> StageOutcome.Rejected(facts)
         },
@@ -42,7 +45,7 @@ class StageDownload(private val staging: StagingArea, private val opening: Downl
 
     private fun tagged(tag: TransferTag?, temp: String): StageOutcome = when (tag) {
         null -> StageOutcome.UnknownTag
-        else -> landed(tag, opening.landing(tag.stagedAt.value), temp)
+        else -> landed(tag, opening.landing(StagedPathText.of(tag).value), temp)
     }
 
     private fun landed(tag: TransferTag, landing: Landing, temp: String): StageOutcome =
@@ -109,12 +112,12 @@ class RecordStaged(private val queue: ImportQueue, private val opening: Download
         landed.landing,
         landed.tag.ref.sourceDeviceId,
         landed.tag.ref.sourceAssetId,
-        landed.tag.role,
+        ResourceRoleText.ofKey(landed.tag.resourceKey),
         landed.tag.fetchedFor(),
     )
 
     private suspend fun recorded(tag: TransferTag): RecordOutcome =
-        when (val record = queue.staged(tag.ref, tag.resourceKey, tag.stagedAt)) {
+        when (val record = queue.staged(tag.ref, tag.resourceKey, StagedPathText.of(tag))) {
             is DownloadRead.Ok -> outcome(record.value)
             is DownloadRead.Unavailable -> RecordOutcome.Unavailable(record.detail)
         }
@@ -136,8 +139,8 @@ class RecordStaged(private val queue: ImportQueue, private val opening: Download
 
     /** The event a transfer's bytes were fetched for, if its tag names one — whose key opens them. */
     private fun TransferTag.fetchedFor(): EventId? = when (val named = folder) {
-        is StagingFolder.Event -> EventId.parse(named.name)
-        StagingFolder.Legacy -> null
+        is StagingFolder.Event -> named.id
+        is StagingFolder.Unrecognised, StagingFolder.Legacy -> null
     }
 }
 

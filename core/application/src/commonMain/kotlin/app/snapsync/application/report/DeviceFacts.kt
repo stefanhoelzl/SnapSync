@@ -8,6 +8,7 @@ import app.snapsync.data.report.DeviceConditionsRead
 import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.domain.mobiledata.StoredChoice
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.domain.report.DeviceConditionsReading
 import app.snapsync.domain.report.DiagnosticKeys
 import app.snapsync.domain.report.Fact
@@ -76,7 +77,7 @@ class DeviceFacts(
 /** How the report names a network access. */
 private val NetworkAccess.label: String
     get() = when (this) {
-        is NetworkAccess.Online -> if (restricted) "online_restricted" else "online"
+        is NetworkAccess.Online -> if (cost == NetworkCost.RESTRICTED) "online_restricted" else "online"
         NetworkAccess.Offline -> "offline"
         NetworkAccess.Blocked -> "blocked"
     }

@@ -15,7 +15,7 @@ import app.snapsync.ports.ThreadLabel
 class SinkLines(private val sinks: List<LogSink>, private val label: ThreadLabel) : LogWriter {
     override fun write(line: LogLine) {
         val body = DeviceLogText.body(
-            line.trigger ?: label.current(),
+            line.labelOr(thread = label.current()),
             word(line.level),
             line.tag,
             line.text(),

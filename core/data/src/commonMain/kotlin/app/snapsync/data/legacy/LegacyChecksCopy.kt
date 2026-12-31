@@ -31,23 +31,21 @@ internal class LegacyChecksCopy(private val preferences: Preferences) {
     }
 
     private fun copy(db: LedgerDatabase, eventId: EventId, times: Map<EventCheck, PrefRead>) =
-        when (times.values.any { it is PrefRead.Unavailable }) {
-            true -> log.unlabelled.w("legacy check times unreadable — retried at the next open")
-            false -> stamp(db, eventId, times)
+        when (times.values.filterIsInstance<PrefRead.Unavailable>().firstOrNull()) {
+            null -> stamp(db, eventId, times)
+            is PrefRead.Unavailable -> log.unlabelled.w("legacy check times unreadable — retried at the next open")
         }
 
     private fun stamp(db: LedgerDatabase, eventId: EventId, times: Map<EventCheck, PrefRead>) {
         db.transaction {
-            times.forEach { (check, read) -> stamp(db, eventId, check, read) }
+            times.mapNotNull { (check, read) -> stampOf(read)?.let { check to it } }
+                .forEach { (check, at) -> db.eventCheckQueries.stampCheck(Stored.Valid(eventId), check.key, at) }
             db.legacyImportQueries.markImported(LegacySource.CHECKS.key)
         }
         forget(eventId, times.keys)
     }
 
-    private fun stamp(db: LedgerDatabase, eventId: EventId, check: EventCheck, read: PrefRead) {
-        (read as? PrefRead.Value)?.let { it.value.toLongOrNull() }
-            ?.let { db.eventCheckQueries.stampCheck(Stored.Valid(eventId), check.key, it) }
-    }
+    private fun stampOf(read: PrefRead): Long? = LegacyHomes.textOf(read)?.toLongOrNull()
 
     private fun forget(eventId: EventId, checks: Collection<EventCheck>) =
         checks.forEach { preferences.remove(checkKey(it, eventId)) }

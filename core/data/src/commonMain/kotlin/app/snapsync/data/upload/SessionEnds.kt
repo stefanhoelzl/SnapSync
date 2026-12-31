@@ -4,6 +4,7 @@ import app.snapsync.domain.event.EventId
 import app.snapsync.domain.upload.StagedFile
 import app.snapsync.domain.upload.TransferEnd
 import app.snapsync.domain.upload.UploadKey
+import app.snapsync.domain.upload.UploadRowRecord
 import app.snapsync.format.UploadKeyText
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
@@ -46,9 +47,9 @@ class SessionEnds(
 
     /** An end told before its row was recorded requested is held for whoever records it; any other is recorded now. */
     private fun known(event: EventId, key: UploadKey, tag: String, ended: TransferEnd): FinishedAnswer =
-        when (early.holds(tag, ended)) {
-            true -> FinishedAnswer.Early
-            false -> FinishedAnswer.Recorded(record.ended(event, key, ended))
+        when (early.told(tag, ended)) {
+            UploadRowRecord.NOT_YET -> FinishedAnswer.Early
+            UploadRowRecord.MADE -> FinishedAnswer.Recorded(record.ended(event, key, ended))
         }
 
     /**
@@ -58,7 +59,7 @@ class SessionEnds(
     suspend fun cancelAll() {
         for (transfer in session.live()) {
             session.cancel(transfer)
-            transfer.tag?.let(staged::release)
+            listOfNotNull(transfer.tag).forEach(staged::release)
         }
         log.i("every upload transfer cancelled")
     }

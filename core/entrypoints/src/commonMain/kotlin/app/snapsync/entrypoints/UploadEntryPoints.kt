@@ -1,26 +1,23 @@
 package app.snapsync.entrypoints
 
 import app.snapsync.application.EntryPointCall
-import app.snapsync.application.album.PlaceOwnPhotos
 import app.snapsync.application.sharing.CheckSettleNeed
 import app.snapsync.application.sharing.PublishManifest
-import app.snapsync.application.upload.BeforeJob
-import app.snapsync.application.upload.CreateJobs
 import app.snapsync.application.upload.DeriveContribution
 import app.snapsync.application.upload.PlanTopUp
 import app.snapsync.application.upload.ReconcileUploader
-import app.snapsync.application.upload.RecordWalk
 import app.snapsync.application.upload.ReturnLostUploads
-import app.snapsync.application.upload.WalkOwnPhotos
 import app.snapsync.data.gallery.GrantRead
 import app.snapsync.data.sharing.Contribution
 import app.snapsync.data.upload.UploadGateRead
 import app.snapsync.data.wake.WakeArming
-import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.sharing.PhotoAccess
 import app.snapsync.domain.sharing.SettleNeed
 import app.snapsync.domain.sharing.SettlingLook
+import app.snapsync.domain.sharing.Sharing
+import app.snapsync.domain.upload.RowsAdded
+import app.snapsync.domain.upload.SecondTopUp
 import app.snapsync.domain.upload.UploadGate
 import app.snapsync.domain.upload.UploadPass
 import app.snapsync.domain.upload.UploaderArming
@@ -43,43 +40,42 @@ import app.snapsync.scheduling.Sequence.Companion.orIfCut
 
 /**
  * **The top-up**: job creation from the ledger — what a freed upload slot needs, and the first step of every wake, so
- * the photos already known move before a walk the operating system may cut. The rows the policy admits now are placed
- * in the event album before any of their jobs exists, then created until the platform refuses. No walk, no publish.
+ * the photos already known move before a walk the operating system may cut. The rows the policy admits now are created
+ * until the platform refuses, each photo placed in the event album before its job exists ([JobCreation]). No walk, no
+ * publish.
  */
 class TopUp(
     private val gate: UploadGateRead,
     private val contribute: DeriveContribution,
     private val plan: PlanTopUp,
-    private val create: CreateJobs,
-    private val album: AlbumPlacement,
+    private val creation: JobCreation,
 ) : Sequence<UploadPass>("top-up") {
     @OptIn(EntryPointCall::class)
     override suspend fun pass(on: Run) = on.steps {
-        val passed = when (val gate = required { gate.read() }) {
+        when (val gate = required { gate.read() }) {
             is UploadGate.Run -> required { contributing(gate, on) }
             is UploadGate.Stop -> gate.pass
         }
-        passed
     }
 
     @OptIn(EntryPointCall::class)
     private suspend fun contributing(run: UploadGate.Run, on: Run) = on.steps {
         val contribution = required { contribute(run.membership) }
-        when (contribution.policy.contributes) {
-            true -> required { created(run.membership, contribution, on) }
-            false -> UploadPass.SKIPPED
+        when (contribution.policy.sharing) {
+            Sharing.SHARES -> required { created(run.membership, contribution, on) }
+            Sharing.SHARES_NOTHING -> UploadPass.SKIPPED
         }
     }
 
     @OptIn(EntryPointCall::class)
     private suspend fun created(membership: Membership.Active, contribution: Contribution, on: Run) = on.steps {
         val planned = required { plan(membership.event.id, contribution.policy) }
-        required { create(membership.event.id, planned, album.before(membership, on)) }
+        required { creation.run(membership, planned, on) }
     }
 }
 
 /** What a walk → publish pass came to: its [pass], and whether it [added] rows a top-up is due for at once. */
-class WalkPass(val pass: UploadPass, val added: Boolean)
+class WalkPass(val pass: UploadPass, val added: RowsAdded)
 
 /**
  * **The walk → manifest publish**: the member's photos walked and recorded — the photos whose bare rows it dates placed
@@ -91,42 +87,37 @@ class WalkPass(val pass: UploadPass, val added: Boolean)
 class WalkAndPublish(
     private val gate: UploadGateRead,
     private val contribute: DeriveContribution,
-    private val walk: WalkOwnPhotos,
-    private val record: RecordWalk,
-    private val album: AlbumPlacement,
+    private val walk: WalkAndRecord,
     private val publish: PublishManifest,
 ) : Sequence<WalkPass>("walk-and-publish") {
     @OptIn(EntryPointCall::class)
     override suspend fun pass(on: Run) = on.steps {
         when (val gate = required { gate.read() }) {
             is UploadGate.Run -> required { contributing(gate, on) }
-            is UploadGate.Stop -> WalkPass(gate.pass, added = false)
+            is UploadGate.Stop -> WalkPass(gate.pass, added = RowsAdded.NONE)
         }
     }
 
     @OptIn(EntryPointCall::class)
     private suspend fun contributing(run: UploadGate.Run, on: Run) = on.steps {
         val contribution = required { contribute(run.membership) }
-        when (contribution.policy.contributes) {
-            true -> required { walked(run, contribution, on) }
-            false -> required { declined(run, contribution, on) }
+        when (contribution.policy.sharing) {
+            Sharing.SHARES -> required { walked(run, contribution, on) }
+            Sharing.SHARES_NOTHING -> required { declined(run, contribution, on) }
         }
     }
 
     @OptIn(EntryPointCall::class)
     private suspend fun walked(run: UploadGate.Run, contribution: Contribution, on: Run) = on.steps {
-        val event = run.membership.event.id
-        val walked = required { walk(event, contribution) }
-        required { album.place(run.membership, walked.diff.dated, on) }
-        val recorded = required { record(event, walked) }
-        isolated("publish") { publish(run, contribution.policy, walked.look) }
+        val recorded = required { walk.run(run.membership, contribution, on) }
+        isolated("publish") { publish(run, contribution.policy, recorded.look) }
         WalkPass(UploadPass.CAUGHT_UP, recorded.added)
     }
 
     @OptIn(EntryPointCall::class)
     private suspend fun declined(run: UploadGate.Run, contribution: Contribution, on: Run) = on.steps {
         isolated("publish") { publish(run, contribution.policy, SettlingLook.NothingToLook) }
-        WalkPass(UploadPass.SKIPPED, added = false)
+        WalkPass(UploadPass.SKIPPED, added = RowsAdded.NONE)
     }
 }
 
@@ -173,35 +164,14 @@ class UploadOwn(
         // A cut pass says nothing about whether work remains, so it does.
         val first = run(topUp).orIfCut(UploadPass.WORK_LEFT)
         val walked = when (grant.access()) {
-            PhotoAccess.FULL -> run(walkAndPublish).orIfCut(WalkPass(UploadPass.WORK_LEFT, added = false))
+            PhotoAccess.FULL -> run(walkAndPublish).orIfCut(WalkPass(UploadPass.WORK_LEFT, added = RowsAdded.NONE))
             PhotoAccess.LIMITED, PhotoAccess.NONE -> null
         }
-        val again = when (walked?.added) {
-            true -> run(topUp).orIfCut(UploadPass.WORK_LEFT)
-            false, null -> null
+        val again = when (SecondTopUp.of(walked?.added)) {
+            SecondTopUp.DUE -> run(topUp).orIfCut(UploadPass.WORK_LEFT)
+            SecondTopUp.NOT_DUE -> null
         }
         UploadPass.of(first, walked?.pass, again)
-    }
-}
-
-/**
- * **Event-album placement of the member's own photos** — before any job of theirs exists, and before a bare row is
- * dated: creating a job records it requested durably, and once dated a row is no longer bare, so a death between the
- * two would leave the photo unplaced by this path. Placed first, a creation that fails or is cut leaves the row as it
- * was, and the next pass places it again for free: adding an asset already in the collection is a no-op (measured,
- * simulator, iOS 26.5). Whether and where is [PlaceOwnPhotos]' — the one album use case both processes hold;
- * best-effort,
- * never gating a creation.
- */
-class AlbumPlacement(private val own: PlaceOwnPhotos) {
-    @OptIn(EntryPointCall::class)
-    suspend fun place(membership: Membership.Active, assets: Set<AssetId>, on: Run) = on.steps {
-        isolated("album") { own(membership, assets.sorted()) }
-    }
-
-    /** Each photo placed just before its own job is created — once it is found, and only while its row needs one. */
-    fun before(membership: Membership.Active, on: Run): BeforeJob = object : BeforeJob {
-        override suspend fun before(asset: AssetId) = place(membership, setOf(asset), on)
     }
 }
 

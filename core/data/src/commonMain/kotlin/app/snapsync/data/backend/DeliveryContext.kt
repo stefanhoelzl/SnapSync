@@ -6,6 +6,7 @@ import app.snapsync.data.identity.DeviceIdentity
 import app.snapsync.data.mobiledata.MobileDataStore
 import app.snapsync.data.network.NetworkReadings
 import app.snapsync.domain.delivery.ConditionFacts
+import app.snapsync.domain.delivery.ConditionsReading
 import app.snapsync.domain.delivery.DeliveryFacts
 import app.snapsync.inbound.Trigger
 import app.snapsync.ports.BuildInfo
@@ -90,9 +91,9 @@ class ConditionsContext(
     private var last: Map<String, String> = emptyMap()
     private var readAt: Instant? = null
 
-    override suspend fun facts(): Map<String, String> = when (ConditionFacts.due(readAt, clock.now(), refresh)) {
-        true -> read()
-        false -> last
+    override suspend fun facts(): Map<String, String> = when (ConditionFacts.reading(readAt, clock.now(), refresh)) {
+        ConditionsReading.DUE -> read()
+        ConditionsReading.STANDS -> last
     }
 
     private suspend fun read(): Map<String, String> {

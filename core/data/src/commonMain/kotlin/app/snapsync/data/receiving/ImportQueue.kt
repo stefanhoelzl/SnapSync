@@ -2,7 +2,6 @@ package app.snapsync.data.receiving
 
 import app.snapsync.data.backend.EntryPointLabel
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.read
-import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.then
 import app.snapsync.data.receiving.ImportStatements.importable
 import app.snapsync.data.receiving.ImportStatements.markedStaged
 import app.snapsync.data.receiving.ImportStatements.settledUnimportable
@@ -13,11 +12,14 @@ import app.snapsync.data.receiving.db.DownloadStoreQueries
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.receiving.AssetRef
+import app.snapsync.domain.receiving.ImportCandidate
+import app.snapsync.domain.receiving.Importable
 import app.snapsync.domain.receiving.ImportedAsset
 import app.snapsync.domain.receiving.MintsStagedDownload
 import app.snapsync.domain.receiving.StagedDownload
 import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.domain.receiving.StagedResource
+import app.snapsync.domain.store.GuardedWrite
 import app.snapsync.format.TimestampText
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
@@ -37,7 +39,7 @@ class ImportQueue(private val store: DownloadStore, private val clock: WallClock
      * discarded here: nothing references it, and it would sit unreclaimable.
      */
     suspend fun staged(ref: AssetRef, resourceKey: String, at: StagedPath): DownloadRead<StageRecord> = store.locked {
-        store.read { q ->
+        val marked = store.read { q ->
             // When its bytes were downloaded, for the delivery record: the last resource staged writes it last. A
             // staging no row takes names an asset with no row either, so the stamp changes nothing there.
             markedStaged(q, ref, resourceKey, at).also {
@@ -47,7 +49,11 @@ class ImportQueue(private val store: DownloadStore, private val clock: WallClock
                     valid(ref.sourceAssetId),
                 )
             }
-        }.then { DownloadRead.Ok(discarded(StageRecord.of(it), at)) }
+        }
+        when (marked) {
+            is DownloadRead.Ok -> DownloadRead.Ok(discarded(StageRecord.of(marked.value), at))
+            is DownloadRead.Unavailable -> marked
+        }
     }
 
     /** [tag]'s transfer ended: its slot is free, and the next queued transfer starts. */
@@ -64,7 +70,10 @@ class ImportQueue(private val store: DownloadStore, private val clock: WallClock
     suspend fun claimNext(skip: Set<AssetRef>): DownloadRead<StagedDownload?> = store.locked { nextClaimed(skip) }
 
     private suspend fun nextClaimed(skip: Set<AssetRef>): DownloadRead<StagedDownload?> =
-        store.read { q -> nextImport(q, store.claims, skip) }.then { next -> answered(next, skip) }
+        when (val next = store.read { q -> nextImport(q, store.claims, skip) }) {
+            is DownloadRead.Ok -> answered(next.value, skip)
+            is DownloadRead.Unavailable -> next
+        }
 
     private suspend fun answered(next: NextImport?, skip: Set<AssetRef>): DownloadRead<StagedDownload?> = when (next) {
         null -> DownloadRead.Ok(null)
@@ -94,17 +103,16 @@ class ImportQueue(private val store: DownloadStore, private val clock: WallClock
                 valid(claim.ref.sourceDeviceId),
                 valid(claim.ref.sourceAssetId),
             )
-        }
-            .then { DownloadRead.Ok(importedAsset(claim.ref, created)) }
-            .also { store.claims.release(claim.ref) }
+            importedAsset(claim.ref, created)
+        }.also { store.claims.release(claim.ref) }
     }
 
     /**
      * [claim]'s import failed and the library took its bytes: the row settles as unimportable, its resources with it,
-     * and the claim is released. Answers whether the guarded write applied: `false` is a row that moved on while the
-     * import ran, whose state must not be overwritten.
+     * and the claim is released. Answers whether the guarded write landed: a missed one is a row that moved on
+     * while the import ran, whose state must not be overwritten.
      */
-    suspend fun unimportable(claim: StagedDownload): DownloadRead<Boolean> = store.locked {
+    suspend fun unimportable(claim: StagedDownload): DownloadRead<GuardedWrite> = store.locked {
         store.read { q -> q.transactionWithResult { settledUnimportable(q, claim.ref) } }
             .also { store.claims.release(claim.ref) }
     }
@@ -125,23 +133,26 @@ class ImportQueue(private val store: DownloadStore, private val clock: WallClock
          * nothing.
          */
         private fun nextImport(q: DownloadStoreQueries, claims: ImportClaims, skip: Set<AssetRef>): NextImport? =
-            importable(q).firstOrNull { (ref, _) -> ref !in skip && ref !in claims }?.let { taken(q, claims, it) }
+            when (val candidate = ImportCandidate.of(importable(q), attempted = skip, claimed = claims.refs)) {
+                is ImportCandidate.Next -> taken(q, claims, candidate.photo)
+                ImportCandidate.None -> null
+            }
 
-        private fun taken(q: DownloadStoreQueries, claims: ImportClaims, next: Pair<AssetRef, String>): NextImport =
-            when (val rows = stagedRows(q, next.first)) {
+        private fun taken(q: DownloadStoreQueries, claims: ImportClaims, next: Importable): NextImport =
+            when (val rows = stagedRows(q, next.ref)) {
                 is StagedRows.Named -> NextImport.Claimed(claimed(claims, next, rows.resources))
-                is StagedRows.Unnamed -> NextImport.Unnamed(next.first, rows.paths)
-                    .also { q.transactionWithResult { settledUnimportable(q, next.first) } }
+                is StagedRows.Unnamed -> NextImport.Unnamed(next.ref, rows.paths)
+                    .also { q.transactionWithResult { settledUnimportable(q, next.ref) } }
             }
 
         @OptIn(MintsStagedDownload::class)
         private fun claimed(
             claims: ImportClaims,
-            next: Pair<AssetRef, String>,
+            next: Importable,
             resources: List<StagedResource>,
         ): StagedDownload = StagedDownload(
-            next.first,
-            TimestampText.captureDate(next.second),
+            next.ref,
+            next.captured,
             resources,
         ).also(claims::claim)
     }
@@ -163,9 +174,9 @@ sealed interface StageRecord {
     data object NoRow : StageRecord
 
     companion object {
-        fun of(took: Boolean): StageRecord = when (took) {
-            true -> Recorded
-            false -> NoRow
+        fun of(marked: GuardedWrite): StageRecord = when (marked) {
+            GuardedWrite.LANDED -> Recorded
+            GuardedWrite.MISSED -> NoRow
         }
     }
 }

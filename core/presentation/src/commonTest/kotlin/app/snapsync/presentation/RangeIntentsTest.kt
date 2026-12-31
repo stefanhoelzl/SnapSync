@@ -1,7 +1,7 @@
 package app.snapsync.presentation
 
 import app.snapsync.control.Verifies
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
@@ -382,9 +382,9 @@ class RangeIntentsTest {
             { _, _, _, _ -> },
     ) = TestCommands(
         create = { r ->
-            created(r.name, r.startsAt, r.endsAt, r.openUntil)
+            created(r.name.text, r.startsAt, r.endsAt, r.openUntil)
             // Answered, so the form returns: these tests read what was sent, and the form it was sent from.
-            CreateResult.Failed(ServiceFault.UNREACHABLE)
+            CreationAnswer.Failed(ServiceFault.UNREACHABLE)
         },
     ).let { commands ->
         testHost(

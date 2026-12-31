@@ -12,6 +12,7 @@ import app.snapsync.application.album.ReceivedAlbumPhotos
 import app.snapsync.data.album.AccessChange
 import app.snapsync.data.gallery.GrantRead
 import app.snapsync.domain.album.AlbumAsk
+import app.snapsync.domain.album.AlbumBatches
 import app.snapsync.domain.album.AlbumWishVerdict
 import app.snapsync.domain.album.GrantVerdict
 import app.snapsync.domain.asset.AssetId
@@ -68,7 +69,7 @@ class AlbumGathering(private val pass: AlbumGatherPass) {
  * (on a folder phone, MOVED out of the camera folder), and the member's own wherever they go into an album. One pass
  * at a time; requests while one runs join exactly one more, which reads the membership again, so a Save landing
  * mid-gather is honoured. It keeps no record of what it placed: adding a photo already in the album is a no-op
- * (measured, simulator, iOS 26.5), so a repeat places nothing twice. Batched by [BATCH_SIZE]. The app's alone
+ * (measured, simulator, iOS 26.5), so a repeat places nothing twice. Placed in [AlbumBatches]. The app's alone
  * (`@AppProcessOnly`): the upload extension never gathers.
  */
 class AlbumGatherPass @AppProcessOnly constructor(
@@ -116,18 +117,9 @@ class AlbumGatherPass @AppProcessOnly constructor(
     private suspend fun placed(joined: Membership.Active, mine: List<AssetId>, others: List<AssetId>, on: Run) =
         on.steps {
             required { log.i("gather placing", "own" of mine.size, "received" of others.size) }
-            mine.chunked(BATCH_SIZE).forEach { batch -> isolated("own photos") { placeOwn(joined, batch) } }
-            others.chunked(BATCH_SIZE).forEach { batch ->
+            AlbumBatches.of(mine).batches.forEach { batch -> isolated("own photos") { placeOwn(joined, batch) } }
+            AlbumBatches.of(others).batches.forEach { batch ->
                 isolated("received photos") { placeReceived(joined.event.id, batch) }
             }
         }
-
-    companion object {
-        /**
-         * How many photos one library change takes. The platform's add blocks its thread for the whole change and was
-         * measured LINEAR, about 0.65 ms per photo on an iOS 26 simulator, so the size changes no gather's total cost —
-         * it only bounds each change: about 0.3 s at 500 (decision record `2026-09-21-album-gathers-retroactively` D5).
-         */
-        const val BATCH_SIZE: Int = 500
-    }
 }

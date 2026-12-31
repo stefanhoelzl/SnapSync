@@ -2,6 +2,7 @@ package app.snapsync.data.version
 
 import app.snapsync.data.backend.VersionObserver
 import app.snapsync.domain.trust.BackendAnswer
+import app.snapsync.domain.version.RefusalChange
 import app.snapsync.domain.version.VersionRefusal
 import app.snapsync.domain.version.VersionVerdict
 import app.snapsync.inbound.Field.Companion.of
@@ -29,23 +30,22 @@ class AppVersionGate : VersionObserver {
     val refusal: StateFlow<VersionRefusal?> = state.asStateFlow()
 
     override suspend fun observe(answer: BackendAnswer) = when (val verdict = VersionVerdict.of(answer)) {
-        is VersionVerdict.Refuse -> refused(verdict.refusal)
-        VersionVerdict.Clear -> served()
+        is VersionVerdict.Refuse -> changed(verdict.refusal)
+        VersionVerdict.Clear -> changed(null)
         VersionVerdict.NoVerdict -> Unit
     }
 
     /**
-     * Reported at **Error**, so it reaches the crash channel: this device now does nothing at all, and an operator who
-     * cannot see that cannot tell a bad release from a quiet week. On the transition only, so a device left on the
-     * update screen does not file one report per request.
+     * A refusal is reported at **Error**, so it reaches the crash channel: this device now does nothing at all, and an
+     * operator who cannot see that cannot tell a bad release from a quiet week. On the transition only, so a device
+     * left on the update screen does not file one report per request.
      */
-    private suspend fun refused(refusal: VersionRefusal) = when (state.getAndUpdate { refusal } == refusal) {
-        true -> Unit
-        false -> log.e("backend refuses this build", "minimum" of (refusal.minimumVersion ?: "unstated"))
-    }
+    private suspend fun changed(now: VersionRefusal?) = told(RefusalChange.of(state.getAndUpdate { now }, now))
 
-    private suspend fun served() = when (state.getAndUpdate { null } == null) {
-        true -> Unit
-        false -> log.i("backend serves this build again")
+    private suspend fun told(change: RefusalChange) = when (change) {
+        is RefusalChange.Refused ->
+            log.e("backend refuses this build", "minimum" of (change.refusal.minimumVersion ?: "unstated"))
+        RefusalChange.ServedAgain -> log.i("backend serves this build again")
+        RefusalChange.Unchanged -> Unit
     }
 }

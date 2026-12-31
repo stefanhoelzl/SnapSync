@@ -7,14 +7,17 @@ import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.sharing.AdmissionVerdict
 import app.snapsync.domain.sharing.AdmittedAsset
+import app.snapsync.domain.sharing.AlbumDenylistNeed
 import app.snapsync.domain.sharing.CandidateSet
 import app.snapsync.domain.sharing.CaptureRange
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.sharing.Discovery
+import app.snapsync.domain.sharing.PolicyNow
 import app.snapsync.domain.sharing.ReadPlan
 import app.snapsync.domain.sharing.Received
 import app.snapsync.domain.sharing.SelectionInputs
 import app.snapsync.domain.sharing.SelectionPolicy
+import app.snapsync.domain.sharing.Sharing
 import app.snapsync.domain.sharing.WalkBounds
 import app.snapsync.ports.GalleryAssetResources
 import app.snapsync.ports.GalleryRead
@@ -67,9 +70,9 @@ class OwnPhotos(
 
     private suspend fun contribution(direction: Direction, range: CaptureRange, received: Received): Contribution {
         val plan = plan()
-        val denied = when (plan.readsAlbums(direction)) {
-            true -> albums.members(range.from)
-            false -> emptySet()
+        val denied = when (plan.denylist(direction)) {
+            AlbumDenylistNeed.NEEDED -> albums.members(range.from)
+            AlbumDenylistNeed.NOT_NEEDED -> emptySet()
         }
         return Contribution(SelectionInputs(direction, range, received, denied), plan)
     }
@@ -148,16 +151,14 @@ class Contribution internal constructor(
     val policy: SelectionPolicy = SelectionPolicy.of(inputs)
 
     /**
-     * The policy knowing [received] as what this device has received by now — `null` when that record cannot be read,
+     * The policy knowing [received] as what this device has received by now — none when that record cannot be read,
      * which admits nothing. A policy that shares nothing is itself, needing no record at all.
      */
-    internal fun judgedBy(received: ReceivedRead): SelectionPolicy? = when (policy.contributes) {
-        false -> policy
-        true -> when (received) {
-            is ReceivedRead.Ok -> SelectionPolicy.of(
-                SelectionInputs(inputs.direction, inputs.range, received.received, inputs.inDeniedAlbums),
-            )
-            is ReceivedRead.Unavailable -> null
+    internal fun judgedBy(received: ReceivedRead): PolicyNow = when (policy.sharing) {
+        Sharing.SHARES_NOTHING -> PolicyNow.Judges(policy)
+        Sharing.SHARES -> when (received) {
+            is ReceivedRead.Ok -> PolicyNow.Judges(SelectionPolicy.of(inputs.asOf(received.received)))
+            is ReceivedRead.Unavailable -> PolicyNow.CannotJudge
         }
     }
 }

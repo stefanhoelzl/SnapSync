@@ -1,7 +1,7 @@
 package app.snapsync.application.membership
 
 import app.snapsync.application.EntryPointCall
-import app.snapsync.data.membership.LeaveResult
+import app.snapsync.data.membership.LeaveWrite
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.domain.membership.LeftMembership
 
@@ -12,9 +12,9 @@ import app.snapsync.domain.membership.LeftMembership
 class LeaveEvent(private val membership: MembershipRepository) {
     @EntryPointCall
     operator fun invoke(): LeaveOutcome = when (val left = membership.leave()) {
-        is LeaveResult.Left -> LeaveOutcome.Left(left.evidence)
-        LeaveResult.NotJoined -> LeaveOutcome.NotJoined
-        is LeaveResult.Failed -> LeaveOutcome.Failed
+        is LeaveWrite.Left -> LeaveOutcome.Left(left.evidence)
+        LeaveWrite.NotJoined -> LeaveOutcome.NotJoined
+        is LeaveWrite.Failed -> LeaveOutcome.Failed
     }
 }
 

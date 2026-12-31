@@ -1,6 +1,6 @@
 package app.snapsync.presentation
 
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.request.RequestId
 import app.snapsync.domain.sharing.PhotoGrant
@@ -20,7 +20,7 @@ import app.snapsync.ui.state.NetworkNotice
 import app.snapsync.ui.state.ScreenMessage
 
 /** The create surface's two inputs: the create request's status, and the form as it stands. */
-internal class Creation(val status: RequestStatus<CreateResult>, val form: CreateForm)
+internal class Creation(val status: RequestStatus<CreationAnswer>, val form: CreateForm)
 
 /** A participation surface's choices, and the calendar open over them, if any. */
 internal class Choices(val form: RangeForm, val picking: Picking?)
@@ -130,24 +130,30 @@ object UnjoinedLayer {
 
     /**
      * The create request as the screen shows it: [mine] fired and not yet answered is in flight whether or not its run
-     * has
-     * begun — a run that answers within a frame would otherwise never show the preparing screen. The screen lets go of
-     * it
-     * once answered, and the status says the rest.
+     * has begun — a run that answers within a frame would otherwise never show the preparing screen. The screen lets go
+     * of it once answered, and the status says the rest. A text that is no name asked for nothing ([nameRefused]), and
+     * is told as a name the service refused.
      */
-    internal fun creatingOf(status: RequestStatus<CreateResult>, mine: RequestId?): RequestStatus<CreateResult> =
-        if (mine == null) status else RequestStatus.InFlight(mine)
+    internal fun creatingOf(
+        status: RequestStatus<CreationAnswer>,
+        mine: RequestId?,
+        nameRefused: RequestId?,
+    ): RequestStatus<CreationAnswer> = when {
+        mine != null -> RequestStatus.InFlight(mine)
+        nameRefused != null -> RequestStatus.Done(nameRefused, CreationAnswer.InvalidName)
+        else -> status
+    }
 
     /**
      * What the create screen says of a create that did not mint. One refused for this phone's credential is told what
      * the latest attempt to verify it came to: the refusal, or how the service failed — and, without either, that the
      * create failed.
      */
-    internal fun CreateResult.message(verified: LatestRefresh): ScreenMessage? = when (this) {
-        is CreateResult.Created -> null
-        CreateResult.InvalidName -> ScreenMessage.CREATE_NAME_REFUSED
-        CreateResult.InvalidWindow -> ScreenMessage.CREATE_DATES_REFUSED
-        CreateResult.Unverified -> verified.message ?: ScreenMessage.CREATE_FAILED
-        is CreateResult.Failed -> fault.message
+    internal fun CreationAnswer.message(verified: LatestRefresh): ScreenMessage? = when (this) {
+        is CreationAnswer.Created -> null
+        CreationAnswer.InvalidName -> ScreenMessage.CREATE_NAME_REFUSED
+        CreationAnswer.InvalidWindow -> ScreenMessage.CREATE_DATES_REFUSED
+        CreationAnswer.Unverified -> verified.message ?: ScreenMessage.CREATE_FAILED
+        is CreationAnswer.Failed -> fault.message
     }
 }

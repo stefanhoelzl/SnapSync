@@ -7,17 +7,14 @@ import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.sharing.PhotoAccess
 import app.snapsync.ports.GalleryAssetResources
 import app.snapsync.ports.GalleryRead
-import app.snapsync.ports.SelectionSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 
 /**
- * The selection under a partial grant, as last read — set only by [published], from the gallery's selection observer,
+ * The selection under a partial grant, as last read — set only by [publish], from the gallery's selection observer,
  * the sanctioned read points (the start's baseline and each selection change). Under a partial grant the selection is
  * the gallery, so it arrives already read, with its resources, and no later library read is needed.
  *
@@ -30,17 +27,8 @@ class SelectionSnapshots {
     /** The selection as last read, or `null` while none has been. */
     val read: SelectionState.Read? get() = latest.value as? SelectionState.Read
 
-    /**
-     * The gallery's selection [changes], each published: it becomes the latest selection, then the returned flow
-     * emits — one emission, ONE read serving every reader. [beforePublish] sees each selection BEFORE any reader can:
-     * what it withholds is withheld before a cycle could admit from it.
-     */
-    fun published(
-        changes: Flow<SelectionSnapshot?>,
-        beforePublish: BeforePublish,
-    ): Flow<Unit> = changes.filterNotNull().map { change ->
-        val read = SelectionState.Read(change.assets)
-        beforePublish.before(read)
+    /** [read] becomes the latest selection: from here on every reader can admit from it. */
+    fun publish(read: SelectionState.Read) {
         latest.value = read
     }
 
@@ -90,9 +78,4 @@ sealed interface SelectionState {
 class SnapshotResources(private val assets: List<GalleryAssetResources>) : AssetResources {
     override suspend fun of(ids: Set<AssetId>): GalleryRead<List<GalleryAssetResources>> =
         GalleryRead.Read(assets.filter { it.asset.id.assetId() in ids })
-}
-
-/** What sees each selection before any reader can: what it withholds is withheld before a cycle could admit from it. */
-interface BeforePublish {
-    suspend fun before(selection: SelectionState.Read)
 }

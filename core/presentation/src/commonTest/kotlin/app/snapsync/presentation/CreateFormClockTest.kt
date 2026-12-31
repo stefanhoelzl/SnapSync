@@ -1,7 +1,7 @@
 package app.snapsync.presentation
 
 import app.snapsync.control.Verifies
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.foreground.ForegroundReturn
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgressRead
@@ -73,7 +73,7 @@ class CreateFormClockTest {
     fun `each return to the foreground keeps the draft and only a long absence starts a fresh one`() = runTest {
         // Capability `create-event`, "A long absence starts a fresh draft".
         val foreground = MutableStateFlow(ForegroundReturn.NONE)
-        val failed = Creating.answered(CreateResult.Unverified)
+        val failed = Creating.answered(CreationAnswer.Unverified)
         host(backgroundScope, { NOON }, failed, foreground).testWithInternalState(this) {
             runOnCreate()
             containerHost.onIntent(UiIntent.CreateName("Party"))
@@ -126,7 +126,7 @@ class CreateFormClockTest {
     private fun host(
         scope: CoroutineScope,
         now: () -> Instant,
-        creation: RequestStatus<CreateResult> = Creating.Idle,
+        creation: RequestStatus<CreationAnswer> = Creating.Idle,
         foreground: MutableStateFlow<ForegroundReturn> = MutableStateFlow(ForegroundReturn.NONE),
     ) = TestCommands().let { commands ->
         testHost(

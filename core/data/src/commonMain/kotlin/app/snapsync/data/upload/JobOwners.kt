@@ -36,10 +36,8 @@ class JobOwners(private val rows: OwnUploadRows) {
 
     private fun destinationOf(job: OsUploadJob): DestinationPath? = job.destinationUrl?.let(Destinations::pathOf)
 
-    private fun routeOf(path: DestinationPath): JobRoute = when (byteRoutes.any { it.containsMatchIn(path.path) }) {
-        true -> JobRoute.UPLOAD
-        false -> JobRoute.OTHER
-    }
+    private fun routeOf(path: DestinationPath): JobRoute =
+        JobRoute.of(matches = byteRoutes.any { it.containsMatchIn(path.path) })
 
     private suspend fun unreadable(detail: String): JobOwner {
         log.w("the upload rows could not be read — the job is left for the queue to present again", "detail" of detail)

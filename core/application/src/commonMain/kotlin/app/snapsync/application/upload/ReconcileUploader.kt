@@ -49,7 +49,7 @@ class ReconcileUploader(
     private suspend fun joined(): Boolean = when (membership.read()) {
         is MembershipRead.Joined -> true
         is MembershipRead.NotJoined -> false
-        is MembershipRead.Unavailable -> false.also {
+        is MembershipRead.Unreadable -> false.also {
             log.w(
                 "the membership is unreadable — deferring this transition",
             )

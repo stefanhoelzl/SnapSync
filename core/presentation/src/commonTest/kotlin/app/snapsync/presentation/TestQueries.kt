@@ -2,7 +2,7 @@
 
 package app.snapsync.presentation
 
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.Event
@@ -12,6 +12,7 @@ import app.snapsync.domain.event.EventKey
 import app.snapsync.domain.event.EventKeyId
 import app.snapsync.domain.event.EventName
 import app.snapsync.domain.event.EventNameVerdict
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.event.EventRange
 import app.snapsync.domain.event.EventRangeVerdict
 import app.snapsync.domain.event.EventStart
@@ -22,21 +23,22 @@ import app.snapsync.domain.invite.RendersInvite
 import app.snapsync.domain.membership.InviteFact
 import app.snapsync.domain.membership.JoinChoice
 import app.snapsync.domain.membership.JoinCommit
-import app.snapsync.domain.membership.RenameResult
+import app.snapsync.domain.membership.RenameAnswer
 import app.snapsync.domain.membership.RestoreAnswer
-import app.snapsync.domain.membership.SettingsResult
+import app.snapsync.domain.membership.SettingsAnswer
 import app.snapsync.domain.membership.ShareChoice
 import app.snapsync.domain.membership.SwitchVerdict
+import app.snapsync.domain.mobiledata.MobileDataAnswer
 import app.snapsync.domain.mobiledata.MobileDataChoice
-import app.snapsync.domain.mobiledata.MobileDataOutcome
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
+import app.snapsync.domain.report.ReportAnswer
 import app.snapsync.domain.report.ReportContext
-import app.snapsync.domain.report.ReportOutcome
 import app.snapsync.domain.request.AppLinkRequest
 import app.snapsync.domain.request.CreateRequest
 import app.snapsync.domain.request.JoinRequest
 import app.snapsync.domain.request.KeyRestoreRequest
-import app.snapsync.domain.request.LinkOutcome
+import app.snapsync.domain.request.LinkAnswer
 import app.snapsync.domain.request.MembershipReadRequest
 import app.snapsync.domain.request.MobileDataRequest
 import app.snapsync.domain.request.OpenLinkRequest
@@ -103,17 +105,17 @@ internal val unanswered: ScreenLookup<InviteLink, JoinDetails> =
 
 /**
  * The event the server serves for an invite: [name] over `[startsAt, endsAt]`, found and not deleted unless
- * [completed].
+ * [photos] says so.
  */
 internal fun found(
     name: String,
     startsAt: EventStart,
     endsAt: EventEnd,
     deletesAt: DeletesAt,
-    completed: Boolean = false,
+    photos: EventPhotos = EventPhotos.KEPT,
     keyId: String? = null,
     openUntil: OpenUntil? = null,
-): JoinDetails = JoinDetails.Found(servedEvent(name, startsAt, endsAt, deletesAt, keyId, openUntil), completed)
+): JoinDetails = JoinDetails.Found(servedEvent(name, startsAt, endsAt, deletesAt, keyId, openUntil), photos)
 
 internal fun servedEvent(
     name: String,
@@ -142,13 +144,13 @@ internal class TestRequests {
     val statuses = MembershipStatuses()
 
     /** A bug report's answers. */
-    val reports = RequestStatuses<ReportOutcome>()
+    val reports = RequestStatuses<ReportAnswer>()
 
     /** A create's answers. */
-    val creation = RequestStatuses<CreateResult>()
+    val creation = RequestStatuses<CreationAnswer>()
 
     /** A page's answers: whether the platform opened it. */
-    val links = RequestStatuses<LinkOutcome>()
+    val links = RequestStatuses<LinkAnswer>()
     val flows = RequestStatusFlows(
         join = statuses.join.status,
         settings = statuses.settings.status,
@@ -184,24 +186,24 @@ internal class TestRequests {
  */
 internal class TestCommands(
     private val leave: () -> Unit = {},
-    private val create: suspend (CreateRequest) -> CreateResult? = { null },
+    private val create: suspend (CreateRequest) -> CreationAnswer? = { null },
     private val commitJoin: suspend (JoinChoice) -> JoinCommit? = { _ -> JoinCommit.Failed(FailureCause.OnDevice) },
     private val share: (url: String, title: String) -> Unit = { _, _ -> },
     private val requestAccess: () -> Unit = {},
     private val openSettings: () -> Unit = {},
     /** What an open-link request opened, as a test reads it: the store page's url, or the site page's name. */
     private val openLink: (opened: String) -> Unit = {},
-    private val reconfigure: suspend (ShareChoice) -> SettingsResult? = { SettingsResult.Saved },
-    private val rename: suspend (eventId: EventId, name: String) -> RenameResult? = { _, _ -> null },
+    private val reconfigure: suspend (ShareChoice) -> SettingsAnswer? = { SettingsAnswer.Saved },
+    private val rename: suspend (eventId: EventId, name: String) -> RenameAnswer? = { _, _ -> null },
     private val switch: suspend (InviteFact) -> SwitchVerdict? = { SwitchVerdict.Ask },
-    private val sendDiagnostics: suspend (note: String, context: ReportContext) -> ReportOutcome =
-        { _, _ -> ReportOutcome.SENT },
+    private val sendDiagnostics: suspend (note: String, context: ReportContext) -> ReportAnswer =
+        { _, _ -> ReportAnswer.SENT },
 ) {
     /** The menu's mobile-data switch saves; a test about it answers otherwise. */
-    var setMobileData: suspend (MobileDataChoice) -> MobileDataOutcome? = { MobileDataOutcome.Saved(it) }
+    var setMobileData: suspend (MobileDataChoice) -> MobileDataAnswer? = { MobileDataAnswer.Saved(it) }
 
     /** The platform opens every page; a test about a page it did not open answers otherwise. */
-    var openLinkAnswer: suspend (opened: String) -> LinkOutcome? = { LinkOutcome.OPENED }
+    var openLinkAnswer: suspend (opened: String) -> LinkAnswer? = { LinkAnswer.OPENED }
 
     /** Restoring a lost key is answered nowhere the screen reads; a test about it answers otherwise. */
     var restoreKey: suspend (EventKey) -> RestoreAnswer? = { RestoreAnswer.NothingChanged }
@@ -222,7 +224,7 @@ internal class TestCommands(
         inviteOpened = command { _: InviteLinkVerdict -> },
         leave = command { _: Unit -> leave() },
         create = command { r: CreateRequest ->
-            requests.answer(r.id, requests.creation, CreateResult.Failed(ServiceFault.UNREACHABLE)) { create(r) }
+            requests.answer(r.id, requests.creation, CreationAnswer.Failed(ServiceFault.UNREACHABLE)) { create(r) }
         },
         join = command { r: JoinRequest ->
             requests.answer(
@@ -238,29 +240,29 @@ internal class TestCommands(
             openLink = command { r: OpenLinkRequest ->
                 val opened = r.link.named()
                 openLink(opened)
-                requests.answer(r.id, requests.links, LinkOutcome.NOT_OPENED) { openLinkAnswer(opened) }
+                requests.answer(r.id, requests.links, LinkAnswer.NOT_OPENED) { openLinkAnswer(opened) }
             },
             // No presentation test is about the picker; its binding is the shells' and compose/'s.
             choosePhotos = command { _: Unit -> },
         ),
         reconfigure = command { r: SettingsRequest ->
-            requests.answer(r.id, requests.statuses.settings, SettingsResult.NotCurrent) { reconfigure(r.choice) }
+            requests.answer(r.id, requests.statuses.settings, SettingsAnswer.NotCurrent) { reconfigure(r.choice) }
         },
         rename = command { r: RenameRequest ->
             requests.answer(
                 r.id,
                 requests.statuses.rename,
-                RenameResult.Failed(FailureCause.OnDevice),
-            ) { rename(r.event, r.name) }
+                RenameAnswer.Failed(FailureCause.OnDevice),
+            ) { rename(r.event, r.name.text) }
         },
         switch = command { r: SwitchRequest ->
             requests.answer(r.id, requests.statuses.switch, SwitchVerdict.Ask) { switch(r.invite) }
         },
         sendDiagnostics = command { r: ReportRequest ->
-            requests.answer(r.id, requests.reports, ReportOutcome.NOT_SENT) { sendDiagnostics(r.note, r.context) }
+            requests.answer(r.id, requests.reports, ReportAnswer.NOT_SENT) { sendDiagnostics(r.note, r.context) }
         },
         setMobileData = command { r: MobileDataRequest ->
-            requests.answer(r.id, requests.mobileData.change, MobileDataOutcome.NotSaved(r.choice)) {
+            requests.answer(r.id, requests.mobileData.change, MobileDataAnswer.NotSaved(r.choice)) {
                 setMobileData(r.choice)
             }
         },
@@ -289,21 +291,21 @@ internal fun FixedSync(status: SharingProgressRead): StateFlow<SharingProgressRe
 /** A host whose photos may always use mobile data, and whose choice no test changes. */
 internal object AlwaysAllowed : MobileDataQuery {
     override fun current(): MobileDataChoice = MobileDataChoice.ALLOWED
-    override val changes: StateFlow<RequestStatus<MobileDataOutcome>> = MutableStateFlow(RequestStatus.Idle)
+    override val changes: StateFlow<RequestStatus<MobileDataAnswer>> = MutableStateFlow(RequestStatus.Idle)
 }
 
 /** A host with no network watch: online, and never returning from anything. */
 internal object AlwaysOnline : NetworkStatusQuery {
-    override val access: StateFlow<NetworkAccess> = MutableStateFlow(NetworkAccess.Online(restricted = false))
+    override val access: StateFlow<NetworkAccess> = MutableStateFlow(NetworkAccess.Online(NetworkCost.UNRESTRICTED))
     override val returned: Flow<Unit> = emptyFlow()
 }
 
 /** The create screen's request status, as a test sets it: one request's, running or answered. */
 internal object Creating {
-    val Idle: RequestStatus<CreateResult> = RequestStatus.Idle
-    val InFlight: RequestStatus<CreateResult> = RequestStatus.InFlight(RequestId(1))
+    val Idle: RequestStatus<CreationAnswer> = RequestStatus.Idle
+    val InFlight: RequestStatus<CreationAnswer> = RequestStatus.InFlight(RequestId(1))
 
-    fun answered(result: CreateResult): RequestStatus<CreateResult> = RequestStatus.Done(RequestId(1), result)
+    fun answered(result: CreationAnswer): RequestStatus<CreationAnswer> = RequestStatus.Done(RequestId(1), result)
 }
 
 /** [this] request as a test reads what it opened: the store page's url, or the site page's name. */

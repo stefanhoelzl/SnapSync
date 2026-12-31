@@ -1,13 +1,13 @@
 package app.snapsync.presentation
 
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
+import app.snapsync.domain.mobiledata.MobileDataAnswer
 import app.snapsync.domain.mobiledata.MobileDataChoice
-import app.snapsync.domain.mobiledata.MobileDataOutcome
 import app.snapsync.domain.report.BuildLabel
-import app.snapsync.domain.report.ReportOutcome
+import app.snapsync.domain.report.ReportAnswer
 import app.snapsync.domain.request.OwnPage
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
@@ -73,10 +73,10 @@ class StatusContainerHostMenuTest {
 
     private class World {
         val config = MutableStateFlow<TestMembership?>(MEMBERSHIP)
-        val creation = MutableStateFlow<RequestStatus<CreateResult>>(Creating.Idle)
+        val creation = MutableStateFlow<RequestStatus<CreationAnswer>>(Creating.Idle)
         val links = mutableListOf<String>()
         val reports = mutableListOf<String>()
-        var outcome: suspend () -> ReportOutcome = { ReportOutcome.SENT }
+        var outcome: suspend () -> ReportAnswer = { ReportAnswer.SENT }
 
         /** The device's mobile-data choice, as the device holds it; [saves] plays a write that lands or not. */
         var mobileData = MobileDataChoice.ALLOWED
@@ -97,8 +97,8 @@ class StatusContainerHostMenuTest {
                 ).apply {
                     setMobileData = { choice ->
                         when (world.saves) {
-                            true -> MobileDataOutcome.Saved(choice).also { world.mobileData = choice }
-                            false -> MobileDataOutcome.NotSaved(world.mobileData)
+                            true -> MobileDataAnswer.Saved(choice).also { world.mobileData = choice }
+                            false -> MobileDataAnswer.NotSaved(world.mobileData)
                         }
                     }
                 }
@@ -256,7 +256,7 @@ class StatusContainerHostMenuTest {
         // left to clear — the clear is the same timer for every outcome, and it is real time (4 s) on this host.
         val world = World()
         onHost(world) { host, _ ->
-            for (outcome in ReportOutcome.entries) {
+            for (outcome in ReportAnswer.entries) {
                 world.outcome = { outcome }
                 host.onSendDiagnostics("photos are missing", "joined")
                 host.stateWhere("told $outcome") { it.overlays.reportNotice == outcome.shown }

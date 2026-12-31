@@ -1,7 +1,7 @@
 package app.snapsync.data.upload
 
 import app.snapsync.data.crypto.SealOrder
-import app.snapsync.data.crypto.SealOutcome
+import app.snapsync.data.crypto.SealWrite
 import app.snapsync.data.crypto.UploadSealing
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
@@ -60,8 +60,8 @@ class UploadExport(
         val sealed = sealing.seal(order, plaintext(key), staged.path(key))
         files.delete(FileArea.SHARED, plaintext(key))
         return when (sealed) {
-            SealOutcome.Sealed -> Exported.DONE
-            is SealOutcome.Failed -> failed(key, plaintext(key), "sealing", "${sealed.result}")
+            SealWrite.Sealed -> Exported.DONE
+            is SealWrite.Failed -> failed(key, plaintext(key), "sealing", "${sealed.result}")
         }
     }
 

@@ -97,29 +97,31 @@ interface AppDeviceIdentity : DeviceIdentity {
  * replaced by a fresh attempt for the next call.
  */
 @OptIn(ExperimentalAtomicApi::class)
-abstract class ResolvedOnce<R : DeviceIdRead> internal constructor() : DeviceIdentity {
+abstract class ResolvedOnce<R : DeviceIdRead> internal constructor(private val slot: SecureStore) : DeviceIdentity {
     private val attempt = AtomicReference(lazy(::resolveOnce))
+    private val resolved = AtomicReference<DeviceIdRead.Ok?>(null)
 
     override fun id(): R {
         val current = attempt.load()
         return current.value.also { retryAfter(current, it) }
     }
 
-    /** The resolution this process holds, if it has one — never resolving to get one. */
-    protected fun kept(): DeviceIdRead? = attempt.load().takeIf { it.isInitialized() }?.value as? DeviceIdRead.Ok
+    /** The resolution this process holds, or else the slot as it stands — never resolving to get one. */
+    override fun current(): DeviceIdRead = when (val held = resolved.load()) {
+        null -> stored(slot, DeviceIdRead.Via.READ)
+        is DeviceIdRead.Ok -> held
+    }
 
     protected abstract fun resolveOnce(): R
 
     private fun retryAfter(current: Lazy<R>, read: DeviceIdRead) = when (read) {
-        is DeviceIdRead.Ok -> true
-        DeviceIdRead.Absent, is DeviceIdRead.Unavailable -> attempt.compareAndSet(current, lazy(::resolveOnce))
+        is DeviceIdRead.Ok -> resolved.store(read)
+        DeviceIdRead.Absent, is DeviceIdRead.Unavailable -> attempt.compareAndSet(current, lazy(::resolveOnce)).let { }
     }
 }
 
 /** The upload extension's identity: the shared slot, read; absence is [DeviceIdRead.Absent], never minted over. */
-class StoredDeviceIdentity(private val store: SecureStore) : ResolvedOnce<DeviceIdRead>() {
-    override fun current(): DeviceIdRead = kept() ?: stored(store, DeviceIdRead.Via.READ)
-
+class StoredDeviceIdentity(private val store: SecureStore) : ResolvedOnce<DeviceIdRead>(store) {
     override fun resolveOnce(): DeviceIdRead = stored(store, DeviceIdRead.Via.READ).also(::logged)
 }
 
@@ -131,9 +133,7 @@ class StoredDeviceIdentity(private val store: SecureStore) : ResolvedOnce<Device
 class MintingDeviceIdentity @AppProcessOnly constructor(
     private val store: SecureStore,
     private val platformDeviceId: PlatformDeviceId,
-) : ResolvedOnce<AppIdRead>(), AppDeviceIdentity {
-
-    override fun current(): DeviceIdRead = kept() ?: stored(store, DeviceIdRead.Via.READ)
+) : ResolvedOnce<AppIdRead>(store), AppDeviceIdentity {
 
     override fun resolveOnce(): AppIdRead = when (val read = stored(store, DeviceIdRead.Via.READ)) {
         is AppIdRead -> read
@@ -149,10 +149,14 @@ class MintingDeviceIdentity @AppProcessOnly constructor(
     }
 
     /** The platform's stable id, or a fresh UUID in its canonical upper-case form — each a device id by contract. */
+    private fun mintedId(): DeviceId = DeviceId.parse(uuid())
+        ?: throw InvalidProgramState("a minted id is a UUID or a contract-shaped one")
+
     @OptIn(ExperimentalUuidApi::class)
-    private fun mintedId(): DeviceId =
-        DeviceId.parse(platformDeviceId.stableId() ?: Uuid.random().toString().uppercase())
-            ?: throw InvalidProgramState("a minted id is a UUID or a contract-shaped one")
+    private fun uuid(): String {
+        val fresh = Uuid.random().toString().uppercase()
+        return platformDeviceId.stableId() ?: fresh
+    }
 }
 
 private val LOG = Log("DeviceIdentity")

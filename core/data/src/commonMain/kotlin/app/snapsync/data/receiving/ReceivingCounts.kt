@@ -9,6 +9,7 @@ import app.snapsync.data.receiving.RowStatements.waiting
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.receiving.AssetRef
+import app.snapsync.domain.receiving.StillWaiting
 import app.snapsync.domain.wake.StagedImports
 
 /** What the store says of how far this device has received — each read in ONE statement, against one snapshot. */
@@ -62,8 +63,10 @@ class ReceivingCounts(private val store: DownloadStore) {
     }
 }
 
-/** How far this device holds the photos a whole read served: [settled] of [foreign], and whether anything [waiting]. */
-class HeldFacts(val foreign: Int, val settled: Int, val waiting: Boolean)
+/**
+ * How far this device holds the photos a whole read served: [settled] of [foreign], and whether anything is [waiting].
+ */
+class HeldFacts(val foreign: Int, val settled: Int, val waiting: StillWaiting)
 
 /**
  * The download projection's counts, read together, so a status line can never publish a torn composite. [stillArriving]

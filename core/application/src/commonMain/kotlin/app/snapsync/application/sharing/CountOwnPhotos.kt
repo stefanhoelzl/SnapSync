@@ -10,6 +10,7 @@ import app.snapsync.data.sharing.DiscoveryRead
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
+import app.snapsync.domain.sharing.Sharing
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import kotlin.time.TimeMark
@@ -38,15 +39,15 @@ class CountOwnPhotos(
     @EntryPointCall
     suspend operator fun invoke(): OwnPhotosCount = when (val read = membership.state.value) {
         is MembershipRead.Joined -> contributing(read.membership)
-        is MembershipRead.NotJoined, is MembershipRead.Unavailable -> OwnPhotosCount.NO_MEMBERSHIP
+        is MembershipRead.NotJoined, is MembershipRead.Unreadable -> OwnPhotosCount.NO_MEMBERSHIP
     }
 
     /** A membership that shares nothing counts its zero at once: no received photo can be mistaken for its own. */
     private suspend fun contributing(joined: Membership): OwnPhotosCount {
         val contribution = photos.contribution(joined)
-        return when (contribution.policy.contributes) {
-            false -> counted(contribution)
-            true -> recognised(joined, contribution)
+        return when (contribution.policy.sharing) {
+            Sharing.SHARES_NOTHING -> counted(contribution)
+            Sharing.SHARES -> recognised(joined, contribution)
         }
     }
 

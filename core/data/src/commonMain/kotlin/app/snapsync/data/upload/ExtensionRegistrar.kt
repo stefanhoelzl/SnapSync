@@ -55,13 +55,8 @@ class ExtensionRegistrar(private val registry: ExtensionRegistry) {
     }
 
     private fun replyOf(answer: RegistrationAnswer): RegistrationReply = when (answer) {
-        is RegistrationAnswer.Answered -> answered(answer)
+        is RegistrationAnswer.Answered -> RegistrationReply.of(answer.ok, answer.code)
         RegistrationAnswer.Unsupported -> RegistrationReply.NotCarried
-    }
-
-    private fun answered(answer: RegistrationAnswer.Answered): RegistrationReply = when (answer.ok) {
-        true -> RegistrationReply.Took
-        false -> RegistrationReply.Refused(answer.code)
     }
 
     private suspend fun reported(verdict: RegistrationVerdict, answer: RegistrationAnswer) = when (verdict) {

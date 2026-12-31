@@ -4,6 +4,7 @@ import app.snapsync.application.EntryPointCall
 import app.snapsync.data.sharing.Contribution
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.domain.membership.Membership
+import app.snapsync.domain.sharing.Sharing
 import app.snapsync.inbound.Log
 
 /**
@@ -18,7 +19,10 @@ class DeriveContribution(private val photos: OwnPhotos) {
         photos.contribution(membership).also { logged(it) }
 
     private suspend fun logged(contribution: Contribution) {
-        if (!contribution.policy.contributes) log.i("this membership shares nothing now — no walk and no job")
+        when (contribution.policy.sharing) {
+            Sharing.SHARES -> Unit
+            Sharing.SHARES_NOTHING -> log.i("this membership shares nothing now — no walk and no job")
+        }
     }
 }
 

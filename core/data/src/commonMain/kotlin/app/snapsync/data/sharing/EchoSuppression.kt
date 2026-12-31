@@ -9,6 +9,7 @@ import app.snapsync.domain.receiving.ReceivedMark
 import app.snapsync.domain.sharing.AdmissionVerdict
 import app.snapsync.domain.sharing.CandidateSet
 import app.snapsync.domain.sharing.Copies
+import app.snapsync.domain.sharing.PolicyNow
 import app.snapsync.domain.sharing.SelectionPolicy
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
@@ -40,21 +41,25 @@ class EchoSuppression(private val received: ReceivedPhotosRead, private val mark
      */
     suspend fun admitted(contribution: Contribution, read: Candidates): AdmissionVerdict {
         val now = received.received()
-        val policy = contribution.judgedBy(now) ?: return AdmissionVerdict.NotReadable
-        return admittedBy(policy, read, now)
+        return when (val judging = contribution.judgedBy(now)) {
+            is PolicyNow.Judges -> admittedBy(judging.policy, read, now)
+            PolicyNow.CannotJudge -> AdmissionVerdict.NotReadable
+        }
     }
 
     private suspend fun admittedBy(policy: SelectionPolicy, read: Candidates, now: ReceivedRead): AdmissionVerdict {
-        val named = named(read, policy) ?: return AdmissionVerdict.NotReadable
+        val named = named(read, policy)
         return policy.admit(named).also { copiesKeptOut(named, now) }
     }
 
-    /** [read]'s candidates with every name [policy] needs, or `null` when a batch of names could not be read. */
-    private suspend fun named(read: Candidates, policy: SelectionPolicy): CandidateSet? {
+    /** [read]'s candidates with every name [policy] needs — not readable when a batch of names was not. */
+    private suspend fun named(read: Candidates, policy: SelectionPolicy): CandidateSet {
         val needed = policy.needingMark(read.candidates)
         val recorded = recorded(needed)
-        val found = readNames(needed - recorded.keys, read.resources) ?: return null
-        return read.candidates.marked(recorded + found)
+        return when (val found = readNames(needed - recorded.keys, read.resources)) {
+            is Names.Read -> read.candidates.marked(recorded + found.marks)
+            Names.NotReadable -> CandidateSet.NotReadable
+        }
     }
 
     /** What the mark record holds of [ids] — nothing when it cannot be read, so the names are read instead. */
@@ -65,17 +70,20 @@ class EchoSuppression(private val received: ReceivedPhotosRead, private val mark
         }
     }
 
-    /** The names of [ids], read batch by batch and each batch recorded — `null` when a batch could not be read. */
-    private suspend fun readNames(ids: Set<AssetId>, resources: AssetResources): Map<AssetId, ReceivedMark>? {
-        val found = mutableMapOf<AssetId, ReceivedMark>()
-        for (batch in ids.chunked(NAME_BATCH)) found += readBatch(batch.toSet(), resources) ?: return null
-        return found
-    }
+    /** The names of [ids], read batch by batch and each batch recorded, until one could not be read. */
+    private suspend fun readNames(ids: Set<AssetId>, resources: AssetResources): Names =
+        ids.chunked(NAME_BATCH).fold<_, Names>(Names.Read(emptyMap())) { names, batch ->
+            when (names) {
+                is Names.Read -> names.and(readBatch(batch.toSet(), resources))
+                Names.NotReadable -> names
+            }
+        }
 
-    private suspend fun readBatch(ids: Set<AssetId>, resources: AssetResources): Map<AssetId, ReceivedMark>? =
+    private suspend fun readBatch(ids: Set<AssetId>, resources: AssetResources): Names =
         when (val read = resources.of(ids)) {
-            is GalleryRead.Read -> read.value.associate { it.asset.id.assetId() to it.mark() }.also { record(it) }
-            GalleryRead.NotReadable -> null
+            is GalleryRead.Read -> Names.Read(read.value.associate { it.asset.id.assetId() to it.mark() })
+                .also { record(it.marks) }
+            GalleryRead.NotReadable -> Names.NotReadable
         }
 
     /** Record [names]; one that cannot be recorded is read again next time, at a resource read's cost only. */
@@ -98,6 +106,18 @@ class EchoSuppression(private val received: ReceivedPhotosRead, private val mark
             "copies" of copies.assets.size,
             "assets" of copies.assets.map { "${it.key.value}=${it.value}" },
         )
+    }
+
+    /** The names a read was asked for. */
+    private sealed interface Names {
+        class Read(val marks: Map<AssetId, ReceivedMark>) : Names {
+            fun and(next: Names): Names = when (next) {
+                is Read -> Read(marks + next.marks)
+                NotReadable -> next
+            }
+        }
+
+        data object NotReadable : Names
     }
 
     private companion object {

@@ -17,10 +17,10 @@ import app.snapsync.domain.receiving.OthersDeclared
 import app.snapsync.domain.receiving.PushNotice
 import app.snapsync.domain.receiving.SenderFilename
 import app.snapsync.domain.receiving.ServedFileName
+import app.snapsync.domain.receiving.ServedPage
 import app.snapsync.domain.receiving.ServedPhoto
 import app.snapsync.domain.receiving.ServedResource
 import app.snapsync.domain.receiving.UnionPage
-import app.snapsync.domain.receiving.UnionPhoto
 import app.snapsync.domain.receiving.UnionReadPlan
 import app.snapsync.domain.receiving.UnionResource
 import app.snapsync.domain.receiving.UnionTrigger
@@ -140,8 +140,10 @@ class EventUnion(
         text.toLongOrNull()?.let { Parsed.Ok(it) } ?: Parsed.Refused("$text is no position")
 
     private suspend fun positioned(photos: ServedPhotos, reply: EventFilesReply.Page, position: Long): UnionRead =
-        photos.of(reply.items)?.let { UnionRead.Ok(UnionPage(it, position, othersDeclared(photos.event, reply))) }
-            ?: unreadable(photos.event)
+        when (val read = photos.of(reply.items)) {
+            is ServedPage.Read -> UnionRead.Ok(UnionPage(read.photos, position, othersDeclared(photos.event, reply)))
+            ServedPage.Malformed -> unreadable(photos.event)
+        }
 
     private fun othersDeclared(event: EventId, reply: EventFilesReply.Page): Long? =
         OthersDeclared.of(reply.snapSyncDeclared?.toLongOrNull(), own.read(event).declared)
@@ -166,8 +168,8 @@ internal class ServedPhotos(
 ) {
     private val log = Log("EventUnion")
 
-    /** The photos [items] serve, those left out dropped — or `null` when the page cannot be gone on from. */
-    suspend fun of(items: List<UnionAsset>): List<UnionPhoto>? = ServedPhoto.pageOf(
+    /** The photos [items] serve, those left out said and dropped — or that the page cannot be gone on from. */
+    suspend fun of(items: List<UnionAsset>): ServedPage = ServedPage.of(
         items.map { photo(it) }.onEach { told(it) },
     )
 

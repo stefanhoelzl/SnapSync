@@ -7,12 +7,15 @@ import app.snapsync.application.receiving.ImportNextStaged
 import app.snapsync.application.receiving.ImportReady
 import app.snapsync.application.receiving.PlanIfDue
 import app.snapsync.application.receiving.PlanReceiving
+import app.snapsync.application.receiving.ReceivedReportDue
 import app.snapsync.application.receiving.ReceivingOf
 import app.snapsync.application.receiving.RecognitionNeeded
 import app.snapsync.application.receiving.RecognizeReceivedPhotos
 import app.snapsync.application.receiving.RecordStaged
 import app.snapsync.application.receiving.ReleaseImported
-import app.snapsync.application.receiving.ReportReceivedPosition
+import app.snapsync.application.receiving.ReportHeldPosition
+import app.snapsync.application.receiving.ReportReceivingAgain
+import app.snapsync.application.receiving.ReportUntoldFacts
 import app.snapsync.application.receiving.SettleInterruptedImports
 import app.snapsync.application.receiving.StageDownload
 import app.snapsync.application.receiving.StopReceiving
@@ -30,11 +33,13 @@ import app.snapsync.data.receiving.EventUnion
 import app.snapsync.data.receiving.ImportMarkerWrites
 import app.snapsync.data.receiving.ImportQueue
 import app.snapsync.data.receiving.ImportedReleases
+import app.snapsync.data.receiving.InterruptedImports
 import app.snapsync.data.receiving.LibraryImport
 import app.snapsync.data.receiving.LibraryPresence
 import app.snapsync.data.receiving.MarkedPhotos
 import app.snapsync.data.receiving.ReceivedPhotos
 import app.snapsync.data.receiving.ReceivedReporting
+import app.snapsync.data.receiving.ReceivedTelling
 import app.snapsync.data.receiving.ReceivingCleanup
 import app.snapsync.data.receiving.ReceivingCounts
 import app.snapsync.data.receiving.ReceivingPlans
@@ -46,7 +51,7 @@ import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.query.receiving.DownloadProgress
-import app.snapsync.query.receiving.ReceivingProgress
+import app.snapsync.query.receiving.ReceivingProgressQuery
 import app.snapsync.scheduling.Runtime
 import app.snapsync.scheduling.SharedState
 import kotlinx.coroutines.flow.StateFlow
@@ -91,7 +96,7 @@ class ReceivingGraph(
     /** The joined screen's download progress. */
     @OptIn(CompositionOnly::class)
     val progress: StateFlow<DownloadProgress> = SharedState(runtime).of(
-        ReceivingProgress(counts, services.membership, foreground, file.changes).progress,
+        ReceivingProgressQuery(counts, services.membership, foreground, file.changes).progress,
         DownloadProgress.UNREAD,
     )
 
@@ -112,7 +117,7 @@ class ReceivingGraph(
     val releaseImported: ReleaseImported = ReleaseImported(releases)
     val sweepUnclaimed: SweepUnclaimedStaging = SweepUnclaimedStaging(cleanup)
     val settleInterrupted: SettleInterruptedImports =
-        SettleInterruptedImports(releases, LibraryPresence(ports.gallery, selection))
+        SettleInterruptedImports(InterruptedImports(store, releases), LibraryPresence(ports.gallery, selection))
     val recognize: RecognizeReceivedPhotos =
         RecognizeReceivedPhotos(recognitionRecords, union, received, marked, services.deviceIdentity, passes)
     val recognitionNeeded: RecognitionNeeded = RecognitionNeeded(passes, received, grant)
@@ -120,12 +125,15 @@ class ReceivingGraph(
     val forgetOtherEvents: ForgetOtherEvents = ForgetOtherEvents(recognitionRecords, passes)
     val importReady: ImportReady = ImportReady(received, grant)
     val holds: HoldsEverything = HoldsEverything(counts, union, services.deviceIdentity)
-    val report: ReportReceivedPosition = ReportReceivedPosition(
+    private val telling: ReceivedTelling = ReceivedTelling(
         ReceivedReporting(backend.gateway, services.deviceIdentity),
         ReportedReceived(),
         DeliveredPhotos(store),
-        services.wallClock,
         services.membership,
     )
+    val reportDue: ReceivedReportDue = ReceivedReportDue(telling, services.wallClock)
+    val reportPosition: ReportHeldPosition = ReportHeldPosition(telling)
+    val reportFacts: ReportUntoldFacts = ReportUntoldFacts(telling)
+    val reportAgain: ReportReceivingAgain = ReportReceivingAgain(telling)
     val stop: StopReceiving = StopReceiving(cleanup)
 }

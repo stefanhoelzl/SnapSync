@@ -1,6 +1,6 @@
 package app.snapsync.data.upload
 
-import app.snapsync.domain.event.EventId
+import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.upload.StagedFile
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.format.UploadKeyText
@@ -28,23 +28,23 @@ class StagingSweep(
     private val log = Log("StagingSweep")
 
     /**
-     * Delete every staged file and digest no live transfer sends, as [event]'s rows allow — while no staged file is
-     * being exported or handed to the session, so a file about to be sent is never taken for unclaimed.
+     * Delete every staged file and digest no live transfer sends, as the rows of the [joined] event allow — while no
+     * staged file is being exported or handed to the session, so a file about to be sent is never taken for unclaimed.
      */
-    suspend fun releaseUnclaimed(event: EventId?) =
-        fromFiles.alone { sweep(event, session.live().mapNotNullTo(HashSet()) { it.tag }) }
+    suspend fun releaseUnclaimed(joined: Membership.Active?) =
+        fromFiles.alone { sweep(joined, session.live().mapNotNullTo(HashSet()) { it.tag }) }
 
-    private suspend fun sweep(event: EventId?, sending: Set<String>) =
+    private suspend fun sweep(joined: Membership.Active?, sending: Set<String>) =
         when (val listed = files.list(FileArea.SHARED, UPLOAD_STAGING_DIR)) {
-            is FileResult.Ok -> swept(event, listed.value - claimed(sending))
+            is FileResult.Ok -> swept(joined, listed.value - claimed(sending))
             is FileFailure ->
                 log.w("the upload staging directory could not be read — nothing released", "read" of listed)
         }
 
     /** With no event joined, no row can need a staged file: every unclaimed one goes. */
-    private suspend fun swept(event: EventId?, unclaimed: List<String>) = when (event) {
+    private suspend fun swept(joined: Membership.Active?, unclaimed: List<String>) = when (joined) {
         null -> released(unclaimed, emptyList())
-        is EventId -> when (val read = rows.rows(event)) {
+        is Membership.Active -> when (val read = rows.rows(joined.event.id)) {
             is RowsRead.Read -> released(unclaimed, read.rows)
             is RowsRead.Unavailable ->
                 log.w("the upload rows could not be read — no staged file released", "detail" of read.detail)

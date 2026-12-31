@@ -61,7 +61,7 @@ internal class LegacyMembershipCopy(private val files: Files, private val homes:
         maxPhotoDate = StoredDate.Read(membership.maxPhotoDate),
         deletesAt = StoredDate.Read(membership.deletesAt),
         direction = membership.direction,
-        saveToAlbum = albumChoiceOf(membership.saveToAlbum),
+        saveToAlbum = AlbumChoice.of(membership.saveToAlbum),
         membersActive = membership.members?.active?.toLong(),
         membersSettled = membership.members?.settled?.toLong(),
         membersWaiting = membership.members?.waiting?.toLong(),
@@ -69,9 +69,4 @@ internal class LegacyMembershipCopy(private val files: Files, private val homes:
         openUntil = StoredDate.ofIfAny(membership.openUntil),
         deleted = membership.deleted,
     )
-
-    private fun albumChoiceOf(saveToAlbum: Boolean) = when (saveToAlbum) {
-        true -> AlbumChoice.SaveToAlbum
-        false -> AlbumChoice.LibraryOnly
-    }
 }

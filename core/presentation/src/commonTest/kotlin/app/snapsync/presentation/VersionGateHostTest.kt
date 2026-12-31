@@ -4,7 +4,7 @@ package app.snapsync.presentation
 
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
-import app.snapsync.domain.request.LinkOutcome
+import app.snapsync.domain.request.LinkAnswer
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.sharing.PhotoGrant
@@ -136,7 +136,7 @@ class VersionGateHostTest {
         // skips time whenever the test waits, so the word could be cleared before the reduction, on real threads, showed it.
         val timers = CoroutineScope(SupervisorJob() + StandardTestDispatcher(TestCoroutineScheduler()))
         try {
-            val host = gateHost(timers, MutableStateFlow(VersionRefusal("0.4")), link = LinkOutcome.NOT_OPENED)
+            val host = gateHost(timers, MutableStateFlow(VersionRefusal("0.4")), link = LinkAnswer.NOT_OPENED)
             assertIs<Layer.UpdateRequired>(host.screen.value.layer)
 
             host.onOpenAppStore().join()
@@ -199,7 +199,7 @@ private fun gateHost(
     store: Store? = Store("App Store", STORE_URL),
     config: TestMembership? = null,
     openLink: (String) -> Unit = {},
-    link: LinkOutcome = LinkOutcome.OPENED,
+    link: LinkAnswer = LinkAnswer.OPENED,
 ) = TestCommands(openLink = openLink).also { it.openLinkAnswer = { link } }.let { commands ->
     testHost(
         testQueries(

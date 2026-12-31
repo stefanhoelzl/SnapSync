@@ -68,12 +68,6 @@ class DownloadDatabaseFile @AppProcessOnly constructor(databases: Databases) :
             is DbResult.Failed -> DownloadRead.Unavailable(detail)
         }
 
-        /** [next] of this read's value, or this failure. */
-        internal inline fun <A, B> DownloadRead<A>.then(next: (A) -> DownloadRead<B>): DownloadRead<B> = when (this) {
-            is DownloadRead.Ok -> next(value)
-            is DownloadRead.Unavailable -> this
-        }
-
         /**
          * The id a column holds, as a list of one — or of none when it is [Stored.Empty]. A row an earlier build left
          * with no id names no photo the union serves or the library holds, so it plans, imports and suppresses nothing.

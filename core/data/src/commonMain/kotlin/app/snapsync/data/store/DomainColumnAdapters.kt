@@ -60,11 +60,8 @@ abstract class StoredIdColumnAdapter<T : Any> : ColumnAdapter<Stored<T>, String>
     protected abstract fun text(value: T): String
 
     override fun decode(databaseValue: String): Stored<T> =
-        parse(databaseValue)?.let { Stored.Valid(it) } ?: spellingNone(databaseValue)
-
-    /** A column text that spells no id: only ever the empty one a migration left. */
-    private fun spellingNone(text: String): Stored<T> =
-        noId[text] ?: throw InvalidProgramState("an id column holds an id or no text")
+        noId[databaseValue]
+            ?: Stored.Valid(parse(databaseValue) ?: throw InvalidProgramState("an id column holds an id or no text"))
 
     override fun encode(value: Stored<T>): String = when (value) {
         is Stored.Valid -> text(value.value)
@@ -170,10 +167,7 @@ object DeletesAtColumnAdapter : TimestampColumnAdapter<DeletesAt>() {
  * member's choice. Any other value reads as no album, as SQLDelight's own flag read it.
  */
 object AlbumChoiceColumnAdapter : ColumnAdapter<AlbumChoice, Long> {
-    override fun decode(databaseValue: Long): AlbumChoice = when (databaseValue == 1L) {
-        true -> AlbumChoice.SaveToAlbum
-        false -> AlbumChoice.LibraryOnly
-    }
+    override fun decode(databaseValue: Long): AlbumChoice = AlbumChoice.of(saved = databaseValue == 1L)
 
     override fun encode(value: AlbumChoice): Long = when (value) {
         AlbumChoice.SaveToAlbum -> 1L
@@ -190,10 +184,7 @@ object EventAlbumIdColumnAdapter : ColumnAdapter<EventAlbumId, String> {
 
 /** An event album's mark: 1 once it has held a photo, 0 before — any other value reads as not yet filled. */
 object AlbumFillColumnAdapter : ColumnAdapter<AlbumFill, Long> {
-    override fun decode(databaseValue: Long): AlbumFill = when (databaseValue == 1L) {
-        true -> AlbumFill.Filled
-        false -> AlbumFill.NotYetFilled
-    }
+    override fun decode(databaseValue: Long): AlbumFill = AlbumFill.of(heldAPhoto = databaseValue == 1L)
 
     override fun encode(value: AlbumFill): Long = when (value) {
         AlbumFill.Filled -> 1L

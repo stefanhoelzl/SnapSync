@@ -49,14 +49,18 @@ object Reduction {
         val form = local.form
         // Surface state belongs to the membership it was opened in; another membership reads it as closed / idle.
         val joinedId = joined?.let { it.event.id }
-        val rename = Owned(local.renameOwner, renameOf(renameStatus, local.renameRequest))
+        val rename = Owned(local.renameOwner, renameOf(renameStatus, local.renameRequest, local.renameNameRefused))
             .forMembership(joinedId, RenameStatus.Idle)
         val reconfiguring = SettingsShown(
             surface = local.settings.forMembership(joinedId, SettingsSurface.Closed),
             askingToStopSharing = local.pendingWithdrawal.forMembership(joinedId, null) != null,
         )
         if (joined == null) {
-            val create = Creation(creatingOf(creation, local.createRequest), display.create(local.create))
+            val create =
+                Creation(
+                    creatingOf(creation, local.createRequest, local.createNameRefused),
+                    display.create(local.create),
+                )
             return UnjoinedLayer.of(
                 pending,
                 create,

@@ -9,6 +9,7 @@ import app.snapsync.data.store.StoreWrite
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.receiving.AdoptedPhoto
 import app.snapsync.domain.receiving.AssetRef
+import app.snapsync.domain.store.GuardedWrite
 import app.snapsync.format.TimestampText
 
 /** What a recognition pass writes: the photos an earlier install received, recorded as their refs' imports. */
@@ -26,13 +27,8 @@ class RecognitionRecords(private val store: DownloadStore) {
     suspend fun adopt(event: EventId, adopted: Collection<AdoptedPhoto>): DownloadRead<Set<AssetRef>> = store.locked {
         store.read { q ->
             q.transactionWithResult {
-                adopted.filterNot { it.ref in store.claims }.filter {
-                    adoptOne(
-                        q,
-                        event,
-                        it,
-                    )
-                }.mapTo(mutableSetOf()) { it.ref }
+                adopted.filterNot { it.ref in store.claims }.filter { adoptOne(q, event, it) == GuardedWrite.LANDED }
+                    .mapTo(mutableSetOf()) { it.ref }
             }
         }
     }
@@ -51,11 +47,24 @@ class RecognitionRecords(private val store: DownloadStore) {
         },
     )
 
-    private fun adoptOne(q: DownloadStoreQueries, event: EventId, photo: AdoptedPhoto): Boolean =
-        tagged(q, event, photo, adoptedNew(q, photo) || adoptedPlanned(q, photo))
+    /** A recorded adoption is [event]'s photo too. */
+    private fun adoptOne(q: DownloadStoreQueries, event: EventId, photo: AdoptedPhoto): GuardedWrite =
+        when (val adopted = adopted(q, photo)) {
+            GuardedWrite.LANDED -> adopted.also {
+                q.insertEventRef(valid(event), valid(photo.ref.sourceDeviceId), valid(photo.ref.sourceAssetId))
+            }
+            GuardedWrite.MISSED -> adopted
+        }
+
+    /** A planned ref is settled only when no fresh one was recorded: the second write waits for the first. */
+    private fun adopted(q: DownloadStoreQueries, photo: AdoptedPhoto): GuardedWrite =
+        when (val new = adoptedNew(q, photo)) {
+            GuardedWrite.LANDED -> new
+            GuardedWrite.MISSED -> adoptedPlanned(q, photo)
+        }
 
     /** A ref with no row: recorded as imported onto the adopted photo. */
-    private fun adoptedNew(q: DownloadStoreQueries, photo: AdoptedPhoto): Boolean = changed(q) {
+    private fun adoptedNew(q: DownloadStoreQueries, photo: AdoptedPhoto): GuardedWrite = changed(q) {
         adoptImported(
             valid(photo.ref.sourceDeviceId),
             valid(photo.ref.sourceAssetId),
@@ -65,16 +74,8 @@ class RecognitionRecords(private val store: DownloadStore) {
     }
 
     /** A ref planned or staged but not yet imported — no marker, not settled: settled onto the adopted photo. */
-    private fun adoptedPlanned(q: DownloadStoreQueries, photo: AdoptedPhoto): Boolean = changed(q) {
+    private fun adoptedPlanned(q: DownloadStoreQueries, photo: AdoptedPhoto): GuardedWrite = changed(q) {
         adoptPending(valid(photo.localId), valid(photo.ref.sourceDeviceId), valid(photo.ref.sourceAssetId))
-    }
-
-    /** A recorded adoption is [event]'s photo too. */
-    private fun tagged(q: DownloadStoreQueries, event: EventId, photo: AdoptedPhoto, recorded: Boolean): Boolean {
-        recorded.takeIf { it }?.let {
-            q.insertEventRef(valid(event), valid(photo.ref.sourceDeviceId), valid(photo.ref.sourceAssetId))
-        }
-        return recorded
     }
 
     private fun written(read: DownloadRead<Unit>): StoreWrite = when (read) {

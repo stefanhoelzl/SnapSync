@@ -21,7 +21,10 @@ import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.receiving.ForeignPhotos
 import app.snapsync.domain.receiving.Recognised
+import app.snapsync.domain.receiving.RecognitionAsk
 import app.snapsync.domain.receiving.RecognitionMatch
+import app.snapsync.domain.receiving.RecognitionNeed
+import app.snapsync.domain.receiving.RecognitionRecord
 import app.snapsync.domain.receiving.RecognitionWindow
 import app.snapsync.domain.receiving.UnionPage
 import app.snapsync.domain.receiving.UnionReadPlan
@@ -188,15 +191,6 @@ sealed interface RecognitionOutcome {
     }
 }
 
-/** Why a recognition pass is asked for outside a join. */
-enum class RecognitionAsk {
-    /** Before a drain imports, or once a grant became usable: unless a pass read this membership's library here. */
-    BEFORE_IMPORTING,
-
-    /** After a selection was published: unless one did, or the store still holds the membership recognised. */
-    AFTER_SELECTION,
-}
-
 /** Whether a recognition pass is due, for [RecognitionAsk]'s reason. */
 class RecognitionNeeded(
     private val passes: RecognitionPasses,
@@ -204,22 +198,21 @@ class RecognitionNeeded(
     private val grant: GrantRead,
 ) {
     @EntryPointCall
-    suspend operator fun invoke(active: Membership.Active, ask: RecognitionAsk): Boolean = when (grant.access()) {
-        PhotoAccess.FULL, PhotoAccess.LIMITED -> !passes.ranFor(active.event.id) && notRecorded(active, ask)
-        PhotoAccess.NONE -> false
-    }
+    suspend operator fun invoke(active: Membership.Active, ask: RecognitionAsk): RecognitionNeed =
+        RecognitionNeed.of(grant.access(), ranHere = passes.ranFor(active.event.id), ask, recorded(active))
 
-    private suspend fun notRecorded(active: Membership.Active, ask: RecognitionAsk): Boolean = when (ask) {
-        RecognitionAsk.BEFORE_IMPORTING -> true
-        RecognitionAsk.AFTER_SELECTION -> photos.recognition(active.event.id) !is RecognitionRead.Recognised
-    }
+    private suspend fun recorded(active: Membership.Active): RecognitionRecord =
+        when (photos.recognition(active.event.id)) {
+            is RecognitionRead.Recognised -> RecognitionRecord.RECORDED
+            RecognitionRead.NotRecognised, is RecognitionRead.Unavailable -> RecognitionRecord.NOT_RECORDED
+        }
 }
 
 /**
- * A selection change's first step, BEFORE its snapshot is published: when it holds marked photos — of any capture
+ * What a new selection asks for BEFORE it is published: when it holds marked photos — of any capture
  * date — the store does not record, any of them may be a received photo no pass has recognised, so the membership's
  * recognition is withdrawn before any reader sees the snapshot, and the next pass recognises them. A read of memory and
- * the store only.
+ * the store only, on the delivering thread: nothing can end it between the two.
  */
 class WithholdRecognition(
     private val marked: MarkedPhotos,
@@ -230,18 +223,18 @@ class WithholdRecognition(
 
     /** Withhold [membership]'s recognition when [selection] needs it — nothing for a device in no active event. */
     @EntryPointCall
-    suspend operator fun invoke(membership: MembershipRead, selection: SelectionState.Read) = when (membership) {
+    operator fun invoke(membership: MembershipRead, selection: SelectionState.Read) = when (membership) {
         is MembershipRead.Joined -> joined(membership.membership, selection)
-        is MembershipRead.NotJoined, is MembershipRead.Unavailable -> Unit
+        is MembershipRead.NotJoined, is MembershipRead.Unreadable -> Unit
     }
 
-    private suspend fun joined(membership: Membership, selection: SelectionState.Read) = when (membership) {
+    private fun joined(membership: Membership, selection: SelectionState.Read) = when (membership) {
         is Membership.Active -> active(membership, selection)
         is Membership.Deleted -> Unit
     }
 
-    private suspend fun active(active: Membership.Active, selection: SelectionState.Read) = when (
-        val read = photos.received()
+    private fun active(active: Membership.Active, selection: SelectionState.Read) = when (
+        val read = photos.recorded()
     ) {
         // A marked photo whose mark is a received one's is known already: the policy keeps it out by its mark.
         is ReceivedRead.Ok -> withheld(
@@ -252,12 +245,15 @@ class WithholdRecognition(
         is ReceivedRead.Unavailable -> withheld(active, unknown = 1)
     }
 
-    private suspend fun withheld(active: Membership.Active, unknown: Int) = when (unknown) {
+    private fun withheld(active: Membership.Active, unknown: Int) = when (unknown) {
         0 -> Unit
         else -> {
             photos.withdrawRecognition(active.event.id)
             passes.forget()
-            log.i("a selection brought unrecognised marked photos: sharing waits for recognition", "photos" of unknown)
+            log.unlabelled.i(
+                "a selection brought unrecognised marked photos: sharing waits for recognition",
+                "photos" of unknown,
+            )
         }
     }
 }

@@ -2,7 +2,6 @@ package app.snapsync.data.event
 
 import app.snapsync.data.Parsed
 import app.snapsync.data.Parsed.Companion.instant
-import app.snapsync.data.Parsed.Companion.then
 import app.snapsync.data.backend.BackendGateway
 import app.snapsync.data.backend.ReplyFailures
 import app.snapsync.data.crypto.MetaCipher
@@ -10,8 +9,9 @@ import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.Event
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventId
-import app.snapsync.domain.event.EventLookupFact
+import app.snapsync.domain.event.EventLookupRead
 import app.snapsync.domain.event.EventName
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.event.EventRange
 import app.snapsync.domain.event.EventRangeVerdict
 import app.snapsync.domain.event.EventStart
@@ -47,35 +47,43 @@ import app.snapsync.wire.models.EventDetails
 class EventDirectory(private val gateway: BackendGateway, private val cipher: MetaCipher) {
 
     /** [event] as the server holds it, its name opened with [key] or else known as [lastKnown]. */
-    suspend fun lookup(event: EventId, key: IdentifiedKey?, lastKnown: EventName?): EventLookupFact = when (
+    suspend fun lookup(event: EventId, key: IdentifiedKey?, lastKnown: EventName?): EventLookupRead = when (
         val reply = gateway.send(
             Routes.GetEvent.request(event.value),
         )
     ) {
         is GetEventReply.Found -> reply.eventDetails.fact(event, Naming(key, lastKnown))
-        EventNotFound -> EventLookupFact.NotFound
+        EventNotFound -> EventLookupRead.NotFound
         // The service is being updated: it says when asking again is worth it.
-        is Maintenance -> EventLookupFact.Unanswered(ServiceFault.UPDATING, reply.retryAfter.trim().toLongOrNull())
+        is Maintenance -> EventLookupRead.Unanswered(ServiceFault.UPDATING, reply.retryAfter.trim().toLongOrNull())
         is ClientError, is ServerIssue, is NoAnswer ->
-            EventLookupFact.Unanswered(ReplyFailures.fault(reply))
+            EventLookupRead.Unanswered(ReplyFailures.fault(reply))
     }
 
-    private fun EventDetails.fact(id: EventId, naming: Naming): EventLookupFact {
+    private fun EventDetails.fact(id: EventId, naming: Naming): EventLookupRead {
         val encryption = EncryptionText.parse(keyId)
         val read = cipher.nameRead(name, sealedMeta, encryption, naming.key)
         return when (val name = NameVerdict.of(read, naming.lastKnown)) {
             is NameVerdict.Named -> when (val event = event(id, name.name)) {
-                is Parsed.Ok -> EventLookupFact.Found(event.value, completed = completedAt != null)
+                is Parsed.Ok -> EventLookupRead.Found(event.value, EventPhotos.of(completedAt))
                 // A served event missing what it always carries is an answer the app does not understand.
-                is Parsed.Refused -> EventLookupFact.Unanswered(ServiceFault.UNREACHABLE)
+                is Parsed.Refused -> EventLookupRead.Unanswered(ServiceFault.UNREACHABLE)
             }
-            NameVerdict.Withheld -> EventLookupFact.Withheld(encryption, completed = completedAt != null)
-            NameVerdict.Unreadable -> EventLookupFact.Unanswered(ServiceFault.UNREACHABLE)
+            NameVerdict.Withheld -> EventLookupRead.Withheld(encryption, EventPhotos.of(completedAt))
+            NameVerdict.Unreadable -> EventLookupRead.Unanswered(ServiceFault.UNREACHABLE)
         }
     }
 
-    private fun EventDetails.event(id: EventId, name: EventName): Parsed<Event> =
-        range().then { range -> instant(deletesAt).then { deletesAt -> Parsed.Ok(event(id, name, range, deletesAt)) } }
+    private fun EventDetails.event(id: EventId, name: EventName): Parsed<Event> = when (val range = range()) {
+        is Parsed.Ok -> deleting(id, name, range.value)
+        is Parsed.Refused -> range
+    }
+
+    private fun EventDetails.deleting(id: EventId, name: EventName, range: EventRange): Parsed<Event> =
+        when (val deletesAt = instant(deletesAt)) {
+            is Parsed.Ok -> Parsed.Ok(event(id, name, range, deletesAt.value))
+            is Parsed.Refused -> deletesAt
+        }
 
     private fun EventDetails.event(
         id: EventId,
@@ -93,8 +101,15 @@ class EventDirectory(private val gateway: BackendGateway, private val cipher: Me
         members = MemberCounts(members.active, members.`final`, members.waiting),
     )
 
-    private fun EventDetails.range(): Parsed<EventRange> =
-        instant(startsAt).then { start -> instant(endsAt).then { end -> ordered(EventStart(start), EventEnd(end)) } }
+    private fun EventDetails.range(): Parsed<EventRange> = when (val start = instant(startsAt)) {
+        is Parsed.Ok -> ending(EventStart(start.value))
+        is Parsed.Refused -> start
+    }
+
+    private fun EventDetails.ending(start: EventStart): Parsed<EventRange> = when (val end = instant(endsAt)) {
+        is Parsed.Ok -> ordered(start, EventEnd(end.value))
+        is Parsed.Refused -> end
+    }
 
     private fun ordered(start: EventStart, end: EventEnd): Parsed<EventRange> = when (
         val range = EventRange.of(

@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
 import kotlin.time.TimeSource
 
-private val log = Log("ReceivingProgress")
+private val log = Log("ReceivingProgressQuery")
 
 /**
  * The joined screen's download progress: `downloaded` — the joined event's received photos, `total` — every foreign
@@ -36,7 +36,7 @@ private val log = Log("ReceivingProgress")
  * failed read keeps the last good value: it is still the most recent thing read, and never regresses to a
  * placeholder or to a counted zero.
  */
-class ReceivingProgress(
+class ReceivingProgressQuery(
     private val counts: ReceivingCounts,
     private val membership: MembershipRepository,
     foreground: AppForeground,
@@ -54,7 +54,7 @@ class ReceivingProgress(
     /** The counts now, or `null` when there are none to read or the store refused: the last read stands. */
     private suspend fun read(held: MembershipRead): DownloadProgress? = when (held) {
         is MembershipRead.Joined -> counted(held.membership)
-        is MembershipRead.NotJoined, is MembershipRead.Unavailable -> null
+        is MembershipRead.NotJoined, is MembershipRead.Unreadable -> null
     }
 
     /** The counts read, their time logged: how long a commit's re-read takes of the lane. */

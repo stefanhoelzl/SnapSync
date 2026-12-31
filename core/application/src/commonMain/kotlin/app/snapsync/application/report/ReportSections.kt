@@ -23,6 +23,7 @@ import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.report.DiagnosticDump
 import app.snapsync.domain.report.Fact
 import app.snapsync.domain.report.ReportContext
+import app.snapsync.domain.report.ReportOrigin
 import app.snapsync.domain.upload.AssetProgress
 import app.snapsync.format.PhotoGrantText
 import app.snapsync.format.TimestampText
@@ -48,7 +49,7 @@ class ReportState(
         putAll(environment.environment().fields())
         put("extension_registrable", osUploader.admission().name)
         put("app_admission", appAdmission.admission().name)
-        putAll(verification(context.verification))
+        putAll(verification(context.origin))
         put("photo_permission", PhotoGrantText.report(grant.grant()))
         putAll(membershipFacts(membership.joined()))
     }
@@ -67,9 +68,9 @@ class ReportState(
     }
 
     /** A report offered for a refused phone carries its verification; any other carries none. */
-    private fun verification(offered: Boolean): Map<String, String> = when (offered) {
-        true -> refused(refusal.refusalFacts())
-        false -> emptyMap()
+    private fun verification(origin: ReportOrigin): Map<String, String> = when (origin) {
+        ReportOrigin.REFUSAL -> refused(refusal.refusalFacts())
+        ReportOrigin.MENU -> emptyMap()
     }
 
     /**

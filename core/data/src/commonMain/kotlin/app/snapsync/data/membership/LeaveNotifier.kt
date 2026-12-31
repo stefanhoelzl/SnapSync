@@ -21,25 +21,25 @@ import app.snapsync.wire.api.ServerIssue
 class LeaveNotifier(private val gateway: BackendGateway, private val identity: AppDeviceIdentity) {
 
     /** Tell [event] that this device left it. */
-    suspend fun leave(event: EventId): LeaveFact = when (val id = identity.id()) {
+    suspend fun leave(event: EventId): LeaveReply = when (val id = identity.id()) {
         is DeviceIdRead.Ok -> sent(event, id.value)
-        is DeviceIdRead.Unavailable -> LeaveFact.Unanswered
+        is DeviceIdRead.Unavailable -> LeaveReply.Unanswered
     }
 
-    private suspend fun sent(event: EventId, device: DeviceId): LeaveFact =
+    private suspend fun sent(event: EventId, device: DeviceId): LeaveReply =
         when (gateway.send(Routes.LeaveEvent.request(event.value, device.value))) {
-            LeaveEventReply.Left -> LeaveFact.Confirmed
+            LeaveEventReply.Left -> LeaveReply.Confirmed
             // An event the server no longer holds has nothing left to leave: the leave is as done as it will be.
-            EventNotFound -> LeaveFact.Confirmed
-            is ClientError, is ServerIssue, is NoAnswer -> LeaveFact.Unanswered
+            EventNotFound -> LeaveReply.Confirmed
+            is ClientError, is ServerIssue, is NoAnswer -> LeaveReply.Unanswered
         }
 }
 
 /** What the server answered a leave. */
-sealed interface LeaveFact {
+sealed interface LeaveReply {
     /** The leave is recorded, or there is nothing left to leave. */
-    data object Confirmed : LeaveFact
+    data object Confirmed : LeaveReply
 
     /** Not confirmed: the next wake sends it again. */
-    data object Unanswered : LeaveFact
+    data object Unanswered : LeaveReply
 }

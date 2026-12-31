@@ -86,11 +86,11 @@ class DownloadOpening(
         is OpenVerdict.NoKey -> keyless()
     }
 
-    private suspend fun answered(resource: Resource, outcome: OpenOutcome): OpenAnswer = when (outcome) {
-        is OpenOutcome.Opened -> OpenAnswer.Opened.also { failures.update { it - resource.id } }
-        is OpenOutcome.OtherKey -> failed(resource, "the file names another event key")
-        is OpenOutcome.Damaged -> failed(resource, outcome.reason)
-        is OpenOutcome.Unreadable -> failed(resource, "unreadable: ${outcome.result}")
+    private suspend fun answered(resource: Resource, outcome: OpenRead): OpenAnswer = when (outcome) {
+        is OpenRead.Opened -> OpenAnswer.Opened.also { failures.update { it - resource.id } }
+        is OpenRead.OtherKey -> failed(resource, "the file names another event key")
+        is OpenRead.Damaged -> failed(resource, outcome.reason)
+        is OpenRead.Unreadable -> failed(resource, "unreadable: ${outcome.result}")
     }
 
     private suspend fun failed(resource: Resource, why: String): OpenAnswer {

@@ -7,6 +7,8 @@ import app.snapsync.data.store.StoreWrite
 import app.snapsync.data.upload.RecentWalk
 import app.snapsync.data.upload.WalkRecord
 import app.snapsync.domain.event.EventId
+import app.snapsync.domain.sharing.SettlingLook
+import app.snapsync.domain.upload.RowsAdded
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 
@@ -31,10 +33,13 @@ class RecordWalk(
         logged("withdrawn", diff.departed.size, walk.withdraw(event, diff.departed))
         logged("filled", diff.bare.size, walk.backfill(event, diff.bare))
         logged("recorded", diff.fresh.size, walk.discover(event, diff.fresh, EntryPointLabel.current()))
-        val added = diff.fresh.isNotEmpty()
-        if (added) recent.put(walked.handles)
+        val added = RowsAdded.of(diff.fresh)
+        when (added) {
+            RowsAdded.SOME -> recent.put(walked.handles)
+            RowsAdded.NONE -> Unit
+        }
         walked.admitted?.let(admitted::counted)
-        return RecordedWalk(added)
+        return RecordedWalk(added, walked.look)
     }
 
     private suspend fun logged(what: String, count: Int, written: StoreWrite) = when (written) {
@@ -48,5 +53,8 @@ class RecordWalk(
     }
 }
 
-/** What a walk recorded: whether it [added] rows — a top-up is due at once when it did. */
-class RecordedWalk(val added: Boolean)
+/**
+ * What a walk recorded: whether it [added] rows — a top-up is due at once when it did — and the [look] it was, which a
+ * publish after it settles on.
+ */
+class RecordedWalk(val added: RowsAdded, val look: SettlingLook)

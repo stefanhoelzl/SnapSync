@@ -3,6 +3,7 @@ package app.snapsync.data.upload
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.db.LedgerQueries
 import app.snapsync.domain.event.EventId
+import app.snapsync.domain.store.GuardedWrite
 import app.snapsync.domain.upload.CreatedJob
 import app.snapsync.domain.upload.DestinationPath
 import app.snapsync.domain.upload.LedgerState
@@ -29,35 +30,30 @@ class RowTransitions(private val db: SharedDatabase) {
 
     /** The platform accepted [job], addressed to [destination]: its row needing a job is now requested. */
     fun requested(event: EventId, job: CreatedJob, destination: DestinationPath): RowTransition =
-        transition(event, job.key) { queries, key ->
-            queries.markRequested(LedgerState.REQUESTED, destination.path, event.value, key, LedgerState.DISCOVERED)
-        }
+        transition(event, job.key, RowMove.Requested(destination))
 
     /** The platform reported [failure]: its requested row needs a job again. */
     fun returned(event: EventId, failure: ReportedFailure): RowTransition =
-        transition(
-            event,
-            failure.key,
-        ) { queries, key -> queries.markTerminal(LedgerState.DISCOVERED, event.value, key) }
+        transition(event, failure.key, RowMove.Returned)
 
     /** The platform reported [landing]: its requested row is settled. */
     fun landed(event: EventId, landing: ReportedLanding): RowTransition =
-        transition(event, landing.key) { queries, key -> queries.markTerminal(LedgerState.COMPLETED, event.value, key) }
+        transition(event, landing.key, RowMove.Landed)
 
     /**
      * The backend lists [stored]'s bytes: its requested row is settled — bytes can land long before the OS acknowledges
      * their job, and sometimes the acknowledgement never reaches the ledger. A row in any other state is left as it is.
      */
     fun listed(event: EventId, stored: StoredBytes): RowTransition =
-        transition(event, stored.key) { queries, key -> queries.markTerminal(LedgerState.COMPLETED, event.value, key) }
+        transition(event, stored.key, RowMove.Landed)
 
-    /** [write] for [key] and its `changes()` read in one transaction — and, when it moved nothing, the row as it is. */
-    private fun transition(event: EventId, key: UploadKey, write: (LedgerQueries, String) -> Unit): RowTransition {
+    /** [move] for [key] and its `changes()` read in one transaction — and, when it moved nothing, the row as it is. */
+    private fun transition(event: EventId, key: UploadKey, move: RowMove): RowTransition {
         val text = UploadKeyText.of(key)
         val moved = db.execute { database ->
             database.ledgerQueries.transactionWithResult {
-                write(database.ledgerQueries, text)
-                moved(database.ledgerQueries.changedRows().executeAsOne(), event, text, database.ledgerQueries)
+                written(database.ledgerQueries, event, text, move)
+                moved(changed(database.ledgerQueries), event, text, database.ledgerQueries)
             }
         }
         return when (moved) {
@@ -66,13 +62,37 @@ class RowTransitions(private val db: SharedDatabase) {
         }
     }
 
-    private fun moved(changed: Long, event: EventId, key: String, queries: LedgerQueries): RowTransition =
-        when (changed > 0L) {
-            true -> RowTransition.Transitioned
-            false -> superseded(queries.get(event.value, key, mapper::stored).executeAsOneOrNull()?.row)
+    private fun written(queries: LedgerQueries, event: EventId, key: String, move: RowMove) = when (move) {
+        is RowMove.Requested -> queries.markRequested(
+            LedgerState.REQUESTED,
+            move.destination.path,
+            event.value,
+            key,
+            LedgerState.DISCOVERED,
+        )
+        RowMove.Returned -> queries.markTerminal(LedgerState.DISCOVERED, event.value, key)
+        RowMove.Landed -> queries.markTerminal(LedgerState.COMPLETED, event.value, key)
+    }
+
+    private fun changed(queries: LedgerQueries): GuardedWrite =
+        GuardedWrite.of(queries.changedRows().executeAsOne())
+
+    private fun moved(write: GuardedWrite, event: EventId, key: String, queries: LedgerQueries): RowTransition =
+        when (write) {
+            GuardedWrite.LANDED -> RowTransition.Transitioned
+            GuardedWrite.MISSED -> superseded(queries.get(event.value, key, mapper::stored).executeAsOneOrNull()?.row)
         }
 
     private fun superseded(now: UploadRow?): RowTransition = now?.let(RowTransition::Superseded) ?: RowTransition.Gone
+
+    /** What a transition writes, from the state it starts in. */
+    private sealed interface RowMove {
+        class Requested(val destination: DestinationPath) : RowMove
+
+        data object Returned : RowMove
+
+        data object Landed : RowMove
+    }
 }
 
 /** What a compare-and-set transition came to. */

@@ -36,10 +36,7 @@ class AlbumFiling(private val gallery: GalleryReader) {
     /** Whether [album] still resolves in the library. */
     suspend fun presence(album: EventAlbumId): AlbumPresence =
         when (val read = gallery.albumsById(setOf(PlatformAlbumId(album.value)))) {
-            is GalleryRead.Read -> when (read.value.isEmpty()) {
-                true -> AlbumPresence.Missing
-                false -> AlbumPresence.Resolves
-            }
+            is GalleryRead.Read -> AlbumPresence.of(found = read.value.size)
             GalleryRead.NotReadable -> AlbumPresence.Unreadable
         }
 

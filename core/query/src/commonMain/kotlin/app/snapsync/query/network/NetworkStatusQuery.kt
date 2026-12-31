@@ -21,7 +21,7 @@ interface NetworkStatusQuery {
 }
 
 /** [NetworkStatusQuery] over what the app's network watch tells. */
-class NetworkStatusLookup(status: NetworkStatus) : NetworkStatusQuery {
+class ShownNetworkStatusQuery(status: NetworkStatus) : NetworkStatusQuery {
     override val access: StateFlow<NetworkAccess> = status.access
     override val returned: Flow<Unit> = status.returned
 }

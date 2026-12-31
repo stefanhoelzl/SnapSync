@@ -10,22 +10,29 @@ import app.snapsync.application.receiving.ImportReadiness
 import app.snapsync.application.receiving.ImportReady
 import app.snapsync.application.receiving.PlanIfDue
 import app.snapsync.application.receiving.PlanReceiving
+import app.snapsync.application.receiving.ReceivedReportDue
 import app.snapsync.application.receiving.ReceivingOf
-import app.snapsync.application.receiving.RecognitionAsk
 import app.snapsync.application.receiving.RecognitionNeeded
 import app.snapsync.application.receiving.RecognizeReceivedPhotos
 import app.snapsync.application.receiving.ReleaseImported
-import app.snapsync.application.receiving.ReportReceivedPosition
+import app.snapsync.application.receiving.ReportHeldPosition
+import app.snapsync.application.receiving.ReportReceivingAgain
+import app.snapsync.application.receiving.ReportUntoldFacts
 import app.snapsync.application.receiving.SettleInterruptedImports
 import app.snapsync.application.receiving.SweepUnclaimedStaging
 import app.snapsync.application.receiving.WithholdRecognition
 import app.snapsync.application.sharing.CountOwnPhotos
-import app.snapsync.data.sharing.BeforePublish
+import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.data.sharing.SelectionState
+import app.snapsync.domain.album.EventAlbumId
 import app.snapsync.domain.membership.CheckCadence
 import app.snapsync.domain.membership.Membership
+import app.snapsync.domain.receiving.HeldPosition
 import app.snapsync.domain.receiving.ReceivedAsk
+import app.snapsync.domain.receiving.ReceivingAgain
 import app.snapsync.domain.receiving.ReceivingVerdict
+import app.snapsync.domain.receiving.RecognitionAsk
+import app.snapsync.domain.receiving.RecognitionNeed
 import app.snapsync.domain.receiving.ReportFirst
 import app.snapsync.domain.receiving.ReportPlan
 import app.snapsync.domain.receiving.ReportScope
@@ -37,7 +44,9 @@ import app.snapsync.query.membership.MembershipQuery
 import app.snapsync.scheduling.AskedSequence
 import app.snapsync.scheduling.BackgroundEntryPoint
 import app.snapsync.scheduling.Concurrent
+import app.snapsync.scheduling.Delivery
 import app.snapsync.scheduling.DeliveryRun
+import app.snapsync.scheduling.InboundEntryPoint
 import app.snapsync.scheduling.Run
 import app.snapsync.scheduling.Runtime
 
@@ -108,8 +117,8 @@ class Recognition(
         membership(membership, Freshness.Cached) {
             active { joined ->
                 when (required { needed(joined, ask) }) {
-                    true -> isolated("recognise") { recognize(joined, asked) }
-                    false -> Unit
+                    RecognitionNeed.DUE -> isolated("recognise") { recognize(joined, asked) }
+                    RecognitionNeed.NOT_DUE -> Unit
                 }
             }
         }
@@ -151,29 +160,25 @@ class ImportReceived(
             required { ImportPass(albumForImport(joined)) }
         drain { importNext(readiness.recognised, pass) }
         // How a folder album learns it has held a photo — what later tells an emptied one from a fresh one.
-        pass.landedIn?.let { album -> isolated("album filled") { markFilled(joined.event.id, album) } }
+        when (val album = pass.landedIn) {
+            null -> Unit
+            is EventAlbumId -> isolated("album filled") { markFilled(joined.event.id, album) }
+        }
     }
 }
 
 /**
- * How far the joined membership holds the others' photos, as the leave question asks: whether leaving it now loses
- * nothing. No membership, or a union that cannot be read, holds nothing.
+ * How far a joined membership holds the others' photos, as the leave question asks: whether leaving it now loses
+ * nothing. A union that cannot be read holds nothing.
  */
 class HeldCheck(
-    private val membership: MembershipBranch,
     private val receivingOf: ReceivingOf,
     private val holdsEverything: HoldsEverything,
 ) {
     @OptIn(EntryPointCall::class)
-    suspend fun run(on: Run): Boolean = on.steps {
-        var held = false
-        membership(membership, Freshness.Cached) {
-            active { joined ->
-                val receiving = required { receivingOf(joined) }
-                held = required { holdsEverything(joined, receiving, UnionTrigger.LEAVE_CHECK).complete }
-            }
-        }
-        held
+    suspend fun run(joined: Membership.Active, on: Run): HeldPosition = on.steps {
+        val receiving = required { receivingOf(joined) }
+        required { holdsEverything(joined, receiving, UnionTrigger.LEAVE_CHECK) }
     }
 }
 
@@ -198,7 +203,7 @@ class ForegroundReceiving(
 }
 
 /**
- * What this device received, told its event ([ReportReceivedPosition]) — single-flight, every ask of it: a pass reads
+ * What this device received, told its event ([ReceivedReport]) — single-flight, every ask of it: a pass reads
  * the untold delivery facts, sends them and marks them told, so two passes at once would each send what neither has
  * marked yet. A burst of staged downloads, a wake's end and a leave that ask together make one more pass, told what
  * they all asked ([joined], [ReportPlan]); it finds told what the running pass told. A wake's end in it reads the
@@ -209,7 +214,10 @@ class ReceivedPositionReport(
     private val membership: MembershipBranch,
     private val receivingOf: ReceivingOf,
     private val holds: HoldsEverything,
-    private val report: ReportReceivedPosition,
+    private val due: ReceivedReportDue,
+    private val position: ReportHeldPosition,
+    private val facts: ReportUntoldFacts,
+    private val receivesAgain: ReportReceivingAgain,
 ) : AskedSequence<Set<ReceivedAsk>, Unit>("received-report") {
     override fun joined(first: Set<ReceivedAsk>, then: Set<ReceivedAsk>): Set<ReceivedAsk> = first + then
 
@@ -219,7 +227,7 @@ class ReceivedPositionReport(
                 val receiving = required { receivingOf(joined) }
                 val plan = ReportPlan.of(asked, receiving)
                 required { first(joined, receiving, plan.first, on) }
-                required { again(joined, plan.receivesAgain) }
+                required { again(joined, plan.again) }
             }
         }
     }
@@ -227,38 +235,43 @@ class ReceivedPositionReport(
     private suspend fun first(joined: Membership.Active, receiving: ReceivingVerdict, first: ReportFirst, on: Run) =
         when (first) {
             ReportFirst.WAKE_END -> wakeEnd(joined, receiving, on)
-            ReportFirst.FACTS -> report.untold(joined, receiving)
+            ReportFirst.FACTS -> facts(joined, receiving)
             ReportFirst.NONE -> Unit
         }
 
-    private suspend fun again(joined: Membership.Active, receivesAgain: Boolean) = when (receivesAgain) {
-        true -> report.receivesAgain(joined)
-        false -> Unit
+    private suspend fun again(joined: Membership.Active, again: ReceivingAgain) = when (again) {
+        ReceivingAgain.TOLD -> receivesAgain(joined)
+        ReceivingAgain.NOT_ASKED -> Unit
     }
 
     private suspend fun wakeEnd(joined: Membership.Active, receiving: ReceivingVerdict, on: Run) = on.steps {
-        when (required { report.due(joined, receiving) }) {
+        when (required { due(joined, receiving) }) {
             ReportScope.HELD -> {
                 val held = required { holds(joined, receiving, UnionTrigger.RECEIVED_CHECK) }
-                required { report(joined, held) }
+                required { position(joined, held) }
             }
-            ReportScope.FACTS -> required { report.untold(joined, receiving) }
+            ReportScope.FACTS -> required { facts(joined, receiving) }
             ReportScope.NONE -> Unit
         }
     }
 }
 
 /**
- * A selection the gallery is about to publish: when it holds marked photos the store does not record, the membership's
- * recognition is withheld BEFORE any reader sees the snapshot ([WithholdRecognition]).
+ * The gallery read a selection: when it holds marked photos the store does not record, the membership's recognition is
+ * withheld BEFORE any reader sees it ([WithholdRecognition]) — published first, a received photo could be shared back.
+ * Both on the delivering thread, so no run's expiry can come between them or lose the selection; what the change asks
+ * for next is [OnSelectionChanged]'s.
  */
-class SelectionRecognition(
+class OnSelectionRead(
+    runtime: Runtime,
     private val membership: MembershipQuery,
     private val withhold: WithholdRecognition,
-) : BeforePublish {
+    private val selection: SelectionSnapshots,
+) : InboundEntryPoint<SelectionState.Read>(runtime) {
     @OptIn(EntryPointCall::class)
-    override suspend fun before(selection: SelectionState.Read) {
-        withhold(membership.state.value, selection)
+    override fun Delivery.run(arg: SelectionState.Read) {
+        withhold(membership.state.value, arg)
+        selection.publish(arg)
     }
 }
 

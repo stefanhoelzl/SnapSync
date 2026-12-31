@@ -1,19 +1,19 @@
 package app.snapsync.presentation
 
 import app.snapsync.domain.album.AlbumContents
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.KeyPresence
 import app.snapsync.domain.foreground.ForegroundReturn
 import app.snapsync.domain.foreground.InFront
 import app.snapsync.domain.invite.InviteLinkVerdict
 import app.snapsync.domain.membership.JoinCommit
-import app.snapsync.domain.membership.RenameResult
-import app.snapsync.domain.membership.SettingsResult
+import app.snapsync.domain.membership.RenameAnswer
+import app.snapsync.domain.membership.SettingsAnswer
 import app.snapsync.domain.membership.SwitchVerdict
 import app.snapsync.domain.report.BuildLabel
+import app.snapsync.domain.report.ReportAnswer
 import app.snapsync.domain.report.ReportDestination
-import app.snapsync.domain.report.ReportOutcome
-import app.snapsync.domain.request.LinkOutcome
+import app.snapsync.domain.request.LinkAnswer
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.sharing.SharingProgressRead
@@ -56,7 +56,7 @@ class ScreenQueries(
     /** The invite the app was opened with, read, until a screen has opened it. */
     val invites: StateFlow<InviteLinkVerdict?>,
     /** The member's creates, each answered under the request's id. */
-    val creation: StateFlow<RequestStatus<CreateResult>>,
+    val creation: StateFlow<RequestStatus<CreationAnswer>>,
     /** The member's other requests, each answered under the request's id ([RequestStatusFlows]). */
     val requests: RequestStatusFlows,
     /** Whether this phone is verified, and how the service failed if it did ([DeviceVerification]). */
@@ -108,14 +108,14 @@ class DeviceVerification(
 /** The request statuses, read: a join, a settings change, a switch, a rename, a bug report, and a page opened. */
 class RequestStatusFlows(
     val join: StateFlow<RequestStatus<JoinCommit>>,
-    val settings: StateFlow<RequestStatus<SettingsResult>>,
+    val settings: StateFlow<RequestStatus<SettingsAnswer>>,
     val switch: StateFlow<RequestStatus<SwitchVerdict>>,
-    val rename: StateFlow<RequestStatus<RenameResult>>,
+    val rename: StateFlow<RequestStatus<RenameAnswer>>,
     /** Trying again to read the membership. */
     val membershipRead: StateFlow<RequestStatus<Unit>>,
-    val report: StateFlow<RequestStatus<ReportOutcome>>,
+    val report: StateFlow<RequestStatus<ReportAnswer>>,
     /** A page opened outside the app: whether the platform opened it. */
-    val link: StateFlow<RequestStatus<LinkOutcome>>,
+    val link: StateFlow<RequestStatus<LinkAnswer>>,
 )
 
 /** The build's constants the screen states, as the composition names them. */

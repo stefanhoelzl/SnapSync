@@ -2,7 +2,6 @@ package app.snapsync.data.receiving
 
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.held
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.read
-import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.then
 import app.snapsync.data.receiving.PathStatements.pathsInUse
 import app.snapsync.data.receiving.PathStatements.stranded
 import app.snapsync.data.receiving.RowStatements.refsOf
@@ -21,10 +20,15 @@ class ReceivingCleanup(private val store: DownloadStore) {
      */
     suspend fun stopReceiving(): DownloadRead<Int> = store.locked {
         store.transfers.cancelAll()
-        store.read { q -> q.transactionWithResult { unsettledPruned(q) } }.then { stranded ->
-            store.staging.release(stranded)
-            DownloadRead.Ok(stranded.size)
+        when (val stranded = store.read { q -> q.transactionWithResult { unsettledPruned(q) } }) {
+            is DownloadRead.Ok -> freed(stranded.value)
+            is DownloadRead.Unavailable -> stranded
         }
+    }
+
+    private suspend fun freed(stranded: List<StagedPath>): DownloadRead<Int> {
+        store.staging.release(stranded)
+        return DownloadRead.Ok(stranded.size)
     }
 
     /**
@@ -34,14 +38,14 @@ class ReceivingCleanup(private val store: DownloadStore) {
      * bytes. Under the lock, so no plan or prune moves the rows between the two reads. Answers how many it freed.
      */
     suspend fun sweepUnclaimed(): DownloadRead<Int> = store.locked {
-        store.read(::pathsInUse).then { inUse -> swept(store.staging.listed(), inUse) }
+        when (val inUse = store.read(::pathsInUse)) {
+            is DownloadRead.Ok -> swept(store.staging.listed(), inUse.value)
+            is DownloadRead.Unavailable -> inUse
+        }
     }
 
     private suspend fun swept(listed: Listed, inUse: Set<StagedPath>): DownloadRead<Int> = when (listed) {
-        is Listed.Files -> listed.paths.filterNot { it in inUse }.let { unclaimed ->
-            store.staging.release(unclaimed)
-            DownloadRead.Ok(unclaimed.size)
-        }
+        is Listed.Files -> freed(listed.paths.filterNot { it in inUse })
         is Listed.Unreadable -> DownloadRead.Unavailable(listed.detail)
     }
 

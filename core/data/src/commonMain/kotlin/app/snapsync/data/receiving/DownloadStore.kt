@@ -9,10 +9,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Receiving's record of the others' photos, as the APP holds it: `downloads.db` — its
- * rows keyed by SOURCE identity, stable across syncs and events — the staging area, the transfers under way, and the
- * imports THIS process has claimed. Read and written through the classes over it ([ReceivingPlans], [ImportQueue],
- * [ImportedReleases], [RecognitionRecords], [ReceivingCleanup], [ReceivingCounts]), which share this one store.
+ * Receiving's record of the others' photos, as the APP holds it: `downloads.db` — its rows keyed by SOURCE identity,
+ * stable across syncs and events — the staging area, the transfers under way, and the imports THIS process has claimed.
+ * Read and written through the classes over it ([ReceivingPlans], [ImportQueue], [ImportedReleases],
+ * [InterruptedImports], [RecognitionRecords], [ReceivingCleanup], [ReceivingCounts]), which share this one store.
  *
  * **One lock covers every decision-write, the import claims and the transfer queue** — the store's own transaction
  * boundary. It covers the decision, never the library call: a library import is synchronous, thread-blocking and
@@ -44,6 +44,9 @@ class DownloadStore @AppProcessOnly constructor(
 /** The refs whose import this process claimed. Read and written only under the store's lock. */
 internal class ImportClaims {
     private val claimed = mutableSetOf<AssetRef>()
+
+    /** The refs claimed now. */
+    val refs: Set<AssetRef> get() = claimed.toSet()
 
     fun claim(download: StagedDownload) {
         claimed += download.ref

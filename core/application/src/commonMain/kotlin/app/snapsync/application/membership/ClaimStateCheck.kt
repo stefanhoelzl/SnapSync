@@ -7,6 +7,7 @@ import app.snapsync.data.time.WallClock
 import app.snapsync.domain.event.EventPhase
 import app.snapsync.domain.membership.CheckCadence
 import app.snapsync.domain.membership.Membership
+import app.snapsync.domain.membership.StateReadLimit
 import app.snapsync.domain.time.Timestamp
 
 /**
@@ -17,19 +18,16 @@ import app.snapsync.domain.time.Timestamp
  */
 class ClaimStateCheck(private val record: EventCheckRecord, private val clock: WallClock) {
     @EntryPointCall
-    operator fun invoke(active: Membership.Active, bounded: Boolean): CheckCadence {
+    operator fun invoke(active: Membership.Active, limit: StateReadLimit): CheckCadence {
         val now = clock.now()
         return when (active.event.range.phaseAt(now)) {
-            EventPhase.Ended -> claimed(active, bounded, now)
+            EventPhase.Ended -> claimed(active, limit, now)
             EventPhase.Upcoming, EventPhase.Running -> CheckCadence.NotYet
         }
     }
 
-    private fun claimed(active: Membership.Active, bounded: Boolean, now: Timestamp): CheckCadence {
-        val cadence = when (bounded) {
-            true -> CheckCadence.of(record.last(EventCheck.STATE, active.event.id), now)
-            false -> CheckCadence.Due
-        }
+    private fun claimed(active: Membership.Active, limit: StateReadLimit, now: Timestamp): CheckCadence {
+        val cadence = CheckCadence.of(limit, record.last(EventCheck.STATE, active.event.id), now)
         return cadence.also { stamped(it, active, now) }
     }
 

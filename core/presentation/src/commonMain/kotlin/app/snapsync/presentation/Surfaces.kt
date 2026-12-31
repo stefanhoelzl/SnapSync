@@ -1,7 +1,8 @@
 package app.snapsync.presentation
 
+import app.snapsync.domain.mobiledata.MobileDataAnswer
 import app.snapsync.domain.mobiledata.MobileDataChoice
-import app.snapsync.domain.mobiledata.MobileDataOutcome
+import app.snapsync.domain.report.ReportOrigin
 import app.snapsync.domain.request.AppLinkRequest
 import app.snapsync.domain.request.MobileDataRequest
 import app.snapsync.presentation.JoinedLayer.message
@@ -46,7 +47,7 @@ internal class SurfaceCommands(
      * status behind, and the sheet would read it as this edit's outcome and close itself.
      */
     fun onRenameOpen() = runner.intent {
-        local.update { it.copy(renameRequest = null, overlays = it.overlays.copy(renaming = true)) }
+        local.update { it.withoutRename().copy(overlays = it.overlays.copy(renaming = true)) }
     }
 
     fun onRenameDismiss() = runner.intent { local.editOverlays { it.copy(renaming = false) } }
@@ -61,7 +62,10 @@ internal class SurfaceCommands(
 
     fun onReportBugOpen() = runner.intent {
         local.update {
-            it.copy(overlays = it.overlays.copy(reportingBug = true, reportSeed = null), verifiedReport = false)
+            it.copy(
+                overlays = it.overlays.copy(reportingBug = true, reportSeed = null),
+                reportOrigin = ReportOrigin.MENU,
+            )
         }
     }
 
@@ -70,7 +74,7 @@ internal class SurfaceCommands(
         local.update {
             it.copy(
                 overlays = it.overlays.copy(menuOpen = false, reportingBug = true, reportSeed = message),
-                verifiedReport = true,
+                reportOrigin = ReportOrigin.REFUSAL,
             )
         }
     }
@@ -100,8 +104,8 @@ internal class SurfaceCommands(
         val outcome = mobileDataQuery.changes.answerTo(id)
         mobileData.value = outcome.inEffect == MobileDataChoice.ALLOWED
         when (outcome) {
-            is MobileDataOutcome.Saved -> Unit
-            is MobileDataOutcome.NotSaved -> local.update { it.copy(mobileDataNotSaved = true) }
+            is MobileDataAnswer.Saved -> Unit
+            is MobileDataAnswer.NotSaved -> local.update { it.copy(mobileDataNotSaved = true) }
         }
     }
 
@@ -110,7 +114,7 @@ internal class SurfaceCommands(
         local.update {
             it.copy(
                 overlays = it.overlays.copy(menuOpen = false, reportingBug = true, reportSeed = null),
-                verifiedReport = false,
+                reportOrigin = ReportOrigin.MENU,
             )
         }
     }

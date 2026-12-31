@@ -1,12 +1,13 @@
 package app.snapsync.presentation
 
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.event.KeyPresence
 import app.snapsync.domain.invite.JoinedInvite
 import app.snapsync.domain.membership.Membership
-import app.snapsync.domain.membership.RenameResult
+import app.snapsync.domain.membership.RenameAnswer
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.report.ReportOrigin
 import app.snapsync.domain.request.RequestId
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.PhotoGrant
@@ -49,8 +50,8 @@ internal data class Observed(
 /** The observed outcomes of what the member started: the join gate, a create, a rename — and a refused build. */
 internal data class Interaction(
     val pending: PendingJoin?,
-    val creation: RequestStatus<CreateResult>,
-    val rename: RequestStatus<RenameResult>,
+    val creation: RequestStatus<CreationAnswer>,
+    val rename: RequestStatus<RenameAnswer>,
     val versionRefusal: VersionRefusal?,
 )
 
@@ -97,8 +98,12 @@ internal data class Local(
     val renameOwner: EventId? = null,
     /** The member's latest rename request, until its answer is consumed — the only answer the screen reads. */
     val renameRequest: RequestId? = null,
+    /** The last rename the member asked for was a text that is no name: nothing was asked of anyone. */
+    val renameNameRefused: Boolean = false,
     /** The member's latest create, until it is answered — preparing, however fast its run answers it. */
     val createRequest: RequestId? = null,
+    /** The last create the member asked for had a text that is no name: nothing was asked of anyone. */
+    val createNameRefused: RequestId? = null,
     /** Whether this device holds the joined event's key — copied from [EventKeyView.presence]. */
     val keyPresence: KeyPresence = KeyPresence.NotNeeded,
     /**
@@ -114,10 +119,13 @@ internal data class Local(
      * carries the refused verification's facts. Kept out of [Overlays]: it is how the sheet was opened, not what is
      * shown.
      */
-    val verifiedReport: Boolean = false,
+    val reportOrigin: ReportOrigin = ReportOrigin.MENU,
     /** The member's try at reading the membership again is running. */
     val retryingRead: Boolean = false,
-)
+) {
+    /** With no rename of the member's: neither one asked for nor one whose name was none. */
+    fun withoutRename(): Local = copy(renameRequest = null, renameNameRefused = false)
+}
 
 object ScreenInputs {
     /**

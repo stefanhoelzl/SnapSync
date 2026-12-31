@@ -1,7 +1,9 @@
 package app.snapsync.data.upload
 
 import app.snapsync.domain.event.EventId
+import app.snapsync.domain.upload.LostUploads
 import app.snapsync.domain.upload.TransferEnd
+import app.snapsync.domain.upload.TransferLifetime
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.format.UploadKeyText
 import app.snapsync.inbound.Field.Companion.of
@@ -43,18 +45,17 @@ class LostTransfers(
     // The session is asked AFTER the rows were read: a transfer that ended in between has moved its row, which the
     // return — applying to a requested row only — then leaves alone.
     private suspend fun returned(event: EventId, requested: List<UploadRow.Requested>) {
-        val failed = early.failed()
-        val sent = sent(requested)
-        requested.filter { tag(it) in failed || tag(it) !in sent }.forEach { row ->
+        val lost = LostUploads.of(requested.mapTo(LinkedHashSet(), ::tag), early.failed(), live())
+        requested.filter { tag(it) in lost.tags }.forEach { row ->
             log.i("an upload's transfer is gone — its row needs a job again", "key" of row.key)
             record.ended(event, row.key, TransferEnd.FAILED)
         }
     }
 
-    /** The tags among [requested] a transfer may still be sending. */
-    private suspend fun sent(requested: List<UploadRow.Requested>): Set<String> = when (session.endsWithTheProcess) {
-        true -> session.live().mapNotNullTo(HashSet()) { it.tag }
-        false -> requested.mapTo(HashSet(), ::tag)
+    /** The tags the session's transfers carry — `null` where a missing one proves nothing. */
+    private suspend fun live(): Set<String>? = when (TransferLifetime.of(session.endsWithTheProcess)) {
+        TransferLifetime.THE_PROCESS -> session.live().mapNotNullTo(HashSet()) { it.tag }
+        TransferLifetime.THE_SYSTEM -> null
     }
 
     private fun tag(row: UploadRow.Requested): String = UploadKeyText.of(row.key)

@@ -1,5 +1,6 @@
 package app.snapsync.data.upload
 
+import app.snapsync.domain.upload.StagedFile
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.Crypto
@@ -31,9 +32,9 @@ class StagedDigests(private val files: Files, private val crypto: Crypto, privat
     fun digest(key: String): StagedDigest? {
         val chunks = Chunks(staged.path(key))
         val hash = crypto.sha256(chunks.read())
-        return when (chunks.whole) {
-            true -> written(key, StagedDigest(hex(hash), chunks.size))
-            false -> unhashed(key)
+        return when (chunks.unread) {
+            null -> written(key, StagedDigest(hex(hash), chunks.size))
+            is FileFailure -> unhashed(key)
         }
     }
 
@@ -46,8 +47,8 @@ class StagedDigests(private val files: Files, private val crypto: Crypto, privat
     }
 
     private fun whenStaged(key: String, digest: StagedDigest): StagedDigest? = when (staged.staged(key)) {
-        true -> digest
-        false -> dropped(key)
+        StagedFile.KEPT -> digest
+        StagedFile.RELEASED -> dropped(key)
     }
 
     private fun dropped(key: String): StagedDigest? {
@@ -68,9 +69,9 @@ class StagedDigests(private val files: Files, private val crypto: Crypto, privat
     private fun hex(hash: ByteArray): String =
         hash.joinToString("") { (it.toInt() and BYTE).toString(HEX).padStart(2, '0') }
 
-    /** A staged file read in chunks for its hash — [whole] once every chunk was read, [size] its bytes. */
+    /** A staged file read in chunks for its hash — [unread] why a chunk could not be read, [size] its bytes. */
     private inner class Chunks(private val path: String) {
-        var whole = true
+        var unread: FileFailure? = null
             private set
         var size = 0L
             private set
@@ -81,13 +82,8 @@ class StagedDigests(private val files: Files, private val crypto: Crypto, privat
         private fun chunk(offset: Long): ByteArray =
             when (val read = files.readRange(FileArea.SHARED, path, offset, CHUNK)) {
                 is FileResult.Ok -> read.value
-                is FileFailure -> unread()
+                is FileFailure -> ByteArray(0).also { unread = read }
             }
-
-        private fun unread(): ByteArray {
-            whole = false
-            return ByteArray(0)
-        }
     }
 
     private companion object {

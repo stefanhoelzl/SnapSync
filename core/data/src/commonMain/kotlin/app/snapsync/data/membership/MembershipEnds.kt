@@ -15,18 +15,18 @@ import app.snapsync.domain.membership.MintsLeftMembership
 
 object MembershipEnds {
     /** End the membership held, owe its leave and forget its checks. */
-    internal fun LedgerDatabase.leave(): LeaveResult =
+    internal fun LedgerDatabase.leave(): LeaveWrite =
         membershipQueries.selectMembership().executeAsList().map { leaving(it.eventId) }.firstOrNull()
-            ?: LeaveResult.NotJoined
+            ?: LeaveWrite.NotJoined
 
-    private fun LedgerDatabase.leaving(stored: Stored<EventId>): LeaveResult = when (stored) {
+    private fun LedgerDatabase.leaving(stored: Stored<EventId>): LeaveWrite = when (stored) {
         is Stored.Valid -> left(stored)
-        Stored.Empty -> LeaveResult.Failed("the stored membership has no event id")
+        Stored.Empty -> LeaveWrite.Failed("the stored membership has no event id")
     }
 
     @OptIn(MintsLeftMembership::class)
-    private fun LedgerDatabase.left(event: Stored.Valid<EventId>): LeaveResult =
-        LeaveResult.Left(LeftMembership(event.value)).also {
+    private fun LedgerDatabase.left(event: Stored.Valid<EventId>): LeaveWrite =
+        LeaveWrite.Left(LeftMembership(event.value)).also {
             membershipQueries.deleteMembership(event)
             pendingLeaveQueries.recordPendingLeave(event)
             eventCheckQueries.clearChecks(event)

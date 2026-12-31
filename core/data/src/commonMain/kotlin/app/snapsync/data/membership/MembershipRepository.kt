@@ -47,7 +47,7 @@ class MembershipRepository(private val db: SharedDatabase) {
 
     private val held = lazy { MutableStateFlow(read()).also { seeded.value = it } }
 
-    /** The membership as last read conclusively — [MembershipRead.Unavailable] only until a read was. */
+    /** The membership as last read conclusively — [MembershipRead.Unreadable] only until a read was. */
     val state: StateFlow<MembershipRead> get() = held.value
 
     /**
@@ -72,52 +72,57 @@ class MembershipRepository(private val db: SharedDatabase) {
     }
 
     /** Enter [enrolled]'s membership — only while this device holds none. */
-    fun enter(enrolled: Enrolled): EnterResult =
-        written<EnterResult>(
-            db.execute { it.transactionWithResult { it.enter(enrolled.membership) } },
-            EnterResult::Failed,
-        )
+    fun enter(enrolled: Enrolled): EnterWrite = when (
+        val entered = written(db.execute { it.transactionWithResult { it.enter(enrolled.membership) } })
+    ) {
+        is DbResult.Ok -> entered.value
+        is DbResult.Failed -> EnterWrite.Failed(entered.detail)
+    }
 
     /** Mark [active] deleted, as [evidence] proves it is — while it is still the active membership. */
-    fun markDeleted(active: Membership.Active, evidence: ConfirmedDeletion): MarkResult =
-        written<MarkResult>(
-            db.execute { it.transactionWithResult { it.markDeleted(evidence.event, active) } },
-            MarkResult::Failed,
-        )
+    fun markDeleted(active: Membership.Active, evidence: ConfirmedDeletion): MarkWrite = when (
+        val marked = written(db.execute { it.transactionWithResult { it.markDeleted(evidence.event, active) } })
+    ) {
+        is DbResult.Ok -> marked.value
+        is DbResult.Failed -> MarkWrite.Failed(marked.detail)
+    }
 
     /** Fold [event] — the server's facts of [active]'s event — into it, while it is still the active membership. */
-    fun update(active: Membership.Active, event: Event): UpdateResult = written<UpdateResult>(
-        db.execute { it.transactionWithResult { it.update(Membership.Active(event, active.share)) } },
-        UpdateResult::Failed,
-    )
+    fun update(active: Membership.Active, event: Event): UpdateWrite =
+        answered(written(db.execute { it.transactionWithResult { it.update(Membership.Active(event, active.share)) } }))
 
     /**
      * Replace [active]'s share with [share] and advance the manifest version — in ONE transaction, so a share that
      * landed is always one a cycle publishes, and one that did not changed nothing.
      */
-    fun reconfigure(active: Membership.Active, share: Share): UpdateResult = written<UpdateResult>(
-        db.execute { it.transactionWithResult { it.reconfigure(Membership.Active(active.event, share)) } },
-        UpdateResult::Failed,
-    )
+    fun reconfigure(active: Membership.Active, share: Share): UpdateWrite =
+        answered(
+            written(db.execute { it.transactionWithResult { it.reconfigure(Membership.Active(active.event, share)) } }),
+        )
 
     /**
      * Leave the membership held: in ONE transaction the membership goes, the leave is recorded as owed to the backend,
      * and the event's check times are forgotten — or nothing happens and the member stays fully joined.
      */
-    fun leave(): LeaveResult = written<LeaveResult>(
-        db.execute { it.transactionWithResult { it.leave() } },
-        LeaveResult::Failed,
-    )
+    fun leave(): LeaveWrite = when (val left = written(db.execute { it.transactionWithResult { it.leave() } })) {
+        is DbResult.Ok -> left.value
+        is DbResult.Failed -> LeaveWrite.Failed(left.detail)
+    }
 
-    /** A write's answer — [failed] with the store's detail when it could not be made; after any other, a re-read. */
-    private fun <T> written(result: DbResult<T>, failed: (String) -> T): T = when (result) {
-        is DbResult.Ok -> result.value.also { reload() }
-        is DbResult.Failed -> failed(result.detail)
+    private fun answered(updated: DbResult<UpdateWrite>): UpdateWrite = when (updated) {
+        is DbResult.Ok -> updated.value
+        is DbResult.Failed -> UpdateWrite.Failed(updated.detail)
+    }
+
+    /** [write] as it answered — and, once it was made, the membership re-read. */
+    private fun <T> written(write: DbResult<T>): DbResult<T> = when (write) {
+        is DbResult.Ok -> write.also { reload() }
+        is DbResult.Failed -> write
     }
 
     private companion object {
         private fun logged(read: MembershipRead) = when (read) {
-            is MembershipRead.Unavailable ->
+            is MembershipRead.Unreadable ->
                 log.unlabelled.w("membership unreadable — never \"not joined\"", "detail" of read.detail)
             is MembershipRead.Joined, is MembershipRead.NotJoined -> Unit
         }
@@ -125,12 +130,12 @@ class MembershipRepository(private val db: SharedDatabase) {
         /** What a reload keeps: a conclusive read, or — when the fresh one is not — the last conclusive one. */
         private fun afterReload(last: MembershipRead, fresh: MembershipRead): MembershipRead = when (fresh) {
             is MembershipRead.Joined, is MembershipRead.NotJoined -> fresh
-            is MembershipRead.Unavailable -> kept(last, fresh)
+            is MembershipRead.Unreadable -> kept(last, fresh)
         }
 
-        private fun kept(last: MembershipRead, fresh: MembershipRead.Unavailable): MembershipRead = when (last) {
+        private fun kept(last: MembershipRead, fresh: MembershipRead.Unreadable): MembershipRead = when (last) {
             is MembershipRead.Joined, is MembershipRead.NotJoined -> last
-            is MembershipRead.Unavailable -> fresh
+            is MembershipRead.Unreadable -> fresh
         }
     }
 }
@@ -138,45 +143,45 @@ class MembershipRepository(private val db: SharedDatabase) {
 private val log = Log("MembershipRepository")
 
 /** What [MembershipRepository.enter] did. */
-sealed interface EnterResult {
-    data class Entered(val active: Membership.Active) : EnterResult
+sealed interface EnterWrite {
+    data class Entered(val active: Membership.Active) : EnterWrite
 
     /** This device is already a member of that event: nothing was written. */
-    data object AlreadyJoined : EnterResult
+    data object AlreadyJoined : EnterWrite
 
     /** This device is a member of another event: nothing was written — a switch leaves first. */
-    data object JoinedElsewhere : EnterResult
+    data object JoinedElsewhere : EnterWrite
 
-    data class Failed(val detail: String) : EnterResult
+    data class Failed(val detail: String) : EnterWrite
 }
 
 /** What [MembershipRepository.markDeleted] did. */
-sealed interface MarkResult {
-    data class Marked(val deleted: Membership.Deleted) : MarkResult
+sealed interface MarkWrite {
+    data class Marked(val deleted: Membership.Deleted) : MarkWrite
 
     /** The membership was no longer the active one: nothing was written. */
-    data object Superseded : MarkResult
+    data object Superseded : MarkWrite
 
-    data class Failed(val detail: String) : MarkResult
+    data class Failed(val detail: String) : MarkWrite
 }
 
 /** What [MembershipRepository.update] or [MembershipRepository.reconfigure] did. */
-sealed interface UpdateResult {
-    data class Updated(val active: Membership.Active) : UpdateResult
+sealed interface UpdateWrite {
+    data class Updated(val active: Membership.Active) : UpdateWrite
 
     /** The membership was no longer the active one: nothing was written. */
-    data object Superseded : UpdateResult
+    data object Superseded : UpdateWrite
 
-    data class Failed(val detail: String) : UpdateResult
+    data class Failed(val detail: String) : UpdateWrite
 }
 
 /** What [MembershipRepository.leave] did. */
-sealed interface LeaveResult {
-    class Left(val evidence: LeftMembership) : LeaveResult
+sealed interface LeaveWrite {
+    class Left(val evidence: LeftMembership) : LeaveWrite
 
     /** No membership was held: nothing was written. */
-    data object NotJoined : LeaveResult
+    data object NotJoined : LeaveWrite
 
     /** Nothing was written: the member is fully joined. */
-    data class Failed(val detail: String) : LeaveResult
+    data class Failed(val detail: String) : LeaveWrite
 }

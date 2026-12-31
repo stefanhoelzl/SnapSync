@@ -12,12 +12,6 @@ class EventValuesTest {
     }
 
     @Test
-    fun `a new event is encrypted unless the build asks for plain ones`() {
-        assertEquals(NewEventEncryption.ENCRYPTED, NewEventEncryption.of(asksForPlain = false))
-        assertEquals(NewEventEncryption.PLAIN, NewEventEncryption.of(asksForPlain = true))
-    }
-
-    @Test
     fun `a sealed file is ours only when it names the key at hand`() {
         assertEquals(KeyMatch.OURS, KeyMatch.of(held = EventKeyId("k1"), named = EventKeyId("k1")))
         assertEquals(KeyMatch.OTHER, KeyMatch.of(held = EventKeyId("k1"), named = EventKeyId("k2")))

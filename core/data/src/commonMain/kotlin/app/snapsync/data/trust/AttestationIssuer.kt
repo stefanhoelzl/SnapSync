@@ -18,8 +18,10 @@ import app.snapsync.wire.api.Routes
 import app.snapsync.wire.api.ServerError
 import app.snapsync.wire.api.Unreachable
 import app.snapsync.wire.models.MintRequest
+import app.snapsync.wire.models.Proof
 import app.snapsync.wire.models.RenewRequest
 import kotlin.io.encoding.Base64
+import app.snapsync.ports.Proof as PortProof
 
 /**
  * The backend's token issuers — `/attest/challenge`, `/attest/token`, `/attest/renew`, all open — and the platform's
@@ -94,12 +96,13 @@ class AttestationIssuer(private val integrity: DeviceIntegrity, private val exch
             }
         }
 
-    private suspend fun mintWith(device: DeviceId, challenge: String, proved: ProveResult.Ok): MintIssuance {
-        val proof = Proofs.wire(proved.proof) ?: return TokenIssuance.ProofFailed
-        return IssuerReplies.minted(
-            exchange.send(Routes.MintToken.request(MintRequest(device.value, challenge, proof))),
-        )
-    }
+    private suspend fun mintWith(device: DeviceId, challenge: String, proved: ProveResult.Ok): MintIssuance =
+        when (val proof = Proofs.wire(proved.proof)) {
+            null -> TokenIssuance.ProofFailed
+            is Proof -> IssuerReplies.minted(
+                exchange.send(Routes.MintToken.request(MintRequest(device.value, challenge, proof))),
+            )
+        }
 }
 
 /** One mint's answer: with the key it was proved with, or without a proof at all. */
@@ -112,7 +115,7 @@ sealed class Minting(val issuance: MintIssuance) {
 /** The key a mint was proved with: its id, and the chain it presented where the platform exposes one. */
 class ProvedKey(val keyId: AttestKeyId, val chain: PresentedChain?) {
     companion object {
-        fun of(proof: app.snapsync.ports.Proof): ProvedKey =
+        fun of(proof: PortProof): ProvedKey =
             ProvedKey(AttestKeyId(proof.handle), proof.chain?.let(PresentedChain::of))
     }
 }

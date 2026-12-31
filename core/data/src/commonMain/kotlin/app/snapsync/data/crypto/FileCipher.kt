@@ -2,6 +2,7 @@ package app.snapsync.data.crypto
 
 import app.snapsync.domain.asset.FileBinding
 import app.snapsync.domain.event.IdentifiedKey
+import app.snapsync.domain.event.KeyMatch
 import app.snapsync.domain.event.KeyMaterial
 import app.snapsync.domain.program.InvalidProgramState
 import app.snapsync.format.EncryptedFileFormat
@@ -34,20 +35,20 @@ class FileCipher(private val crypto: Crypto, private val files: Files) {
     private val segments = Segments(files)
 
     /** Seal [from] into [to], both in [area], under [key], bound to [binding]. [from] is left as it was. */
-    fun seal(key: IdentifiedKey, binding: FileBinding, area: FileArea, from: String, to: String): SealOutcome {
+    fun seal(key: IdentifiedKey, binding: FileBinding, area: FileArea, from: String, to: String): SealWrite {
         val head = freshHead(key)
         val part = Part(files, area, to).begun()
         return sealed(part.placed(sealedInto(part, fileKey(key, head, binding), head, from)))
     }
 
     /** Open [from] into [to], both in [area], with [key], expecting it bound to [binding]. */
-    fun open(key: IdentifiedKey, binding: FileBinding, area: FileArea, from: String, to: String): OpenOutcome =
+    fun open(key: IdentifiedKey, binding: FileBinding, area: FileArea, from: String, to: String): OpenRead =
         when (val read = files.readRange(area, from, 0, HEAD_LENGTH)) {
             is FileResult.Ok -> headed(
                 Opening(key, binding, area, from, to),
                 EncryptedFileFormat.decodeHead(read.value),
             )
-            is FileFailure -> OpenOutcome.Unreadable(read)
+            is FileFailure -> OpenRead.Unreadable(read)
         }
 
     /**
@@ -65,17 +66,15 @@ class FileCipher(private val crypto: Crypto, private val files: Files) {
             is FileFailure -> written
         }
 
-    private fun headed(opening: Opening, head: HeadRead): OpenOutcome = when (head) {
-        is HeadRead.Read -> keyed(opening, head.head, EventKeyIdText.of(head.head.keyId) == opening.key.id)
-        is HeadRead.Refused -> OpenOutcome.Damaged(head.reason)
+    private fun headed(opening: Opening, head: HeadRead): OpenRead = when (head) {
+        is HeadRead.Read -> when (KeyMatch.of(held = opening.key.id, named = EventKeyIdText.of(head.head.keyId))) {
+            KeyMatch.OURS -> opened(opening, head.head, Part(files, opening.area, opening.to).begun())
+            KeyMatch.OTHER -> OpenRead.OtherKey
+        }
+        is HeadRead.Refused -> OpenRead.Damaged(head.reason)
     }
 
-    private fun keyed(opening: Opening, head: FileHead, ours: Boolean): OpenOutcome = when (ours) {
-        true -> opened(opening, head, Part(files, opening.area, opening.to).begun())
-        false -> OpenOutcome.OtherKey
-    }
-
-    private fun opened(opening: Opening, head: FileHead, part: Part): OpenOutcome = part.placed(
+    private fun opened(opening: Opening, head: FileHead, part: Part): OpenRead = part.placed(
         segments.walk(
             opening.area,
             opening.from,
@@ -99,9 +98,9 @@ class FileCipher(private val crypto: Crypto, private val files: Files) {
     )
 
     companion object {
-        private fun sealed(placed: FileResult<Unit>): SealOutcome = when (placed) {
-            is FileResult.Ok -> SealOutcome.Sealed
-            is FileFailure -> SealOutcome.Failed(placed)
+        private fun sealed(placed: FileResult<Unit>): SealWrite = when (placed) {
+            is FileResult.Ok -> SealWrite.Sealed
+            is FileFailure -> SealWrite.Failed(placed)
         }
 
         /** A file key, as the format derives it: [EncryptedFileFormat.KEY_LENGTH] bytes. */
@@ -120,27 +119,27 @@ class FileCipher(private val crypto: Crypto, private val files: Files) {
 }
 
 /** What became of one seal. */
-sealed interface SealOutcome {
+sealed interface SealWrite {
     /** Every segment is written, and the file is in place. */
-    data object Sealed : SealOutcome
+    data object Sealed : SealWrite
 
     /** [result] is why not: nothing is at `<to>`. */
-    class Failed(val result: FileFailure) : SealOutcome
+    class Failed(val result: FileFailure) : SealWrite
 }
 
 /** What became of one opening. */
-sealed interface OpenOutcome {
+sealed interface OpenRead {
     /** Every segment authenticated; the plaintext is in place. */
-    data object Opened : OpenOutcome
+    data object Opened : OpenRead
 
     /** The file names another event key — a wrong key, not a damaged file. */
-    data object OtherKey : OpenOutcome
+    data object OtherKey : OpenRead
 
     /** Not this format, or a segment failed to authenticate: no byte was written. */
-    class Damaged(val reason: String) : OpenOutcome
+    class Damaged(val reason: String) : OpenRead
 
     /** The file could not be read or the plaintext not written. */
-    class Unreadable(val result: FileFailure) : OpenOutcome
+    class Unreadable(val result: FileFailure) : OpenRead
 }
 
 /**

@@ -3,21 +3,20 @@ package app.snapsync.application.membership
 import app.snapsync.application.EntryPointCall
 import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.data.event.EventRename
-import app.snapsync.data.event.RenameFact
+import app.snapsync.data.event.RenameReply
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.event.EventName
-import app.snapsync.domain.event.EventNameVerdict
 import app.snapsync.domain.event.KeyPresence
 import app.snapsync.domain.membership.DeletionVerdict
 import app.snapsync.domain.membership.Membership
-import app.snapsync.domain.membership.RenameResult
+import app.snapsync.domain.membership.RenameAnswer
 import app.snapsync.domain.service.FailureCause
 
 /**
- * Rename the joined event for every member. A name that is none is refused before anything is sent; the name kept is
- * the one the server stored. Only the server's positive word that the event's photos were deleted marks the membership
- * so — it stays, shown as over; a "not found" is one witness, and a rename is no road to a deletion.
+ * Rename the joined event for every member. The name kept is the one the server stored. Only the server's positive word
+ * that the event's photos were deleted marks the membership so — it stays, shown as over; a "not found" is one witness,
+ * and a rename is no road to a deletion.
  */
 class RenameEvent(
     private val membership: MembershipRepository,
@@ -25,17 +24,11 @@ class RenameEvent(
     private val keys: EventKeyStore,
 ) {
     @EntryPointCall
-    suspend operator fun invoke(active: Membership.Active, event: EventId, name: String): RenameOutcome =
+    suspend operator fun invoke(active: Membership.Active, event: EventId, name: EventName): RenameOutcome =
         when (event == active.event.id) {
-            true -> named(active, name)
+            true -> keyed(active, name)
             // The rename was asked of a membership a switch replaced meanwhile.
             false -> RenameOutcome.NotCurrent
-        }
-
-    private suspend fun named(active: Membership.Active, name: String): RenameOutcome =
-        when (val parsed = EventName.of(name)) {
-            is EventNameVerdict.Ok -> keyed(active, parsed.name)
-            EventNameVerdict.Blank, EventNameVerdict.TooLong -> RenameOutcome.InvalidName
         }
 
     /**
@@ -50,13 +43,13 @@ class RenameEvent(
             KeyPresence.Lost, KeyPresence.Unknown -> RenameOutcome.Failed(FailureCause.OnDevice)
         }
 
-    private fun renamed(active: Membership.Active, fact: RenameFact): RenameOutcome = when (fact) {
+    private fun renamed(active: Membership.Active, fact: RenameReply): RenameOutcome = when (fact) {
         // The server holds the name now: a membership that could not take it converges at the next refresh.
-        is RenameFact.Renamed -> RenameOutcome.Renamed(fact.name).also {
+        is RenameReply.Renamed -> RenameOutcome.Renamed(fact.name).also {
             membership.update(active, active.event.copy(name = fact.name))
         }
-        RenameFact.EventOver -> over(active)
-        is RenameFact.NotRenamed -> unrenamed(fact)
+        RenameReply.EventOver -> over(active)
+        is RenameReply.NotRenamed -> unrenamed(fact)
     }
 
     /**
@@ -68,38 +61,38 @@ class RenameEvent(
         return RenameOutcome.EventOver
     }
 
-    private fun unrenamed(fact: RenameFact.NotRenamed): RenameOutcome = when (fact) {
-        RenameFact.Refused -> RenameOutcome.InvalidName
-        is RenameFact.Unanswered -> RenameOutcome.Failed(fact.cause)
+    private fun unrenamed(fact: RenameReply.NotRenamed): RenameOutcome = when (fact) {
+        RenameReply.Refused -> RenameOutcome.InvalidName
+        is RenameReply.Unanswered -> RenameOutcome.Failed(fact.cause)
     }
 }
 
 /** What a rename came to. */
 sealed interface RenameOutcome {
     /** What the member is told. */
-    val answer: RenameResult
+    val answer: RenameAnswer
 
     data class Renamed(val name: EventName) : RenameOutcome {
-        override val answer = RenameResult.Renamed
+        override val answer = RenameAnswer.Renamed
     }
 
     /** No name the server takes: nothing changed. */
     data object InvalidName : RenameOutcome {
-        override val answer = RenameResult.InvalidName
+        override val answer = RenameAnswer.InvalidName
     }
 
     /** Nothing changed, for [cause]. */
     data class Failed(val cause: FailureCause) : RenameOutcome {
-        override val answer = RenameResult.Failed(cause)
+        override val answer = RenameAnswer.Failed(cause)
     }
 
     /** The event's photos are deleted: the membership is marked so, and nothing was renamed. */
     data object EventOver : RenameOutcome {
-        override val answer = RenameResult.EventOver
+        override val answer = RenameAnswer.EventOver
     }
 
     /** The membership asked about is no longer the active one: nothing was sent. */
     data object NotCurrent : RenameOutcome {
-        override val answer = RenameResult.Failed(FailureCause.OnDevice)
+        override val answer = RenameAnswer.Failed(FailureCause.OnDevice)
     }
 }
