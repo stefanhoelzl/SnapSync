@@ -10,8 +10,10 @@ import app.snapsync.data.crypto.EventKeyIds
 import app.snapsync.data.crypto.MetaCipher
 import app.snapsync.data.crypto.NewEventKeys
 import app.snapsync.data.event.EventCreation
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.EventEnd
+import app.snapsync.domain.event.EventName
+import app.snapsync.domain.event.EventNameVerdict
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.request.CreateRequest
 import app.snapsync.domain.request.RequestId
@@ -31,7 +33,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Creating an event: an encrypted event's key minted on the creating device and only its id sent, the name trimmed, and
+ * Creating an event: an encrypted event's key minted on the creating device and only its id sent, and
  * the minted event's id and key the answer — what the creator joins with.
  */
 @OptIn(EntryPointCall::class)
@@ -55,9 +57,9 @@ class CreateEventTest {
         NewEventKeys(ids, BuildInfoMock(newEvents = BuildNewEvents(stored)).port()),
     )
 
-    private fun request(name: String = "Party") = CreateRequest(
+    private fun request() = CreateRequest(
         RequestId(1),
-        name,
+        assertIs<EventNameVerdict.Ok>(EventName.of("Party")).name,
         EventStart(TimestampText.parse("2026-07-14T18:00:00Z")!!),
         EventEnd(TimestampText.parse("2026-07-21T18:00:00Z")!!),
         openUntil = null,
@@ -71,7 +73,7 @@ class CreateEventTest {
 
     @Test
     fun `an encrypted create sends only the key id, and answers the key the creator joins with`() = runTest {
-        val created = assertIs<CreateResult.Created>(create(request()))
+        val created = assertIs<CreationAnswer.Created>(create(request()))
         val key = assertNotNull(created.key)
         val keyId = assertNotNull(sent().keyId)
         assertEquals(ids.identify(key).id.value, keyId, "the answered key is the one whose id was sent")
@@ -81,16 +83,8 @@ class CreateEventTest {
 
     @Test
     fun `a build that creates plain events mints no key and sends no key id`() = runTest {
-        val created = assertIs<CreateResult.Created>(creating(NewEvents.PLAIN)(request()))
+        val created = assertIs<CreationAnswer.Created>(creating(NewEvents.PLAIN)(request()))
         assertNull(sent().keyId)
         assertNull(created.key)
-    }
-
-    @Test
-    fun `a name that is none is refused before a key is minted or anything sent`() = runTest {
-        for (name in listOf("   ", "x".repeat(101))) {
-            assertEquals(CreateResult.InvalidName, create(request(name)), "an encrypted event's name goes sealed")
-        }
-        assertEquals(emptyList(), transport.requests, "nothing reached the service")
     }
 }

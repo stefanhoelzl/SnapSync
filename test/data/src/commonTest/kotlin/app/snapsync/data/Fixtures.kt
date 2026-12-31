@@ -16,13 +16,13 @@ import app.snapsync.data.trust.ClearRead
 import app.snapsync.data.trust.CredentialStore
 import app.snapsync.data.trust.KeyIdRead
 import app.snapsync.data.trust.SecureCredentialStore
-import app.snapsync.data.trust.TokenText
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.trust.AttestKeyId
 import app.snapsync.domain.trust.AttestationHealthVerdict
 import app.snapsync.domain.trust.BearerToken
 import app.snapsync.domain.trust.DeviceRefusal
 import app.snapsync.domain.trust.TokenIssuance
+import app.snapsync.format.TokenText
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.mock.fixedClock
 import app.snapsync.mock.inMemorySecureStore

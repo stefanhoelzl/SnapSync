@@ -1,6 +1,10 @@
 package app.snapsync.data.receiving
 
+import app.snapsync.domain.receiving.StagingFolder
+import app.snapsync.domain.receiving.TransferTag
 import app.snapsync.domain.receiving.UnionReadPlan
+import app.snapsync.format.StagedPathText
+import app.snapsync.format.TransferTagText
 import app.snapsync.levers.WriteKind
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -61,8 +65,12 @@ class ReceivingPlansTest {
             val claimed = photo(ref("CLAIMED"))
             val kept = photo(ref("KEPT"))
             device.planned(page(gone, claimed, kept, position = 3))
-            device.files.staged(TransferTag.parse(tagOf(gone))!!.stagedAt.value)
-            device.queue.staged(gone.ref, gone.resources[0].key, TransferTag.parse(tagOf(gone))!!.stagedAt)
+            device.files.staged(StagedPathText.of(TransferTagText.parse(tagOf(gone))!!).value)
+            device.queue.staged(
+                gone.ref,
+                gone.resources[0].key,
+                StagedPathText.of(TransferTagText.parse(tagOf(gone))!!),
+            )
                 .ok()
             device.stagedAll(claimed)
             assertEquals(claimed.ref, device.queue.claimNext(setOf(gone.ref)).ok()!!.ref)
@@ -72,7 +80,7 @@ class ReceivingPlansTest {
             assertEquals(1, whole.pruned, "the withdrawn photo's staged file")
             assertNull(device.state(gone.ref), "withdrawn: never settled, so a photo that comes back is planned again")
             assertEquals("PENDING", device.state(claimed.ref), "a claimed import is spared")
-            assertEquals(false, device.files.has(TransferTag.parse(tagOf(gone))!!.stagedAt.value))
+            assertEquals(false, device.files.has(StagedPathText.of(TransferTagText.parse(tagOf(gone))!!).value))
         }
 
     @Test
@@ -108,5 +116,5 @@ class ReceivingPlansTest {
         plans.plan(EVENT, page, WHOLE, ME, StoredPosition(null, null))
 
     private fun tagOf(photo: app.snapsync.domain.receiving.UnionPhoto): String =
-        TransferTag(photo.ref, photo.resources[0].key, app.snapsync.domain.receiving.StagingFolder.of(EVENT.value)).text
+        TransferTagText.of(TransferTag(photo.ref, photo.resources[0].key, StagingFolder.Event(EVENT)))
 }

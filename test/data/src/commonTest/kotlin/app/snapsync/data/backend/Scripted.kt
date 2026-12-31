@@ -1,7 +1,7 @@
 package app.snapsync.data.backend
 
-import app.snapsync.data.trust.TokenText
 import app.snapsync.domain.trust.BearerToken
+import app.snapsync.format.TokenText
 import app.snapsync.ports.HttpRequest
 import app.snapsync.ports.HttpResult
 import app.snapsync.ports.HttpTransport

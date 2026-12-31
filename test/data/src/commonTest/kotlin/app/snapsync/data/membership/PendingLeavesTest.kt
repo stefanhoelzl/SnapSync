@@ -31,7 +31,10 @@ class PendingLeavesTest {
 
     @Test
     fun `a leave owed whose stored event id spells none makes the leaves unreadable, never a throw`() {
-        shared.use { it.pendingLeaveQueries.recordPendingLeave(Stored.Empty) }
+        shared.use {
+            it.pendingLeaveQueries.recordPendingLeave(Stored.Empty)
+            it.pendingLeaveQueries.recordPendingLeave(Stored.Valid(testEventId(EVENT)))
+        }
         assertIs<PendingLeavesRead.Unavailable>(leaves.outstanding())
     }
 

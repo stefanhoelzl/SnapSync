@@ -29,6 +29,7 @@ import app.snapsync.domain.event.Event
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventName
 import app.snapsync.domain.event.EventNameVerdict
+import app.snapsync.domain.event.EventPhotos
 import app.snapsync.domain.event.EventRange
 import app.snapsync.domain.event.EventRangeVerdict
 import app.snapsync.domain.event.EventStart
@@ -36,6 +37,7 @@ import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.invite.RendersInvite
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.domain.request.OwnPage
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.domain.sharing.PhotoGrant
@@ -136,7 +138,7 @@ private val OTHER_EVENT = JoinDetails.Found(
         encryption = Encryption.Plain,
         members = null,
     ),
-    completed = false,
+    photos = EventPhotos.KEPT,
 )
 
 private fun linkTo(eventId: String) = InviteLinkText.format(InviteLink(testEventId(eventId), null)).raw
@@ -164,7 +166,7 @@ class HostStatusActionsTest {
         refusal: VersionRefusal? = null,
         @Suppress("UNUSED_PARAMETER") diagnostics: Boolean = false,
         details: suspend (String) -> JoinDetails = { OTHER_EVENT },
-        network: NetworkAccess = NetworkAccess.Online(restricted = false),
+        network: NetworkAccess = NetworkAccess.Online(NetworkCost.UNRESTRICTED),
         deviceRefusal: app.snapsync.domain.trust.DeviceRefusal? = null,
     ) = ContainerRig(config, permission, refusal, details, network, deviceRefusal)
 

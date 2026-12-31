@@ -282,6 +282,16 @@ class OwnPhotosTest {
     }
 
     @Test
+    fun `once a batch of names cannot be read, no further batch is asked for`() = runTest {
+        val library = Library(*Array(201) { LibraryAssets.photo("P$it", DURING) })
+        library.received.read = ReceivedRead.Ok(Received(emptySet(), setOf(TOKEN)))
+        library.resourcesReadable = false
+
+        assertSame(DiscoveryRead.NotReadable, library.own.discover(library.contribution()))
+        assertEquals(1, library.calls.count { it.startsWith("resources") })
+    }
+
+    @Test
     fun `a mark record that cannot be read has the names read instead`() = runTest {
         val copy = LibraryAssets.photo("C", DURING, listOf(LibraryAssets.primaryResource("IMG_1.$MARK.HEIC")))
         val library = Library(photo, copy)

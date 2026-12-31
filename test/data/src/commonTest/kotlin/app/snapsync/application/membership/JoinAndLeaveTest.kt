@@ -138,7 +138,7 @@ class JoinAndLeaveTest {
                 eventId = Stored.Valid(testEventId(EVENT)),
             )
         }
-        assertIs<MembershipRead.Unavailable>(device.membership.read())
+        assertIs<MembershipRead.Refused>(device.membership.read())
         device.transport.answer = { ok(200) }
 
         assertIs<EnrollOutcome.Enrolled>(enroll(choice(OTHER)))

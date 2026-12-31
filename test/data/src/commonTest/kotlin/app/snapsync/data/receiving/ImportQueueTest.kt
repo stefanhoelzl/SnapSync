@@ -3,6 +3,8 @@ package app.snapsync.data.receiving
 import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.domain.receiving.StagingFolder
 import app.snapsync.domain.receiving.TransferSlots
+import app.snapsync.domain.store.GuardedWrite
+import app.snapsync.format.StagedPathText
 import app.snapsync.levers.WriteKind
 import app.snapsync.testids.testAssetId
 import kotlinx.coroutines.test.runTest
@@ -67,17 +69,20 @@ class ImportQueueTest {
         runTest {
             // Only a union that served an empty name could have planned such a row, and none does any more (change
             // `a-received-photo-always-has-a-sender-filename`): with no name to arrive under, it is never imported.
-            val a = photo(ref("A"))
+            val a = photo(
+                ref("A"),
+                resources = arrayOf(resource("A-primary.heic"), resource("A-live.mov", role = "live")),
+            )
             val b = photo(ref("B"))
             device.planned(page(a, b))
             device.stagedAll(a)
             device.stagedAll(b)
-            val stagedA = TransferTag(a.ref, a.resources[0].key, StagingFolder.of(EVENT.value)).stagedAt
+            val stagedA = a.resources.map { StagedPathText.of(StagingFolder.Event(EVENT), a.ref, it.key).value }
             device.sql("UPDATE downloadResource SET originalFilename = '' WHERE sourceAssetId = 'A'")
 
             assertEquals(b.ref, device.queue.claimNext(emptySet()).ok()!!.ref, "the next photo is still claimed")
             assertEquals("UNIMPORTABLE", device.state(a.ref))
-            assertEquals(false, device.files.has(stagedA.value), "its staged bytes are released")
+            assertEquals(emptyList(), stagedA.filter { device.files.has(it) }, "its staged bytes are released")
             assertEquals(
                 emptyList(),
                 device.strings("SELECT resourceKey FROM downloadResource WHERE sourceAssetId = 'A'"),
@@ -112,12 +117,16 @@ class ImportQueueTest {
         val claimA = device.queue.claimNext(emptySet()).ok()!!
         val claimB = device.queue.claimNext(emptySet()).ok()!!
 
-        assertEquals(true, device.queue.unimportable(claimA).ok())
+        assertEquals(GuardedWrite.LANDED, device.queue.unimportable(claimA).ok())
         assertEquals("UNIMPORTABLE", device.state(a.ref))
         assertEquals(emptyList(), device.strings("SELECT resourceKey FROM downloadResource WHERE sourceAssetId = 'A'"))
 
         device.markers.placeholder(ImportCorrelation.of(b.ref), app.snapsync.ports.PlatformAssetId("LOCAL-B"))
-        assertEquals(false, device.queue.unimportable(claimB).ok(), "an asset was created for it meanwhile")
+        assertEquals(
+            GuardedWrite.MISSED,
+            device.queue.unimportable(claimB).ok(),
+            "an asset was created for it meanwhile",
+        )
         assertEquals("PENDING", device.state(b.ref))
     }
 
@@ -134,7 +143,7 @@ class ImportQueueTest {
 
     @Test
     fun `a staging is recorded or not as a row took it`() {
-        assertSame(StageRecord.Recorded, StageRecord.of(true))
-        assertSame(StageRecord.NoRow, StageRecord.of(false))
+        assertSame(StageRecord.Recorded, StageRecord.of(GuardedWrite.LANDED))
+        assertSame(StageRecord.NoRow, StageRecord.of(GuardedWrite.MISSED))
     }
 }

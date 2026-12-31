@@ -8,6 +8,7 @@ import app.snapsync.domain.receiving.ImportReport
 import app.snapsync.domain.receiving.MintsStagedDownload
 import app.snapsync.domain.receiving.ReceivedPhotoName
 import app.snapsync.domain.receiving.SenderFilename
+import app.snapsync.domain.receiving.StagedBytesLeft
 import app.snapsync.domain.receiving.StagedDownload
 import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.domain.receiving.StagedResource
@@ -88,7 +89,7 @@ class LibraryImportTest {
         )
 
         val failed = assertIs<ImportReport.Failed>(report)
-        assertEquals(false, failed.consumedResources)
+        assertEquals(StagedBytesLeft.LEFT, failed.bytes)
         assertNull(failed.placeholder)
         val request = library.requests.single()
         assertEquals(listOf(ResourceKind.VIDEO), request.files.map { it.kind })
@@ -102,13 +103,13 @@ class LibraryImportTest {
             val camera = ImportAlbumVerdict.CameraFolder
             val thumbnail = download(staged("a-x.bin", role = "thumbnail"))
             val none = assertIs<ImportReport.Failed>(import.import(thumbnail, camera))
-            assertEquals(true, none.consumedResources, "no later pass could import it")
+            assertEquals(StagedBytesLeft.CONSUMED, none.bytes, "no later pass could import it")
 
             files.locate = FileResult.AreaUnavailable
             val unreachable = assertIs<ImportReport.Failed>(
                 import.import(download(staged("a-primary.heic"), staged("a-live.mov", role = "live")), camera),
             )
-            assertEquals(false, unreachable.consumedResources, "a later pass imports it again")
+            assertEquals(StagedBytesLeft.LEFT, unreachable.bytes, "a later pass imports it again")
             assertEquals(emptyList(), library.requests)
         }
 

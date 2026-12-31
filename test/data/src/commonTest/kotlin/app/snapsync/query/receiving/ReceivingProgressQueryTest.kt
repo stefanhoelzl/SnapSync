@@ -30,7 +30,7 @@ import kotlin.test.assertFalse
  * the download store changes, only while the app is in front; and a read that fails keeps the last good value.
  */
 @OptIn(EntryPointCall::class, MintsConfirmedDeletion::class)
-class ReceivingProgressTest {
+class ReceivingProgressQueryTest {
 
     private val r = Receiver()
     private val foreground = AppForeground(ClockMock().port())
@@ -46,7 +46,7 @@ class ReceivingProgressTest {
 
     /** The progress over [receiver] as state, as the composition shares it (`SharedState`), followed by nobody yet. */
     private fun TestScope.state(receiver: Receiver = r): StateFlow<DownloadProgress> =
-        ReceivingProgress(receiver.counts, receiver.device.membership, foreground, receiver.file.changes).progress
+        ReceivingProgressQuery(receiver.counts, receiver.device.membership, foreground, receiver.file.changes).progress
             .stateIn(backgroundScope, SharingStarted.WhileSubscribed(), DownloadProgress.UNREAD)
 
     private suspend fun planned(declared: Int, listed: List<String> = emptyList()) {

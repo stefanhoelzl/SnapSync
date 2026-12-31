@@ -9,7 +9,6 @@ import app.snapsync.data.crypto.UploadSealing
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.receiving.Landed
 import app.snapsync.data.receiving.StagingArea
-import app.snapsync.data.receiving.TransferTag
 import app.snapsync.data.upload.Exported
 import app.snapsync.data.upload.StagedFiles
 import app.snapsync.data.upload.UploadExport
@@ -33,7 +32,10 @@ import app.snapsync.format.EventKeyText
 import app.snapsync.format.HeadRead
 import app.snapsync.format.Hmac
 import app.snapsync.format.LegacyMembership
+import app.snapsync.format.ResourceRoleText
+import app.snapsync.format.StagedPathText
 import app.snapsync.format.TimestampText
+import app.snapsync.format.TransferTagText
 import app.snapsync.mock.fakeCrypto
 import app.snapsync.mock.inMemoryGallery
 import app.snapsync.mock.inMemorySecureStore
@@ -94,18 +96,19 @@ class EncryptedTransfersTest {
          * the staged path, or `null` when nothing was staged.
          */
         suspend fun received(temp: String): String? {
-            val tag = TransferTag.parse("$DEVICE_A\n$ASSET\n$KEY\n$EVENT")!!
-            val landing = opening.landing(tag.stagedAt.value)
+            val tag = TransferTagText.parse("$DEVICE_A\n$ASSET\n$KEY\n$EVENT")!!
+            val stagedAt = StagedPathText.of(tag)
+            val landing = opening.landing(stagedAt.value)
             assertEquals(Landed.Kept, StagingArea(files).land(temp, StagedPath(landing.stagedAt)))
             val answer = opening.open(
                 landing,
                 tag.ref.sourceDeviceId,
                 tag.ref.sourceAssetId,
-                tag.role,
+                ResourceRoleText.ofKey(tag.resourceKey),
                 EventId.parse(EVENT),
             )
             return when (answer) {
-                OpenAnswer.Opened -> tag.stagedAt.value
+                OpenAnswer.Opened -> stagedAt.value
                 OpenAnswer.NotOpened -> null
             }
         }

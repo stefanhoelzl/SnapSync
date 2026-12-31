@@ -13,6 +13,7 @@ import app.snapsync.data.receiving.ReceivingCounts
 import app.snapsync.data.report.DeviceConditionsRead
 import app.snapsync.data.report.EnvironmentRead
 import app.snapsync.data.sharing.SelectionSnapshots
+import app.snapsync.data.sharing.SelectionState
 import app.snapsync.data.store.LEDGER_DB_NAME
 import app.snapsync.data.trust.PresentedCertificate
 import app.snapsync.data.trust.PresentedChain
@@ -32,6 +33,7 @@ import app.snapsync.domain.report.DiagnosticDump
 import app.snapsync.domain.report.DiagnosticKeys
 import app.snapsync.domain.report.Fact
 import app.snapsync.domain.report.ReportContext
+import app.snapsync.domain.report.ReportOrigin
 import app.snapsync.domain.report.ReportedEnvironment
 import app.snapsync.domain.report.StandbyBucket
 import app.snapsync.domain.sharing.CaptureCeiling
@@ -41,7 +43,6 @@ import app.snapsync.domain.trust.DeviceRefusal
 import app.snapsync.domain.upload.LedgerState
 import app.snapsync.domain.upload.UploadAdmission
 import app.snapsync.feature.support.LEDGER_EVENT
-import app.snapsync.feature.support.NothingWithheld
 import app.snapsync.feature.support.TestLedger
 import app.snapsync.feature.support.membershipIn
 import app.snapsync.feature.support.receivingCounts
@@ -68,14 +69,11 @@ import app.snapsync.ports.NetworkAccess
 import app.snapsync.ports.NetworkMonitor
 import app.snapsync.ports.PrefRead
 import app.snapsync.ports.Preferences
-import app.snapsync.ports.SelectionSnapshot
 import app.snapsync.testids.testEventId
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -235,7 +233,7 @@ class AssembleBugReportTest {
     @Test
     fun `an offered report carries the refused verification - which root the chain ends at`() = runTest {
         refuse(refused)
-        val dump = assembly()(NOTE, SCREEN.copy(verification = true))
+        val dump = assembly()(NOTE, SCREEN.copy(origin = ReportOrigin.REFUSAL))
         assertEquals("device-unverifiable (certificate)", dump.state["attest_failure"])
         assertEquals(
             "[1] subject=CN=Intermediate,O=OnePlus issuer=CN=Root,O=OnePlus valid=2019-03-01T00:00:00Z..2029-03-01T00:00:00Z key=EC 256\n" +
@@ -255,14 +253,14 @@ class AssembleBugReportTest {
     @Test
     fun `a refusal with no detail and no chain carries its reason alone`() = runTest {
         refuse(RefusalFacts(DeviceRefusal.DEVICE_UNVERIFIABLE, detail = null, chain = null))
-        val dump = assembly()(NOTE, SCREEN.copy(verification = true))
+        val dump = assembly()(NOTE, SCREEN.copy(origin = ReportOrigin.REFUSAL))
         assertEquals("device-unverifiable", dump.state["attest_failure"])
         assertTrue(dump.state.keys.none { it.startsWith("attest_chain") || it.startsWith("attest_root") })
     }
 
     @Test
     fun `an offered report from a phone not refused says so`() = runTest {
-        val dump = assembly()(NOTE, SCREEN.copy(verification = true))
+        val dump = assembly()(NOTE, SCREEN.copy(origin = ReportOrigin.REFUSAL))
         assertEquals("none recorded", dump.state["attest_failure"])
         assertTrue("attest_chain" !in dump.state)
     }
@@ -521,8 +519,7 @@ class AssembleBugReportTest {
             assembly(permission = LibraryGrant.LIMITED)(NOTE, SCREEN).state[DiagnosticKeys.SELECTION_PHOTOS],
         )
 
-        val twelve = SelectionSnapshot((1..12).map { LibraryAssets.photo("asset-$it") })
-        selection.published(flowOf(twelve), beforePublish = NothingWithheld).collect()
+        selection.publish(SelectionState.Read((1..12).map { LibraryAssets.photo("asset-$it") }))
         val dump = assembly(permission = LibraryGrant.LIMITED)(NOTE, SCREEN)
 
         assertEquals("12", dump.state[DiagnosticKeys.SELECTION_PHOTOS])

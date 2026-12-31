@@ -65,7 +65,7 @@ class UploadSealingTest {
         assertEquals("SealOrder(ASSET1)", order.toString(), "a seal order renders its asset, never its key")
 
         shared["p"] = ByteArray(10) { 3 }
-        assertEquals(SealOutcome.Sealed, sealing.seal(order, "p", "s"))
+        assertEquals(SealWrite.Sealed, sealing.seal(order, "p", "s"))
         assertTrue("s" in shared)
         assertTrue(EncryptedFileFormat.FILE_KEY_HEADER in sealing.edgeSeal(order).headers())
     }

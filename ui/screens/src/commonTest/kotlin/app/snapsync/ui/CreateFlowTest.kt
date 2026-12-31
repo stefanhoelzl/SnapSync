@@ -37,7 +37,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.snapsync.control.Verifies
-import app.snapsync.domain.event.CreateResult
+import app.snapsync.domain.event.CreationAnswer
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
 import app.snapsync.domain.foreground.ForegroundReturn
@@ -122,7 +122,7 @@ class CreateFlowTest {
         scenario = "A submission is refused",
     )
     fun `a create failure shows below Create in place of the scan hint`() =
-        createTest(ContainerRig(creation = failed(CreateResult.Unverified))) { _ ->
+        createTest(ContainerRig(creation = failed(CreationAnswer.Unverified))) { _ ->
             val message = onNodeWithText(str(Res.string.message_create_failed)).getUnclippedBoundsInRoot()
             val create = onNodeWithText(str(Res.string.create_button)).getUnclippedBoundsInRoot()
             assertTrue(message.top >= create.bottom, "the failure sits below Create")
@@ -131,10 +131,10 @@ class CreateFlowTest {
 
     @Test
     fun `a refused create says which part the service refused`() {
-        val creation = failed(CreateResult.InvalidName)
+        val creation = failed(CreationAnswer.InvalidName)
         createTest(ContainerRig(creation = creation)) { rig ->
             onNodeWithText(str(Res.string.message_create_name_refused)).assertExists()
-            creation.value = RequestStatus.Done(RequestId(1), CreateResult.InvalidWindow)
+            creation.value = RequestStatus.Done(RequestId(1), CreationAnswer.InvalidWindow)
             awaitState(rig) { it.create?.error == ScreenMessage.CREATE_DATES_REFUSED }
             onNodeWithText(str(Res.string.message_create_dates_refused)).assertExists()
         }
@@ -372,7 +372,7 @@ class CreateFlowTest {
         // Capability `create-event`, "A failed create keeps what the host entered". The form gives way to the in-flight
         // screen while the create runs; the clock moves meanwhile, so a draft rebuilt from scratch would show a
         // DIFFERENT start and no end.
-        val creation = kotlinx.coroutines.flow.MutableStateFlow<RequestStatus<CreateResult>>(RequestStatus.Idle)
+        val creation = kotlinx.coroutines.flow.MutableStateFlow<RequestStatus<CreationAnswer>>(RequestStatus.Idle)
         createTest(ContainerRig(creation = creation)) { rig ->
             completeForm(rig, "My Party")
             onNodeWithText(str(Res.string.create_button)).performClick()
@@ -382,7 +382,7 @@ class CreateFlowTest {
             awaitState(rig) { it.layer == Layer.CreatingEvent }
             // Still before the range's end (8 July 13:00), so the retry is not asked how long others may join.
             rig.clock.instant = Instant.parse("2026-07-08T08:30:00Z")
-            creation.value = RequestStatus.Done(RequestId(1), CreateResult.Unverified)
+            creation.value = RequestStatus.Done(RequestId(1), CreationAnswer.Unverified)
             awaitState(rig) { it.create?.error == ScreenMessage.CREATE_FAILED }
 
             onNodeWithText(str(Res.string.message_create_failed)).assertExists()
@@ -586,7 +586,7 @@ class CreateFlowTest {
     @Test
     fun `offline Create cannot be tapped and the line below it says so`() =
         createTest(
-            ContainerRig(network = NetworkAccess.Offline, creation = failed(CreateResult.Unverified)),
+            ContainerRig(network = NetworkAccess.Offline, creation = failed(CreationAnswer.Unverified)),
         ) { rig ->
             completeForm(rig, "Party")
             onNodeWithText(str(ComponentRes.string.network_offline)).assertExists()
@@ -603,8 +603,10 @@ class CreateFlowTest {
 
     // ---- fixtures ---------------------------------------------------------------------------------------------------
 
-    private fun failed(result: CreateResult) =
-        kotlinx.coroutines.flow.MutableStateFlow<RequestStatus<CreateResult>>(RequestStatus.Done(RequestId(1), result))
+    private fun failed(result: CreationAnswer) =
+        kotlinx.coroutines.flow.MutableStateFlow<RequestStatus<CreationAnswer>>(
+            RequestStatus.Done(RequestId(1), result),
+        )
 
     /** The name field's text as shown. */
     private fun ComposeUiTest.nameShown(): String =

@@ -30,6 +30,7 @@ import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.membership.ConfirmedNotJoined
 import app.snapsync.domain.membership.MintsConfirmedNotJoined
 import app.snapsync.domain.sharing.Direction
+import app.snapsync.domain.sharing.Sharing
 import app.snapsync.domain.upload.CreatedJob
 import app.snapsync.domain.upload.DestinationPath
 import app.snapsync.domain.upload.FoundResource
@@ -37,6 +38,7 @@ import app.snapsync.domain.upload.MintsCreatedJob
 import app.snapsync.domain.upload.MintsEndedJob
 import app.snapsync.domain.upload.ReportedLanding
 import app.snapsync.domain.upload.RowDetail
+import app.snapsync.domain.upload.RowsAdded
 import app.snapsync.domain.upload.UploadKey
 import app.snapsync.domain.upload.UploadPass
 import app.snapsync.domain.upload.UploadRow
@@ -93,15 +95,28 @@ class UploadUseCasesTest {
     private val recent = app.snapsync.data.upload.RecentWalk()
     private val admitted = app.snapsync.data.sharing.AdmittedPhotos()
     private val record = RecordWalk(world.walk, recent, admitted)
-    private val plan = PlanTopUp(world.reads)
-    private val create = CreateJobs(world.reads, world.tier, resources, world.walk, recent)
+    private val plan = PlanTopUp(world.reads, recent)
+    private val locate = LocateUpload(world.reads, resources, world.walk)
+    private val createJob = CreateJob(world.tier)
 
-    /** The photos placed just before their jobs, in order. */
-    private val placed = mutableListOf<AssetId>()
-    private val before = object : BeforeJob {
-        override suspend fun before(asset: AssetId) {
-            placed += asset
+    /** The photos found ready for their job, in order. */
+    private val ready = mutableListOf<AssetId>()
+
+    /** A top-up's creations, as its steps run them (`JobCreation`): each planned row located, then its job created. */
+    private suspend fun create(planned: List<PlannedUpload>): UploadPass {
+        for (upload in planned) {
+            when (val located = locate(world.event, upload)) {
+                Located.Skipped -> Unit
+                is Located.Ready -> {
+                    ready += located.row.key.asset
+                    when (val outcome = createJob(world.event, located)) {
+                        JobOutcome.GoesOn -> Unit
+                        is JobOutcome.EndsPass -> return outcome.pass
+                    }
+                }
+            }
         }
+        return UploadPass.CAUGHT_UP
     }
 
     private fun key(asset: String) = UploadKey.of(AssetId.parse(asset)!!, ResourceRole.PRIMARY, "IMG.JPG")
@@ -131,16 +146,16 @@ class UploadUseCasesTest {
         val walked = walk(world.event, library.contribution())
 
         assertEquals(listOf(key("A1")), walked.diff.fresh.map { it.key })
-        assertTrue(record(world.event, walked).added)
+        assertEquals(RowsAdded.SOME, record(world.event, walked).added)
         val planned = plan(world.event, library.contribution().policy)
-        assertEquals(listOf(key("A1")), planned.rows.map { it.key })
+        assertEquals(listOf(key("A1")), planned.map { it.row.key })
 
-        assertEquals(UploadPass.CAUGHT_UP, create(world.event, planned, before))
+        assertEquals(UploadPass.CAUGHT_UP, create(planned))
         assertIs<UploadRow.Requested>(rowOf("A1"))
 
         val again = walk(world.event, library.contribution())
         assertEquals(emptyList(), again.diff.fresh)
-        assertEquals(false, record(world.event, again).added)
+        assertEquals(RowsAdded.NONE, record(world.event, again).added)
     }
 
     @Test
@@ -172,7 +187,7 @@ class UploadUseCasesTest {
         assertEquals(listOf(world.key("A1")), walked.diff.departed, "it leaves the manifest this pass")
         record(world.event, walked)
         assertNull(world.row("A1"))
-        assertEquals(emptyList(), plan(world.event, copy.contribution().policy).rows, "no job is planned for it")
+        assertEquals(emptyList(), plan(world.event, copy.contribution().policy), "no job is planned for it")
     }
 
     @Test
@@ -220,8 +235,8 @@ class UploadUseCasesTest {
             walk(world.event, library.contribution()).diff.departed,
             "rows it cannot read: nothing walked",
         )
-        assertTrue(record(world.event, unread).added.not(), "nothing to add, and a failed write logged")
-        assertEquals(emptyList(), plan(world.event, library.contribution().policy).rows)
+        assertEquals(RowsAdded.NONE, record(world.event, unread).added, "nothing to add, and a failed write logged")
+        assertEquals(emptyList(), plan(world.event, library.contribution().policy))
     }
 
     @Test
@@ -236,19 +251,19 @@ class UploadUseCasesTest {
             ),
         )
         val planned = plan(world.event, library.contribution().policy)
-        assertEquals(listOf(key("A1"), key("GONE")), planned.rows.map { it.key })
+        assertEquals(listOf(key("A1"), key("GONE")), planned.map { it.row.key })
 
-        assertEquals(UploadPass.CAUGHT_UP, create(world.event, planned, before))
+        assertEquals(UploadPass.CAUGHT_UP, create(planned))
         assertIs<UploadRow.Requested>(rowOf("A1"))
         assertNull(rowOf("GONE"), "a photo that resolves to nothing has left the library")
-        assertEquals(listOf(AssetId.parse("A1")!!), placed, "placed just before its job — never a photo that is gone")
+        assertEquals(listOf(AssetId.parse("A1")!!), ready, "ready for its job — never a photo that is gone")
 
         world.walk.discover(world.event, listOf(FoundResource(key("A2"), dated(DURING))))
         world.session.answer = CreateOutcome.LIMIT_EXCEEDED
-        val full = plan(world.event, library.contribution().policy)
-        assertEquals(listOf(key("A2")), full.rows.map { it.key })
         recent.put(mapOf(key("A2") to SessionWorld.From))
-        assertEquals(UploadPass.WORK_LEFT, create(world.event, full, before))
+        val full = plan(world.event, library.contribution().policy)
+        assertEquals(listOf(key("A2")), full.map { it.row.key })
+        assertEquals(UploadPass.WORK_LEFT, create(full))
         assertIs<UploadRow.Discovered>(rowOf("A2"), "a refused create leaves the row needing a job")
     }
 
@@ -261,11 +276,11 @@ class UploadUseCasesTest {
 
         assertEquals(
             UploadPass.WORK_LEFT,
-            create(world.event, plan(world.event, library.contribution().policy), before),
+            create(plan(world.event, library.contribution().policy)),
         )
 
         assertEquals(1, world.session.made.size, "one refusal is the signal")
-        assertEquals(listOf(AssetId.parse("A1")!!), placed)
+        assertEquals(listOf(AssetId.parse("A1")!!), ready)
         listOf("A1", "A2", "A3").forEach { assertIs<UploadRow.Discovered>(rowOf(it), it) }
     }
 
@@ -278,7 +293,7 @@ class UploadUseCasesTest {
 
         assertEquals(
             UploadPass.UNVERIFIED,
-            create(world.event, plan(world.event, library.contribution().policy), before),
+            create(plan(world.event, library.contribution().policy)),
         )
 
         assertEquals(emptyList(), world.session.made)
@@ -292,8 +307,8 @@ class UploadUseCasesTest {
             world.event,
             listOf("A1", "A2", "A3").map { FoundResource(key(it), dated(DURING)) },
         )
-        val planned = plan(world.event, library.contribution().policy)
         recent.put(listOf("A1", "A2", "A3").associate { key(it) to SessionWorld.From })
+        val planned = plan(world.event, library.contribution().policy)
         // Both uploaders write the one shared ledger: the OS's queue took A1's job while this pass planned.
         world.transitions.requested(world.event, CreatedJob(key("A1")), DestinationPath("/other"))
         world.walk.withdraw(world.event, listOf(key("A2")))
@@ -301,12 +316,12 @@ class UploadUseCasesTest {
         world.transitions.requested(world.event, CreatedJob(key("A3")), DestinationPath("/other"))
         world.transitions.landed(world.event, ReportedLanding(key("A3")))
 
-        assertEquals(UploadPass.CAUGHT_UP, create(world.event, planned, before))
+        assertEquals(UploadPass.CAUGHT_UP, create(planned))
         assertTrue(world.session.made.isEmpty(), "no second job for the same bytes")
-        assertTrue(placed.isEmpty(), "and nothing placed for a job not made")
+        assertTrue(ready.isEmpty(), "and none is ready, so nothing is placed for it")
 
         world.databases.lock()
-        val unread = create(world.event, planned, before)
+        val unread = create(planned)
         assertEquals(UploadPass.CAUGHT_UP, unread, "a row that cannot be read is not created")
     }
 
@@ -317,7 +332,7 @@ class UploadUseCasesTest {
         val planned = plan(world.event, library.contribution().policy)
         library.grant.value = LibraryGrant.DENIED
 
-        assertEquals(UploadPass.CAUGHT_UP, create(world.event, planned, before))
+        assertEquals(UploadPass.CAUGHT_UP, create(planned))
 
         assertIs<UploadRow.Discovered>(rowOf("A1"))
         assertEquals(emptyList(), world.session.made)
@@ -398,7 +413,7 @@ class UploadUseCasesTest {
         assertIs<UploadRow.Discovered>(world.row("GONE"))
 
         val wider = library.contribution(range = range(from = "2026-07-11T00:00:00Z")).policy
-        val replanned = plan(world.event, wider).rows.mapTo(mutableSetOf()) { it.key }
+        val replanned = plan(world.event, wider).mapTo(mutableSetOf()) { it.row.key }
         assertEquals(setOf(world.key("GONE"), world.key("OUT")), replanned, "shared again: the top-up creates them")
     }
 
@@ -703,8 +718,8 @@ class UploadUseCasesTest {
             it.copy(share = app.snapsync.data.membership.share(it.event, direction = Direction.DownloadOnly))
         }
         assertEquals(
-            false,
-            DeriveContribution(library.own)(receiving).policy.contributes,
+            Sharing.SHARES_NOTHING,
+            DeriveContribution(library.own)(receiving).policy.sharing,
             "it shares nothing",
         )
     }

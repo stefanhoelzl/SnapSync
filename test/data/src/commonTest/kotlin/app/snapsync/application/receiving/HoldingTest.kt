@@ -7,6 +7,7 @@ import app.snapsync.data.membership.OTHER
 import app.snapsync.data.membership.active
 import app.snapsync.data.receiving.DeliveredPhotos
 import app.snapsync.data.receiving.ReceivedReporting
+import app.snapsync.data.receiving.ReceivedTelling
 import app.snapsync.data.receiving.ReportedReceived
 import app.snapsync.domain.receiving.HeldPosition
 import app.snapsync.domain.receiving.ReceivingVerdict
@@ -36,13 +37,21 @@ class HoldingTest {
     private val membership = r.joined()
     private val receives = ReceivingVerdict.Receives(receiving(membership))
 
-    private fun reportOver(receiver: Receiver = r) = ReportReceivedPosition(
-        ReceivedReporting(receiver.device.gateway, receiver.device.identity),
-        ReportedReceived(),
-        DeliveredPhotos(receiver.store),
-        receiver.device.wallClock,
-        receiver.device.membership,
-    )
+    /** The reports over one telling: what one of them told, the others know. */
+    private inner class Reports(receiver: Receiver) {
+        private val telling = ReceivedTelling(
+            ReceivedReporting(receiver.device.gateway, receiver.device.identity),
+            ReportedReceived(),
+            DeliveredPhotos(receiver.store),
+            receiver.device.membership,
+        )
+        val due = ReceivedReportDue(telling, receiver.device.wallClock)
+        val held = ReportHeldPosition(telling)
+        val untold = ReportUntoldFacts(telling)
+        val receivesAgain = ReportReceivingAgain(telling)
+    }
+
+    private fun reportOver(receiver: Receiver = r) = Reports(receiver)
 
     private fun reports(receiver: Receiver = r) = receiver.device.transport.requests.count {
         it.url.contains(
@@ -149,22 +158,22 @@ class HoldingTest {
     fun `a held position is told once, and a higher one again`() = runTest {
         val report = reportOver()
 
-        report(membership, HeldPosition.Holds(3))
-        report(membership, HeldPosition.Holds(3))
+        report.held(membership, HeldPosition.Holds(3))
+        report.held(membership, HeldPosition.Holds(3))
         assertEquals(1, reports(), "the backend keeps the highest: an unchanged one is not told again")
 
-        report(membership, HeldPosition.Holds(4))
+        report.held(membership, HeldPosition.Holds(4))
         assertEquals(2, reports())
 
-        report(membership, HeldPosition.Lacks)
+        report.held(membership, HeldPosition.Lacks)
         assertEquals(2, reports(), "lacking says position 0, which a higher one told already covers")
     }
 
     @Test
     fun `a share-only membership says it receives nothing once, and receiving again clears it`() = runTest {
         val report = reportOver()
-        report(membership, HeldPosition.ReceivesNothing)
-        report(membership, HeldPosition.ReceivesNothing)
+        report.held(membership, HeldPosition.ReceivesNothing)
+        report.held(membership, HeldPosition.ReceivesNothing)
         assertEquals(1, reports())
         assertTrue(r.device.transport.requests.last().body.orEmpty().contains("\"receivesNothing\":true"))
 
@@ -172,7 +181,7 @@ class HoldingTest {
         assertEquals(2, reports(), "a switch to receiving tells the event at once")
         assertFalse(r.device.transport.requests.last().body.orEmpty().contains("receivesNothing"))
 
-        report(membership, HeldPosition.Lacks)
+        report.held(membership, HeldPosition.Lacks)
         assertEquals(2, reports(), "already told: it receives")
     }
 
@@ -181,7 +190,7 @@ class HoldingTest {
         val report = reportOver()
         r.unreadable()
 
-        val lines = linesOf("ReportReceivedPosition") { report(membership, HeldPosition.Holds(3)) }
+        val lines = linesOf("ReceivedTelling") { report.held(membership, HeldPosition.Holds(3)) }
 
         assertEquals(1, reports())
         assertFalse(r.device.transport.requests.last().body.orEmpty().contains("delivered"))
@@ -193,25 +202,25 @@ class HoldingTest {
         val report = reportOver()
         r.receivedAnswer = HttpResult.Unreachable("offline")
 
-        val lines = linesOf("ReportReceivedPosition") { report(membership, HeldPosition.Holds(3)) }
+        val lines = linesOf("ReceivedTelling") { report.held(membership, HeldPosition.Holds(3)) }
         assertEquals(listOf("what this device received was not recorded"), lines.messages)
 
         r.receivedAnswer = app.snapsync.data.backend.ok()
-        report(membership, HeldPosition.Holds(3))
+        report.held(membership, HeldPosition.Holds(3))
         assertEquals(2, reports())
     }
 
     @Test
     fun `a report is only ever about the membership the step found`() = runTest {
-        reportOver()(active(OTHER), HeldPosition.Holds(3))
+        reportOver().held(active(OTHER), HeldPosition.Holds(3))
         assertEquals(0, reports(), "another event is joined now")
 
         val unjoined = Receiver()
-        reportOver(unjoined)(membership, HeldPosition.Holds(3))
+        reportOver(unjoined).held(membership, HeldPosition.Holds(3))
         assertEquals(0, reports(unjoined), "nothing is joined")
 
         val unreadable = Receiver().apply { device.databases.lock() }
-        reportOver(unreadable)(membership, HeldPosition.Holds(3))
+        reportOver(unreadable).held(membership, HeldPosition.Holds(3))
         assertEquals(0, reports(unreadable), "the membership cannot be read")
         assertNull(ReportedReceived().last(membership.event.id))
     }

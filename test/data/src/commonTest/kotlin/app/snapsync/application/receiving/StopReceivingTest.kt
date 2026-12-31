@@ -3,7 +3,7 @@ package app.snapsync.application.receiving
 import app.snapsync.application.EntryPointCall
 import app.snapsync.data.membership.active
 import app.snapsync.data.membership.share
-import app.snapsync.domain.event.KeyFact
+import app.snapsync.domain.event.KeyRead
 import app.snapsync.domain.membership.ConfirmedNotJoined
 import app.snapsync.domain.membership.LeftMembership
 import app.snapsync.domain.membership.Membership
@@ -63,7 +63,7 @@ class StopReceivingTest {
     fun `a membership receives by its direction and its event's key`() {
         val receivingOf = ReceivingOf(r.keys)
         val both = active()
-        assertEquals(KeyFact.Absent, r.keys.state.value)
+        assertEquals(KeyRead.Absent, r.keys.state.value)
 
         assertSame(both, assertIs<ReceivingVerdict.Receives>(receivingOf(both)).receiving.membership)
         val sharesOnly = Membership.Active(both.event, share(both.event, direction = Direction.UploadOnly))

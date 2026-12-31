@@ -9,6 +9,7 @@ import app.snapsync.domain.asset.FileBinding
 import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.SealVerdict
+import app.snapsync.domain.upload.TransferEnd
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.ports.CreateOutcome
 import app.snapsync.ports.HttpResult
@@ -273,5 +274,17 @@ class SessionTierTest {
         assertIs<CreateAnswer.Failed>(world.tier.create(world.event, row, SessionWorld.From))
 
         assertEquals(emptyList(), world.session.made)
+    }
+
+    @Test
+    fun `a transfer that fails before its row is recorded leaves the row requested, and its failure held`() = runTest {
+        val world = SessionWorld(takesResources = true)
+        world.joined()
+        world.session.beforeAnswering = { world.early.told(it, TransferEnd.FAILED) }
+
+        assertIs<CreateAnswer.Created>(world.tier.create(world.event, world.discovered(), SessionWorld.From))
+
+        assertIs<UploadRow.Requested>(world.row())
+        assertEquals(setOf(world.tag()), world.early.failed())
     }
 }

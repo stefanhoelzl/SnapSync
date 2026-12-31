@@ -1,7 +1,7 @@
 package app.snapsync.data.receiving
 
-import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.domain.receiving.StagingFolder
+import app.snapsync.format.StagedPathText
 import app.snapsync.levers.WriteKind
 import app.snapsync.ports.FileResult
 import app.snapsync.testids.testAssetId
@@ -55,8 +55,8 @@ class ReceivingCleanupTest {
         val inFlight = photo(ref("FLIGHT"))
         device.planned(page(landed, inFlight))
         device.stagedAll(landed)
-        val flightPath = StagedPath.of(StagingFolder.of(EVENT.value), inFlight.ref, inFlight.resources[0].key)
-        val legacyPath = StagedPath.of(StagingFolder.Legacy, inFlight.ref, inFlight.resources[0].key)
+        val flightPath = StagedPathText.of(StagingFolder.Event(EVENT), inFlight.ref, inFlight.resources[0].key)
+        val legacyPath = StagedPathText.of(StagingFolder.Legacy, inFlight.ref, inFlight.resources[0].key)
         listOf(flightPath.value, legacyPath.value, "${flightPath.value}.sealed", "download-staging/stray")
             .forEach(device.files::staged)
         device.sql(

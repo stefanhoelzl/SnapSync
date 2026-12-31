@@ -84,9 +84,13 @@ class StagingTest {
     @Test
     fun `a staging no row takes is orphaned, and one the store cannot record is downloaded again`() = runTest {
         val membership = r.joined()
-        val stray = listOf(testDeviceId(SENDER).value, testAssetId("Z").value, "Z-primary.heic", "").joinToString("\n")
-        val orphan = assertIs<StageOutcome.Landed>(stage(stray, healthy, r.temporary("t1")))
-        assertSame(RecordOutcome.Orphaned, record(orphan), "a tag from before transfers named their event, no row")
+        for (folder in listOf("", "no event")) {
+            val stray = listOf(testDeviceId(SENDER).value, testAssetId("Z").value, "Z-primary.heic", folder)
+            val orphan = assertIs<StageOutcome.Landed>(
+                stage(stray.joinToString("\n"), healthy, r.temporary("t1")),
+            )
+            assertSame(RecordOutcome.Orphaned, record(orphan), "a tag naming no event ('$folder'), no row")
+        }
 
         val tag = plannedTag(membership)
         val landed = assertIs<StageOutcome.Landed>(stage(tag, healthy, r.temporary("t2")))

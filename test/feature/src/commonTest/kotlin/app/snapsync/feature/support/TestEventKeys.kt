@@ -3,7 +3,7 @@ package app.snapsync.feature.support
 import app.snapsync.data.crypto.EventKeyIds
 import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.domain.event.IdentifiedKey
-import app.snapsync.domain.event.KeyFact
+import app.snapsync.domain.event.KeyRead
 import app.snapsync.domain.event.KeyToKeep
 import app.snapsync.format.EventKeyText
 import app.snapsync.ports.Crypto
@@ -28,5 +28,5 @@ internal class TestEventKeys(crypto: Crypto, secure: SecureStore) {
     }
 
     /** The kept key, with its id. */
-    fun held(): IdentifiedKey? = (store.state.value as? KeyFact.Kept)?.key
+    fun held(): IdentifiedKey? = (store.state.value as? KeyRead.Kept)?.key
 }

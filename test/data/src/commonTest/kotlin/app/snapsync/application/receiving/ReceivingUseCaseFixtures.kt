@@ -21,6 +21,7 @@ import app.snapsync.data.receiving.DownloadTransfers
 import app.snapsync.data.receiving.EventUnion
 import app.snapsync.data.receiving.ImportQueue
 import app.snapsync.data.receiving.ImportedReleases
+import app.snapsync.data.receiving.InterruptedImports
 import app.snapsync.data.receiving.LibraryImport
 import app.snapsync.data.receiving.LibraryPresence
 import app.snapsync.data.receiving.MarkedPhotos
@@ -149,6 +150,7 @@ internal class Receiver {
     val plans = ReceivingPlans(store)
     val queue = ImportQueue(store, app.snapsync.data.walkClock)
     val releases = ImportedReleases(store)
+    val interrupted = InterruptedImports(store, releases)
     val records = RecognitionRecords(store)
     val cleanup = ReceivingCleanup(store)
     val counts = ReceivingCounts(store)

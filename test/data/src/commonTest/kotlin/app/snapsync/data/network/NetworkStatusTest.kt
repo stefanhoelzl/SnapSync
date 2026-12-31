@@ -4,13 +4,14 @@ package app.snapsync.data.network
 
 import app.snapsync.data.foreground.AppForeground
 import app.snapsync.domain.network.NetworkAccess
+import app.snapsync.domain.network.NetworkCost
 import app.snapsync.domain.network.NetworkNotice
 import app.snapsync.domain.network.NetworkReturn
 import app.snapsync.domain.network.NetworkSighting
 import app.snapsync.mock.ClockMock
 import app.snapsync.mock.NetworkMock
 import app.snapsync.ports.NetworkMonitor
-import app.snapsync.query.network.NetworkStatusLookup
+import app.snapsync.query.network.ShownNetworkStatusQuery
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -29,7 +30,7 @@ class NetworkStatusTest {
     fun `what is told is shown, a shown missing network's return is announced once, and unwatched announces none`() =
         runTest {
             val status = NetworkStatus()
-            val query = NetworkStatusLookup(status)
+            val query = ShownNetworkStatusQuery(status)
             val returns = mutableListOf<Unit>()
             backgroundScope.launch { status.returned.collect { returns += it } }
             runCurrent()
@@ -38,7 +39,7 @@ class NetworkStatusTest {
             assertEquals(NetworkReturn.UNCHANGED, status.tell(told(NetworkAccess.Offline)))
             assertEquals(NetworkAccess.Offline, query.access.value)
 
-            assertEquals(NetworkReturn.RETURNED, status.tell(told(NetworkAccess.Online(restricted = false))))
+            assertEquals(NetworkReturn.RETURNED, status.tell(told(NetworkAccess.Online(NetworkCost.UNRESTRICTED))))
             runCurrent()
             assertEquals(1, returns.size)
 
@@ -46,7 +47,7 @@ class NetworkStatusTest {
             assertEquals(Duration.ZERO, status.waitBefore(NetworkSighting.NotWatched), "leaving hides it at once")
             status.tell(NetworkSighting.NotWatched)
             runCurrent()
-            assertEquals(NetworkAccess.Online(restricted = false), query.access.value)
+            assertEquals(NetworkAccess.Online(NetworkCost.UNRESTRICTED), query.access.value)
             assertEquals(1, returns.size, "leaving is no return")
         }
 
@@ -59,7 +60,10 @@ class NetworkStatusTest {
             network.access = access
             seen += readings.watch().first()
         }
-        assertEquals(listOf(NetworkAccess.Online(true), NetworkAccess.Offline, NetworkAccess.Blocked), seen)
+        assertEquals(
+            listOf(NetworkAccess.Online(NetworkCost.RESTRICTED), NetworkAccess.Offline, NetworkAccess.Blocked),
+            seen,
+        )
     }
 
     @Test

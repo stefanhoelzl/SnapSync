@@ -10,7 +10,6 @@ import app.snapsync.data.store.Stored
 import app.snapsync.data.store.StoredDate
 import app.snapsync.data.store.db.LedgerDatabase
 import app.snapsync.data.trust.SecureCredentialStore
-import app.snapsync.data.trust.TokenText
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.delivery.DeliveryFacts
 import app.snapsync.domain.event.DeletesAt
@@ -21,6 +20,7 @@ import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.format.TimestampText
+import app.snapsync.format.TokenText
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.mock.BackendMock

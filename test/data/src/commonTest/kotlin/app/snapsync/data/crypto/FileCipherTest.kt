@@ -51,7 +51,7 @@ class FileCipherTest {
 
     private fun sealedPhoto(): ByteArray {
         shared["p"] = photo
-        assertEquals(SealOutcome.Sealed, cipher.seal(key, binding(), AREA, "p", "s"))
+        assertEquals(SealWrite.Sealed, cipher.seal(key, binding(), AREA, "p", "s"))
         return shared.getValue("s")
     }
 
@@ -59,13 +59,13 @@ class FileCipherTest {
     fun `a sealed file opens again as the resource it was sealed as, under its event's key`() {
         val sealed = sealedPhoto()
         assertFalse("s.part" in shared, "the part is moved into place")
-        assertEquals(OpenOutcome.Opened, cipher.open(key, binding(), AREA, "s", "o"))
+        assertEquals(OpenRead.Opened, cipher.open(key, binding(), AREA, "s", "o"))
         assertContentEquals(photo, shared.getValue("o"))
         assertContentEquals(photo, shared.getValue("p"), "the plaintext is left as it was")
 
         shared["empty"] = ByteArray(0)
-        assertEquals(SealOutcome.Sealed, cipher.seal(key, binding(), AREA, "empty", "e"))
-        assertEquals(OpenOutcome.Opened, cipher.open(key, binding(), AREA, "e", "eo"), "an empty file is one segment")
+        assertEquals(SealWrite.Sealed, cipher.seal(key, binding(), AREA, "empty", "e"))
+        assertEquals(OpenRead.Opened, cipher.open(key, binding(), AREA, "e", "eo"), "an empty file is one segment")
         assertContentEquals(ByteArray(0), shared.getValue("eo"))
         assertTrue(sealed.size > photo.size)
     }
@@ -73,16 +73,16 @@ class FileCipherTest {
     @Test
     fun `another key, another resource, or any changed byte opens nothing`() {
         val sealed = sealedPhoto()
-        assertEquals(OpenOutcome.OtherKey, cipher.open(ids.mint(), binding(), AREA, "s", "o"))
-        assertIs<OpenOutcome.Damaged>(cipher.open(key, binding(ResourceRole.LIVE), AREA, "s", "o"), "another role")
+        assertEquals(OpenRead.OtherKey, cipher.open(ids.mint(), binding(), AREA, "s", "o"))
+        assertIs<OpenRead.Damaged>(cipher.open(key, binding(ResourceRole.LIVE), AREA, "s", "o"), "another role")
         shared["cut"] = sealed.copyOf(EncryptedFileFormat.HEAD_LENGTH + EncryptedFileFormat.ciphertextSegmentLength(0))
-        assertIs<OpenOutcome.Damaged>(cipher.open(key, binding(), AREA, "cut", "o"), "cut at a segment boundary")
+        assertIs<OpenRead.Damaged>(cipher.open(key, binding(), AREA, "cut", "o"), "cut at a segment boundary")
         shared["last"] = sealed.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }
-        assertIs<OpenOutcome.Damaged>(cipher.open(key, binding(), AREA, "last", "o"), "the last segment changed")
+        assertIs<OpenRead.Damaged>(cipher.open(key, binding(), AREA, "last", "o"), "the last segment changed")
         shared["head"] = sealed.copyOf().also { it[0] = 2 }
         assertEquals(
             "unknown format version 2",
-            assertIs<OpenOutcome.Damaged>(cipher.open(key, binding(), AREA, "head", "o")).reason,
+            assertIs<OpenRead.Damaged>(cipher.open(key, binding(), AREA, "head", "o")).reason,
         )
         assertFalse("o" in shared || "o.part" in shared, "nothing written for any of them")
     }
@@ -90,33 +90,33 @@ class FileCipherTest {
     @Test
     fun `a file that cannot be read or written is unreadable, never damaged, and leaves nothing behind`() {
         sealedPhoto()
-        assertIs<OpenOutcome.Unreadable>(cipher.open(key, binding(), AREA, "missing", "o"), "no head to read")
+        assertIs<OpenRead.Unreadable>(cipher.open(key, binding(), AREA, "missing", "o"), "no head to read")
         files.failReadsPast = EncryptedFileFormat.HEAD_LENGTH.toLong()
-        assertIs<OpenOutcome.Unreadable>(cipher.open(key, binding(), AREA, "s", "o"), "a segment that cannot be read")
+        assertIs<OpenRead.Unreadable>(cipher.open(key, binding(), AREA, "s", "o"), "a segment that cannot be read")
         files.failReadsPast = null
 
         for (append in 1..3) {
             files.failAppend = append
-            assertIs<OpenOutcome.Unreadable>(cipher.open(key, binding(), AREA, "s", "o"), "plaintext append $append")
+            assertIs<OpenRead.Unreadable>(cipher.open(key, binding(), AREA, "s", "o"), "plaintext append $append")
         }
         files.failAppend = null
         files.failMove = true
-        assertIs<OpenOutcome.Unreadable>(cipher.open(key, binding(), AREA, "s", "o"), "the part not moved into place")
+        assertIs<OpenRead.Unreadable>(cipher.open(key, binding(), AREA, "s", "o"), "the part not moved into place")
         files.failMove = false
         assertFalse("o" in shared || "o.part" in shared)
 
         shared["p"] = photo
         for (append in 1..4) {
             files.failAppend = append
-            assertIs<SealOutcome.Failed>(cipher.seal(key, binding(), AREA, "p", "t"), "sealed append $append")
+            assertIs<SealWrite.Failed>(cipher.seal(key, binding(), AREA, "p", "t"), "sealed append $append")
         }
         files.failAppend = null
         files.failMove = true
-        assertIs<SealOutcome.Failed>(cipher.seal(key, binding(), AREA, "p", "t"))
+        assertIs<SealWrite.Failed>(cipher.seal(key, binding(), AREA, "p", "t"))
         files.failMove = false
         assertEquals(
             FileResult.NotFound,
-            assertIs<SealOutcome.Failed>(cipher.seal(key, binding(), AREA, "none", "t")).result,
+            assertIs<SealWrite.Failed>(cipher.seal(key, binding(), AREA, "none", "t")).result,
         )
         assertFalse("t" in shared || "t.part" in shared)
     }
@@ -125,7 +125,7 @@ class FileCipherTest {
     fun `a part a crash left behind is never built on`() {
         shared["s.part"] = byteArrayOf(9, 9, 9)
         sealedPhoto()
-        assertEquals(OpenOutcome.Opened, cipher.open(key, binding(), AREA, "s", "o"))
+        assertEquals(OpenRead.Opened, cipher.open(key, binding(), AREA, "s", "o"))
     }
 
     @Test
