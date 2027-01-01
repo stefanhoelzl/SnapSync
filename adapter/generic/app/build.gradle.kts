@@ -12,7 +12,6 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     // The `android` target (`docs/architecture.md`, "The core and its layers"): the Android app links this module.
     id("snapsync.android")
-    alias(libs.plugins.kotlin.serialization)
     // The simulator test run's standard streams, beside its failure messages.
     id("snapsync.simulator-test-output")
     // `jvmTest` starts the real backend (`liveEdge.consumedBy`, below).
@@ -36,7 +35,6 @@ kotlin {
             // `KtorHttpTransport` takes an HttpClient in its public constructor — each consumer constructs its own
             // engine (Darwin, OkHttp, CIO, a test's MockEngine), so the type is API.
             api(libs.ktor.client.core)
-            implementation(libs.kotlinx.serialization.json)
             // The dates' time zones.
             implementation(libs.kotlinx.datetime)
         }
@@ -56,6 +54,8 @@ kotlin {
                 implementation(project(":core:format"))
                 implementation(project(":core:domain"))
                 implementation(project(":core:data"))
+                // The reference vectors are JSON.
+                implementation(libs.kotlinx.serialization.json)
                 // The cipher's files, held in memory.
                 implementation(project(":adapter:generic:mock"))
                 // The backend contracts' live bindings talk to the real `api/` over a socket, through the one
@@ -67,12 +67,6 @@ kotlin {
                 // (Android's engine, a JVM library), what the `HttpTransport` contract binds on the JVM.
                 implementation(libs.ktor.client.cio)
                 implementation(libs.ktor.client.okhttp)
-            }
-        }
-        named("iosSimulatorArm64Test") {
-            dependencies {
-                implementation(project(":test:contracts"))
-                implementation(libs.sqldelight.driver.native)
             }
         }
     }
