@@ -17,15 +17,16 @@ enum class PlatformDeviceIdState {
 
 /**
  * What `PlatformDeviceId` promises (the port's KDoc carries why): an id the platform offers is **the same on every
- * ask** and has the **device-id shape** — the identity service persists it as the device id, and the backend accepts
- * only a UUID — and a platform that offers none says so with `null`, never an empty or made-up value.
+ * ask** and has the **device-id shape** — `MintingDeviceIdentity` persists it as the device id, and the backend
+ * accepts only a UUID — and a platform that offers none says so with `null`, never an empty or made-up value.
  *
  * "The same after a reinstall" is the property the id is chosen for, and no clause can reach it: a test process cannot
  * outlive its own uninstall. It is checked by hand on the emulator (`snapsync-android` skill).
  */
 object PlatformDeviceIdContract : Contract<PlatformDeviceIdState, PlatformDeviceId>("PlatformDeviceId") {
 
-    /** The canonical upper-case form every device id has (`NSUUID().UUIDString`, the identity service's fallback). */
+    /** The canonical upper-case form every device id has (`NSUUID().UUIDString`'s, and the random id's
+     * `MintingDeviceIdentity` falls back to). */
     private val CANONICAL = Regex("^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$")
 
     override val clauses = clauses {

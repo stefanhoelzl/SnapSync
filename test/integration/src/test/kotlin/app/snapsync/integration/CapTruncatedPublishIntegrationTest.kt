@@ -11,10 +11,10 @@ import kotlin.test.assertEquals
  * over the **real** stack (the same `composeApp` the device shells call; only PhotoKit and the edge are mocked),
  * driven through the control protocol.
  *
- * This is the failure the change exists to remove, asserted where it was actually felt: not "the cycle returned the
- * right enum", but *a member of this event can see these photos*. Measured in the field before the fix (build
- * 0.3(605), iPhone11,2 / iOS 18.7.9): 26 consecutive cycles, 65 uploads completed, **zero** manifest writes, and an
- * event union that did not change for two hours while the app was open and working.
+ * A cycle that does not drain must still publish, asserted where a member feels it: not "the cycle returned the right
+ * enum", but *a member of this event can see these photos*. Measured in the field on a build that published only
+ * after draining (build 0.3(605), iPhone11,2 / iOS 18.7.9): 26 consecutive cycles, 65 uploads completed, **zero**
+ * manifest writes, and an event union that did not change for two hours while the app was open and working.
  *
  * That a truncated cycle's leftover resumes from the ledger without re-enumerating is an enumeration count, with
  * nothing outside the app to observe it.

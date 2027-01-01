@@ -105,7 +105,7 @@ class SkillCommandsTest {
 
         val SKIPPED_DIRECTORIES = setOf("build", "node_modules", ".git", ".gradle", ".claude")
 
-        /** Fewer means the scan broke: the runbooks named 31 commands when this guard was written. */
+        /** Fewer means the scan broke: the runbooks name well over this many commands. */
         const val MINIMUM = 15
     }
 }

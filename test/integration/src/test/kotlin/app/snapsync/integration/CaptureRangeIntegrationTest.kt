@@ -112,7 +112,8 @@ class CaptureRangeIntegrationTest {
 
     // ---- helpers --------------------------------------------------------------------------------------------------
 
-    /** [eventId]'s whole invite — an encrypted event's key included — with a capture range, as links once carried one. */
+    /** [eventId]'s whole invite — an encrypted event's key included — with a capture range, as an older link may
+     * carry one. */
     private suspend fun Acts.linkWithRange(eventId: String): String {
         val key = (InviteLinkText.parse(host.invite(eventId)) as InviteLinkVerdict.Invite).link.key
         return "$LINK_ORIGIN/join/$eventId#" + listOfNotNull(

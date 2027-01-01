@@ -94,18 +94,18 @@ private class WakeRecorder {
 }
 
 /**
- * What every [Wake] promises the heartbeat (`docs/architecture.md` — this list IS the specification). The heartbeat is
- * re-armed after every tail that leaves work and on every heartbeat wake; a port that stacked a request per call would
- * flood the system's queue, and one that cancelled nothing would keep waking a device that left its event.
+ * What every [Wake] promises the heartbeat (`docs/architecture.md` — this list IS the specification). The heartbeat
+ * is re-armed at the end of every wake while the device is joined; a port that stacked a request per call would flood
+ * the system's queue, and one that cancelled nothing would keep waking a device that left its event.
  *
- * Its recorded name is the port's old one, `BackgroundScheduler`: the adapter's operating-system calls did not change
- * when the port became [Wake] (phase 11f), so the device recording replays unedited — as 11e kept `LinkOpener`.
- * A platform's answer for a wake it does not have ([ScheduleResult.Unsupported]) makes no operating-system call to
- * record, so its clause has a state of its own, [WakeState.NO_LIBRARY_WAKE], which the recorded host never reaches.
+ * Its name is `BackgroundScheduler`, not the port's: a contract's name is the one its device recording is filed
+ * under. A platform's answer for a wake it does not have ([ScheduleResult.Unsupported]) makes no operating-system
+ * call to record, so its clause has a state of its own, [WakeState.NO_LIBRARY_WAKE], which the recorded host never
+ * reaches.
  */
 object WakeContract : Contract<WakeState, ScheduledWakes>("BackgroundScheduler") {
 
-    /** The heartbeat's busy trigger, as the `Heartbeat` service asks for it. */
+    /** The heartbeat's busy trigger, as `WakeArming` asks for it. */
     private val HEARTBEAT = WakeTrigger.After(earliest = 60.seconds, network = WakeNetwork.ANY)
 
     /**

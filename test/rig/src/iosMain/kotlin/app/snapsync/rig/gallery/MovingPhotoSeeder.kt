@@ -25,10 +25,10 @@ import platform.Photos.PHPhotoLibrary
 import kotlin.time.Instant
 
 /**
- * `POST /device/gallery/add-moving` where the photo library is REAL on iPhone: ONE asset made of the camera's own
- * files — a still, and with a movie beside it a Live Photo, the two paired by the content identifier the camera wrote
- * into both. Photos judges the pair as it judges the Camera app's: a pair it will not join fails the request, and that
- * answer is the point, since the share journey's Live Photo must be one Photos accepts.
+ * `gallery.addMoving` where the photo library is REAL on iPhone: ONE asset made of the camera's own files — a still,
+ * and with a movie beside it a Live Photo, the two paired by the content identifier the camera wrote into both.
+ * Photos judges the pair as it judges the Camera app's: a pair it will not join fails the request, and that answer is
+ * the point, since the share journey's Live Photo must be one Photos accepts.
  *
  * Blocking (`performChangesAndWait`), off the main lane like every device command. Answers the asset's local id.
  */

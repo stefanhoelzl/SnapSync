@@ -153,7 +153,8 @@ internal fun ClauseList<BackendState, EdgeSubject<BackendClient>>.listingClauses
         assertEquals(emptyList(), s.page(position).items, "a delta serves only what the union still holds")
     }
 
-    // Public, but a token it is SENT is verified, so its 401 is a verdict on that token (D5).
+    // Public, but a token it is SENT is verified, so its 401 is a verdict on that token (decision record
+    // `changes/incremental-union`, D5).
     clause(
         "UNION_A_SENT_TOKEN_THE_BACKEND_NEVER_ISSUED_IS_REFUSED",
         BackendState.FOREIGN_TOKEN,

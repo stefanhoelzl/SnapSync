@@ -19,13 +19,12 @@ import kotlin.test.assertTrue
  * stored twice, once as the library asset and once as a staged file the OS never reclaims. So these tests
  * deliberately do **not** reach the method. They fire the operating system's foreground entry — the same entry the
  * iOS shell runs on scene activation, over the same composition — and judge the storage the app takes afterwards. A
- * test that called the method directly would have passed on the broken tree.
+ * test that called the method directly would pass with the trigger unwired.
  *
  * The seeded state is what a pre-release-era install actually holds, and it is not reachable through the
- * app's own download path: every import there releases its bytes inline, which is the fix that shipped
- * without the backlog pass behind it. So it is written by the one lever that writes app-private state,
- * `olderInstall.stagedBacklog` — an upgraded install's confirmed import whose resource rows, with their staged
- * paths, are still there.
+ * app's own download path: every import there releases its bytes inline. So it is written by the one lever that
+ * writes app-private state, `olderInstall.stagedBacklog` — an upgraded install's confirmed import whose resource
+ * rows, with their staged paths, are still there.
  */
 @Verifies(spec = "receiving-photos", requirement = "Received photos do not take up space twice")
 class StagedByteReclaimIntegrationTest {
@@ -91,12 +90,11 @@ class StagedByteReclaimIntegrationTest {
     }
 
     /**
-     * The reclaim is **unconditional**, which is the one thing wiring it beside `reconcile` could easily have
-     * got wrong: `reconcile` is gated on the membership's participation direction, and the backlog belongs to
-     * the device rather than to any membership. Behind that gate — or behind the flow's active-event guard — a
-     * device that left, or that has since joined an upload-only event, would carry its orphaned files forever,
-     * because nothing else reaches them (a leave releases only the non-terminal rows it is about to prune, and
-     * an imported row is terminal).
+     * The reclaim is **unconditional**, unlike the download reconcile it runs beside: the reconcile is gated on the
+     * membership's direction, and the backlog belongs to the device rather than to any membership. Behind that gate —
+     * or behind a check for an active event — a device that left, or that has since joined an upload-only event,
+     * would carry its orphaned files forever, because nothing else reaches them (a leave releases only the
+     * non-terminal rows it is about to prune, and an imported row is terminal).
      */
     @Test
     fun an_unjoined_device_still_reclaims_its_download_backlog() = behaviour {

@@ -41,10 +41,8 @@ import kotlin.time.TimeSource
 /**
  * What the library holds, and what the selection policy would make of it.
  *
- * This replaced `SNAPSYNC_POLICY_PROBE`, and the change is not only where it is invoked from. The trigger
- * ran a refresh and **logged** a count, so reading the answer meant grepping `debug.log` and trusting that
- * the line you found belonged to the run you meant. This returns the answer, per asset, with the rule that
- * decided each one.
+ * It returns the answer, per asset, with the rule that decided each one. A count in the log would leave a reader
+ * trusting that the line found belongs to the run meant.
  *
  * ## Why the census does not go through the policy seam
  *
@@ -65,8 +63,8 @@ import kotlin.time.TimeSource
  * `total` is the hand-picked **selection**, not the library, because that is all PhotoKit returns. The
  * grant is reported beside it so `total: 12` on a 9525-photo phone reads as a small selection rather than a
  * small library. Note also that a fetch under `.limited` can surface iOS's own limited-access alert if the
- * library changed outside the selection since the app last looked — which is why this is its own route and
- * not a field of `host.state()`.
+ * library changed outside the selection since the app last looked — which is why this is its own method
+ * (`gallery.read`) and not a field of `host.state()`.
  */
 class GalleryReport(
     /** The app's own photos — the same read and policy the app takes, never a second walk. */
@@ -74,8 +72,8 @@ class GalleryReport(
     private val grant: () -> String,
     /**
      * The raw subtype census, from the host's own library. Injected because it is the one part of this read
-     * that is platform by nature: the app host counts PhotoKit's subtype bitmask, the JVM host its world
-     * gallery. Everything else here is the app's own read and selection policy, on both hosts.
+     * that is platform by nature: PhotoKit's subtype bitmask, MediaStore's rows, or the mocked library's contents.
+     * Everything else here is the app's own read and selection policy, on every host.
      */
     private val census: () -> CensusView,
 ) {
@@ -85,9 +83,9 @@ class GalleryReport(
         if (cutoff == null) return GalleryView(census = census, grant = grant(), policy = null)
 
         // What this cutoff would admit, over the longest range a member may choose from it. A non-contributing
-        // membership is a policy this route must be able to READ too: the deny-everything narrowing is what keeps a
-        // download-only member off a whole-library walk. The operator reads the POLICY here, over the photos the device
-        // received as the app reads them; the album denylist is read as the app reads it.
+        // membership is a policy this report must be able to READ too: the deny-everything narrowing is what keeps a
+        // download-only member off a whole-library walk. The operator reads the POLICY here, over the photos the
+        // device received as the app reads them; the album denylist is read as the app reads it.
         val range = longestRangeFrom(
             CaptureCutoff(requireNotNull(TimestampText.parse(cutoff)) { "the cutoff is no instant: $cutoff" }),
         )

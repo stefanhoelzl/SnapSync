@@ -9,9 +9,8 @@ package app.snapsync.contracts
  * and date are PROVENANCE, carried on a recording's header: an iOS update that changes an answer is a
  * change on the same host, with history, never a new host without any.
  *
- * Only hosts some binding names are listed; the gate fails an unused value. The measured matrix,
- * including hosts nothing binds yet (the simulator's Swift `.xctest`), is kept in the spec so the next
- * binding starts from it.
+ * Only hosts some binding names are listed; the gate fails an unused value. What each one can reach is in
+ * `docs/testing.md`, "Hosts".
  */
 enum class Host {
     /** A JVM test task. No Keychain at all. */
@@ -49,18 +48,18 @@ enum class Host {
     /**
      * A device-test APK on the Android emulator (`androidPlatformTest`, run by the `android-build` job) — and the Android
      * rig build of the app there, which answers the same host. The Android adapters' own bindings run here
-     * (`:adapter:android`'s device tests); the fakes' shared ones run on the JVM only. The emulator's Keystore is
+     * (`:adapter:android`'s device tests); the mocks' shared ones run on the JVM only. The emulator's Keystore is
      * software-backed, so nothing here proves hardware attestation.
      */
     ANDROID_EMU,
 }
 
-/** Whether a binding is the honest fake, a real implementation run live, or a recording replayed. */
+/** Whether a binding is a mock, a real implementation run live, or a recording replayed. */
 enum class BindingKind { Fake, Live, Replay }
 
 /**
- * The host this process is, for bindings compiled into a source set shared by several targets — the
- * fakes' bindings in `commonTest`, which CI runs on the JVM only (another target running them answers its own). A binding for a single
- * target names its host literally instead, which is what the contract-coverage gate reads.
+ * The host this process is, for bindings compiled into a source set shared by several targets — the mocks' bindings
+ * in `commonTest`, which CI runs on the JVM only (another target running them answers its own). A binding for a
+ * single target names its host literally instead, which is what the contract-coverage gate reads.
  */
 expect val currentHost: Host

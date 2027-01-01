@@ -31,8 +31,8 @@ import kotlin.coroutines.CoroutineContext
  * process-lifetime singletons, its `runBlocking` and its pending→`PROCESSING` requeue.
  *
  * On a **device** this same service drives the **real** OS job queue, because the substitution is a property
- * of the compilation target rather than of the caller. Forcing a cycle on demand there — instead of waiting
- * for the OS to schedule one — is a capability the phone did not previously have.
+ * of the compilation target rather than of the caller. It is the one way to force a cycle on demand there, instead of
+ * waiting for the OS to schedule one.
  */
 
 /**
@@ -57,10 +57,10 @@ internal expect suspend fun beginUnscriptedCycle()
  * cycle over it, and the extension root's own admission (a full grant, read in its entry gate) decides what it
  * may do — exactly as it does when the OS invokes it (decision record `changes/both-uploaders-active`, D8).
  *
- * The log's writers are process-global and BOTH composition roots set it in their `init`, so touching the
- * extension root redirects the app's own log into `ext-debug.log` and would silence the app's log for the rest of the
- * process. Snapshot and restore around the call. The cycle's own lines still land in `ext-debug.log`, which is where
- * they belong — `DeviceLogTails` already serves that file as the extension process's log.
+ * The log's writers are process-global and composing EITHER root sets them, so touching the extension root redirects
+ * the app's own log into `ext-debug.log` and would silence the app's log for the rest of the process. Snapshot and
+ * restore around the call. The cycle's own lines still land in `ext-debug.log`, which is where they belong —
+ * `DeviceLogTails` already serves that file as the extension process's log.
  */
 @OptIn(app.snapsync.inbound.CompositionOnly::class)
 internal suspend fun runExtensionCycle(process: () -> Int, log: Log = Log("rig")): Int =
@@ -69,11 +69,11 @@ internal suspend fun runExtensionCycle(process: () -> Int, log: Log = Log("rig")
         val raw = try {
             // Point the log at the EXTENSION's for the duration, then hand the app's writers back.
             //
-            // Restoring alone is not enough, and the difference was measured. The extension root installs its
-            // writers in its `init`, which runs **once** — so with only a restore, the first invoked cycle
-            // wrote `ext-debug.log` and every cycle after it wrote the app's `debug.log`, because by then the
-            // object was already initialised and nothing re-pointed the writers. Setting them per call makes every
-            // invoked cycle land where an extension's cycle lands.
+            // Restoring alone is not enough, and the difference was measured. The extension root installs its writers
+            // as it is composed, which happens **once** — so with only a restore, the first invoked cycle writes
+            // `ext-debug.log` and every cycle after it the app's `debug.log`: the root is composed already and
+            // nothing re-points the writers. Setting them per call makes every invoked cycle land where an
+            // extension's cycle lands.
             saved = Log.install(
                 listOf(
                     SinkLines(listOf(PublicNSLogSink(), FileLogSink(extensionLogDestination().path)), IosThreadLabel),

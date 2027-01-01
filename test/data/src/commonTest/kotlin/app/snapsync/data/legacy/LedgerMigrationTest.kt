@@ -42,10 +42,10 @@ import kotlin.test.assertTrue
  * The ledger's migrations as a device upgrades through them (capability `photo-sharing`). 12.sqm parked every row
  * under the empty event, because the joined event lived in a file a migration cannot read; 13.sqm moved the membership
  * into this database, and the app's copy of that file — the first open after the update — adopts the parked rows into
- * the event it names, or drops them when there is none. v12 is the oldest ledger a device holds. The database is
- * entered at its version THROUGH THE PORT, so the app's own open runs the migrations and the copy — the path an
- * upgrading phone takes. That the migrations also run on each platform's own SQLite is `DatabasesContract`'s
- * `LEDGER_SCHEMA_MIGRATES_FROM_ITS_FIRST_VERSION`.
+ * the event it names, or drops them when there is none. v12 is the oldest ledger whose rows an update keeps; an older
+ * one is `PreZeroFourUpdateTest`'s. The database is entered at its version THROUGH THE PORT, so the app's own open
+ * runs the migrations and the copy — the path an upgrading phone takes. That the migrations also run on each
+ * platform's own SQLite is `DatabasesContract`'s `LEDGER_SCHEMA_MIGRATES_FROM_ITS_FIRST_VERSION`.
  */
 @OptIn(MintsEndedJob::class)
 class LedgerMigrationTest {
@@ -139,7 +139,7 @@ private fun found(read: RowRead): UploadRow = assertIs<RowRead.Found>(read).row
 
 private fun key(text: String) = checkNotNull(UploadKeyText.parse(text)) { text }
 
-/** The event every service in this file is joined to, unless a test says otherwise. */
+/** The event every membership in this file is joined to, unless a test says otherwise. */
 private const val JOINED = "e101ed00-0000-4000-8000-00000000000a"
 
 /** The shared database as the app opens it, over [files] holding the records' legacy homes. */

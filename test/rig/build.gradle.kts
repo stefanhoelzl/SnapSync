@@ -7,37 +7,35 @@ plugins {
     id("snapsync.live-edge")
 }
 
-// The dev/test CONTROL CHANNEL (`:test:rig`) — an HTTP server that runs INSIDE the iOS app so an agent
-// can force OS-callback entry points and read live state over `usbmux forward`. Its protocol is specified
-// (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)") and its JVM host is tested in
-// the canonical check; beyond that it is honest for the reason it always was: every surface is a projection
-// of a contract specified elsewhere
-// (`/state` is a compiler-generated encoder over the real `UiState`, `/trigger` invokes the real
-// `@PlatformEntry` members, `/logs` passes a log file's tail through verbatim), so there is no second way-to-drive
-// that can rot or lie. Decision record: `openspec/changes/.../add-rig-control-channel/design.md`.
+// The dev/test CONTROL CHANNEL (`:test:rig`) — an HTTP server that runs INSIDE the app so an agent can force
+// OS-callback entry points and read live state over `usbmux forward` or `adb forward`. Its protocol is specified
+// (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)") and its JVM host is tested in the
+// canonical check; beyond that it is honest because every surface is a projection of a contract specified elsewhere
+// (`host.state()` is a compiler-generated encoder over the real `UiState`, the `os` service delivers through the real
+// adapters, `host.logs()` passes a log file's tail through verbatim), so there is no second way-to-drive that can rot
+// or lie. Decision record: `changes/archive/2026-08-09-add-rig-control-channel/design.md`.
 //
 // WITHHOLDING ARGUMENT (`docs/architecture.md`, "The module set: three groups"): this is
 // the ONLY module permitted to depend on `ktor-server-*`. A server import anywhere else is a compile
 // error — which is what makes this a module rather than a package.
 //
-// CONTAINMENT IS COMPILE-TIME. `:app:ios` links this module, and adds `src/hook/` to its own iosMain
-// source set, ONLY under `-Psnapsync.rig=true`. A production build contains no source from here at all —
-// not a stub, not an inert branch. That is why no user-observable outcome changes: nothing shipped
-// can observe this module or the env var its hook reads.
+// CONTAINMENT IS COMPILE-TIME. `:app:ios` links this module, and adds `src/hook/` to its own iosMain source set, ONLY
+// under `-Psnapsync.rig=true`; `:app:android` does the same with `src/android-hook/`. A production build contains no
+// source from here at all — not a stub, not an inert branch. That is why no user-observable outcome changes: nothing
+// shipped can observe this module or the env var its hook reads.
 //
-// TWO HOSTS, ONE PROTOCOL (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)").
-// `commonMain` is the server, the routes, the state projection, the closed verb vocabulary and every command
-// table both hosts share. `iosMain` + `src/hook/` are the app host (above). `jvmMain` is the JVM host: the
-// app the JVM root (`:app:jvm`) composes over the mocks — the same `composeApp` the iOS root calls — handed
-// to the unchanged server through its own hook, with the operating system played through the mocks'
-// operator faces. The JVM target links into no shipped-format binary; only test
-// equipment consumes it (`docs/architecture.md`, "The module set: three groups").
+// THREE HOSTS, ONE PROTOCOL (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"). `commonMain`
+// is the server, the routes, the state projection, the closed verb vocabulary and the dispatch every host shares.
+// `iosMain` + `src/hook/` are the iOS app host, `androidMain` + `src/android-hook/` the Android one (above).
+// `jvmMain` is the JVM host: the app the JVM root (`:app:jvm`) composes over the mocks — the same `composeApp` the
+// iOS root calls — handed to the same server through its own hook, with the operating system played through the
+// mocks' operator faces. The JVM target links into no shipped-format binary; only test equipment consumes it
+// (`docs/architecture.md`, "The module set: three groups").
 //
-// TESTS. `commonMain` is tested now, through the JVM host, by `:test:control` (the protocol's typed client),
-// which ends the no-tests exception `…-retire-launch-env-triggers` D9 took for this module. The exception that
-// remains is narrower and still deliberate: the iOS seeder and wiper (`src/iosMain/.../gallery/`) are
-// PhotoKit by nature and run only on a device or simulator an operator is driving, so nothing tests them.
-// If that code is ever composed into a path an operator did not ask for, it needs tests.
+// TESTS. `commonMain` is tested through the JVM host, by `:test:control` and by this module's own `jvmTest`. One
+// exception is deliberate: the iOS seeder and wiper (`src/iosMain/.../gallery/`) are PhotoKit by nature and run only
+// on a device or simulator an operator is driving, so nothing tests them. If that code is ever composed into a path
+// an operator did not ask for, it needs tests.
 kotlin {
     jvmToolchain(libs.versions.jdk.get().toInt())
     // The JVM host (see the module note above). Never linked into a shipped binary. The `android` target
@@ -62,17 +60,16 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // The rig is written against `:core` types only (AppGraph, the read-model StateFlows) plus
-            // the presentation read-model it serializes. Platform-bound verbs arrive as injected lambdas
-            // the host shell builds — the same shape `flow/` uses for port touches — so this module names
-            // no platform API and an Android target would be a build-file edit, not a rewrite.
-            // The port contracts it can run in-app on a device (`docs/architecture.md`), and the
-            // refusal marker the `/contract` route answers 409 on. Both modules are contained the same
-            // way: linked only under `-Psnapsync.rig=true`.
+            // the presentation read-model it serializes. Platform-bound verbs arrive as injected lambdas the host
+            // shell builds, so `commonMain` names no platform API and each host is a source set of its own, not a
+            // rewrite. The port contracts it can run in-app on a device (`docs/architecture.md`), and the marker of a
+            // run the `contract` service refuses. Both modules are contained the same way: linked only under
+            // `-Psnapsync.rig=true`.
             //
-            // All `implementation`, never `api`: the protocol's JVM client (`:test:control`) compiles against
-            // this module, and what it may reach is exactly what is on ITS compile path — the wire types here,
-            // plus the read-models it declares itself. An `api` edge would hand it the ports and the composition
-            // (`docs/architecture.md`, "The module set: three groups").
+            // All `implementation` but the screen's vocabulary (`:ui:state`): the protocol's JVM client
+            // (`:test:control`) compiles against this module, and what it may reach is exactly what is on ITS compile
+            // path — the hosts here, plus the typed services and read-models it declares itself. An `api` edge would
+            // hand it the ports and the composition (`docs/architecture.md`, "The module set: three groups").
             implementation(project(":test:contracts"))
             // The mocks the operator levers move (`LeverDispatch.kt`) — every system's on the JVM host, and on the app
             // host the ones its launch-time adapters mocks (`docs/testing.md`, "Launch-time adapters"). Contained with
@@ -95,10 +92,10 @@ kotlin {
             implementation(project(":core:composition:extension"))
             // The device-log writer the rig re-points at the extension's log for an invoked cycle.
             implementation(project(":core:data"))
-            // The download progress `/device/state` reports, read where the screen reads it.
+            // The download progress `host.state()` reports, read where the screen reads it.
             implementation(project(":core:query"))
             implementation(project(":core:presentation"))
-            // The screen state `/device/state` reports, and the intents `/user` dispatches.
+            // The screen state `host.state()` reports, and the intents `screen.tap` dispatches.
             api(project(":ui:state"))
             // `StatusContainerHost` is an Orbit `ContainerHost`; presentation does not export Orbit.
             implementation(libs.orbit.core)
@@ -113,15 +110,14 @@ kotlin {
             implementation(libs.coroutines.core)
         }
 
-        // The iOS half — the `/device` verbs and the gallery read. This is where the module stopped being
-        // platform-free: `commonMain` still names no platform API, so a second platform brings its own
-        // `iosMain` equivalent rather than a rewrite, but the seeder and the wiper are PhotoKit by nature.
+        // The iOS half — the launch, its services and the gallery read. `commonMain` names no platform API; the
+        // seeder and the wiper are PhotoKit by nature.
         //
         // `:adapter:ios:app-only` for the photo-access port impl the wipe must ask through, and
-        // `:adapter:ios:ext-safe` for the App-Group directory the identity fallback is planted into. Both
-        // are already on `:app:ios`'s compile path, so neither widens what a rig build links — and neither
-        // is reachable from a build without `-Psnapsync.rig=true`, which links none of this module.
-        // The launch-time adapters both app hosts' launches read (`LaunchHost.kt`, `docs/testing.md`).
+        // `:adapter:ios:ext-safe` for the log destinations and sinks an invoked extension cycle writes through. Both
+        // are already on `:app:ios`'s compile path, so neither widens what a rig build links — and neither is
+        // reachable from a build without `-Psnapsync.rig=true`, which links none of this module. The launch-time
+        // adapters both app hosts' launches read (`LaunchHost.kt`, `docs/testing.md`).
         named("launchHostMain").dependencies {
             implementation(project(":test:launch-adapters"))
         }

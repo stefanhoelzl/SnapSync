@@ -34,8 +34,8 @@ import kotlin.coroutines.resume
  * **It is not headless, and cannot be made so.** The system raises its own confirmation, which needs a tap
  * on the device — that alert, showing the real count, IS this command's safety mechanism, and the reason
  * the app builds no dialog of its own. The command therefore waits for the operator's answer and reports
- * what happened; a `202` would not make it more headless, it would only hide the wait. It waits by
- * SUSPENDING, not by blocking a thread, and it waits with a deadline — see [performWipe].
+ * what happened; a `202` would not make it more headless, it would only hide the wait. It waits by SUSPENDING, not by
+ * blocking a thread, and with no deadline — see [performWipe].
  *
  * **Measured** (SE2, iOS 26.6, 2026-08-08): one change block deleting 9525 assets **and** 5
  * albums raised **TWO** confirmations, one per kind, both requiring a tap — so collection deletion prompts
@@ -82,10 +82,9 @@ import kotlin.coroutines.resume
  * locked screen; a scene-less tooling launch; the blocking API; background-thread submission; running after
  * other PhotoKit work; and the asset set itself (`limit=1`, one deletable asset, failed identically).
  *
- * This command waits for the tap with NO deadline of its own (see [performWipe] for why the bound was
- * removed rather than tuned). ⚠️ And whatever gives up first — the caller, or the app being killed — the
- * alert itself survives, so a later tap still deletes with nothing listening. `GET /device/gallery` is the
- * only truth about what happened.
+ * This command waits for the tap with NO deadline of its own (see [performWipe] for why). ⚠️ And whatever gives up
+ * first — the caller, or the app being killed — the alert itself survives, so a later tap still deletes with nothing
+ * listening. `gallery.read` is the only truth about what happened.
  */
 suspend fun wipeGallery(
     log: Log,
@@ -113,12 +112,10 @@ suspend fun wipeGallery(
  * exists to avoid. Here the caller suspends and its thread is returned to the pool; nothing is held while the alert
  * is on screen.
  *
- * **The wait is unbounded, deliberately.** It was bounded — 120 s, then 15 min — on the reasoning that
- * "an unbounded wait collapses two very different answers into one silence": not tapped yet, versus never
- * presented. That does not survive contact. A BOUNDED wait collapses those same two causes into one
- * `answered=false`; it never separated them, it only chose a moment to stop listening. It bought nothing
- * and cost plenty, expiring twice on an alert that was on screen and correct because nobody happened to be
- * standing at the phone — reporting, each time, the most misleading answer this command can give.
+ * **The wait is unbounded, deliberately.** A bound does not tell its two causes apart, not tapped yet and never
+ * presented: both become one "not answered", and the bound only chooses the moment to stop listening. Measured with
+ * bounds of 120 s and 15 min: it expired twice on an alert that was on screen and correct, because nobody stood at
+ * the phone — the most misleading answer this command can give.
  *
  * What separates the two causes is a measurement, not a timer: **screenshot the device** (is the alert
  * up?), and **submit a window that selects nothing** (`limit=0` — an empty change block needs no
@@ -126,13 +123,13 @@ suspend fun wipeGallery(
  * presented" is then to restart the device — which no deadline could have told you.
  *
  * So this returns only when the platform answers, matching `RigServer`, which sets no request timeout on
- * purpose. **The bound belongs to the caller**, chosen per situation (`curl --max-time`, or killing the
- * request) — strictly better information, because the caller knows it gave up, whereas `answered=false`
- * read like the device saying something.
+ * purpose. **The bound belongs to the caller**, chosen per situation (`rig --timeout`, or killing the request) —
+ * strictly better information, because the caller knows it gave up, whereas an answer from here would read like the
+ * device saying something.
  *
  * ⚠️ Abandoning the request, here or at the caller, does **not** dismiss the alert: it outlives any client
  * (measured), so a later tap still deletes with nothing listening. Only a tap or `Don't Allow` ends it, and
- * `GET /device/gallery` is the only truth about what happened.
+ * `gallery.read` is the only truth about what happened.
  *
  * One transaction is still one transaction, not one prompt: the platform raises a confirmation **per
  * kind** (measured — see the file header), so an `all` wipe asks twice.
@@ -217,9 +214,9 @@ private suspend fun performWipe(
     )
 
     // REFUSE rather than submit an impossible request. PhotoKit accepts a delete of assets the app may
-    // not delete and then never completes it — no error, no presentation, no callback — which is the
-    // measured symptom this command spent an evening chasing. Asking first turns that silence into a
-    // stated answer, immediately, and it is the honest answer: nothing here was ever going to be deleted.
+    // not delete and then never completes it — no error, no presentation, no callback — which is the measured
+    // symptom. Asking first turns that silence into a stated answer, immediately, and it is the honest answer:
+    // nothing here was ever going to be deleted.
     if (selected > 0L && deletable == 0L) {
         log.unlabelled.e(
             "wipe: REFUSING — none of the submitted assets is deletable by this app. Assets synced from iTunes or shared from iCloud are read-only " +

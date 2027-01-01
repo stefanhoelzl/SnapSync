@@ -67,7 +67,7 @@ import kotlinx.rpc.internal.utils.ExperimentalRpcApi
 // service (`LEVER_SERVICES`) on its kRPC route, each behind ONE wrapper written for all of them: it names the joined event
 // and this device for an omitted `@JoinedEvent` / `@ThisDevice` argument, refuses every method with the reason when the
 // host cannot meet the service's needs, runs each call as an act of the host's (`RigActs`), and calls the implementation
-// through the descriptor's invoker — so a face that migrates adds an interface and an implementation, and nothing here.
+// through the descriptor's invoker — so a new service is an interface and an implementation, and no wrapper.
 
 /**
  * A declared service as this world serves it: the wrapper the kRPC route registers, why it refuses every method, if it

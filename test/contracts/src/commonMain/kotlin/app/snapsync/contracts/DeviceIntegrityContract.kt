@@ -34,10 +34,10 @@ enum class DeviceIntegrityState {
  * What the device's integrity service promises (`docs/testing.md` — this list IS the port's specification).
  *
  * The point of the refusal clauses is that a refusal is a **value**, never a hang, never a throw and never an invented
- * proof: `DeviceAttestation` reduces any [ProofRefused] to "no fresh token", and it cannot reduce a coroutine
- * that never resumes. The ceremony clause holds what the app needs from an available service — a fresh proof that names
- * a new key, which then signs cheaply. Whether the vendor's bytes VERIFY is the backend's business, proven against a real
- * Apple fixture in `api/test/attest.test.ts`; a device recording masks them (they are a credential).
+ * proof: `AttestationIssuer` reduces any [ProofRefused] to "no fresh token", and it cannot reduce a coroutine that
+ * never resumes. The ceremony clause holds what the app needs from an available service — a fresh proof that names a
+ * new key, which then signs cheaply. Whether the vendor's bytes VERIFY is the backend's business, proven against a
+ * real Apple fixture in `api/test/attest.test.ts`; a device recording masks them (they are a credential).
  *
  * Every input is deterministic — the challenge and the handles derive from the clause id — so a device recording
  * replays against the same calls in CI.

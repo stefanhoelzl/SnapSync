@@ -62,8 +62,7 @@ dependencies {
 journeys.resources.srcDir(tasks.named("fetchMotionPhotos"))
 
 // The program's start script runs the JOURNEYS' classpath: the journeys run in the program's own JVM, so no second
-// JVM sits beside the simulator, while `main` itself compiles against no test framework. 512 MB, as the bare `java`
-// the journeys ran in before.
+// JVM sits beside the simulator, while `main` itself compiles against no test framework. It gets 512 MB.
 val journeysJar = tasks.register<Jar>("journeysJar") {
     archiveClassifier.set("journeys")
     from(journeys.output)

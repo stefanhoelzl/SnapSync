@@ -19,8 +19,7 @@ import kotlin.time.Duration.Companion.minutes
  * unit a JVM host can see land — the import of a staged photo into the library — so most tests start from a photo whose
  * first import failed and whose bytes wait staged.
  *
- * Which of a wake's units ran, and that none starts after a stop, is the units' own tests (`:test:feature`): the JVM
- * root's uploader is the operator, so its top-up and walk move nothing a protocol could read.
+ * That no further item starts after a stop is `StepsTest`'s (`:core:scheduling`).
  */
 class OsCompletionIntegrationTest {
 

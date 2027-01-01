@@ -51,13 +51,12 @@ private const val SEED_POLICY_LEAD_SECONDS = 3600.0
  *
  * The above-floor chunk is far smaller because `PHAssetCreationRequest` **retains each `UIImage` until the
  * transaction commits**: a 2048×1536 image is ~12.6 MB uncompressed, so 250 of them would hold ~3 GB live
- * and be killed on an SE2. The bulk seed keeps the original chunk, so the documented 4000-asset / ~85 s
- * walk-cost seed is unchanged.
+ * and be killed on an SE2. The bulk seed's images are tiny, so its chunk is 250: 4000 assets take ~85 s.
  */
 private const val SEED_CHUNK = 250
 private const val SEED_CHUNK_ABOVE_FLOOR = 10
 
-/** SPIKE: noise images are 4096x3072 (~50 MB live each), so only a couple may be held per transaction. */
+/** Noise images are 4096x3072 (~50 MB live each), so only a couple may be held per transaction. */
 private const val SEED_CHUNK_NOISE = 2
 private const val SEED_NOISE_WIDTH = 4096.0
 private const val SEED_NOISE_HEIGHT = 3072.0
@@ -69,10 +68,6 @@ private const val SEED_NOISE_TILE = 4.0
  * Blocking (`performChangesAndWait`) — never call on the main thread. The control channel runs device
  * commands off the main lane precisely for this reason.
  *
- * This used to live in `:app:ios` and carry three pinned `detektAppShell` suppressions, justified as "dev
- * equipment, inert in production". It now lives in a module that a production build does not contain, so
- * the justification is no longer needed and neither are the suppressions: what changed is not that the
- * branches went away but that they stopped being in the shipped shell.
  */
 @OptIn(ExperimentalForeignApi::class)
 fun seedPhotos(log: Log, count: Int, kind: SeedKind): SeedOutcome {

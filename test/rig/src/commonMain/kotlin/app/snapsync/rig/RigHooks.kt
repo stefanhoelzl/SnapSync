@@ -10,14 +10,13 @@ import app.snapsync.ports.Files
  * What the host shell hands the rig: launch-time **facts** as data, platform **verbs** as lambdas.
  *
  * This is the seam that keeps the rig portable **at the map, not at the call** (design D5): the rig core
- * names no platform API, while each trigger invokes the host's real entry point with full fidelity. A
- * second platform brings its own hook; the server, the routes and the state projection are unchanged.
+ * names no platform API, while each trigger invokes the host's real entry point with full fidelity. Each host (iOS,
+ * Android, the JVM) brings its own hook; the server, the routes and the state projection are shared.
  *
- * Everything here is either a plain value or a lambda, deliberately. The hook file that constructs it is
- * compiled into `:app:ios` and therefore scanned by the shell gate, which permits **no decisions** — so
- * every default, fallback, cast and rendering lives on this side of the seam, where it is ordinary code
- * in an ungated module. That split is not incidental: it is what keeps the shell's decision-free
- * guarantee true of the rig's footprint too.
+ * Everything here is either a plain value or a lambda, deliberately. The iOS hook file that constructs it is compiled
+ * into `:app:ios` and therefore scanned by the shell gate, which permits **no decisions** — so every default,
+ * fallback, cast and rendering lives on this side of the seam, where it is ordinary code in an ungated module. That
+ * split is not incidental: it is what keeps the shell's decision-free guarantee true of the rig's footprint too.
  */
 class RigHooks(
     /** Wall-clock instant the eager initializer ran, or `null` if the hook never reached it. */
@@ -27,8 +26,6 @@ class RigHooks(
      * what decides which triggers are even meaningful on this build. Which mechanism is *running* moves
      * with permission and is deliberately not reported here.
      *
-     * There used to be a `compositionMode` beside this, rendering the sealed mode the shell resolved. With
-     * the forge moved to its own binary (since deleted) that mode had one case, so the two were the same fact twice.
      *
      * Read at every report, because a played OS changes the fact between launches (`extension-registry.carried`).
      */
@@ -123,11 +120,9 @@ class RigHooks(
     /**
      * `/health`'s body.
      *
-     * [bootedAt] is reported rather than only logged because of an ordering fact: `SnapSyncRoot`'s init is
-     * what installs the log's file writer, and the hook deliberately does not touch `SnapSyncRoot` at boot
-     * (so a rig build's launch ordering stays identical to production's). Measured on device the writer
-     * happened to be installed already — but that ordering is not guaranteed, and a boot observable only in
-     * a log that might not have been receiving yet is not observable.
+     * [bootedAt] is reported rather than only logged because the log's file writer is installed as the app is
+     * composed, and a launch whose adapter choice was refused composes nothing: a boot observable only in a log that
+     * receives nothing is not observable.
      */
     internal fun health(boundPort: Int?): String = buildString {
         append("rig=up port=").append(boundPort ?: "binding").append('\n')
@@ -159,10 +154,9 @@ class RigHooks(
     /**
      * The build facts, reported by `host.state()` rather than `/health`.
      *
-     * They moved because they answer different questions to different readers. `/health` answers "is the
-     * channel up" and must be answerable before anything else is known to work; these answer "what is this
-     * build" and belong beside the rest of the app's facts, where a caller reading state finds them without
-     * a second request.
+     * The two answer different questions to different readers. `/health` answers "is the channel up" and must be
+     * answerable before anything else is known to work; these answer "what is this build" and belong beside the rest
+     * of the app's facts, where a caller reading state finds them without a second request.
      */
     internal fun buildFacts(): Map<String, String> = mapOf(
         "uploadTier" to uploadTier(),
@@ -203,8 +197,8 @@ fun rigPortFilePath(documentsDirectory: String?): String? =
 const val RIG_PORT_FILE_NAME: String = "rig.port"
 
 /**
- * A device's log tails as [RigHooks.deviceLog] hands them over: the tail's text, `null` where there is none or it could
- * not be read — the protocol the rig has always spoken.
+ * A device's log tails as [RigHooks.deviceLog] hands them over: the tail's text, `null` where there is none or it
+ * could not be read.
  */
 fun deviceLogText(files: Files): suspend (LoggingProcess, Int) -> String? {
     val tails = DeviceLogTails(files)

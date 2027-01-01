@@ -294,7 +294,7 @@ internal fun ClauseList<BackendState, EdgeSubject<BackendClient>>.changeClauses(
             backend(Routes.GetEvent.ID, GetEventReply.Found::class)
         },
     ) { s ->
-        // Nothing closes an event any more: its name changes until its photos are deleted.
+        // Nothing closes an event: its name changes until its photos are deleted.
         settle(s)
         assertAnswer<ChangeEventReply.Changed>(s.rename("Renamed"))
         assertEquals("Renamed", s.details(s.seeded.eventId).name)

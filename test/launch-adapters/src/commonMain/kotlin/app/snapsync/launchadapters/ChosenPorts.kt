@@ -13,8 +13,7 @@ import app.snapsync.ports.TransferSession
  * untouched, so its adapter is built exactly when it would have been. An uploader the
  * choice takes away is taken over whichever half was picked ([Uploaders]).
  *
- * A launch read from the adapters file composes through this ([LaunchAdapters.Chosen.ports]); so does a build whose
- * choice is fixed rather than read — the Android rig build, whose platform has no real adapter for most systems yet.
+ * Every launch with a choice composes through this ([LaunchAdapters.Chosen.ports]), on iOS and on Android.
  */
 fun chosenAppPorts(real: AppDevicePorts, choice: AdapterChoice, device: MockDevice): AppDevicePorts {
     fun <T> pick(system: MockedSystem, real: Lazy<T>, mock: () -> T): Lazy<T> =

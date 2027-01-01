@@ -6,11 +6,12 @@ import app.snapsync.ports.LibraryGrant
  * A contract an app build can run in-app, on the [host] it is registered for (`docs/architecture.md`). The
  * rig serves every registered entry at `contract.run(<name>)`, and lists the current host's at `contract.list()`,
  * which is what the `journeys (ios)` job runs. [run] answers the body the rig returns: a recording, an outcome
- * table, or a [CONTRACT_REFUSED] refusal. [run] receives the verb's query parameters — the values only the run can
+ * table, or a [CONTRACT_REFUSED] refusal. [run] receives `contract.run`'s `params` — the values only the run can
  * supply, such as where the transfer fixture listens ([RunParameters]).
  *
  * [grant] is the photo grant the entry's run is taken under, where it is not the default one: one launch holds one
- * grant, so the job relaunches the app under each other grant and asks for that grant's entries (`?grant=`).
+ * grant, so the job relaunches the app under each other grant and asks for that grant's entries (`contract.list`'s
+ * `grant`).
  */
 class InAppContract(
     val name: String,

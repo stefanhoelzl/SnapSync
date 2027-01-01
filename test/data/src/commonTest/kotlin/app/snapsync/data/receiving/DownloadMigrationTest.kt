@@ -103,10 +103,10 @@ class DownloadMigrationTest {
     }
 
     /**
-     * v12 → v13 (receiving moved into the layers): `downloadAsset` is re-created so its state column is the domain's
-     * `DownloadState`. Nothing a device stores changes — every row and every column is copied as it is, the
-     * suppression index with them — so an imported row is still a suppression handle, a pending one still downloads,
-     * an unimportable one is still settled, and an unconfirmed marker is still adjudicated.
+     * v12 → v13: `downloadAsset` is re-created so its state column is the domain's `DownloadState`. Nothing a device
+     * stores changes — every row and every column is copied as it is, the suppression index with them — so an
+     * imported row is still a suppression handle, a pending one still downloads, an unimportable one is still
+     * settled, and an unconfirmed marker is still adjudicated.
      */
     @Test
     fun `v12 to v13 re-creates the asset table keeping every row as it was`() = runTest {

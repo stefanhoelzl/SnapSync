@@ -31,7 +31,7 @@ class EventCompletionIntegrationTest {
             joinedEvent(startsAt = SHORT_START, endsAt = SHORT_END).also { afterTheEnd() }
         }
 
-        // The first upload cycle after the end settles the share — on this host the operator plays the uploader.
+        // The first upload cycle after the end settles the share — on this host the operator invokes the extension.
         whenever { cycle() }
         then { event<WorldEvent.ManifestPublished> { it.event == event && it.final } } // the share is settled after the end
 

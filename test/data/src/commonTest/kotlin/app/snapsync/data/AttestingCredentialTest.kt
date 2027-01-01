@@ -524,7 +524,7 @@ class AttestingCredentialTest {
     @Test
     fun `a REJECTED token is dropped even though it is nowhere near expiry - and renewed with the key kept`() = runTest {
         // A token can be rejected while 30 days from expiry — the signing key rotated, or the leave cascade collected
-        // this device's record. Treating rejected as fine re-sent the same dead credential forever.
+        // this device's record. Treating it as fine would send the same dead credential again forever.
         val c = Subject(
             client = FakeClient(renew = token(29)),
             held = Held(token = token(30), keyId = "still-good-key"),

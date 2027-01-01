@@ -3,11 +3,8 @@ package app.snapsync.levers
 import kotlinx.serialization.Serializable
 
 /**
- * What a seed is *for*. Two shapes, because they answer different questions and neither substitutes.
+ * What a seed is *for*. Three shapes, because they answer different questions and none substitutes for another.
  *
- * They were two separate launch variables (`SNAPSYNC_SEED_PHOTOS` / `SNAPSYNC_SEED_POLICY`) only because an
- * environment variable takes no parameters. They are one function with a boolean and are now one command
- * with a parameter.
  */
 @Serializable
 enum class SeedKind {
@@ -41,9 +38,8 @@ enum class SeedKind {
     POLICY,
 
     /**
-     * SPIKE (throwaway): `n` assets dated an hour ahead, all **above** the floor, rendered as high-frequency
-     * NOISE rather than a flat colour — so the JPEG does not compress and each asset lands in the megabytes
-     * instead of ~51 KB.
+     * `n` assets dated an hour ahead, all **above** the floor, rendered as high-frequency NOISE rather than a flat
+     * colour — so the JPEG does not compress and each asset lands in the megabytes instead of ~51 KB.
      *
      * Every other kind renders a flat fill, which encodes to ~51 KB regardless of pixel dimensions. That is
      * deliberate and right for the questions they answer (walk cost, policy admission), but it makes them

@@ -325,8 +325,8 @@ class StatusLineIntegrationTest {
     )
     fun a_photo_on_its_way_into_the_gallery_keeps_the_download_arrow_pulsing() = behaviour {
         // The bytes are here before the photo is in the gallery: the import runs on this device, so the arrow pulses
-        // until the photo is in, and the line goes from "on their way" straight to up to date — never still in between,
-        // where it read "Photos queued…" as if the phone were waiting for more.
+        // until the photo is in, and the line goes from "on their way" straight to up to date — never still in
+        // between, which would read "Photos queued…" as if the phone were waiting for more.
         val stillDownload = { joined: Layer.Joined -> (joined.health as? SyncHealth.Syncing)?.download == Arrow.STATIC }
         given { inFrontInSync() }
 
@@ -1034,9 +1034,8 @@ class StatusLineIntegrationTest {
     // ---- helpers --------------------------------------------------------------------------------
 
     /**
-     * The app opened afresh — what a member who comes back later meets: the joined screen's clock-driven lines read the
-     * time as it is now. (The host's mocked clock does not drive the screen's minute tick, so a screen left open does not
-     * follow the clock here.)
+     * The app opened afresh — what a member who comes back later meets: the joined screen's clock-driven lines read
+     * the time as it is now. A screen left open is `ClockLinesIntegrationTest`'s.
      */
     private suspend fun Acts.reopened() {
         host.relaunch()

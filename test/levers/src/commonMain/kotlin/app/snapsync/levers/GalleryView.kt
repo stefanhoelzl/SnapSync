@@ -3,11 +3,11 @@ package app.snapsync.levers
 import kotlinx.serialization.Serializable
 
 /**
- * `GET /device/gallery`'s body — the library, and what the selection policy makes of it.
+ * `gallery.read`'s answer — the library, and what the selection policy makes of it.
  *
- * In `commonMain` while the reader that fills it is iOS-only, for the same reason [RigState] is: the
- * encoder is compiler-generated from the declaration, so there is no hand-written rendering that could
- * disagree with the values, and a second platform brings its own reader rather than its own shape.
+ * One shape for every host, each bringing its own reader: PhotoKit's, MediaStore's or the mocked library's. The
+ * encoder is compiler-generated from the declaration, so there is no hand-written rendering that could disagree with
+ * the values.
  */
 @Serializable
 data class GalleryView(
@@ -125,9 +125,7 @@ data class AssetView(
 /**
  * One platform resource of an asset.
  *
- * No role field: `Resource` carries none. The adapter resolves the platform's `PHAssetResourceType` into a
- * role during mapping and drops the resources whose role is not one we upload, so by the time a resource
- * exists here the role has already done its work and been discarded.
+ * No role field: the role has done its work in [filename], the upload key it is part of.
  */
 @Serializable
 data class ResourceView(val contentType: String, val filename: String)

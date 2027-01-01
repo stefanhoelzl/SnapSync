@@ -28,9 +28,9 @@ import app.snapsync.domain.network.NetworkNotice.Companion.GRACE as NETWORK_GRAC
  * the control protocol.
  *
  * The backend mock answers what v2 answers — `401 attestation rejected: <reason>` — and every step between it and the
- * screen is the shipped one: the attestation service reads the reason, the authenticated backend asks it for a token
- * before a tapped create or join, and the container reduces the verdict onto each surface. Before this, all of it read
- * "Couldn't connect" (Bugsink SNAPSYNC-42/43/44).
+ * screen is the shipped one: the attestation issuer reads the reason, the app's credential asks it for a token before
+ * a tapped create or join, and the status host reduces the verdict onto each surface. A break anywhere in that chain
+ * reads as "Couldn't connect" (Bugsink SNAPSYNC-42/43/44).
  */
 class DeviceRefusalIntegrationTest {
 

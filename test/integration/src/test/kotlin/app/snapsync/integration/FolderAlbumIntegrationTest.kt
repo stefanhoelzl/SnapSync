@@ -238,7 +238,7 @@ class FolderAlbumIntegrationTest {
         scenario = "An Android membership from before the album opens with it off",
     )
     fun a_membership_stored_with_the_album_off_opens_its_settings_with_the_folder_album_off() = behaviour {
-        // Before Android had the album, every Android membership was stored with it off, and none was migrated.
+        // A membership that an Android build without the album stored has it off, and no migration turns it on.
         given {
             androidLibrary()
             joinedEvent(Choices(saveToAlbum = false))

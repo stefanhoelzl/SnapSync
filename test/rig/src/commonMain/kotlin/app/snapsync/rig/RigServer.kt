@@ -44,8 +44,8 @@ import kotlinx.serialization.json.Json
 import kotlin.time.TimeSource
 
 /**
- * The **loopback address, and the only bind address this module may name** (capability
- * `docs/architecture.md`, "Platform, runtime identity and containment").
+ * The **loopback address, and the only bind address this module may name** (`docs/architecture.md`, "Platform,
+ * runtime identity and containment").
  *
  * The channel forces OS callbacks and exposes event state, and it runs on a phone attached to whatever
  * network it happens to be on. Widening this is a one-token edit that reads as fixing a connectivity
@@ -73,21 +73,18 @@ private val json = Json {
 
 /**
  * The dev/test **control channel**: an HTTP server running inside the app so an agent can force
- * OS-callback entry points and read live state, over `pymobiledevice3 usbmux forward` + `curl`.
+ * OS-callback entry points and read live state, over a forwarded port and the `rig` CLI.
  *
- * Linked into `:app:ios` ONLY under `-Psnapsync.rig=true`; a production build contains none of this. The
- * same server is the JVM host's (`JvmRigHost`), over a world — one protocol, two hosts (capability
- * `docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"). Every surface is a mechanical
- * projection of a contract that already exists elsewhere, so there is no second way-to-drive that can rot or lie.
+ * Linked into `:app:ios` and `:app:android` ONLY under `-Psnapsync.rig=true`; a production build contains none of
+ * this. The same server is the JVM host's (`JvmRigHost`), over the mocks — one protocol, three hosts
+ * (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"). Every surface is a mechanical projection
+ * of a contract that already exists elsewhere, so there is no second way-to-drive that can rot or lie.
  *
  * ## The core arrives as a THUNK, never a value
  * The host's own services read the app through thunks (`HostServices.kt`), never a value, on purpose.
- * `SnapSyncRoot.app` and `.host` are `by lazy` deliberately —
- * *"nothing resolves the device identity or opens a protected store earlier than before (the
- * locked-background-launch property)"* — and touching `host` calls `installPermissionSubscriptions()`,
- * which must never happen on a cold background wake. So binding the socket must
- * force **nothing**: a rig build's launch behaves exactly like production, and the graph is forced by the
- * first request, which forces precisely what a real entry point would.
+ * `SnapSyncRoot.app` is `by lazy`, and the root composes it at its own launch. So binding the socket must force
+ * **nothing**: a rig build's launch behaves exactly like production's, and a launch whose adapter choice was refused
+ * composes nothing although the server runs.
  *
  * ## Its own lane
  * The server runs on a dedicated single thread — never the composition lane, never main. A blocked
@@ -220,7 +217,7 @@ class RigServer(
      * Two payoffs. Attribution: a rig-driven trigger is otherwise indistinguishable in `debug.log` from an
      * OS-driven one — which is the point of driving the real entry point, and also the ambiguity the
      * entry-point guard exists to remove on the OS side. And a **log cursor**: "what happened since the
-     * trigger" is everything after the marker, so no caller needs rig-side offset state to read `/logs`.
+     * trigger" is everything after the marker, so no caller needs rig-side offset state to read `host.logs()`.
      */
     private suspend fun ApplicationCall.traced(block: suspend () -> Unit) {
         log.unlabelled.i("→ <request.uri>", "request.uri" of request.uri)

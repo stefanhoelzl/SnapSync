@@ -9,10 +9,10 @@ import app.snapsync.levers.GalleryView
 import app.snapsync.rig.RigGrant
 
 /**
- * `GET /device/gallery` where the photo library is REAL on Android — the counterpart of the iOS app host's PhotoKit
- * read: the policy half through the app's own permission-aware candidate seam, never a second walk, and the census
- * straight off MediaStore with no policy at all, as the iOS census fetches with no predicate — so an exclusion the
- * policy makes is visible as the difference.
+ * `gallery.read` where the photo library is REAL on Android — the counterpart of the iOS app host's PhotoKit read:
+ * the policy half through the app's own permission-aware candidate seam, never a second walk, and the census straight
+ * off MediaStore with no policy at all, as the iOS census fetches with no predicate — so an exclusion the policy
+ * makes is visible as the difference.
  */
 fun androidGalleryReader(core: () -> AppGraph, context: Context): suspend (String?, Boolean, Boolean) -> GalleryView =
     { cutoff, resources, includesUpload ->

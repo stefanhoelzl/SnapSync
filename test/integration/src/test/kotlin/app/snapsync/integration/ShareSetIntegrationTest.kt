@@ -120,9 +120,8 @@ class ShareSetIntegrationTest {
     }
 
     /**
-     * RESHAPED (design D8): the old test compared the ledger's rows around a re-provision of the joined event. The
-     * gesture that re-provisions is a member re-scanning their own event's link, and what a reset ledger would do is
-     * observable: the in-flight work would be requested again.
+     * A member re-scanning their own event's link must not reset the ledger. What a reset would do is observable: the
+     * in-flight work would be requested again.
      */
     @Test
     @Verifies(

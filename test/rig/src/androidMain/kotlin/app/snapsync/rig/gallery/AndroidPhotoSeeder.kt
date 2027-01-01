@@ -16,11 +16,11 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /**
- * `POST /device/gallery/seed` where the photo library is REAL on Android: [count] JPEGs of [kind] inserted into
- * MediaStore's `DCIM/Camera` — the member's default gallery — dated as the iOS app host dates them (`PhotoSeeder`): 2001
- * for [SeedKind.BULK], an hour ahead of now for [SeedKind.POLICY] (alternating above and below the 3 MP floor) and
- * [SeedKind.NOISE] (above it, incompressible, megabytes each). The capture date is written into the file's EXIF too, as
- * MediaStore re-derives `DATE_TAKEN` from the file when an item is published.
+ * `gallery.seed` where the photo library is REAL on Android: [count] JPEGs of [kind] inserted into MediaStore's
+ * `DCIM/Camera` — the member's default gallery — dated as the iOS app host dates them (`PhotoSeeder`): 2001 for
+ * [SeedKind.BULK], an hour ahead of now for [SeedKind.POLICY] (alternating above and below the 3 MP floor) and
+ * [SeedKind.NOISE] (above it, incompressible, megabytes each). The capture date is written into the file's EXIF too,
+ * as MediaStore re-derives `DATE_TAKEN` from the file when an item is published.
  *
  * The photos are the APP's own items. A photo the shell writes (`adb push`) is hidden from every other app, so it is no
  * seed at all (measured 2026-09-29); an app's own items it reads with or without a grant.

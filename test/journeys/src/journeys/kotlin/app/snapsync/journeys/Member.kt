@@ -44,8 +44,8 @@ import javax.crypto.spec.SecretKeySpec
  *
  * It joins, uploads and publishes exactly as a device's uploader addresses those routes, with real JPEG bytes — sealed
  * under the event's key when the event is encrypted, as every member's upload is — so the app's download of its photos
- * ends in a real PhotoKit import. The payloads are built from `model/`'s wire
- * types, so a change to the wire breaks this compile rather than drifting from what the app sends.
+ * ends in a real PhotoKit import. The payloads are built from `:core:wire`'s types, so a change to the wire breaks
+ * this compile rather than drifting from what the app sends.
  *
  * It attests as a device does — a challenge, a software Android key's chain over it, the backend's mint — which the
  * local backend's `any` trust accepts, and carries its token on every request it makes for itself.
@@ -153,8 +153,9 @@ class Member(private val http: HttpClient, backend: String) {
     }
 
     /**
-     * [part]'s bytes in the encrypted file format (`docs/architecture.md`), as a member's device seals it: the format's own
-     * derivations from `model/`, over the JDK's HMAC-SHA256 and AES-256-GCM — the primitives the JVM's `Crypto` binds.
+     * [part]'s bytes in the encrypted file format (`docs/architecture.md`), as a member's device seals it: the
+     * format's own derivations from `:core:format`, over the JDK's HMAC-SHA256 and AES-256-GCM — the primitives the
+     * JVM's `Crypto` binds.
      */
     private fun sealed(key: ByteArray, eventId: String, assetId: AssetId, part: Part): ByteArray {
         val plain = part.bytes

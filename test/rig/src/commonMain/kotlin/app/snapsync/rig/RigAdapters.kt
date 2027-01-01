@@ -16,12 +16,12 @@ import kotlin.concurrent.Volatile
 
 /**
  * The platform's UI, decorated for the channel: everything [inner] is shown it is still shown, and the channel's
- * `/user` verbs reach the core as the [UiIntent]s a tap would produce, through the same handlers. [inner] is lazy — the
- * root builds this set before the scene it decorates can be built — and is an adapter choice's screen mock where one mocks
- * it (`docs/testing.md`, "Launch-time adapters"). Forwarding
- * [inbound] to [inner] is the one registration the composition makes (a rig decorator's forwarding `inbound` counts as
- * the composition's single one). The channel reads the screen here too ([current]): what the app last showed, never the
- * status host, which reading would assemble. Every state it is shown, it also hands [shown] — a device host's world tells it as
+ * `screen.tap` reaches the core as the [UiIntent] a tap would produce, through the same handlers. [inner] is lazy —
+ * the root builds this set before the scene it decorates can be built — and is an adapter choice's screen mock where
+ * one mocks it (`docs/testing.md`, "Launch-time adapters"). Forwarding [inbound] to [inner] is the one registration
+ * the composition makes (a rig decorator's forwarding `inbound` counts as the composition's single one). The channel
+ * reads the screen here too ([current]): what the app last showed, never the status host, which reading would
+ * assemble. Every state it is shown, it also hands [shown] — a device host's world tells it as
  * [app.snapsync.levers.WorldEvent.UiChanged], the screen being real there.
  */
 class RigUi(
@@ -47,7 +47,7 @@ class RigUi(
         shown(state)
     }
 
-    /** A `/user` verb: [intent], as the screen would have handed it over. */
+    /** `screen.tap`: [intent], as the screen would have handed it over. */
     fun dispatch(intent: UiIntent) =
         checkNotNull(handlers) { "no composition registered for the Ui port — the intent has no receiver" }
             .onIntent.deliver(intent)

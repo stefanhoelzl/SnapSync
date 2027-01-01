@@ -18,8 +18,8 @@ import platform.posix.memcpy
 
 /**
  * Renders an operating-system dictionary — the attributes of a query, or of an answer — as one line of
- * `key=value` tokens, sorted by key so the same dictionary always renders the same way (capability
- * `docs/testing.md`, "Record and replay").
+ * `key=value` tokens, sorted by key so the same dictionary always renders the same way (`docs/testing.md`, "Record
+ * and replay").
  *
  * Values carry a type tag so an answer parses back to the objects the adapter reads: `s:` string, `d:`
  * data (hex), `n:` number, `t:` date (seconds since 1970), `o:` anything else (its description — visible

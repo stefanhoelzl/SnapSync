@@ -70,7 +70,7 @@ class FullStackIntegrationTest {
     @Verifies(spec = "photo-sharing", requirement = "Nothing is shared before the event starts")
     fun the_same_event_uploads_normally_once_its_start_is_in_the_past() = behaviour {
         // The mirror of the theorem: with the start in the past the floor binds nothing, and the very same stack
-        // uploads exactly as it did before start dates existed.
+        // uploads.
         given {
             extensionUploadsOnly()
             joinedEvent()
@@ -274,8 +274,8 @@ class FullStackIntegrationTest {
         }
 
         // What lands in the library is what the capturing device called it with SnapSync's mark added — NOT the
-        // storage object key, which carries the assetId and the `-primary` role token and was what PhotoKit picked
-        // up off the staged file when nobody named the resource. The mark is what a reinstalled app recognises it by.
+        // storage object key, which carries the assetId and the `-primary` role token and is what PhotoKit picks up
+        // off the staged file when nobody names the resource. The mark is what a reinstalled app recognises it by.
         whenever { downloadSession.finish() }
         then {
             event<WorldEvent.LibraryAssetCreated> { created ->
@@ -330,7 +330,7 @@ class FullStackIntegrationTest {
     )
     fun a_selection_change_under_limited_raises_n_and_uploads_the_selected_photos() = behaviour {
         // One selection-change emission serves N and the cycle's discovery; the cycle under LIMITED reads the
-        // snapshot (never the library) and uploads through the ordinary engine.
+        // snapshot (never the library) and uploads through the app's ordinary uploader.
         given {
             photoAccess(PhotoGrant.LIMITED)
             joinedEvent()
@@ -493,7 +493,7 @@ class FullStackIntegrationTest {
             }
         }
 
-        // The production leave: cancel downloads, stop the producer, clear the membership, then notify the backend
+        // The production leave: end the membership, stop the uploads and the downloads, then notify the backend
         // FIRE-AND-FORGET.
         whenever { tap(UiIntent.LeaveEvent) }
         then {
@@ -597,8 +597,8 @@ class FullStackIntegrationTest {
     )
     fun download_only_uploads_nothing_when_the_cycle_actually_runs() = behaviour {
         // THE PRIVACY INVARIANT. The join gate promises "Only receive the event's
-        // photos — you won't share yours". On the app-driven tier the APP invokes the cycle — foreground entry, the
-        // heartbeat, a silent push — and every one of those reaches exactly this call.
+        // photos — you won't share yours". Here the operator invokes the extension's cycle, twice: its own gate must
+        // withhold every job.
         given {
             extensionUploadsOnly()
             joinedEvent(Choices(direction = Direction.DownloadOnly))

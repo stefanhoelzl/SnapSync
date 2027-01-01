@@ -13,15 +13,14 @@ import kotlin.time.Instant
 
 /**
  * **A narrowing takes effect on the bytes, not only on the manifest**, over the real stack: the composed core, the
- * real upload pass, the real `ReconfigureEvent` behind the settings' taps (`Person.reconfigure`), with only PhotoKit
- * faked.
+ * real upload pass, the real `ReconfigureEvent` behind the settings' taps (`Person.reconfigure`), with PhotoKit and
+ * the backend mocked.
  *
  * Every other selection test reasons about a policy that was already in force when a resource was discovered. This
- * one changes the policy *after* the rows exist, which is the hole the defect shipped through: a ledger row records
- * that the policy admitted its asset **when the row was written**, and `enqueue` used to treat that read as the
- * admitted set. A member who joined wide, let the walk run, and then raised their cutoff kept uploading the photos
- * they had just excluded — at 16 rows a cycle, for as long as the backlog took to drain, against a surface that had
- * shown them a smaller count.
+ * one changes the policy *after* the rows exist: a ledger row records that the policy admitted its asset **when the
+ * row was written**, so a top-up that took the rows for the admitted set would be wrong. A member who joined wide,
+ * let the walk run, and then raised their cutoff would keep uploading the photos they had just excluded, for as long
+ * as the backlog took to drain, against a surface that shows them a smaller count.
  *
  * The fixture forges the backlog the way a device does: the OS refuses jobs for one cycle (a job limit of 0), so
  * the walk records its rows — declared in the manifest — and enqueues nothing. Raising the cutoff then leaves those
@@ -92,10 +91,10 @@ class NarrowedScopeIntegrationTest {
     @Test
     @Verifies(spec = "photo-sharing", requirement = "Only photos inside the range the member chose are shared")
     fun excluded_rows_do_not_starve_admitted_work() = behaviour {
-        // The one way to make this worse than the bug: admit AFTER a bounded read. Rows needing a job come back in
-        // a stable key order, so an excluded backlog at the front would fill a bounded read on every cycle and the
-        // admitted row further down would never be reached — a permanent, silent stall.
-        // More excluded rows than several resolve chunks, all sorting AHEAD of the admitted one by key.
+        // The worst way to apply the policy: admit AFTER a bounded read. Rows needing a job come back in a stable key
+        // order, so an excluded backlog at the front would fill a bounded read on every cycle and the admitted row
+        // further down would never be reached — a permanent, silent stall. Many excluded rows, all sorting AHEAD of
+        // the admitted one by key.
         val excluded = (1..20).map { i -> "A${i.toString().padStart(2, '0')}" }
         given {
             extensionUploadsOnly()

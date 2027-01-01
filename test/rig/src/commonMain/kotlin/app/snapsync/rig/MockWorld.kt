@@ -51,8 +51,8 @@ import app.snapsync.wire.runtime.WireResponse
 /**
  * **What the control channel's operator levers act on** (`docs/testing.md`, "The control channel (`:test:rig`,
  * `:test:control`)"): a [device] of mocks, of which [mocked] names the systems this host's app actually runs over. A
- * lever is honoured only when every system it moves is one of those; any other answers `409` naming the real system —
- * never a silent success on an idle mock the app is not listening to.
+ * lever is honoured only when every system it moves is one of those; any other is refused (`LeverRefused`) naming the
+ * real system — never a silent success on an idle mock the app is not listening to.
  *
  * The JVM host runs over every mock (the backend aside, when it serves the real `api/`); the app host over the systems
  * its adapter choice mocks (`docs/testing.md`, "Launch-time adapters") — none, for an ordinary rig build.

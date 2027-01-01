@@ -13,8 +13,8 @@ import kotlin.reflect.KClass
  * runs inside its own `runTest`, so it may suspend, collect, and use `backgroundScope`/`runCurrent`.
  *
  * A body has no way to decline: whether the clause runs at all is decided by the binding's [Binding.create]
- * BEFORE the body executes. That is deliberate — a skip operation inside a body is how an earlier attempt
- * came to report an unexercised clause as `Passed`.
+ * BEFORE the body executes. That is deliberate: a skip operation inside a body would let an unexercised clause report
+ * `Passed`.
  *
  * [covers] is the port-grid cells the clause exercises, rendered ([cells]) — at least one, outright or in a one-of group:
  * a clause that pins no answer of a port is not a port clause (`docs/testing.md`, "Every clause declares the cells it
@@ -92,8 +92,8 @@ interface Binding<K : Enum<K>, T> {
     val adapter: KClass<*>
 
     /**
-     * The photo grant this binding runs under, or `null` where the port does not depend on one (capability
-     * `docs/testing.md`, "Hosts").
+     * The photo grant this binding runs under, or `null` where the port does not depend on one (`docs/testing.md`,
+     * "Hosts").
      *
      * A grant is not host identity, but it does decide which recording a recorded host's run belongs to: one
      * run holds one grant, so a host recorded under two grants keeps two files, named by [recordingName]. Where

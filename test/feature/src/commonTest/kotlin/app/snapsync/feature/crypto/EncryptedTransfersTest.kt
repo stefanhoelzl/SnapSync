@@ -59,11 +59,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * An encrypted event's transfers, end to end through the real services (the encrypted file format,
- * `docs/architecture.md`): what a device seals on the way up is what the other members open on the way down, a platform
- * that cannot hand over a file gets the one-file key the edge seals with, and nothing goes up — or is staged — without
- * the event's key. Over the stand-in crypto, which is honest about what opens; the real primitives' bytes are pinned by
- * the format's vectors.
+ * An encrypted event's transfers, end to end through the real data layer (the encrypted file format,
+ * `docs/architecture.md`): what a device seals on the way up is what the other members open on the way down, a
+ * platform that cannot hand over a file gets the one-file key the edge seals with, and nothing goes up — or is staged
+ * — without the event's key. Over the stand-in crypto, which is honest about what opens; the real primitives' bytes
+ * are pinned by the format's vectors.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, KeyMaterial::class)
 class EncryptedTransfersTest {

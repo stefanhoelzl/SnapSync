@@ -174,8 +174,8 @@ class DeclaredPhotosIntegrationTest {
         )
     }
 
-    // The member's own photo leaves what they declare when they switch sharing off, while the union read before it still
-    // holds it in the event's total: their own photo was briefly counted as one the others had yet to send.
+    // The member's own photo leaves what they declare when they switch sharing off, while the union read before it
+    // still holds it in the event's total: their own photo must not count as one the others have yet to send.
     @Test
     @Verifies(
         spec = "sync-status",

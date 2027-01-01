@@ -13,9 +13,9 @@ plugins {
 // there is no window, no X server, and no Wayland screen-capture portal prompt. Clicks go through the
 // real buttons; pixels come out of the real render.
 //
-// This module exists rather than a `main()` in the harness modules because the harnesses are specified
-// as thin test equipment carrying no logic (`docs/testing.md` req. 8) — the HTTP surface, the
-// command loop, and the ui-test dependency belong outside them.
+// This module exists rather than a `main()` in the harness modules because the harness is thin test equipment
+// carrying no logic (`docs/testing.md`, "The desktop harness (`:app:desktop`)") — the HTTP surface, the command loop,
+// and the ui-test dependency belong outside them.
 kotlin {
     jvmToolchain(libs.versions.jdk.get().toInt())
 }

@@ -448,7 +448,7 @@ enum class LoopTime {
     /** The clock mock's: a timer fires when [LaneLoop.advanceTo] reaches its instant, and never by waiting. */
     MOCKED,
 
-    /** The wall clock's, as before the loop: a timer fires after its real duration, and the clock mock stands still. */
+    /** The wall clock's: a timer fires after its real duration, and the clock mock stands still. */
     REAL,
 }
 

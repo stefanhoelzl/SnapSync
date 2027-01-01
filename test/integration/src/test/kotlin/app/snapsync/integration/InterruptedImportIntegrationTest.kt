@@ -339,11 +339,10 @@ class InterruptedImportIntegrationTest {
     }
 
     /**
-     * THE ORDERING GUARANTEE, asserted directly because nothing enforces it at compile time: adjudication is no
-     * longer any trigger's business, so the only thing that settles a
-     * row a dead process left behind is the composition's own startup sweep. If a future edit drops that
-     * call, every interrupted import stalls forever and no other test notices — the rows simply sit there,
-     * correct and unimported.
+     * THE ORDERING GUARANTEE, asserted directly because nothing enforces it at compile time: no trigger adjudicates,
+     * so the only thing that settles a row a dead process left behind is the startup sweep that host assembly
+     * installs. If a future edit drops that call, every interrupted import stalls forever and no other test notices —
+     * the rows simply sit there, correct and unimported.
      */
     @Test
     @Verifies(spec = "receiving-photos", requirement = "Nothing arrives twice")
@@ -363,7 +362,7 @@ class InterruptedImportIntegrationTest {
         }
         then {
             event<WorldEvent.CompletionReleased> { !it.again }
-            // a full trigger cycle leaves it alone — triggers do not adjudicate any more
+            // a full trigger cycle leaves it alone — triggers do not adjudicate
             neverScreen<Layer.Joined> { it.received() == SETTLED }
             settled { true }
         }
@@ -380,7 +379,7 @@ class InterruptedImportIntegrationTest {
     }
 
     /**
-     * D3's SECOND ordering requirement, and the one whose failure would be systematic rather than racy.
+     * The SECOND ordering requirement, and the one whose failure would be systematic rather than racy.
      *
      * Under a partial grant the presence source answers from the held selection snapshot, which is `null`
      * until the observer's first emission. A sweep that ran before it would answer *unknown* for every

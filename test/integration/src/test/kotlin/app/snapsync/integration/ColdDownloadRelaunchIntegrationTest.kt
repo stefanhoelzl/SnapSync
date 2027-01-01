@@ -9,11 +9,10 @@ import kotlin.test.Test
 /**
  * A process the OS relaunches **only** to deliver download-session events.
  *
- * That process builds the download jobs and nothing else: the shell's relaunch entry point adopts the
- * session's events, and no UI host, flow or controller is ever touched. The staging callback used to be a
- * `var` the composition assigned while building the controller, so on exactly this path it was still `null`
- * and every staged resource was dropped without a log line — the bytes orphaned in staging, the OS handler
- * released at once with nothing to wait for.
+ * That process assembles no status host: the shell's relaunch entry point adopts the session's events, and nothing
+ * builds a screen. So what stages a delivered resource must be wired by the composition, never by the host's
+ * assembly: wired there, it is missing on exactly this path, and every delivered resource is dropped without a log
+ * line — its bytes orphaned in staging, the OS handler released at once with nothing to wait for.
  *
  * Over the protocol: the first app starts the transfers the way a foreground reconcile does, so the transfers
  * and the planned rows are the real ones. A background launch is its death and a relaunch with no scene; the
@@ -38,9 +37,9 @@ class ColdDownloadRelaunchIntegrationTest {
         val photos = before.state.libraryPhotos.orEmpty().size
         val storage = checkNotNull(before.state.appStorageBytes)
 
-        // The relaunched process: nothing built but what the shell's relaunch entry point touches. The OS hands it the
-        // download session's events, which bring the session up, and delivers the transfer it never started. The world's
-        // session never reports its events drained, so the OS's side of the wake is not what this test is about.
+        // The relaunched process, with no status host assembled. The OS hands it the download session's events, which
+        // bring the session up, and delivers the transfer it never started. The world's session never reports its
+        // events drained, so the OS's side of the wake is not what this test is about.
         whenever {
             os.backgroundTransfers(DOWNLOAD_SESSION)
             downloadSession.finish()

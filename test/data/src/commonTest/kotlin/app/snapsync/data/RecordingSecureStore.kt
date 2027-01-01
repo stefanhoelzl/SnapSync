@@ -9,11 +9,10 @@ import app.snapsync.ports.WriteOutcome
 /**
  * A [SecureStore] that **records what was asked of it**, per slot — the data layer's test double.
  *
- * The recording is the point, not the storage. Everything the secure-item services can get catastrophically
- * wrong is a question of *which slot was consulted and whether anything was written* — the 2026-07-20 split
- * identity was two successful reads of two different items, and the build-297 crash was a write that should
- * never have been attempted. Neither is visible in a return value, so the counters are what the assertions are
- * about.
+ * The recording is the point, not the storage. Everything the secure-item stores can get catastrophically wrong is a
+ * question of *which slot was consulted and whether anything was written* — the 2026-07-20 split identity was two
+ * successful reads of two different items, and the build-297 crash was a write that should never have been attempted.
+ * Neither is visible in a return value, so the counters are what the assertions are about.
  *
  * A slot's answer is [answers]`[slot]` (absent when unset). An accepted write updates it, so a
  * resolve-then-read sequence behaves like the real thing; [refuseWrites] answers every write with

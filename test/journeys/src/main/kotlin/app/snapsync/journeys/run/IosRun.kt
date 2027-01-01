@@ -94,8 +94,8 @@ class IosRun(
         val loaded = simulators.stopDaemons(device, STOPPED_DAEMONS)
         evidence.file("daemons-stop.log").writeText("still loaded after the stop: $loaded\n")
         // The app's first photo write waits until `assetsd` has built the library's compute cache and opened its search
-        // index (74 s of `validate` in run 36181223846; 1:23–4:43 per run before this). Opening Photos now, while the app
-        // installs, starts that preparation earlier: the first write then took 1–46 s (run 36188792139).
+        // index (1:23–4:43 per run; 74 s of `validate` in run 36181223846). Opening Photos now, while the app
+        // installs, starts that preparation earlier: the first write then takes 1–46 s (run 36188792139).
         simulators.launch(device, PHOTOS)
         simulators.install(device, app)
         evidence.stage("app: installed")
