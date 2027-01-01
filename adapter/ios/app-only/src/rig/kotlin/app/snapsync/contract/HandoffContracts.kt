@@ -148,9 +148,8 @@ internal class DeviceLinkOpenerRestrictedBinding(private val recorder: Recorder)
 
 /**
  * The link opener, recorded under the browser condition the person running it states — no app can read whether Screen
- * Time withholds the browser, so it is a precondition of the run (`docs/architecture.md`, "An authorization the process
- * cannot give itself is a precondition of the run"): no `browser` parameter, or `allowed`, records the ordinary run;
- * `restricted` the run with Safari withheld.
+ * Time withholds the browser, so it is a precondition of the run (`docs/testing.md`, "Hosts"): no `browser` parameter,
+ * or `allowed`, records the ordinary run; `restricted` the run with Safari withheld.
  */
 private fun recordLinkOpener(params: Map<String, String>): String = when (params["browser"]) {
     null, "allowed" -> recordAppOnDevice(LinkOpenerContract, null) { DeviceLinkOpenerBinding(it) }
@@ -237,9 +236,8 @@ fun appDeviceContracts(refusal: () -> String? = { null }): List<InAppContract> =
 
 /**
  * Runs the registration contract on an OS without the mechanism, or else under the grant this process holds — the
- * grant is a precondition of the run, not something a binding can enter (`docs/architecture.md`, "An authorization
- * the process cannot give itself is a precondition of the run") — so a person switches it in Settings between the two
- * recordings.
+ * grant is a precondition of the run, not something a binding can enter (`docs/testing.md`, "Hosts") — so a person
+ * switches it in Settings between the two recordings.
  */
 private fun recordRegistry(refusal: () -> String?): String = if (!osCarriesOsDrivenUpload()) {
     // Below 26.1 the registration selector does not exist: the grant decides nothing, and nothing may call it.

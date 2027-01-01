@@ -166,7 +166,7 @@ snapsync:
     includes:
       - '**/core/data/src/commonMain/**'
   NoTopLevelFunctions:
-    # A function lives on the type it belongs to (`docs/patterns.md`, "No top-level functions"). The composing functions
+    # A function lives on the type it belongs to (`docs/patterns.md`, "The rules, one by one"). The composing functions
     # are each process's one entry from its root, and no type's member (`CompositionIsWiringTest` lists them).
     active: true
     allowed: ['composeApp', 'composeExtension', 'startProcess']

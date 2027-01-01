@@ -24,7 +24,7 @@ const LOCAL: Config = {
   androidAttestationTrust: "any",
 };
 
-/** Concatenated DER → each element, base64 — what `HttpBackend` sends as `proof.chain`. */
+/** Concatenated DER → each element, base64 — what the app sends as `proof.chain`. */
 function chainOf(concatenated: string): string[] {
   const bytes = decodeBase64(concatenated);
   const out: string[] = [];

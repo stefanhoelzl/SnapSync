@@ -3,15 +3,15 @@ package app.snapsync.annotations
 /**
  * Marks a **platform entry point**: a declaration the platform itself calls into — an OS callback, a Swift shell
  * forwarding one, or a user tap crossing the command door — as opposed to anything our own Kotlin reaches (platform
- * invocations are logged uniformly; `docs/architecture.md`, "Absence is never silent").
+ * invocations are logged uniformly; `docs/architecture.md`, "Errors and containment").
  *
  * What distinguishes an entry point is **who is on the other side of the call**. That is why a
  * read-model property presentation polls is not one, while the platform's request for the root view
  * is.
  *
- * The OS entries reach the core through **entry ports** (`docs/architecture.md`, "Events arrive through
- * `listen`"): the marker sits on each adapter's `deliver…` methods and on the root's one-line forwarders, and the
- * obligation below falls on the composition's handlers they deliver to.
+ * The OS entries reach the core through **entry ports** (`docs/architecture.md`, "Inbound and entry"): the marker sits
+ * on each adapter's `deliver…` methods and on the root's one-line forwarders, and the obligation below falls on the
+ * composition's handlers they deliver to.
  *
  * The marker is inert — Kotlin annotations execute nothing, so this cannot instrument anything by itself — and
  * **nothing checks it**. A guard once derived the entry-point population from source and asserted each carried this
@@ -25,7 +25,7 @@ package app.snapsync.annotations
  * undiagnosable.
  *
  * **A second obligation applies to some of these, and this guard does not check it** (spec
- * `docs/architecture.md`, "State and authority"): an entry point that receives a delivery the platform
+ * `docs/architecture.md`, "Steps and scheduling"): an entry point that receives a delivery the platform
  * makes **once** must persist it *before returning*, citing the proof that it is once-only. It is a review
  * criterion rather than a gate because no syntactic rule separates a once-only fact from legitimate
  * coordination state — `terminal += Terminal(…)` and `outstandingImports += scope.launch { … }` are the

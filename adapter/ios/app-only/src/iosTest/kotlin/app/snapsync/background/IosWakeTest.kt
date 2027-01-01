@@ -33,7 +33,7 @@ import kotlin.time.Duration.Companion.seconds
  * permanent limitation, not a gap to fill later. The refusal is worth having anyway: a submit is rejected exactly when
  * the Kotlin identifier and the `Info.plist` entry disagree, and the OS's answer is a `false` return and an `NSError` —
  * no exception, nothing on any screen. So it must not escape as a throw, and it must be **said out loud**
- * (`docs/architecture.md`, "Absence is never silent"). `RuntimeIdentityTest` pins the identifier itself.
+ * (`docs/architecture.md`, "Errors and containment"). `RuntimeIdentityTest` pins the identifier itself.
  */
 class IosWakeTest {
 

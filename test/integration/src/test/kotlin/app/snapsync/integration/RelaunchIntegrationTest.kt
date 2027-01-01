@@ -8,9 +8,9 @@ import app.snapsync.ui.state.SyncHealth
 import kotlin.test.Test
 
 /**
- * `/device/relaunch` is process death and a cold launch (`docs/testing.md`, "The JVM root"): what the device keeps
- * survives into the new app, and what was process memory does not. A cell classified wrongly would make every
- * relaunch test lie, in the direction of whichever way it was wrong — so each is read back through what it does.
+ * `/device/relaunch` is process death and a cold launch (`docs/testing.md`, "The JVM root (`:app:jvm`)"): what the
+ * device keeps survives into the new app, and what was process memory does not. A cell classified wrongly would make
+ * every relaunch test lie, in the direction of whichever way it was wrong — so each is read back through what it does.
  *
  * The membership, the library and the operating system's upload job are `JvmHostProtocolTest`'s; the operating
  * system's download session outliving the process is `ColdDownloadRelaunchIntegrationTest`'s.

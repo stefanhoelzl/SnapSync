@@ -37,9 +37,9 @@ enum class LedgerState {
      * nothing further is owed for the key.
      *
      * Written by whichever party the platform tells that the upload terminated, **at the moment it is
-     * told** ([TerminalOutcome], through the ledger's guarded terminal write), and by the join-time load for a
-     * resource the device listing already holds. Nothing a completion used to trigger remains: the device manifest
-     * declared the resource at discovery, and the event-album placement happened when its upload was first enqueued.
+     * told** (through the ledger's guarded terminal write), and by the join-time load for a resource the device
+     * listing already holds. Nothing a completion used to trigger remains: the device manifest declared the resource
+     * at discovery, and the event-album placement happened when its upload was first enqueued.
      *
      * Decision record: `changes/retire-uploaded-state` (D1), superseding the `UPLOADED` state of
      * `changes/archive/2026-08-26-fix-lost-upload-acks`.

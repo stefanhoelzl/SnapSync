@@ -95,7 +95,7 @@ import kotlin.concurrent.atomics.incrementAndFetch
  * otherwise (where CI replays) — one file, so the recorder and the replayer cannot spell a call differently.
  */
 
-/** The session the run prepares its transfer in, apart from production's: claimed in a rig build ([claimContractSessions]). */
+/** The session the run prepares its transfer in, apart from production's. */
 internal const val CONTRACT_SESSION = "app.snapsync.contract.upload.relaunch"
 
 /** The one clause the relaunch records, alone in its run. */

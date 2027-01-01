@@ -17,7 +17,7 @@ import kotlin.test.Test
  * The end of an event's life over the REAL composition (decision record `changes/back-dated-events`): the end-of-wake
  * step settles this device's share and reads the event's state, and the app never ends a membership on its own — a
  * finished event stays joined, a deleted one is shown as over — while a leave the backend never heard of is delivered
- * by a later wake. `EventCompletionTest` covers the verdicts in isolation; these prove the wiring.
+ * by a later wake. The verdicts are tested in the domain; these prove the wiring.
  *
  * The window is short (five days) so a moment exists after its end and before the event's deadline.
  */

@@ -10,10 +10,9 @@ import kotlin.test.assertTrue
  * measured without anyone remembering to add it — or fails HERE, by name, until a tier is chosen.
  *
  * This guard exists because the alternative already failed. `detektAppShell`'s roots are a hand list
- * mirrored in [KotlinShellGuardTest]; the mirror was faithful and BOTH copies were wrong, missing
- * the (since deleted) forge shell `:app:ios:forge` until the change that added these tiers measured the tree and found it. The tier
- * tasks therefore read each mapped subproject's own `src` directory out of the live Gradle project
- * model — this test guards the one thing the model cannot supply, which is the mapping itself.
+ * mirrored in [KotlinShellGuardTest]; the mirror was faithful and BOTH copies were wrong, missing one shell, until
+ * the tree was measured. The tier tasks therefore read each mapped subproject's own `src` directory out of the live
+ * Gradle project model — this test guards the one thing the model cannot supply, which is the mapping itself.
  *
  * It does NOT check that a ceiling only ever falls. Nothing does: that is a ratchet carried by the
  * contract at the head of each tier config and by review, and the capability says so rather than
@@ -81,7 +80,7 @@ class DetektTierCoverageTest {
             unmapped.isEmpty(),
             "these modules are in the build but in NO complexity tier, so nothing measures them: " +
                 "${unmapped.sorted()}. Add each to `TIER_OF` in QualityPlugin " +
-                "(`docs/architecture.md`, \"Coverage is derived, never remembered\").",
+                "(`docs/architecture.md`, \"How a gate is written\").",
         )
 
         val stale = pairs.map { it.first }.toSet() - modules.toSet()

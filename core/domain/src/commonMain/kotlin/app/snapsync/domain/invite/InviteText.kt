@@ -16,8 +16,8 @@ annotation class RendersInvite
 
 /**
  * An invite as a member shares it — the text its QR code and the share sheet carry, an encrypted event's key included.
- * A secret type (`docs/patterns.md`, "Secret types"): printed, it reads masked, so a line that logged it by accident
- * would carry no key; only what shows or shares it reads its [raw] text.
+ * A secret type (`docs/patterns.md`, "Secret types and rendering"): printed, it reads masked, so a line that logged it
+ * by accident would carry no key; only what shows or shares it reads its [raw] text.
  */
 @JvmInline
 value class InviteText @MintsInviteText constructor(@property:RendersInvite val raw: String) {

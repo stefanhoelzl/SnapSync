@@ -14,13 +14,12 @@ import kotlin.test.assertTrue
 /**
  * The staged-byte backlog reclaim, driven through the **trigger** rather than through the method.
  *
- * `DownloadController.releaseSettledBytes()` was built, spec'd, and pinned at the store layer (then the
- * `DownloadStoreContract`, now `ImportedReleasesTest`) — and never called from anywhere. Every one of those checks stayed green while
- * the leak they describe ran on every install that predates per-asset release: a received photo stored
- * twice, once as the library asset and once as a staged file the OS never reclaims. So these tests
- * deliberately do **not** reach the method. They fire the operating system's foreground entry — the same
- * entry the iOS shell runs on scene activation, over the same composition — and judge the storage the app takes
- * afterwards. A test that called the method directly would have passed on the broken tree.
+ * A release that is built, specified and pinned at the store layer (`ImportedReleasesTest`), and that nothing calls,
+ * leaves every one of those checks green while every install that predates per-asset release leaks: a received photo
+ * stored twice, once as the library asset and once as a staged file the OS never reclaims. So these tests
+ * deliberately do **not** reach the method. They fire the operating system's foreground entry — the same entry the
+ * iOS shell runs on scene activation, over the same composition — and judge the storage the app takes afterwards. A
+ * test that called the method directly would have passed on the broken tree.
  *
  * The seeded state is what a pre-release-era install actually holds, and it is not reachable through the
  * app's own download path: every import there releases its bytes inline, which is the fix that shipped

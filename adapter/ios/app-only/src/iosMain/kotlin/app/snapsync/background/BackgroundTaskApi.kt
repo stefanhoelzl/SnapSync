@@ -14,8 +14,7 @@ import platform.BackgroundTasks.BGTaskScheduler
 
 /**
  * **The operating-system boundary of [IosWake]**: the `BGTaskScheduler` calls it makes, and the one
- * read a clause observes the system's queue through (`docs/architecture.md`, "Hosts CI cannot reach are
- * recorded at the operating-system boundary and replayed on every build").
+ * read a clause observes the system's queue through (`docs/testing.md`, "Record and replay").
  *
  * It sits below every decision the adapter makes — the request it builds, how it reports a refusal — so a replay
  * runs the CURRENT adapter against what iOS answered on a device, and a change in what the adapter asks iOS reads

@@ -15,10 +15,9 @@ package app.snapsync.config
  * CI checks the key is baked into the archive; no clause asserts either answer. See
  * changes/archive/2026-09-23-contract-upload-job-tier.
  *
- * Consolidated here beside [app.snapsync.logging.appBuildVersion] for the same two reasons: it is read
- * by **both** processes (each `NSBundle.mainBundle` being its own bundle), and neither wiring-only
- * composition root may carry the absent-key defaulting decision — `:app:*` Kotlin is gated to zero
- * decisions, and a named function holding this one fails that gate.
+ * It is a named function in an adapter for two reasons: it is read by **both** processes (each `NSBundle.mainBundle`
+ * being its own bundle), and neither wiring-only composition root may carry the absent-key defaulting decision —
+ * `:app:*` Kotlin is gated to zero decisions, and a named function holding this one fails that gate.
  *
  * Blank when the key is missing, which is a build misconfiguration rather than a state to handle:
  * `buildUploadConfig` treats a blank host exactly as it treats an absent one — nothing to do — so a

@@ -10,7 +10,7 @@ import app.snapsync.ui.state.SyncHealth
 import kotlin.test.Test
 
 /**
- * The screens the app shows only while it waits (`docs/testing.md`, "Every reviewed state is reachable"): each is
+ * The screens the app shows only while it waits (`docs/testing.md`, "The desktop harness (`:app:desktop`)"): each is
  * reached by holding what it waits on, and each moves on when that is released. The mocks answer at once, so without
  * a hold these screens exist for a moment no reviewer — and no screenshot — can catch.
  */

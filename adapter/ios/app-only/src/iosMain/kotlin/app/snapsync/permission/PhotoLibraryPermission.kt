@@ -99,9 +99,9 @@ class PhotoLibraryPermission {
      * It lived beside this class as a top-level `presentLimitedLibraryPicker()` the composition root
      * passed as `AppPorts.presentPhotoPicker: () -> Unit` — a platform presentation handed to the core
      * behind a type that said nothing, and defaulted inert, so a composition that never wired it looked
-     * exactly like one that had (`docs/architecture.md`, "Ports are the I/O boundary named for the
-     * need"). It lives in this adapter because the same object already presents the permission dialog, and the
-     * picker is the second face of that one need; [IosGallery] exposes it as `widenSelection`.
+     * exactly like one that had (`docs/architecture.md`, "Ports"). It lives in this adapter because the same object
+     * already presents the permission dialog, and the picker is the second face of that one need; [IosGallery] exposes
+     * it as `widenSelection`.
      *
      * Answers the grant once the picker is presented — presented only under a partial grant, the one with a selection
      * to revise: PhotoKit reports the resulting selection through the library change observer, never through a

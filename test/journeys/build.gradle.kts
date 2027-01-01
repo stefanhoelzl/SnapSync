@@ -5,8 +5,8 @@ plugins {
     id("snapsync.journey-fixtures")
 }
 
-// `:test:journeys` — the device runs of the `journeys (ios|android)` CI jobs (`docs/testing.md`, "All-real journeys are
-// the contracts' safety net"): the program that runs them, and the journeys it runs.
+// `:test:journeys` — the device runs of the `journeys (ios|android)` CI jobs (`docs/testing.md`, "Journeys: the
+// contracts' safety net"): the program that runs them, and the journeys it runs.
 //
 // - `main`: the program — `journeys <command>` — over the typed client (`:test:client`). Run as a bare JVM from its
 //   installed start script, never by Gradle: a Gradle daemon and a test JVM beside the live simulator pushed the 7 GB
@@ -18,7 +18,7 @@ plugins {
 // - `test`: the program's own tests, run by `build`.
 //
 // Install it with the app's `-Psnapsync.deployment` (`local`), in the same Gradle call as the app, as
-// `scripts/journeys-build` does: the journeys read A's invite with the link origin `:core:model` generates from the
+// `scripts/journeys-build` does: the journeys read A's invite with the link origin `:core:domain` generates from the
 // deployment, and a program installed for another one cannot decode the invite the app shares.
 //
 // Support group (`docs/architecture.md`, "The module set: three groups"): it links into no

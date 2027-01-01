@@ -28,11 +28,11 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
 //
 // `src/rig/kotlin` holds the Keychain's recording/replaying seams and the entitled-device binding. Under
 // `-Psnapsync.rig=true` it compiles into `iosMain` — the device app records through it — together with
-// `:test:contracts`, and a build without the property contains neither (`docs/architecture.md`, "A
-// build-time-only module is contained by compilation"). Otherwise it compiles into `iosTest`, where CI
-// replays through it — so the recorder and the replayer are one file, and the device path is compile-checked
-// on every build. `snapsync.ios-rig-sources` makes that switch, and embeds the committed recordings into the replay
-// tests as Kotlin constants (so the simulator test executable needs no path into the repository).
+// `:test:contracts`, and a build without the property contains neither (`docs/architecture.md`, "Platform, runtime
+// identity and containment"). Otherwise it compiles into `iosTest`, where CI replays through it — so the recorder and
+// the replayer are one file, and the device path is compile-checked on every build. `snapsync.ios-rig-sources` makes
+// that switch, and embeds the committed recordings into the replay tests as Kotlin constants (so the simulator test
+// executable needs no path into the repository).
 contractRecordings {
     packageName = "app.snapsync.keychain.contract"
 }
@@ -85,8 +85,7 @@ kotlin {
             // `docs/architecture.md`). Bound here because the seam and `AppGroupFileSecureStore` are `internal`.
             implementation(project(":test:contracts"))
             // The photo-library contracts bind the grant-aware composition production calls over the
-            // PhotoKit adapters (`docs/architecture.md`, "A live binding binds the composition
-            // production calls").
+            // PhotoKit adapters (`docs/testing.md`, "Hosts").
             implementation(project(":core:composition:app"))
             // The storage services' SQLite behaviour on this target, measured over the real `IosDatabases`
             // (`docs/architecture.md`): a `:core:*` build file names no module, so those tests live here.

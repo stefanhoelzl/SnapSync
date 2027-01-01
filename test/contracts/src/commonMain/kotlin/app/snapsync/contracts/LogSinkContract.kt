@@ -14,8 +14,9 @@ enum class LogSinkState {
 class WrittenLog(val sink: LogSink, val read: () -> String)
 
 /**
- * What a log sink promises (`docs/architecture.md`, "Logging"): every line it is handed is written, verbatim — the
- * device log is the canonical un-redacted channel, so a line that is dropped or altered is lost evidence.
+ * What a log sink promises (`docs/architecture.md`, "Logging and secrets"): every line it is handed is written,
+ * verbatim — the device log is the canonical un-redacted channel, so a line that is dropped or altered is lost
+ * evidence.
  */
 object LogSinkContract : Contract<LogSinkState, WrittenLog>("LogSink") {
 

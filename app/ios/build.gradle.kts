@@ -26,7 +26,7 @@ kotlin {
     //
     // `-Psnapsync.rig=true` adds BOTH the module and the source directory it contributes; without the
     // property it adds NEITHER, so a production build contains no rig source at all — not a stub, not an
-    // inert branch (`docs/architecture.md`, "A build-time-only module is contained by compilation").
+    // inert branch (`docs/architecture.md`, "Platform, runtime identity and containment").
     // That is why this change alters no user-observable outcome: nothing shipped can observe the rig
     // or the env var its hook reads.
     //

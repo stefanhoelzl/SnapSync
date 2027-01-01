@@ -18,13 +18,12 @@ kotlin {
             implementation(project(":core:domain"))
             // How work enters: the inbound kinds the event ports' handlers are typed as, and the completion handles.
             implementation(project(":core:inbound"))
-            // The per-zone library allowlist (`docs/architecture.md`, "Core purity is closed by
-            // default"): coroutines (StateFlow/Flow port shapes), serialization + datetime (the
-            // config/manifest vocabulary and cutoff codecs).
+            // The per-zone library allowlist (`docs/architecture.md`, "Layers and edges"): coroutines (StateFlow/Flow
+            // port shapes), serialization + datetime (the config/manifest vocabulary and cutoff codecs).
             api(libs.coroutines.core)
             // The one SQLDelight surface a port carries: `Databases` opens with a schema and answers a driver.
-            // Runtime interfaces only — no driver, no plugin, no generated code (those are `:core:services`'
-            // and the adapters').
+            // Runtime interfaces only — no driver, no plugin, no generated code (those are `:core:data`'s and the
+            // adapters').
             api(libs.sqldelight.runtime)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.datetime)

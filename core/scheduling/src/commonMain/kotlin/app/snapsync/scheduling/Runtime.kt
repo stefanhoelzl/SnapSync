@@ -339,9 +339,10 @@ class Delivery internal constructor(
     private val work: EntryWork,
 ) {
     /**
-     * Work this delivery starts and does not await, as a list of steps (`docs/patterns.md`, "Steps"): it continues in
-     * the process scope as a run of this delivery's trigger, under its own background-time hold. Answers its job, for a
-     * caller that must be able to wait for it — and it is tracked as this entry point's unawaited work.
+     * Work this delivery starts and does not await, as a list of steps (`docs/patterns.md`, "Runs, steps and expiry"):
+     * it continues in the process scope as a run of this delivery's trigger, under its own background-time hold.
+     * Answers its job, for a caller that must be able to wait for it — and it is tracked as this entry point's
+     * unawaited work.
      */
     fun detachedSteps(block: suspend Steps.(DeliveryRun) -> Unit): Job =
         runtime.unawaited.track(trigger.label, runtime.detached(trigger, work) { on -> on.steps { block(on) } })

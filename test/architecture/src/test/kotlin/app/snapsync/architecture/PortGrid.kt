@@ -65,7 +65,7 @@ internal object PortGrid {
 
     /**
      * Every member of a port, or of a handle a port hands out, that declares a throw (`@Throws`), as `Owner.member` —
-     * which must be none (`docs/architecture.md`, "A port answers every expected failure as a value"; [PortGridTest]).
+     * which must be none (`docs/architecture.md`, "Ports"; [PortGridTest]).
      * Read during the derivation of [cells], over exactly the members the grid makes cells of.
      */
     val declaredThrows: List<String> by lazy {

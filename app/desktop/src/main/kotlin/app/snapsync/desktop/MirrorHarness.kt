@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The **mirror** (`docs/testing.md`, "The harness can mirror a remote host"): `:app:desktop:run
+ * The **mirror** (`docs/testing.md`, "The desktop harness (`:app:desktop`)"): `:app:desktop:run
  * -Psnapsync.attach=<url>` attaches to a control-channel host — the JVM host, a simulator app, a phone — as a
  * typed-client client, instead of composing a world.
  *

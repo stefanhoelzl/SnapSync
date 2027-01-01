@@ -13,8 +13,8 @@ import kotlin.test.Test
  * A member's range reaching outside the event's dates, over the REAL composition (decision record
  * `changes/flexible-share-range`): photos from before the event's start wait for it, and a member's share is settled
  * at the end of their OWN range — later than the event's when their range ends after it, earlier when it ends before.
- * The rules are pinned in isolation by `CutoffTest`, `EventConfigTest`, `CycleGateReadTest` and `EventCompletionTest`;
- * these prove the wiring.
+ * The rules are pinned in isolation by `CaptureRangeTest`, `CheckSettleNeedTest` and `PassGateTest`; these prove the
+ * wiring.
  *
  * The event runs from 15 to 20 May.
  */

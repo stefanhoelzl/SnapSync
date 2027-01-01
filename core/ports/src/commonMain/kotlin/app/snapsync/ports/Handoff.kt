@@ -3,10 +3,10 @@ package app.snapsync.ports
 /**
  * What became of something this app handed to the platform (the `SystemUi` port).
  *
- * Both answers are recorded, because they have different consequences (`docs/architecture.md`, "Absence is never
- * silent"): after [Accepted] the user is elsewhere and it is not this app's business; after [Refused] the user is
- * still here, and the tap they made did nothing they can see. For a page opened outside the app, the member is told
- * of a refusal; a refused share sheet is only recorded.
+ * Both answers are recorded, because they have different consequences (`docs/architecture.md`, "Errors and
+ * containment"): after [Accepted] the user is elsewhere and it is not this app's business; after [Refused] the user is
+ * still here, and the tap they made did nothing they can see. For a page opened outside the app, the member is told of
+ * a refusal; a refused share sheet is only recorded.
  */
 sealed interface Handoff {
     /** The platform took it: the sheet is on screen, or the app claiming the URL is. */

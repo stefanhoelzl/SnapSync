@@ -65,7 +65,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * **The app process's graph** (`docs/architecture.md`, "The composition layer") over its [ports] and its started
+ * **The app process's graph** (`docs/architecture.md`, "Composition and shells") over its [ports] and its started
  * [process]: built eagerly by [composeApp], and inert as it is built — every store opens on first use, and nothing
  * reads a port, a repository's state or the clock until a trigger runs (`ConstructorsTouchNoPort`). Wiring only: which
  * instance goes where.

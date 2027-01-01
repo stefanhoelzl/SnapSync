@@ -132,8 +132,7 @@ internal fun RangeCalendarGrid(
 /**
  * One day in range mode. An endpoint (start or end) is the filled brand circle; a strictly-between day gets
  * the `primaryContainer` band across the whole cell; a below/above-window day is muted and inert. The whole
- * cell is one [selectable] carrying the FULL date as its contentDescription, reporting `selected` on either
- * endpoint — the same accessibility contract [DayCell] carries.
+ * cell is one [selectable] carrying the FULL date as its contentDescription, reporting `selected` on either endpoint.
  */
 @Composable
 private fun RangeDayCell(

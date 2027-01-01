@@ -81,7 +81,7 @@ fun newUserInitiatedLane(name: String, log: Log = Log("qos")): CoroutineDispatch
  * USER_INITIATED — in whichever process links it (the app, and the upload extension, whose own scope runs on
  * `Dispatchers.Default` threads of the class the OS launched it at).
  *
- * The hop's meaning is unchanged (`docs/architecture.md`, "Dispatcher lanes are fixed by the composition"):
+ * The hop's meaning is unchanged (`docs/architecture.md`, "Steps and scheduling"):
  * **throughput**, so a synchronous `assetsd` round-trip does not hold the serial composition lane. What moved is
  * only which thread takes it — its own, at a known QoS, instead of a `Dispatchers.Default` worker at an
  * inherited one. One thread, deliberately: each caller's reads are sequential already, so what one thread costs

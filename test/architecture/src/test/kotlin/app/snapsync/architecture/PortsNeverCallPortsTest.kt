@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **Ports never call ports** (`docs/architecture.md`, "Ports never call ports; only services compose them").
+ * **Ports never call ports** (`docs/architecture.md`, "Ports").
  *
  * A port implementation is one external system, translated. One that holds another port reaches a second external
  * system through the first, and the decision about how the two combine hides inside an adapter where no mock can see

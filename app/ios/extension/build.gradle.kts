@@ -31,8 +31,7 @@ kotlin {
     // provisioning back from `:adapter:ios:app-only`, which needs it for exactly that reason.
 
     // The entry port the root's composition registers on (`extensionHost()`) comes from ONE of two
-    // directories (`docs/architecture.md`, "A build-time-only module is contained by compilation, not by a
-    // runtime check").
+    // directories (`docs/architecture.md`, "Platform, runtime identity and containment").
     // Without `-Psnapsync.rig=true`: `src/entries`, the adapter itself. With it: `:test:rig`'s
     // `src/ext-hook`, the adapter decorated so a port-contract run requested through the App Group takes
     // the place of a cycle. Exactly one is on the compile path, so a production extension carries no route to a
@@ -46,7 +45,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:ports"))
             api(project(":core:inbound"))
-            // The extension's own composition (`docs/architecture.md`, "The composition layer") and the process ports
+            // The extension's own composition (`docs/architecture.md`, "Composition and shells") and the process ports
             // it is built over — the root links no other composition, and no old zone (`ExtensionSafetyTest`).
             api(project(":core:composition:extension"))
             api(project(":core:composition:process"))
@@ -60,8 +59,8 @@ kotlin {
             implementation(project(":adapter:ios:ext-safe"))
             // The crash-reporting seat both platforms share.
             implementation(project(":adapter:generic:sentry"))
-            // The rig's extension hook reads the launch-time adapters and composes its mocks (`docs/testing.md`, "The
-            // launch-time adapters") — only under the same switch as its source directory, never in a shipped
+            // The rig's extension hook reads the launch-time adapters and composes its mocks (`docs/testing.md`,
+            // "Launch-time adapters") — only under the same switch as its source directory, never in a shipped
             // extension (`MockContainmentTest`).
             if (rigEnabled) implementation(project(":test:launch-adapters"))
             // Ktor core for the synchronous in-cycle device.json PUT (the Darwin client comes from

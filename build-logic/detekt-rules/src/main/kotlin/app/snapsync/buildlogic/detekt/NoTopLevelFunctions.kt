@@ -12,7 +12,7 @@ import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
 /**
- * **A function lives on the type it belongs to** (`docs/patterns.md`, "No top-level functions"): a verdict on its
+ * **A function lives on the type it belongs to** (`docs/patterns.md`, "The rules, one by one"): a verdict on its
  * value's type, a translation on the class that translates, a helper as a private member of the one class that uses it.
  * A top-level function is code with no owner — found by grep, never by its type — which is how the old zones grew.
  *

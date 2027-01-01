@@ -7,9 +7,8 @@ import org.gradle.api.Project
 const val RIG_PROPERTY = "snapsync.rig"
 
 /**
- * The rig build's switch, read in one place (`docs/architecture.md`, "A build-time-only module is contained by
- * compilation"): `-Psnapsync.rig=true` makes this a RIG build, and anything else — the property absent included — a
- * production one.
+ * The rig build's switch, read in one place (`docs/architecture.md`, "Platform, runtime identity and containment"):
+ * `-Psnapsync.rig=true` makes this a RIG build, and anything else — the property absent included — a production one.
  *
  * A build script reaches it as `import app.snapsync.buildlogic.rigEnabled` and spells every rig-only line
  * `if (rigEnabled)`, the spelling `MockContainmentTest` looks for. A plain function, not a Gradle extension: the

@@ -15,9 +15,9 @@ import app.snapsync.mock.MockedSystem
 import app.snapsync.mock.metricPayloadOf
 import app.snapsync.ui.state.Layer
 
-// The JVM host's world, its own services and what it refuses of the shared vocabulary (`docs/testing.md`, "One control
-// protocol, served by two hosts"). The typed services act on this host's world (`LeverDispatch.kt`) — every system a
-// mock, the backend aside when it is the real `api/`.
+// The JVM host's world, its own services and what it refuses of the shared vocabulary (`docs/testing.md`, "The control
+// channel (`:test:rig`, `:test:control`)"). The typed services act on this host's world (`LeverDispatch.kt`) — every
+// system a mock, the backend aside when it is the real `api/`.
 
 /** The JVM host's world: every mock of its device, of which the app runs over all — the backend's unless it is `api/`. */
 internal fun jvmWorld(rig: JvmRig, os: PlayedOs): MockWorld = MockWorld(

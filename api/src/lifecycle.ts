@@ -9,18 +9,13 @@
 // by its memberships. `sweepVerdict` combines them (decision records `changes/early-event-completion`,
 // `changes/back-dated-events`). There is no close: deletion is the only end of an event's life.
 //
-// WHAT LEFT THIS MODULE WHEN THE RELATIONAL STORE ARRIVED, and why none of it is missed:
+// Two things this module need not decide, because the relational store's shape does:
 //
-//   `resolveMembership` + `parseManifestObjectName` — membership was two sibling objects
-//   (`<id>.json` / `<id>.left.json`) resolved by last-write-wins over directory timestamps, and THREE
-//   consumers each re-implemented that rule. It is now one `state` column, so the resolution, its
-//   exact-tie clause (which the spec itself called "not producible in practice"), and its
-//   count-a-device-once rule are all unstateable rather than merely centralised.
+//   Whether a device is a member: one `state` column, so there is nothing to resolve between two records, and
+//   no device to count twice.
 //
-//   `classifyEvent` + `LiveEventMarker` — a stored marker could be missing `startsAt`, `endsAt` or
-//   `capacity`, so every consumer had to handle an INCOMPLETE event that could be neither served nor
-//   classified. Those are `NOT NULL` columns now: an event row either exists and is complete, or it does
-//   not exist. The whole `gone` phase disappears with the shape that produced it.
+//   Whether an event is complete: its dates and its capacity are `NOT NULL` columns, so an event row either
+//   exists and is complete, or it does not exist.
 
 import type { EventRow } from "./db.ts";
 

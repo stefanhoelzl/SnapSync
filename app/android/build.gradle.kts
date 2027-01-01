@@ -129,8 +129,8 @@ android {
     // ---- The control channel (`:test:rig`), contained at COMPILE TIME --------------------------------------------
     //
     // `-Psnapsync.rig=true` adds BOTH the module and the source directory it contributes; without the property it
-    // adds NEITHER, so a production build contains no rig source at all (`docs/architecture.md`, "A build-time-only
-    // module is contained by compilation"). The contributed directory is in the root build's `appShellSources`.
+    // adds NEITHER, so a production build contains no rig source at all (`docs/architecture.md`, "Platform, runtime
+    // identity and containment"). The contributed directory is in the root build's `appShellSources`.
     sourceSets.getByName("main").kotlin.directories.add(
         if (rigEnabled) "../../test/rig/src/android-hook/kotlin" else "src/prod/kotlin",
     )

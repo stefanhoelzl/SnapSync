@@ -9,8 +9,7 @@ import kotlin.time.Instant
  * What either process uses of the device's photo library (`docs/architecture.md`): read its assets, their
  * resources and its albums, and file assets into an album. **Thin**: it answers what the platform shows and
  * decides nothing. Whether a read is authoritative, which grant may answer a presence question, which albums
- * are denylisted and what a partial grant's selection means are all decided above it, in `:core:services`
- * and the layers.
+ * are denylisted and what a partial grant's selection means are all decided above it, in the domain.
  *
  * The upload extension gets this and nothing more; the app gets [Gallery], which extends it.
  *
@@ -110,8 +109,7 @@ class GalleryHandlers @CompositionOnly constructor(
     val onImportPlaceholder: Inbound<ImportPlaceholder, Unit>,
     /**
      * An import's outcome, once, from the platform's completion — which runs even when the requester is gone, so
-     * the outcome is persisted here, inline, and never only returned (`docs/architecture.md`, "A delivery the
-     * platform makes once is persisted before the entry point returns").
+     * the outcome is persisted here, inline, and never only returned (`docs/architecture.md`, "Steps and scheduling").
      */
     val onImportSettled: Inbound<ImportSettled, Unit>,
 )

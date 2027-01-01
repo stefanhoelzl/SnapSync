@@ -14,7 +14,7 @@ package app.snapsync.ports
  *
  * **The two that answer, answer a [Handoff].** A hand-off that did NOT happen leaves the user who asked still here
  * with nothing to show for the tap, so the answer is returned and recorded rather than dropped (`docs/architecture.md`,
- * "Absence is never silent"), and a refused [openUrl] is told to the member. A refusal
+ * "Errors and containment"), and a refused [openUrl] is told to the member. A refusal
  * carries what the adapter could read of the platform's state ([RefusalCircumstances]), because iOS does not say why
  * it refused. They suspend until the platform answers. [openSettings] answers nothing: the platform gives no answer
  * to read.

@@ -7,8 +7,8 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * What an adapter asked the operating system during one run of a contract on one host, what it was answered, and
- * what the operating system delivered into it unasked (`docs/architecture.md`, "A recording is one committed
- * plain-text file per contract and host"). Input to a clause on replay — never an expectation.
+ * what the operating system delivered into it unasked (`docs/testing.md`, "Record and replay"). Input to a clause on
+ * replay — never an expectation.
  *
  * Text form, at `test/contracts/recordings/<Contract>@<HOST>.rec`, or `<Contract>@<HOST>.<GRANT>.rec` for a
  * binding that declares the photo grant it ran under — `<Contract>@<HOST>.<PRECONDITION>.rec` for one that declares
@@ -153,8 +153,8 @@ class Recorder(from: Recording? = null) {
 }
 
 /**
- * Answers one clause's calls from its recorded block, EXACTLY and IN ORDER (`docs/architecture.md`,
- * "Replay matches exactly, in order, over deterministic clauses"). Any other call — a different request,
+ * Answers one clause's calls from its recorded block, EXACTLY and IN ORDER (`docs/testing.md`,
+ * "Record and replay"). Any other call — a different request,
  * a reordering, or a call past the end — is a [Divergence]: the recording must be retaken.
  *
  * The block's events are the seam's to deliver: it takes those due at the current point with [takeEvents] — after a

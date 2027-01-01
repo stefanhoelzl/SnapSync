@@ -6,8 +6,8 @@ import kotlin.test.fail
 
 /**
  * **Every port-contract clause runs against a real implementation on some host** (capability
- * `docs/architecture.md`, "The contract-coverage gate"; the rule itself: `docs/architecture.md`, "Every clause runs
- * against a real implementation on some host").
+ * `docs/testing.md`, "Coverage: every clause runs against something real"; the rule itself: `docs/testing.md`,
+ * "Coverage: every clause runs against something real").
  *
  * A clause only the honest fake ever runs looks verified while nothing has compared it with reality. So this fails any
  * clause that is not REAL by [ContractCoverage]'s reading — no `Live` binding on a host CI runs declares its state

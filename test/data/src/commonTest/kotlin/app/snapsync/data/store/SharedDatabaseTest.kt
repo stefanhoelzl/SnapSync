@@ -18,9 +18,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * `ledger.db` for a process (`docs/architecture.md`, "Storage"): opened on first use and never at construction, a failed
- * open retried by the next use, the app's legacy copy run once right after its open, and the records' readiness — every
- * record in the database, one still in its legacy home, or a database that cannot be read.
+ * `ledger.db` for a process (`docs/architecture.md`, "Data and cross-process"): opened on first use and never at
+ * construction, a failed open retried by the next use, the app's legacy copy run once right after its open, and the
+ * records' readiness — every record in the database, one still in its legacy home, or a database that cannot be read.
  */
 class SharedDatabaseTest {
 

@@ -61,7 +61,7 @@ compose.desktop {
         // Skiko loads native libs via a restricted method; future JDKs block it by default.
         jvmArgs += "--enable-native-access=ALL-UNNAMED"
         jvmArgs += "-Dsun.java2d.uiScale=$uiScale"
-        // The mirror (`docs/testing.md`, "The harness can mirror a remote host"):
+        // The mirror (`docs/testing.md`, "The desktop harness (`:app:desktop`)"):
         // `./gradlew :app:desktop:run -Psnapsync.attach=http://127.0.0.1:<port>` attaches to a control-channel host.
         (project.findProperty("snapsync.attach") as String?)?.let { jvmArgs += "-Dsnapsync.attach=$it" }
     }

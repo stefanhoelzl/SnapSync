@@ -50,7 +50,7 @@ import app.snapsync.query.RequestStatuses
 import app.snapsync.scheduling.Runtime
 
 /**
- * **What the member can ask for, as the core's entry points** (`docs/architecture.md`, "Commands cross one door"): each
+ * **What the member can ask for, as the core's entry points** (`docs/architecture.md`, "Inbound and entry"): each
  * an entry point that runs on the composition lane under its own label, holding the process's background time. The
  * host graph hands them to presentation's door (`UserCommands`) whole; presentation fires them and reads each answer
  * from its status, under the request's id.

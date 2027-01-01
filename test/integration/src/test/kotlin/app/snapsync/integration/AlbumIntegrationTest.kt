@@ -28,7 +28,7 @@ import kotlin.test.Test
  * `FolderAlbumIntegrationTest`'s.
  *
  * What a gather admits — carried-over and received photos, a failed union read, the first permission emission — is
- * `AlbumGatherTest`'s (`:test:feature`); turning the album on in place is `ReconfigureIntegrationTest`'s.
+ * `AlbumUseCasesTest`'s (`:test:data`); turning the album on in place is `ReconfigureIntegrationTest`'s.
  */
 class AlbumIntegrationTest {
 

@@ -17,7 +17,7 @@ import kotlin.time.Duration.Companion.hours
  * **The heartbeat stays pending while the device is joined, busy or idle** (decision record
  * `changes/timely-background-receiving`, D1), as the operating system takes the app's request after a heartbeat wake.
  * The JVM host carries no OS uploader, so its full-grant sharer is the one that notices its own photos only by looking
- * — iOS below 26.1; the confirmed-uploader row is `WakeRearmTest`'s and `HeartbeatCadenceTest`'s.
+ * — iOS below 26.1; the confirmed-uploader row is `RearmHeartbeatTest`'s and `HeartbeatTest`'s.
  *
  * Every request the wake makes is the cadence asked for — never the other one, which a later request would replace it
  * with.

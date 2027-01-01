@@ -84,7 +84,7 @@ export const SWEEP_METHOD = "SWEEP";
 
 /**
  * The delivery record of what the sweep did to one event — written in the same transaction as the change, so the
- * record and the change commit together (`docs/architecture.md`, "The delivery record").
+ * record and the change commit together (`docs/architecture.md`, "The delivery record: the fields are a contract").
  */
 async function recordOutcome(
   tx: Db,

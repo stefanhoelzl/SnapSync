@@ -16,11 +16,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The process's single-flight runner of [Sequence]s (`docs/patterns.md`, "Sequences"). Owned by the [Runtime]: a
- * pass runs in the process scope, never in a waiter's, so a waiter whose time is up withdraws without cancelling
- * work others still wait for. A pass is cancelled only once **every** waiter of it has withdrawn — and a waiter
- * then gets its own cancellation, never another waiter's. The last to withdraw ends only once the pass has unwound
- * ([AbandonedPasses]).
+ * The process's single-flight runner of [Sequence]s (`docs/patterns.md`, "Sequences and single flight"). Owned by the
+ * [Runtime]: a pass runs in the process scope, never in a waiter's, so a waiter whose time is up withdraws without
+ * cancelling work others still wait for. A pass is cancelled only once **every** waiter of it has withdrawn — and a
+ * waiter then gets its own cancellation, never another waiter's. The last to withdraw ends only once the pass has
+ * unwound ([AbandonedPasses]).
  */
 internal class SingleFlight(private val runtime: Runtime) {
     private val lock = Mutex()

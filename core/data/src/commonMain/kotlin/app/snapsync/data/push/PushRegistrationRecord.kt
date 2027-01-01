@@ -18,10 +18,10 @@ private const val LEGACY_FILE = "push-registration/last-registered.txt"
 /**
  * The last push registration the backend accepted — what a delivered token is compared against, so a registration is
  * published only when it changed. A device-scoped value, independent of any event and never committed with anything,
- * so it lives in the shared [Preferences] (`docs/architecture.md`, "Storage"): readable on a locked device once it has
- * been unlocked since boot, and gone with the install — a reinstall starts with no record and publishes at its first
- * entry, where an item that outlived the install could suppress that publish against a backend that has since lost the
- * registration.
+ * so it lives in the shared [Preferences] (`docs/architecture.md`, "Data and cross-process"): readable on a locked
+ * device once it has been unlocked since boot, and gone with the install — a reinstall starts with no record and
+ * publishes at its first entry, where an item that outlived the install could suppress that publish against a backend
+ * that has since lost the registration.
  *
  * Only the app reads and writes it. An updated device's record is copied from its legacy file at the first read that
  * finds no key ([files]; a shim, `PENDING_CLEANUPS.md`).

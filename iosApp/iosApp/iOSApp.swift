@@ -2,7 +2,7 @@ import SwiftUI
 import SnapSyncKit
 import UIKit
 
-// The app delegate is a PURE TRANSCRIBER (`docs/architecture.md`, "Shells are wiring only";
+// The app delegate is a PURE TRANSCRIBER (`docs/architecture.md`, "Composition and shells";
 // migration step 12): every OS callback forwards its raw, ObjC-visible input WHOLE to Kotlin, which
 // holds every decision in tested code. No `if`/`guard`/`switch` lives in this file — the pin table in
 // SwiftShellGuardTest holds that at zero. The hooks:
@@ -162,7 +162,7 @@ final class SnapSyncSceneDelegate: NSObject, UIWindowSceneDelegate {
     // nothing at all — and "the delegate is installed and iOS handed it nothing" was byte-identical
     // to "the delegate was never installed". SwiftShellGuardTest's forwarding rule cannot catch
     // that: the call is lexically present, it merely never runs. SNAPSYNC-25 is what that
-    // ambiguity costs (`docs/architecture.md`, "Absence is never silent").
+    // ambiguity costs (`docs/architecture.md`, "Errors and containment").
     func scene(
         _ scene: UIScene,
         willConnectTo session: UISceneSession,

@@ -10,9 +10,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The cycle's **entry gate** over the real stack — an unreadable config is not an absent config: the real
- * `UploadCycle` and ledger over the backend mock, driven through the control protocol, with the phone locked since it
- * restarted (`device.lock`) — the Keychain, the databases the membership lives in and the files, all sealed at once.
+ * The cycle's **entry gate** over the real stack — an unreadable config is not an absent config: the real upload pass
+ * and ledger over the backend mock, driven through the control protocol, with the phone locked since it restarted
+ * (`device.lock`) — the Keychain, the databases the membership lives in and the files, all sealed at once.
  *
  * These assertions could not be made before the gate moved into the shared core, in either of the two senses that
  * matter:

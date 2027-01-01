@@ -5,8 +5,8 @@ import app.snapsync.domain.event.EventKey
 
 /**
  * An invite to [event]: what a link, a scanned code or an install's referrer opened. [key] is an encrypted event's key,
- * `null` for a plain event. A secret type (`docs/patterns.md`, "Secret types"): only the key is masked, so a logged
- * invite still names its event.
+ * `null` for a plain event. A secret type (`docs/patterns.md`, "Secret types and rendering"): only the key is masked,
+ * so a logged invite still names its event.
  */
 data class InviteLink(val event: EventId, val key: EventKey?)
 

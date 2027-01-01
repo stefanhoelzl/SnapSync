@@ -6,14 +6,14 @@ import kotlin.test.assertTrue
 
 /**
  * **The callback-slot and lambda-default gates** (`docs/architecture.md`; laws: `docs/architecture.md`,
- * "Callbacks are bound at construction" and "Function-typed parameters have no defaults in production").
+ * "Composition and shells" and "Composition and shells").
  *
  * Both close a way for a seam to be silently unwired:
  *
- *  - **A function-typed `var`** is a slot someone must remember to fill. `DownloadJobs.onStaged`
- *    was one, assigned while building the download controller — so a process the OS relaunched only to deliver
- *    download-session events, which builds the jobs and nothing else, dropped every staged photo without a log
- *    line. A callback is a constructor parameter; a callee built later is resolved when the callback runs.
+ *  - **A function-typed `var`** is a slot someone must remember to fill. A process the OS relaunches only to deliver
+ *    one session's events may never build what fills it, and then drops every delivery without a log line (measured:
+ *    every staged photo). A callback is a constructor parameter; a callee built later is resolved when the callback
+ *    runs.
  *  - **A defaulted function-typed constructor parameter** compiles green in a caller that forgot it. Three
  *    hosts copied the status screen's wiring table by hand over bundles whose every action defaulted to `{}`;
  *    one of them dropped "Choose more photos", and nothing said so. `mayCreate = { true }` and exclusion readers
@@ -68,7 +68,7 @@ class LambdaSeamShapeTest {
      * A `*Handlers` bundle is a slot of callbacks, so the slot rule reaches it too — with the one exception an event
      * port needs: an adapter's `inbound` (a reporter's `listen`) stores what the composition registered. So a `var` of
      * a `*Handlers` type is allowed only in a class that overrides one, and nowhere else (`docs/architecture.md`,
-     * "Events arrive through `inbound`").
+     * "Inbound and entry").
      */
     @Test
     fun `a Handlers-typed var lives only behind an inbound`() {

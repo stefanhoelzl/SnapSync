@@ -5,8 +5,7 @@ import kotlin.test.assertTrue
 
 /**
  * **The OS upload-job subsystem is bound by compilation target, and the SIMULATOR actual is the one that
- * kills the process if it is wrong** (`docs/architecture.md`, "The upload-job subsystem binding
- * gate").
+ * kills the process if it is wrong** (`docs/architecture.md`, "Platform, runtime identity and containment").
  *
  * Two seams, bound the same way for the same measured reason (`background-upload`, "The upload-job
  * subsystem binding is fixed by the compilation target"):
@@ -86,7 +85,7 @@ class UploadJobSubsystemBindingTest {
             file.isFile,
             "the $sourceSet actual for the ${seam.need} is missing (${seam.path.format(sourceSet)}). " +
                 "Deleting an actual is not a way past this gate — see `docs/architecture.md`, " +
-                "\"The upload-job subsystem binding gate\".",
+                "\"Platform, runtime identity and containment\".",
         )
         return codeOf(file.readText())
     }
@@ -142,7 +141,7 @@ class UploadJobSubsystemBindingTest {
     /**
      * The seams are only meaningful while each is genuinely two-valued. A third iOS target, or a rename that
      * left this list pointing at nothing, must fail here rather than let a binding escape the pin
-     * (`docs/architecture.md`, "Gates fail closed on novelty").
+     * (`docs/architecture.md`, "How a gate is written").
      */
     @Test
     fun `every pinned seam has both actuals`() {

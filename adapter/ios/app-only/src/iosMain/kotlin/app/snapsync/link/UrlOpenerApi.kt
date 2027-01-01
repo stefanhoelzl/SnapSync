@@ -9,9 +9,8 @@ import platform.darwin.dispatch_get_main_queue
 
 /**
  * **The operating-system boundary of `IosSystemUi.openUrl`**: the `UIApplication` calls it makes (capability
- * `docs/architecture.md`, "Hosts CI cannot reach are recorded at the operating-system boundary and replayed on
- * every build"). Opening a URL another app claims backgrounds this app, so no CI host can run it live; it
- * is recorded on a device and replayed through this seam. `internal`: the recording and replaying
+ * `docs/testing.md`, "Record and replay"). Opening a URL another app claims backgrounds this app, so no CI host can run
+ * it live; it is recorded on a device and replayed through this seam. `internal`: the recording and replaying
  * implementations live in this module's rig-gated source set.
  */
 internal interface UrlOpenerApi {

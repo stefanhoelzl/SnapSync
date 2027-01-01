@@ -11,9 +11,9 @@ import app.snapsync.ports.ProcessMetrics
 import app.snapsync.ports.ThreadLabel
 
 /**
- * The ports every process has exactly one of, whatever it composes afterwards (`docs/architecture.md`, "The
- * composition layer"): each fronts a process-global OS source, so a second adapter would be a second view of the
- * same global — the four crash reporters this replaced were exactly that.
+ * The ports every process has exactly one of, whatever it composes afterwards (`docs/architecture.md`, "Composition and
+ * shells"): each fronts a process-global OS source, so a second adapter would be a second view of the same global — the
+ * four crash reporters this replaced were exactly that.
  */
 class ProcessPorts(
     /** The crash-reporting channel — one per process. */

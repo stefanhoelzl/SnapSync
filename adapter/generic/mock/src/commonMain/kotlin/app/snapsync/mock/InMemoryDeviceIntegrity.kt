@@ -24,8 +24,8 @@ import kotlin.concurrent.Volatile
  * ([MockKeyAttestation.chain], [Proof.AndroidKey]), whose certificates above the leaf the proof summarises. A renewal is
  * `assertion:<handle>:<challenge>` on both.
  *
- * No call counters: a fake's public surface is its port contract plus a constructor taking initial state
- * (gate: `FakeHonestyTest`). A test that needs to observe calls wraps this, or asserts the outcome.
+ * No call counters: a mock's public surface is its port contract plus a constructor taking initial state. A test that
+ * needs to observe calls wraps this, or asserts the outcome.
  */
 internal class InMemoryDeviceIntegrity(
     private val available: Boolean = true,

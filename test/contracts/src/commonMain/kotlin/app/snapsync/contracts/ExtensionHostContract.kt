@@ -26,9 +26,9 @@ class ExtensionHostUnderTest(
 )
 
 /**
- * What the extension's entry promises (`docs/architecture.md`, "entry ports"): an invocation runs the handler's cycle
- * and answers the platform what it reported, and the end of an invocation reaches the handler. What a cycle does is the
- * composition's.
+ * What the extension's entry promises (`docs/architecture.md`, "Inbound and entry"): an invocation runs the handler's
+ * cycle and answers the platform what it reported, and the end of an invocation reaches the handler. What a cycle does
+ * is the composition's.
  */
 object ExtensionHostContract : Contract<ExtensionHostState, ExtensionHostUnderTest>("ExtensionHost") {
 

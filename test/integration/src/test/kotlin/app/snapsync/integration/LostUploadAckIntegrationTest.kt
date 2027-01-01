@@ -15,12 +15,11 @@ import kotlin.time.Duration.Companion.seconds
  *
  * The defect these pin is Bugsink `SNAPSYNC-11`. iOS delivers a background-`URLSession` completion
  * exactly once — `URLSessionTask.State.completed` is documented as *"the task has completed (without
- * being canceled), and the task's delegate receives no further callbacks"* — and the adapter used to
- * park that outcome in an `ArrayList` for a later `UploadCycle` to drain. The drain is gated on a
- * single-flight cycle measured in the field at 27 minutes, 65 minutes and 4h49m, so a process death in
- * between lost the fact outright: the row still read `REQUESTED` with no live task, the stranded repair of
- * the time demoted it, and bytes that had already landed were sent again. One device uploaded the same
- * two photos three times over two days and its status screen said "uploading" throughout.
+ * being canceled), and the task's delegate receives no further callbacks"* — so an outcome parked in memory for a
+ * later pass to drain is lost with the process. Passes measured in the field were 27 minutes, 65 minutes and 4h49m
+ * apart, and after a death in between the row still read `REQUESTED` with no live task, and bytes that had already
+ * landed were sent again. One device uploaded the same two photos three times over two days and its status screen
+ * said "uploading" throughout.
  *
  * **What makes this assertable without a device** is that the host can simulate the one thing that
  * matters — a process boundary. `host.relaunch` ends the app and composes a new one over the same durable

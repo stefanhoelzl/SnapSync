@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * What a person did on the status screen, as the one value that crosses from a platform's UI to the core
- * (`docs/architecture.md`, "Events arrive through `listen`": the `Ui` port's `onIntent` handler).
+ * (`docs/architecture.md`, "Inbound and entry": the `Ui` port's `onIntent` handler).
  *
  * One case per public intent of the status container — the screen names the tap, the container decides what it
  * means. It replaced the tap table each host used to bind to the container's methods by hand: a platform UI now

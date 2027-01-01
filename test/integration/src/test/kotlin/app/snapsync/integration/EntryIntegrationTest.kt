@@ -11,11 +11,10 @@ import app.snapsync.ui.state.UiIntent
 import kotlin.test.Test
 
 /**
- * The app's entry points, as the operating system delivers them (`docs/architecture.md`, "Events arrive through
- * `listen`"): each test delivers one entry over the control protocol and asserts what the person and the operating
- * system can see behind it — the screen, the transfers the app started, the heartbeat it asked for, the background
- * time it held, the screen it built or did not — so a crossed wire produces the wrong outcome whatever the code is
- * named.
+ * The app's entry points, as the operating system delivers them (`docs/architecture.md`, "Inbound and entry"): each
+ * test delivers one entry over the control protocol and asserts what the person and the operating system can see behind
+ * it — the screen, the transfers the app started, the heartbeat it asked for, the background time it held, the screen
+ * it built or did not — so a crossed wire produces the wrong outcome whatever the code is named.
  *
  * A background launch (`relaunch?scene=false`) is the operating system starting the process for a wake with no scene:
  * the tests about what a wake must NOT build start there, and read only the operating system's record until a

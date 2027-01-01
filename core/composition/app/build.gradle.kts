@@ -3,7 +3,7 @@ plugins {
     id("snapsync.layer")
 }
 
-// The core's composition layer, the app's half (`docs/architecture.md`, "The composition layer"): the app process's
+// The core's composition layer, the app's half (`docs/architecture.md`, "Composition and shells"): the app process's
 // ports and graph over the shared half — every layer, presentation and the screen's vocabulary included. WIRING ONLY:
 // graph classes of `val`s built by constructor calls, and one composing function (`CompositionIsWiringTest`).
 

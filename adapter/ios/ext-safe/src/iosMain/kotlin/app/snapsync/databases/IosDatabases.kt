@@ -39,7 +39,7 @@ import kotlin.concurrent.Volatile
  * **Placement is the failure to guard.** The base path travels through the driver's `onConfiguration` into
  * `extendedConfig.basePath`, a nested copy whose failure mode is not an error but a database opened *somewhere
  * else* — the process's private sandbox — where every read and write succeeds and the two processes silently
- * stop sharing it. `IosDatabasesTest` pins the file's location.
+ * stop sharing it. `IosDatabasesContractTest` opens the databases for real.
  *
  * **File protection** is set explicitly to `CompleteUntilFirstUserAuthentication` on every open, so the
  * extension can open a database on a **locked** device (readable after the first unlock since boot) without

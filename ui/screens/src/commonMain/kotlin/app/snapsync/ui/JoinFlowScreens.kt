@@ -44,8 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 
 // The join gate: the full-screen surface a scanned link opens, and the
 // status-plus-actions phases it dispatches over. The Ready decision surface lives in
-// `JoinReadySurface.kt`, the phase-window accessors with the derivation that reads them in
-// `JoinSelection.kt`.
+// `JoinReadySurface.kt`.
 
 /**
  * The full-screen "Join event" surface: the event summary is the hero, the

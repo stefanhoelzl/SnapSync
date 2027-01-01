@@ -12,8 +12,7 @@ import platform.Security.SecItemDelete
 
 /**
  * **The operating-system boundary of [IosSecureStore]**: the three `SecItem*` calls it makes, and nothing else
- * (`docs/architecture.md`, "Hosts CI cannot reach are recorded at the operating-system boundary and
- * replayed on every build").
+ * (`docs/testing.md`, "Record and replay").
  *
  * It exists so the adapter can be run against a *recording* of what iOS answered on an entitled device.
  * The seam sits below every decision the adapter makes — the queries it builds, how it classifies a

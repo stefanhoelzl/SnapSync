@@ -9,8 +9,8 @@ import app.snapsync.domain.sharing.PhotoAccess
 /**
  * **The delivery context's words** (decision record `changes/delivery-record`, D2/D8): how each fact the app reads is
  * written into the one header every request carries for the service's request log, `<key>=<value>;…` — the keys and
- * values the service's record documents (`docs/architecture.md`, "The delivery record"). A fact that cannot be read is
- * left out, never guessed.
+ * values the service's record documents (`docs/architecture.md`, "The delivery record: the fields are a contract"). A
+ * fact that cannot be read is left out, never guessed.
  */
 object DeliveryFacts {
     /** The header the context rides in. */

@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * The executable half of the transport-binding pin (`docs/architecture.md`, "The simulator
- * transport binding is asserted where it can be executed").
+ * The executable half of the transport-binding pin (`docs/architecture.md`, "Platform, runtime identity and
+ * containment").
  *
  * `:test:architecture`'s `TransferSessionBindingTest` reads the two actuals as **source text**, because the
  * `iosArm64` one is compiled into every shipped binary and executed by nothing in this repo. This test

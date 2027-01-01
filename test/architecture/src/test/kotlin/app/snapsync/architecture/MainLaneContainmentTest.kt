@@ -5,7 +5,7 @@ import kotlin.test.assertTrue as assertTrueKt
 
 /**
  * **The main lane is contained to platform UI** (`docs/architecture.md`; law:
- * `docs/architecture.md`, "Dispatcher lanes are fixed by the composition").
+ * `docs/architecture.md`, "Steps and scheduling").
  *
  * Whether a blocking platform call lands on the main thread used to be a property of *who called it* —
  * not decidable where the call is written, and duly not decided: 21 of 23 iOS adapter files touching a
@@ -51,7 +51,7 @@ class MainLaneContainmentTest {
             "presentLimitedLibraryPicker + a UIApplication notification observer",
         // Releases `handleEventsForBackgroundURLSession`'s completion handler, which is part of UIKit and must be
         // called on the main thread (Apple's `UIApplicationDelegate` documentation). The core decides when; this
-        // adapter's `Completion` puts the call where UIKit requires (phase 11f — before it, `OsCompletions` took a lane).
+        // adapter's `Completion` puts the call where UIKit requires.
         "/adapter/ios/app-only/src/iosMain/kotlin/app/snapsync/ios/urlsession/SessionCompletion.kt" to
             "the background URLSession completion handler (UIKit, main-thread-only)",
         // Reads the main-thread-only `UIDevice` battery (switching battery monitoring on and back off in the same hop)
@@ -68,7 +68,7 @@ class MainLaneContainmentTest {
             "UIApplication.applicationState + background time",
         // The Android app shell: its composition scope runs on the main lane — the lifecycle adapter's process observer
         // must be added on the main thread. The composition itself names no main lane: every platform-UI adapter
-        // hops there on its own (`docs/architecture.md`, "Dispatcher lanes are fixed by the composition").
+        // hops there on its own (`docs/architecture.md`, "Steps and scheduling").
         "/app/android/src/main/kotlin/app/snapsync/android/SnapSyncRoot.kt" to "composes on the main lane",
         // Android's photo-permission dialog and selection sheet: an activity-result registration and its launch must
         // happen on the main thread (capability `photo-access`).

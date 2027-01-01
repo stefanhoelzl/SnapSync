@@ -4,16 +4,16 @@ import app.snapsync.inbound.CompositionOnly
 import app.snapsync.inbound.Granted
 
 /**
- * **The operating system's scheduled wakes of this app** (`docs/architecture.md`, "Background execution"): ask it to
- * wake the app later, cancel that request, and hear it when it does. On iOS a `BGProcessingTask` through
- * `BGTaskScheduler`; on Android a one-shot `WorkManager` request for the heartbeat, and a JobScheduler job of the
- * app's own for the library-change wake.
+ * **The operating system's scheduled wakes of this app** (`docs/architecture.md`, "Background execution: each wake's
+ * own work, then the wake's work"): ask it to wake the app later, cancel that request, and hear it when it does. On iOS
+ * a `BGProcessingTask` through `BGTaskScheduler`; on Android a one-shot `WorkManager` request for the heartbeat, and a
+ * JobScheduler job of the app's own for the library-change wake.
  *
  * One external system, deciding nothing. **When** a wake is wanted — after a tail that left work, never after one
- * that declined — and what its delay and network requirement are, is the `Heartbeat` service's (`:core:services`);
- * what a wake runs is the composition's handler. A platform without a kind of wake answers [ScheduleResult.Unsupported]
- * for it, and the services arm and cancel every [WakeId] on every platform, so there is no platform branch above the
- * port (iOS has no library-change wake; Android has both).
+ * that declined — and what its delay and network requirement are, is the domain's `HeartbeatCadence`; what a wake
+ * runs is the composition's handler. A platform without a kind of wake answers [ScheduleResult.Unsupported] for it,
+ * and the services arm and cancel every [WakeId] on every platform, so there is no platform branch above the port
+ * (iOS has no library-change wake; Android has both).
  *
  * An event port: [inbound] registers the composition's handlers once per adapter, and on iOS that registration is the
  * `BGTaskScheduler` launch-handler registration Apple requires before the app finishes launching — so the composition

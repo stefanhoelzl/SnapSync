@@ -31,7 +31,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 
 /**
- * **The ONE app composition** (`docs/architecture.md`, "The composition layer"): every root — the phone's, the JVM's,
+ * **The ONE app composition** (`docs/architecture.md`, "Composition and shells"): every root — the phone's, the JVM's,
  * the rig's — calls this, so a wiring difference between binaries is impossible rather than undetected. Straight-line:
  * the process first (crash reporting before anything else in the graph can fail), the graph, the subscriptions every
  * start installs (a background one included), then every event port's one delivery each, now that the graph they

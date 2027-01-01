@@ -20,7 +20,7 @@ import app.snapsync.ports.ThreadLabel
 import app.snapsync.scheduling.Runtime
 
 /**
- * **What every process builds first** (`docs/architecture.md`, "The composition layer"): its one crash channel, its
+ * **What every process builds first** (`docs/architecture.md`, "Composition and shells"): its one crash channel, its
  * log's writers, its own account of itself, and its start — over its [ProcessPorts], whatever it composes afterwards.
  * Wiring only; [startProcess] runs it.
  */

@@ -56,7 +56,7 @@ import platform.Foundation.writeToFile
 
 /**
  * A rig build's **adapter set** — the control channel's entire footprint inside `:app:ios`, and it lives in
- * `:test:rig`'s tree, not the shell's (`docs/testing.md`, "The control channel").
+ * `:test:rig`'s tree, not the shell's (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)").
  *
  * `app/ios/build.gradle.kts` compiles this directory into `:app:ios`'s `iosMain` — in place of `src/prod`, which
  * answers the same [platformAdapters] with the production set — and adds the `:test:rig` dependency, ONLY under
@@ -106,10 +106,8 @@ private fun startRig(launch: RigLaunch) = RigServer(
  * invoked on the same (main) lane, so a rig-driven trigger is indistinguishable in `debug.log` from an
  * OS-driven one.
  *
- * `SNAPSYNC_RIG_PORT` is read above rather than through `LaunchDirectives`: unlike every `SNAPSYNC_*`
- * launch trigger, this variable is observable by **no shipped code** — the file reading it does not exist in
- * a production build — so it is inert by construction rather than by a runtime check, and the one typed
- * surface every production launch parses stays free of rig configuration.
+ * `SNAPSYNC_RIG_PORT` is observable by **no shipped code**: the file reading it does not exist in a production build,
+ * so it is inert by construction rather than by a runtime check.
  */
 private fun iosHooks(launch: RigLaunch) = RigHooks(
     bootedAt = NSDate().description,

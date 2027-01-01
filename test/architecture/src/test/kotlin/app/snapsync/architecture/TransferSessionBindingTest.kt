@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 
 /**
  * **The transport binding is fixed by the compilation target, and the DEVICE actual is the one nothing can
- * run** (`docs/architecture.md`, "The transport-binding gate").
+ * run** (`docs/architecture.md`, "Platform, runtime identity and containment").
  *
  * `transferSessionConfiguration` is `expect`/`actual` across `iosArm64` and `iosSimulatorArm64`
  * (`background-upload`, "The transport binding is fixed by the compilation target"). The simulator
@@ -42,7 +42,7 @@ class TransferSessionBindingTest {
             file.isFile,
             "the $sourceSet transport-session actual is missing (${seamPath.format(sourceSet)}). " +
                 "Deleting an actual is not a way past this gate — see `docs/architecture.md`, " +
-                "\"The transport-binding gate\".",
+                "\"Platform, runtime identity and containment\".",
         )
         return file.readText()
     }

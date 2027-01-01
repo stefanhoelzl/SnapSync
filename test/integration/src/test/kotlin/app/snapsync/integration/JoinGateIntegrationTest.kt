@@ -273,8 +273,7 @@ class JoinGateIntegrationTest {
     // ── The membership self-leave ─────────────────────────────────────────────────────────────────────────────
     //
     // The one path that destroys user state without a tap. It runs over the REAL composition — the same
-    // `Foreground` flow and `MembershipRefresh` rule the iOS shell wires — so these prove the WIRING, not
-    // just the rule (`MembershipRefreshTest` covers the verdict matrix in isolation).
+    // `OnForeground` and `RefreshMembership` every phone runs — so these prove the WIRING, not just the rule.
 
     @Test
     @Verifies(spec = "event-lifetime", requirement = "Deletion is never announced and never touches anyone's library")

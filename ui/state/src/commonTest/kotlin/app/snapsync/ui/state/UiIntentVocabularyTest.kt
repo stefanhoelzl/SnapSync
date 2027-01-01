@@ -6,9 +6,9 @@ import kotlinx.datetime.plus
 import kotlin.test.Test
 
 /**
- * [UiIntent] is the one value a platform's screen hands the core (`docs/architecture.md`, "Events arrive through
- * `listen`"), and the container decides what each one means by matching on it. So every case must be a value no
- * other case equals, and a payload case must compare by its payload — a recorded tap is asserted by equality.
+ * [UiIntent] is the one value a platform's screen hands the core (`docs/architecture.md`, "Inbound and entry"), and the
+ * container decides what each one means by matching on it. So every case must be a value no other case equals, and a
+ * payload case must compare by its payload — a recorded tap is asserted by equality.
  */
 class UiIntentVocabularyTest {
 

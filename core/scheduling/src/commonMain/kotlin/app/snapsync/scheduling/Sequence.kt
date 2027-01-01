@@ -3,10 +3,10 @@ package app.snapsync.scheduling
 import app.snapsync.domain.program.InvalidProgramState
 
 /**
- * Work several triggers may ask for at once, run **single-flight** by [key] (`docs/patterns.md`, "Sequences"): at
- * most one pass runs per key in the process. A request while one runs **joins**: the sequence makes exactly one more
- * pass once the running one ends — however many joined — and every joiner gets that pass's result. A sequence orders
- * work; what each step does is the code it calls.
+ * Work several triggers may ask for at once, run **single-flight** by [key] (`docs/patterns.md`, "Sequences and single
+ * flight"): at most one pass runs per key in the process. A request while one runs **joins**: the sequence makes
+ * exactly one more pass once the running one ends — however many joined — and every joiner gets that pass's result. A
+ * sequence orders work; what each step does is the code it calls.
  *
  * [yieldsToJoin]: a join cancels the running pass and the next one starts at once, answering the running pass's
  * waiters too. For a sequence whose pass can wait on something that may never report — a photo-library import — so

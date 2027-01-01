@@ -156,13 +156,11 @@ class RuntimeIdentityTest {
      * deliberately: the attest token demonstrably works cross-process today. What must not happen is a *new* unscoped seat appearing by
      * default, which is how implicit placement spread in the first place.
      *
-     * The config seat (`app.snapsync.config`/`eventconfig`) left this set with `KeychainConfigReader`
-     * — the Stage-2 change deleted the read-only legacy fallback that was its only justification for
-     * searching unscoped (capability `photo-sharing`). Because the set is exact in both
-     * directions, reconstructing that seat **unscoped** fails this gate. Stated blind spot:
-     * reconstructing it **scoped** would not — scoped sites are only checked for the device-id seat's
-     * presence, never pinned as a set — which is narrow, since a scoped read cannot find the unscoped
-     * items pre-11a builds wrote, the only thing such a seat could be after.
+     * The set is exact in both directions, so a new **unscoped** seat — the config's
+     * (`app.snapsync.config`/`eventconfig`) brought back, say — fails this gate. Stated blind spot: reconstructing it
+     * **scoped** would not — scoped sites are only checked for the device-id seat's presence, never pinned as a set —
+     * which is narrow, since a scoped read cannot find the unscoped items pre-11a builds wrote, the only thing such a
+     * seat could be after.
      *
      * Adding, removing, or re-scoping an entry here is a deliberate change to this set and to
      * [DOCUMENTED_INVENTORY].

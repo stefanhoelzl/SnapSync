@@ -4,7 +4,7 @@ import app.snapsync.inbound.Running
 
 /**
  * The app process's **background time**: "keep this process running while I finish, and tell me when time is up"
- * (`docs/architecture.md`, "Background time is an outbound port named for the need"; decision record
+ * (`docs/architecture.md`, "Ports"; decision record
  * `changes/own-work-per-wake`, D3 and D5).
  *
  * A silent push and a background-transfer wake carry no expiry signal of their own, so the core takes a hold here no

@@ -27,8 +27,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 
 /**
- * **This device's membership** (`docs/architecture.md`, "Storage") — the `membership` row of the shared database, and
- * every write that changes it. Both processes read it; the app writes it.
+ * **This device's membership** (`docs/architecture.md`, "Data and cross-process") — the `membership` row of the shared
+ * database, and every write that changes it. Both processes read it; the app writes it.
  *
  * Reinstalling is leaving: the database dies with the install, so a reinstalled device reads not joined and rejoins
  * only by opening the invite again.

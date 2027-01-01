@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * State whose changes start work (`docs/patterns.md`, "Observation"): a grant that changed, a selection the member
+ * State whose changes start work (`docs/patterns.md`, "Entry events"): a grant that changed, a selection the member
  * edited, a network that came back. Each emission is handed to an entry point, as the platform hands a delivery — so
  * it is labelled, contained and timed like one — and the next emission waits for that run to end.
  */

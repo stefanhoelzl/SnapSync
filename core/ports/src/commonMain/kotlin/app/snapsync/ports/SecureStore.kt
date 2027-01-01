@@ -16,7 +16,7 @@ package app.snapsync.ports
  * "no value stored": the device id then **minted a new UUID** on a locked device (the build-297 crash; had the
  * write succeeded, a *new identity*, orphaning the device's byte partition and its ledger). So "absent" and "I could
  * not look" are different answers, and [SecureStoreRead] refuses to conflate them (`docs/architecture.md`,
- * "Absence is never silent").
+ * "Errors and containment").
  *
  * Writes answer a [WriteOutcome] instead of throwing: a service decides what a refused write means (the device id
  * is then unavailable and never used unsaved; an attestation token is not accepted). A [write] may **replace by
@@ -72,7 +72,7 @@ sealed interface SecureStoreRead {
  *
  * Three members rather than a boolean because [RESTRICTED] and [UNREPORTED] are different facts even
  * though they drive the same action. Collapsing them would be a collapse nobody chose (law
- * `docs/architecture.md`, "Absence is never silent").
+ * `docs/architecture.md`, "Errors and containment").
  */
 enum class StoredProtection {
 

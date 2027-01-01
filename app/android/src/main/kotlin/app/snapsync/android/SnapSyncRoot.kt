@@ -51,7 +51,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
 /**
- * **The Android composition root** (`docs/architecture.md`, "The composition layer"): ONE per process, built in
+ * **The Android composition root** (`docs/architecture.md`, "Composition and shells"): ONE per process, built in
  * `Application.onCreate` — the shared host composition (`composeApp`, whose first act sets the process up) over the
  * ports this build's adapter set hands back ([platformAdapters]) and nothing else. Android runs the activity,
  * the workers and the push service in this one process, so they are all entry ports on this one

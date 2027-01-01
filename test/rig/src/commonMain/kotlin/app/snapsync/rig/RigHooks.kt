@@ -80,7 +80,7 @@ class RigHooks(
     /**
      * The shared vocabulary entries ([RigVocabulary]) this host REFUSES, each with its reason. Everything this
      * host wires is honoured; everything it refuses is listed here; `GET /device` answers both, and names any
-     * entry that is neither (`docs/testing.md`, "One control protocol, served by two hosts").
+     * entry that is neither (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)").
      */
     val refusals: Map<String, String> = emptyMap(),
     /**

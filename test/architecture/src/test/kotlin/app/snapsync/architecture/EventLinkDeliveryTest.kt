@@ -109,7 +109,7 @@ class EventLinkDeliveryTest {
 
     /**
      * The cold half records the connection even when it carries NOTHING (`docs/architecture.md`,
-     * "The Swift shell keeps the event link's delivery seam"; law "Absence is never silent").
+     * "Platform, runtime identity and containment"; law "Absence is never silent").
      *
      * The forwarding rule below cannot express this: it asks whether a Kotlin call is *present* in the
      * function, and the cold hook's `onLaunchActivity` call is present while sitting inside a `forEach`
@@ -139,8 +139,8 @@ class EventLinkDeliveryTest {
     }
 
     /**
-     * **SwiftUI's delivery path** (`docs/architecture.md`, "The Swift shell keeps the event link's
-     * delivery seam"; spec `sync-status`).
+     * **SwiftUI's delivery path** (`docs/architecture.md`, "Platform, runtime identity and containment"; spec
+     * `sync-status`).
      *
      * `.onOpenURL` on the `WindowGroup` is what carries a link opened while the app is ALREADY RUNNING
      * on iOS 18.7.9, where the scene delegate's continuation never arrives however the link was opened

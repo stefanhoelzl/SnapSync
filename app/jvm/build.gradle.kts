@@ -1,7 +1,7 @@
-// `:app:jvm` (`docs/architecture.md`, `docs/testing.md` "The JVM root"): the JVM composition root — what `:app:ios`
-// is to the phone, for the JVM test equipment. It composes the app exactly as the iOS root does — `startProcess`,
-// then `composeApp` — over the adapters its CALLER chooses (the mocks, real JVM storage, the real `api/`), and
-// models process death as `relaunch()`: the per-process faces are rebuilt over the same durable state.
+// `:app:jvm` (`docs/architecture.md`, `docs/testing.md` "The JVM root (`:app:jvm`)"): the JVM composition root — what
+// `:app:ios` is to the phone, for the JVM test equipment. It composes the app exactly as the iOS root does —
+// `startProcess`, then `composeApp` — over the adapters its CALLER chooses (the mocks, real JVM storage, the real
+// `api/`), and models process death as `relaunch()`: the per-process faces are rebuilt over the same durable state.
 //
 // Wiring only, and gated as a shell (`detektAppShell`): no levers, no test DSL, no decision. The levers are the
 // mocks' operator faces; the callers are the control channel's JVM host and the desktop harness.

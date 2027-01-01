@@ -39,7 +39,7 @@ kotlin {
             // their own engine (Darwin on device, MockEngine in the world/harness), so the type is API.
             api(libs.ktor.client.core)
             implementation(libs.kotlinx.serialization.json)
-            // TimeZone appears in SystemTimeZone's override of the `TimeZoneSource` port (step 9).
+            // The dates' time zones.
             implementation(libs.kotlinx.datetime)
         }
         commonTest.dependencies {
@@ -83,10 +83,9 @@ kotlin {
 // ---- The live edge (`docs/architecture.md`; the backend contracts' `Live` bindings) --------------
 //
 // `jvmTest` launches the REAL backend (`api/src/dev/serve.ts --ephemeral`) through `LiveEdge`, so `deno` on
-// PATH is a prerequisite of `./gradlew build` (`docs/testing.md`, "The canonical check and its
-// Kotlin/Native half"). `snapsync.live-edge` keeps that honest: the `local` deployment is resolved first, and the
-// backend's sources are inputs of the test task, so a change touching only `api/` re-runs the contracts that exist
-// to catch it.
+// PATH is a prerequisite of `./gradlew build` (`docs/testing.md`, "The checks"). `snapsync.live-edge` keeps that
+// honest: the `local` deployment is resolved first, and the backend's sources are inputs of the test task, so a change
+// touching only `api/` re-runs the contracts that exist to catch it.
 liveEdge.consumedBy(tasks.named<Test>("jvmTest"))
 transferFixture.consumedBy(tasks.named<Test>("jvmTest"))
 

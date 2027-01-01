@@ -219,7 +219,7 @@ class Acts internal constructor(
     /**
      * Starts [act] beside the behaviour — an operating-system call that does not return while the app is held, as an
      * extension's invocation whose walk is held — and returns once the host has announced it. Every act lands only when
-     * the app may take it (`docs/testing.md`, "An act lands when the app is quiet"), so the behaviour's next act lands
+     * the app may take it (`docs/testing.md`, "How a test waits"), so the behaviour's next act lands
      * after this one, at the next such point: where the call left the app parked. Join the answer to wait for its end.
      */
     suspend fun beside(act: suspend Acts.() -> Unit): Job = besides(act)

@@ -9,13 +9,12 @@ plugins {
 
 // The dev/test CONTROL CHANNEL (`:test:rig`) — an HTTP server that runs INSIDE the iOS app so an agent
 // can force OS-callback entry points and read live state over `usbmux forward`. Its protocol is specified
-// (`docs/testing.md`, "One control protocol, served by two hosts") and its JVM host is tested in
+// (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)") and its JVM host is tested in
 // the canonical check; beyond that it is honest for the reason it always was: every surface is a projection
 // of a contract specified elsewhere
 // (`/state` is a compiler-generated encoder over the real `UiState`, `/trigger` invokes the real
-// `@PlatformEntry` members, `/logs` passes `DeviceLogSource.tail` through verbatim), so there is no
-// second way-to-drive that can rot or lie. Decision record:
-// `openspec/changes/.../add-rig-control-channel/design.md`.
+// `@PlatformEntry` members, `/logs` passes a log file's tail through verbatim), so there is no second way-to-drive
+// that can rot or lie. Decision record: `openspec/changes/.../add-rig-control-channel/design.md`.
 //
 // WITHHOLDING ARGUMENT (`docs/architecture.md`, "The module set: three groups"): this is
 // the ONLY module permitted to depend on `ktor-server-*`. A server import anywhere else is a compile
@@ -26,7 +25,7 @@ plugins {
 // not a stub, not an inert branch. That is why no user-observable outcome changes: nothing shipped
 // can observe this module or the env var its hook reads.
 //
-// TWO HOSTS, ONE PROTOCOL (`docs/testing.md`, "One control protocol, served by two hosts").
+// TWO HOSTS, ONE PROTOCOL (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)").
 // `commonMain` is the server, the routes, the state projection, the closed verb vocabulary and every command
 // table both hosts share. `iosMain` + `src/hook/` are the app host (above). `jvmMain` is the JVM host: the
 // app the JVM root (`:app:jvm`) composes over the mocks — the same `composeApp` the iOS root calls — handed

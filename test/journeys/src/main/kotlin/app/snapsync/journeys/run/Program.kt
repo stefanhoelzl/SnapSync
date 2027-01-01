@@ -9,7 +9,7 @@ import java.io.File
 import java.io.PrintStream
 
 // `journeys <command> [--<flag> <value>…]`: the device runs of the `journeys (ios|android)` CI jobs, and their
-// reproduction on a Mac or this box (`docs/testing.md`, "All-real journeys are the contracts' safety net").
+// reproduction on a Mac or this box (`docs/testing.md`, "Journeys: the contracts' safety net").
 
 /** What runs the journeys: JUnit, in this program's own JVM. The journeys' source set supplies it. */
 fun interface JourneyRunner {

@@ -24,7 +24,7 @@ import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.ports.Databases
 import app.snapsync.ports.DbResult
 
-/** The download store's database file — runtime identity (`docs/architecture.md`, "Storage"). */
+/** The download store's database file — runtime identity (`docs/architecture.md`, "Data and cross-process"). */
 const val DOWNLOADS_DB_NAME: String = "downloads.db"
 
 /**

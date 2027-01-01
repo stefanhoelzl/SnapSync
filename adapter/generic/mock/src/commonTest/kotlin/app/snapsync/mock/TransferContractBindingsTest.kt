@@ -46,8 +46,7 @@ import app.snapsync.ports.UploadTarget
 import kotlin.test.Test
 
 /**
- * The two transfer mocks, held to the contracts the app's `URLSession` adapters satisfy (`docs/testing.md`, "The
- * transfer mocks are the transfer contracts' Fake bindings").
+ * The two transfer mocks, held to the contracts the app's `URLSession` adapters satisfy (`docs/testing.md`, "Mocks").
  *
  * A mock has no network, so each binding PLAYS it — the role the loopback fixture server plays for the live bindings.
  * It answers every transfer the way the clause's route says, through the mock's own operator face: an accepting upload

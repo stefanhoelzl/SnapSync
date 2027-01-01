@@ -121,7 +121,7 @@ object EntryNames {
     /** `app.snapsync.entrypoints.OnForeground -> p13:` */
     private val CLASS_LINE = Regex("""(\S+) -> (\S+):""")
 
-    /** A member line's qualified original owner: `14:19:void app.snapsync.entrypoints.OnTap.run(…)` names `OnTap`. */
+    /** A member line's qualified original owner: `14:19:void app.snapsync.entrypoints.OnLink.run(…)` names `OnLink`. */
     private val QUALIFIED_MEMBER = Regex("""([\w$]+(?:\.[\w$]+)+)\.[\w$<>]+\(""")
 
     private val ANNOTATIONS_OF = Regex("""Class #(\d+) annotations:""")

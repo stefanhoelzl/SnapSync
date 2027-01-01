@@ -45,7 +45,7 @@ import kotlin.time.TimeSource
 
 /**
  * The **loopback address, and the only bind address this module may name** (capability
- * `docs/architecture.md`, "A dev/test control channel binds the loopback address only").
+ * `docs/architecture.md`, "Platform, runtime identity and containment").
  *
  * The channel forces OS callbacks and exposes event state, and it runs on a phone attached to whatever
  * network it happens to be on. Widening this is a one-token edit that reads as fixing a connectivity
@@ -77,7 +77,7 @@ private val json = Json {
  *
  * Linked into `:app:ios` ONLY under `-Psnapsync.rig=true`; a production build contains none of this. The
  * same server is the JVM host's (`JvmRigHost`), over a world — one protocol, two hosts (capability
- * `docs/testing.md`, "One control protocol, served by two hosts"). Every surface is a mechanical
+ * `docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"). Every surface is a mechanical
  * projection of a contract that already exists elsewhere, so there is no second way-to-drive that can rot or lie.
  *
  * ## The core arrives as a THUNK, never a value
@@ -202,7 +202,7 @@ class RigServer(
             }
             get("/health") { call.traced { call.respondText(hooks.health(boundPort)) } }
             // What this host honours and refuses of the shared vocabulary (`docs/testing.md`,
-            // "One control protocol, served by two hosts").
+            // "The control channel (`:test:rig`, `:test:control`)").
             get("/device") { call.traced { call.respondAdvertisement() } }
 
             // The upload receiver the upload-job contract's jobs are pointed at (`docs/architecture.md`): the OS's

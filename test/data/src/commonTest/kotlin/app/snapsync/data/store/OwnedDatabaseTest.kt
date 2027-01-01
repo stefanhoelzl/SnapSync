@@ -24,8 +24,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 /**
- * A store's own database (`docs/architecture.md`, "Storage"): a statement that fails on it is a value, the database stays
- * open, and a store that prepares nothing is opened as it is.
+ * A store's own database (`docs/architecture.md`, "Data and cross-process"): a statement that fails on it is a value,
+ * the database stays open, and a store that prepares nothing is opened as it is.
  */
 @OptIn(CompositionOnly::class)
 class OwnedDatabaseTest {

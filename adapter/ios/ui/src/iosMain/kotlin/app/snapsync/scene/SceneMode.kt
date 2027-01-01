@@ -52,7 +52,7 @@ sealed interface SceneMode {
     /**
      * How the device log names the resolved mode. The shell transcribes
      * this one resolved fact rather than branching a second time to describe itself
-     * (`docs/architecture.md`, "Shells are wiring only") — and it is the **verification** of the deferral:
+     * (`docs/architecture.md`, "Composition and shells") — and it is the **verification** of the deferral:
      * a background-woken process must record `deferred` and never `live` until it has been active.
      */
     val diagnosticName: String

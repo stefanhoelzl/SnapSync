@@ -68,7 +68,7 @@ internal sealed interface Returned {
 internal class Facts(
     /** Our classes this code constructs, or whose `object` instance it reads. */
     val builds: Set<String> = emptySet(),
-    /** Enum entries it reads, as `EnumFqn.ENTRY`. */
+    /** Enum entries it reads, as the enum's qualified name and the entry's. */
     val enumEntries: Set<String> = emptySet(),
     val calls: List<CallRef> = emptyList(),
     /** Values entering unseen, of a type the walk weighs against the answer. */

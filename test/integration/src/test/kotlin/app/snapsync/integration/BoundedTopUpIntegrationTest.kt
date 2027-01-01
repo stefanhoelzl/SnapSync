@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 
 /**
  * A backlog larger than the platform's job limit drains, each cycle creating until the platform refuses — over the
- * **real** stack (the same `snapSyncApp` core the device shells call), driven through the control protocol.
+ * **real** stack (the same `composeApp` the device shells call), driven through the control protocol.
  *
  * Resolving a ledger row to an uploadable resource is a synchronous platform round-trip that nothing can interrupt
  * (measured on device, SE2 / iOS 26.6, 2026-09-22: ~4.5 ms per request + ~3.45 ms per photo). The cycle therefore
@@ -18,8 +18,8 @@ import kotlin.test.assertEquals
  * (decision records `changes/both-uploaders-active` D9, `changes/selection-is-the-walk` D5).
  *
  * The resolve counts themselves — at most one wasted resolve per refusal, and one resolve for a cycle whose every
- * slot is busy — are PhotoKit call counts with nothing outside the app to observe them; they are `UploadCycleTest`'s
- * `a_refusal_stops_the_pass_with_no_further_resolve` and `a_full_platform_reports_work_remaining`.
+ * slot is busy — are PhotoKit call counts with nothing outside the app to observe them; they are
+ * `UploadUseCasesTest`'s.
  */
 @Verifies(
     spec = "delivery",

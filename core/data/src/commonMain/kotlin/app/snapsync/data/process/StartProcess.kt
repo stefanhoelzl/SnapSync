@@ -18,8 +18,8 @@ class StartedProcess internal constructor(
 )
 
 /**
- * **The first act of every process**, before it composes anything else and exactly once (`docs/architecture.md`, "The
- * composition layer"). In order, each for a reason:
+ * **The first act of every process**, before it composes anything else and exactly once (`docs/architecture.md`,
+ * "Composition and shells"). In order, each for a reason:
  * 1. The log's writers, where this process owns the logging globals: **a process that supplies log sinks owns them** —
  *    `Log`'s writers — so nothing below logs into the void. A process that supplies none leaves them alone: a JVM
  *    hosts many "processes" in one VM, where they are VM-global, and a composition there must not take them over

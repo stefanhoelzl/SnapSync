@@ -1,7 +1,7 @@
 package app.snapsync.ports
 
 /**
- * Where a file lives, as far as the core can say it (`docs/architecture.md`, "Paths are area-relative"). The
+ * Where a file lives, as far as the core can say it (`docs/architecture.md`, "Data and cross-process"). The
  * adapter maps each area to a platform directory; a path inside an area is relative, so no absolute platform
  * path is ever stored or compared by the core.
  */
@@ -15,7 +15,7 @@ enum class FileArea {
 
 /**
  * One file operation's answer. "Nothing is there" and "I could not look" are different answers, and a reader
- * that acts on absence needs to know which it got (`docs/architecture.md`, "Absence is never silent"):
+ * that acts on absence needs to know which it got (`docs/architecture.md`, "Errors and containment"):
  *
  * - [NotFound] — the file (or a directory on its path) does not exist. Only a definite absence answers this.
  * - [AreaUnavailable] — the area itself cannot be reached (a build without the App-Group entitlement).

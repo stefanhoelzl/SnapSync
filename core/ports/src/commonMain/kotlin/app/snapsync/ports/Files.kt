@@ -2,8 +2,7 @@ package app.snapsync.ports
 
 /**
  * **The platform's file system, by area** — one external system, and nothing decided here (`docs/architecture.md`,
- * "Ports are one external system each"). What a file holds, and what its absence means, are the services'
- * business (`:core:services`).
+ * "Ports"). What a file holds, and what its absence means, are the data layer's business.
  *
  * Every path is **relative to its [FileArea]**, `/`-separated; the adapter alone resolves an area to a platform
  * directory, so no absolute platform path is stored by the core (a restored or migrated device may place the

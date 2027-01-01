@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
  * answers, the grant's admission, the capture-date cutoff, the job's retry, the presence walk, and a storage reset
  * healed by the next join.
  *
- * What each ledger row holds on the way is the app's own bookkeeping; `UploadCycleTest` (`:test:feature`) pins it.
+ * What each ledger row holds on the way is the app's own bookkeeping, pinned in `:test:data`.
  */
 class UploadCycleIntegrationTest {
 

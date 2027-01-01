@@ -22,13 +22,13 @@ import kotlin.coroutines.CoroutineContext
  *
  * On a simulator the OS never invokes the upload extension, so its root is never entered and the shipping
  * tier's cycle cannot run there at all. The channel invokes that root directly instead. Everything the
- * cycle touches is real — the shared `uploadCore`, the entry gate, the ledger, PhotoKit discovery, the
- * selection policy, the backend — except the OS's upload-job subsystem, which that target substitutes
- * because reaching it there is fatal rather than merely unscheduled.
+ * cycle touches is real — the shared `UploadGraph`, the entry gate, the ledger, PhotoKit discovery, the selection
+ * policy, the backend — except the OS's upload-job subsystem, which that target substitutes because reaching it there
+ * is fatal rather than merely unscheduled.
  *
- * It invokes the **real** root, not a copy of its wiring: nothing here rebuilds `UploadPorts`, so a
- * scenario driven from this channel exercises the composition the appex actually assembles, including its
- * boot banner, its process-lifetime singletons, its `runBlocking` and its pending→`PROCESSING` requeue.
+ * It invokes the **real** root, not a copy of its wiring: nothing here rebuilds `ExtensionPorts`, so a scenario
+ * driven from this channel exercises the composition the appex actually assembles, including its boot banner, its
+ * process-lifetime singletons, its `runBlocking` and its pending→`PROCESSING` requeue.
  *
  * On a **device** this same service drives the **real** OS job queue, because the substitution is a property
  * of the compilation target rather than of the caller. Forcing a cycle on demand there — instead of waiting

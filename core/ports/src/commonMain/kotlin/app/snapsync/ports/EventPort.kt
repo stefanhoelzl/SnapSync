@@ -3,8 +3,8 @@ package app.snapsync.ports
 import app.snapsync.inbound.CompositionOnly
 
 /**
- * An event port (`docs/patterns.md`, "Event ports"): the platform delivers what happened through the [H] handlers a
- * composition hands it — each one an inbound kind (`Inbound`, `Background`, `Answered`), implemented by an entry
+ * An event port (`docs/patterns.md`, "The inbound kinds"): the platform delivers what happened through the [H] handlers
+ * a composition hands it — each one an inbound kind (`Inbound`, `Background`, `Answered`), implemented by an entry
  * point.
  */
 interface EventPort<H> : Port {

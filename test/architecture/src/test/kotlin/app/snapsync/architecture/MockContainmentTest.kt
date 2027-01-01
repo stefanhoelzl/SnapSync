@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **No shipped binary links a mock** (`docs/architecture.md`, "A build-time-only module is contained by compilation";
+ * **No shipped binary links a mock** (`docs/architecture.md`, "Platform, runtime identity and containment";
  * `docs/testing.md`, "Launch-time adapters").
  *
  * `:adapter:generic:mock` compiles for `iosArm64` so a RIG build of the app can hand a launch-time adapters' mocked

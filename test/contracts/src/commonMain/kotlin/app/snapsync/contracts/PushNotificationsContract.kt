@@ -33,8 +33,8 @@ class PushOs(
 class PushUnderTest(val push: PushNotifications, val os: PushOs? = null)
 
 /**
- * What the push entry promises (`docs/architecture.md`, "entry ports"): an ask for a token is answered — a token or a
- * failure, never silence — and a token and a message the service delivers reach the handlers, the message with the
+ * What the push entry promises (`docs/architecture.md`, "Inbound and entry"): an ask for a token is answered — a token
+ * or a failure, never silence — and a token and a message the service delivers reach the handlers, the message with the
  * completion the app releases once its work is done. What a push RUNS is the composition's.
  */
 object PushNotificationsContract : Contract<PushState, PushUnderTest>("PushNotifications") {

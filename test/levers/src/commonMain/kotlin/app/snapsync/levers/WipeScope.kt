@@ -5,9 +5,8 @@ import kotlinx.serialization.Serializable
 /**
  * What a wipe may delete.
  *
- * It was a sealed `WipeRequest` parsed from a launch variable, then a query string a host parsed; now it is the
- * type of the call, so a mistyped scope is refused by the caller's own decoding (the `rig` CLI names what is
- * accepted) before anything reaches a host. That matters more here than anywhere: the wipe **cannot be undone**.
+ * It is the type of the call, so a mistyped scope is refused by the caller's own decoding (the `rig` CLI names what
+ * is accepted) before anything reaches a host. That matters more here than anywhere: the wipe **cannot be undone**.
  */
 @Serializable
 enum class WipeScope(val includesAssets: Boolean, val includesAlbums: Boolean) {

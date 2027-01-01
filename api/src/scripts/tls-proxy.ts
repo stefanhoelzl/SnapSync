@@ -1,5 +1,5 @@
 // deno-lint-ignore-file no-console -- a command-line tool, never part of the edge script; its console is its interface.
-// A LOOPBACK TLS FRONT for the migration rehearsal's local libSQL server (`docs/deployment.md`, "Gates").
+// A LOOPBACK TLS FRONT for the migration rehearsal's local libSQL server (`docs/deployment.md`, "Gates (pre-merge) and the deploy workflow (post-merge)").
 //
 // `bunny db migrations apply` refuses any URL that is not encrypted — it accepts `libsql://`, `https://` and
 // `wss://` only, and has no flag to lift that (read out of the CLI: the check is unconditional). A local

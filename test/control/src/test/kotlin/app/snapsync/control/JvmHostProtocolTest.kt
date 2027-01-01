@@ -50,7 +50,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The control protocol's JVM host, driven the way any caller drives either host: through [RigClient] and nothing
- * else (`docs/testing.md`, "One control protocol, served by two hosts").
+ * else (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)").
  *
  * What this proves is the PROTOCOL's fidelity to the application — the routes, the compiler-generated state
  * encoding, the vocabulary's advertisement and refusals, the lanes entry points run on, the client — over both of
@@ -70,7 +70,7 @@ class JvmHostProtocolTest {
 
     /**
      * The host a test drives is the phone's: its status host observes the version refusal, which the JVM host once
-     * left out when it assembled its own (`docs/architecture.md`, "The composition layer").
+     * left out when it assembled its own (`docs/architecture.md`, "Composition and shells").
      */
     @Test
     fun a_refused_build_reaches_the_update_required_screen() = onHost { client ->
@@ -398,8 +398,9 @@ class JvmHostProtocolTest {
     }
 
     /**
-     * A relaunch is process death (`docs/testing.md`, "The JVM root"): the new app finds exactly what the device keeps
-     * — the membership, the photo library, the operating system's upload jobs — and composes everything else anew.
+     * A relaunch is process death (`docs/testing.md`, "The JVM root (`:app:jvm`)"): the new app finds exactly what the
+     * device keeps — the membership, the photo library, the operating system's upload jobs — and composes everything
+     * else anew.
      */
     @Test
     fun a_relaunch_keeps_what_the_device_keeps() = onHost { client ->

@@ -163,7 +163,7 @@ sealed interface Layer {
         /**
          * The oldest version the backend serves, when it named one. `null` when the refusal carried no
          * version — the screen then states that an update is needed without naming one, which is true,
-         * rather than showing a number nobody sent (`docs/architecture.md`, "Absence is never silent").
+         * rather than showing a number nobody sent (`docs/architecture.md`, "Errors and containment").
          */
         val minimumVersion: String? = null,
         /**
@@ -327,7 +327,7 @@ sealed interface Layer {
          * delivered link, and a member who scans a bad QR while already joined was told nothing at all —
          * the message was set, and the joined layer had nowhere to render it. "Nothing happened" and
          * "that code wasn't valid" are different answers, and the member could only see the first
-         * (`docs/architecture.md`, "Absence is never silent").
+         * (`docs/architecture.md`, "Errors and containment").
          */
         val notice: ScreenMessage? = null,
         /**
@@ -357,10 +357,8 @@ sealed interface Layer {
 /**
  * The rename dialog's condition, as the screen renders it.
  *
- * The reduction's own vocabulary, not the feature's: `RenameStatus.Failed` carries a REASON, and turning
- * a reason into words is a presentation job — the same one `CreationStatus.Failed` gets, whose copy is
- * formatted here too. Having one of the pair formatted in the reduction and the other in a composable
- * was the inconsistency this replaces.
+ * The reduction's own vocabulary, not the feature's: `RenameStatus.Failed` carries a REASON, and turning a reason
+ * into words is a presentation job, done in the reduction as the creation's failure is.
  */
 @Serializable
 sealed interface RenameState {

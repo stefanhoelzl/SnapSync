@@ -108,10 +108,10 @@ suspend fun wipeGallery(
  * Delete everything in scope in **one** change block, **without blocking a thread**.
  *
  * This uses `performChanges` with a completion handler rather than `performChangesAndWait`, and the
- * difference is not stylistic. The `AndWait` variant blocks its calling thread until the user answers the
- * platform's confirmation — an unbounded wait on human input, inside a `suspend` function, which is
- * precisely what suspension exists to avoid. Here the caller suspends and its thread is returned to the
- * pool; nothing is held while the alert is on screen.
+ * difference is not stylistic. The waiting variant blocks its calling thread until the user answers the platform's
+ * confirmation — an unbounded wait on human input, inside a `suspend` function, which is precisely what suspension
+ * exists to avoid. Here the caller suspends and its thread is returned to the pool; nothing is held while the alert
+ * is on screen.
  *
  * **The wait is unbounded, deliberately.** It was bounded — 120 s, then 15 min — on the reasoning that
  * "an unbounded wait collapses two very different answers into one silence": not tapped yet, versus never

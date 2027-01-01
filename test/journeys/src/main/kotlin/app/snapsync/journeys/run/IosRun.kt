@@ -30,7 +30,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The simulator app's port contracts, then the all-real journeys on the same app — `journeys (ios)`, and its
- * reproduction on a Mac session (`docs/architecture.md`, "In-app hosts CI can reach are run live over the rig"). Built
+ * reproduction on a Mac session (`docs/testing.md`, "How each host is run"). Built
  * before, by `scripts/journeys-build ios`: the rig app for the simulator, ad-hoc signed (an unsigned build has no App
  * Group), and this program; every Gradle and Kotlin daemon stopped, so nothing overlaps the run.
  *
@@ -46,7 +46,7 @@ import kotlin.time.Duration.Companion.seconds
  * Then every contract the app registers under the full grant; the journeys, against the app and the local backend;
  * and, one launch per grant, the contracts under each grant short of full (a partial selection, a refusal, never
  * asked), those that must run in the background behind Settings. It FAILS on: any outcome that fails a run —
- * `Failed(`, `Diverged(`, `NotWithin(` (`docs/architecture.md`, "Outcomes are explicit and none is silent") — any
+ * `Failed(`, `Diverged(`, `NotWithin(` (`docs/testing.md`, "Outcomes") — any
  * refusal, an empty registry, an app that never publishes its rig port or is baked for another backend, an
  * incomplete advertisement, a backend or fixture that never answers, and any journey failure.
  */

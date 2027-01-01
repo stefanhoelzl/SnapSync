@@ -156,7 +156,7 @@ internal class HostThreads private constructor(
 
 /**
  * Every act: a task of [lane], announced to [events] before it does anything — queued only once the [loop] may take it
- * (`docs/testing.md`, "An act lands when the app is quiet"). So an act never lands between two of the app's tasks at a
+ * (`docs/testing.md`, "How a test waits"). So an act never lands between two of the app's tasks at a
  * point the test thread's timing picks, and the same behaviour runs the same order of tasks on every run. A test that
  * means to act while the app is mid-way holds it there: a held call is parked, and a parked app is quiet.
  */

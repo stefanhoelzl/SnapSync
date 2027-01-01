@@ -67,7 +67,7 @@ import app.snapsync.ios.registry.extensionRegistry as platformExtensionRegistry
  * scope recreation (multi-window, reset/logout) is ever needed.
  *
  * Assembly is lazy so it runs once on first view creation, and it goes through the SHARED
- * composition (`composeApp`, `docs/architecture.md` "The composition layer"): this root
+ * composition (`composeApp`, `docs/architecture.md` "Composition and shells"): this root
  * constructs the platform adapters and hands them as [AppPorts]; the feature graph — status
  * sources, attestation, join/leave/create, downloads, the upload arm — is composed in
  * `:core:composition:app` as [app]. `permission` and `config` are each passed as both their ports (one
@@ -82,11 +82,11 @@ import app.snapsync.ios.registry.extensionRegistry as platformExtensionRegistry
  * shipped a provision path that destroyed its ledger and started nothing.
  *
  * **The OS entries are the adapters'.** Every callback the Swift shell forwards reaches an entry port's adapter in
- * one line — `Lifecycle`, `Links`, `PushNotifications`, `Ui` (`docs/architecture.md`, "Events arrive through
- * `listen`") — and what a delivery runs is the composition's handler, registered as the graph is composed. So which
- * own work an entry runs, how its completion is held and when the tail runs are written once, in `compose/`, and
- * pinned by the world's entry tests. What stays here is what only a root can do: build the adapters
- * and the build's adapter set (`platformAdapters()`), and compose at launch (`onLaunch`).
+ * one line — `Lifecycle`, `Links`, `PushNotifications`, `Ui` (`docs/architecture.md`, "Inbound and entry") — and what a
+ * delivery runs is the composition's handler, registered as the graph is composed. So which own work an entry runs, how
+ * its completion is held and when the tail runs are written once, in `compose/`, and pinned by the world's entry tests.
+ * What stays here is what only a root can do: build the adapters and the build's adapter set (`platformAdapters()`),
+ * and compose at launch (`onLaunch`).
  */
 object SnapSyncRoot {
 
@@ -119,7 +119,7 @@ object SnapSyncRoot {
 
     private val log = Log("SnapSyncRoot")
 
-    // ── The OS fact → upload-mechanism PRESENCE (`docs/architecture.md`, "The composition layer") ──
+    // ── The OS fact → upload-mechanism PRESENCE (`docs/architecture.md`, "Composition and shells") ──
 
     // `internal` (not `private`) for the same single reason as [app]: the rig's contributed hook reports
     // this OS fact on `host.state()`, and reading the value the app actually resolved is the only
@@ -251,7 +251,7 @@ object SnapSyncRoot {
     /**
      * The adapters that differ between a production and a rig build — chosen at BUILD time: `platformAdapters()` is
      * compiled from this module's `src/prod` or, only under `-Psnapsync.rig=true`, from the control channel's
-     * (`docs/architecture.md`, "A build-time-only module is contained by compilation"). No flag is read here. Built
+     * (`docs/architecture.md`, "Platform, runtime identity and containment"). No flag is read here. Built
      * before the process's ports, because the clock, the files and the crash reporter the process starts with are its.
      */
     private val adapters: PlatformAdapters = platformAdapters(real, processMetrics)
@@ -296,7 +296,7 @@ object SnapSyncRoot {
     private val scope = CoroutineScope(SupervisorJob() + compositionLane + RootScopeFailures())
 
     /**
-     * The composed app graph (`docs/architecture.md`, "The composition layer"): this root supplies ports and nothing
+     * The composed app graph (`docs/architecture.md`, "Composition and shells"): this root supplies ports and nothing
      * else. Composing builds no store's contents and opens none (the locked-background-launch property), and the status
      * host is not on it: only a foreground, a live screen or a tap assembles one.
      */
@@ -377,8 +377,7 @@ object SnapSyncRoot {
 
     /**
      * The scene connected, carrying [activities] restored/continued `NSUserActivity` values —
-     * recorded **unconditionally, zero included** (`docs/architecture.md`, "Absence is never
-     * silent").
+     * recorded **unconditionally, zero included** (`docs/architecture.md`, "Errors and containment").
      *
      * The Swift cold hook's only Kotlin call used to sit *inside* its `forEach` over
      * `connectionOptions.userActivities`, so a scene connecting with an empty array recorded
@@ -473,8 +472,8 @@ object SnapSyncRoot {
      *
      * SwiftUI hands the modifier a resolved `URL`, not an `NSUserActivity`, so this does NOT go through
      * [deliverUserActivity]: there is no activity type to filter and nothing to widen. The
-     * `absoluteString` goes to the same [onOpenUrl] door every other path uses, so the tested `model/`
-     * codec still decides what the URL is — a foreign origin is rejected there, as it always was.
+     * `absoluteString` goes to the same door every other path uses, so the tested `InviteLinkText` decides what the
+     * URL is — a foreign origin is rejected there.
      *
      * Its own entry name matters more here than anywhere: this path and [onLaunchActivity] both fire on
      * a cold launch, so a dump has to be able to COUNT deliveries. The gate absorbs the duplicate;

@@ -49,7 +49,7 @@ import app.snapsync.entrypoints.OnTerminate
 import app.snapsync.scheduling.Runtime
 
 /**
- * **The upload extension's graph** (`docs/architecture.md`, "The composition layer") — only what an upload pass
+ * **The upload extension's graph** (`docs/architecture.md`, "Composition and shells") — only what an upload pass
  * needs, wiring only. It can only be built over a started process ([StartedProcess]), and what this process builds
  * differently from the app's uploader is declared as the restricted type, each deliberately:
  * - the identity is **read-only** ([StoredDeviceIdentity]) — this process neither mints nor adopts: guessing is what

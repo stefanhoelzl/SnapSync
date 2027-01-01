@@ -34,7 +34,7 @@ class PhotoAccess(val gallery: Gallery)
  *
  * Only the reading is contracted: `SystemUi.openSettings` hands the user to another surface, and what the user
  * chooses there is read back only afterwards — no outcome a run can reach
- * (`docs/architecture.md`, "An authorization the process cannot give itself is a precondition of the run").
+ * (`docs/testing.md`, "Hosts").
  * Asking for access is contracted by `GalleryContract`.
  */
 object PhotoAccessContract : Contract<PhotoAccessState, PhotoAccess>("PhotoAccess") {

@@ -8,8 +8,8 @@ import kotlin.test.fail
 
 /**
  * **The Kotlin shells hold zero unpinned decisions — and the pins are inventoried, exactly**
- * (`docs/architecture.md`, "The shell gates"; law: `docs/architecture.md` "Shells are
- * wiring only"). Armed permanently at the migration finale, when the shells reached zero.
+ * (`docs/architecture.md`, "Composition and shells"; law: `docs/architecture.md` "Composition and shells"). Armed
+ * permanently at the migration finale, when the shells reached zero.
  *
  * The gate itself is `detektAppShell` (root build): `CyclomaticComplexMethod` at threshold 2 over
  * the production `:app:*` iOS sources, `ignoreFailures = false`, wired into `check` — a new branch
@@ -56,8 +56,7 @@ class KotlinShellGuardTest {
      *
      * `test/rig/src/hook` lives in `:test:rig`'s tree but is compiled INTO `:app:ios` under
      * `-Psnapsync.rig=true`, so it is shell source and is gated as such rather than exempted
-     * (`docs/architecture.md`, "Source contributed into a shell's source set is shell
-     * source for the gates").
+     * (`docs/architecture.md`, "Composition and shells").
      */
     private val shellSourceRoots: List<String> = run {
         val build = SourceScan.text("build-logic/src/main/kotlin/app/snapsync/buildlogic/QualityPlugin.kt")

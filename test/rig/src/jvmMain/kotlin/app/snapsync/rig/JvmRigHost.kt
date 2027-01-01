@@ -29,8 +29,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * The control channel's **JVM host** (`docs/testing.md`, "One control protocol, served by two hosts"): the unchanged
- * [RigServer], over the app the JVM root composes (`:app:jvm`'s [JvmApp] — the same `composeApp` the iOS root
+ * The control channel's **JVM host** (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"): the
+ * unchanged [RigServer], over the app the JVM root composes (`:app:jvm`'s [JvmApp] — the same `composeApp` the iOS root
  * calls) over the device as mocks ([JvmMocks]).
  *
  * A hook, not a second server. What this host adds is only what the iOS rig adds on its side: the composition lane,

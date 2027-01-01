@@ -26,8 +26,8 @@ import kotlin.time.TimeSource
 
 /*
  * `UIApplication`'s background-task pair as TEXT — the two calls and the expiry the system delivers — and the entitled
- * device's binding of `BackgroundTimeContract` with the app on the home screen (`docs/architecture.md`, "Hosts CI cannot
- * reach are recorded at the operating-system boundary and replayed on every build").
+ * device's binding of `BackgroundTimeContract` with the app on the home screen (`docs/testing.md`, "Record and
+ * replay").
  *
  * Compiled into this module's `iosMain` only under `-Psnapsync.rig=true` (where the device records), and into `iosTest`
  * otherwise (where CI replays) — one file, so the recorder and the replayer cannot spell a call differently.

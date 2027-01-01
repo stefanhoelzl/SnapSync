@@ -4,7 +4,7 @@ import kotlin.jvm.JvmInline
 
 /**
  * What a gallery read produced: the answer, or the statement that the gallery cannot be read at all right now
- * (`docs/architecture.md`, "Absence is never silent").
+ * (`docs/architecture.md`, "Errors and containment").
  *
  * [NotReadable] is the platform's own fact — no grant that lets this process see the library — and never
  * "nothing matched": a read that found nothing is `Read(empty)`, a counted zero. What a read under a

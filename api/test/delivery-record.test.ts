@@ -1,5 +1,5 @@
 // The DELIVERY RECORD's facts the routes add to the request log (capability `privacy-security`; decision record
-// `changes/delivery-record`, D2; `docs/architecture.md`, "The delivery record"): a byte upload's attempt and the
+// `changes/delivery-record`, D2; `docs/architecture.md`, "The delivery record: the fields are a contract"): a byte upload's attempt and the
 // phone's stage times, the landing that completes a settled device's share, a download's start, a receiver's report
 // of what it downloaded and added, and an event's creation. The context every app request carries is
 // `request-log.test.ts`'s; the union read's and the upload probe's are `union-read.test.ts`'s and
