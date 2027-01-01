@@ -5,7 +5,7 @@ import platform.Foundation.NSData
 import platform.Foundation.NSError
 
 /**
- * **The operating-system boundary of [IosDeviceIntegrity]**: the four `DCAppAttestService` calls it makes, and
+ * **The operating-system boundary of [IosDeviceIntegrity]**: the three `DCAppAttestService` calls it makes, and
  * nothing else (`docs/architecture.md`, "Hosts CI cannot reach are recorded at the operating-system
  * boundary and replayed on every build").
  *
@@ -21,8 +21,6 @@ import platform.Foundation.NSError
  * its tests.
  */
 internal interface AppAttestApi {
-    fun isSupported(): Boolean
-
     fun generateKey(completion: (String?, NSError?) -> Unit)
 
     fun attestKey(keyId: String, clientDataHash: NSData, completion: (NSData?, NSError?) -> Unit)
@@ -33,8 +31,6 @@ internal interface AppAttestApi {
 /** The real App Attest. The only implementation a production build contains. */
 internal object SystemAppAttestApi : AppAttestApi {
     private val service: DCAppAttestService get() = DCAppAttestService.sharedService
-
-    override fun isSupported(): Boolean = service.isSupported()
 
     override fun generateKey(completion: (String?, NSError?) -> Unit) =
         service.generateKeyWithCompletionHandler(completion)

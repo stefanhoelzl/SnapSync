@@ -26,6 +26,7 @@ import app.snapsync.format.TokenText
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.mock.fixedClock
 import app.snapsync.mock.inMemorySecureStore
+import app.snapsync.ports.AttestResult
 import app.snapsync.ports.AttestationChain
 import app.snapsync.ports.DeviceIntegrity
 import app.snapsync.ports.HttpRequest
@@ -33,8 +34,8 @@ import app.snapsync.ports.HttpResult
 import app.snapsync.ports.HttpTransport
 import app.snapsync.ports.PlatformDeviceId
 import app.snapsync.ports.Proof
-import app.snapsync.ports.ProofFormat
-import app.snapsync.ports.ProveResult
+import app.snapsync.ports.ProofRefused
+import app.snapsync.ports.RenewResult
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.WriteOutcome
 import app.snapsync.testids.testDeviceId
@@ -54,7 +55,7 @@ internal fun bearer(text: String): BearerToken = TokenText.parse(text)
 /** The text of the token [this] holds, or `null`. */
 internal fun TokenRead.text(): String? = held()?.secret
 
-/** The platform's integrity service, scripted: App Attest's proofs, a chain where one is given. */
+/** The platform's integrity service, scripted: App Attest's proofs, or an Android key attestation where a chain is given. */
 internal class FakeKey(
     val supported: Boolean = true,
     var attestRefused: Boolean = false,
@@ -65,25 +66,27 @@ internal class FakeKey(
     var attested = 0
     var asserted = 0
 
-    override suspend fun prove(challenge: String, handle: String?): ProveResult =
-        if (handle != null) assert(handle) else attest()
-
-    private fun assert(handle: String): ProveResult {
+    override suspend fun renew(challenge: String, handle: String): RenewResult {
         asserted++
         return when {
-            !supported -> ProveResult.Refused.NotAvailable("no App Attest in this process")
-            assertRefused -> ProveResult.Refused.UnknownKey("the Secure Enclave key is gone")
-            else -> ProveResult.Ok(Proof(handle, ProofFormat.APP_ATTEST, byteArrayOf(4, 5, 6)))
+            !supported -> ProofRefused("no App Attest in this process")
+            assertRefused -> ProofRefused("the Secure Enclave key is gone")
+            else -> RenewResult.Ok(Proof.Renewal(handle, byteArrayOf(4, 5, 6)))
         }
     }
 
-    private fun attest(): ProveResult {
+    override suspend fun attest(challenge: String): AttestResult {
         attested++
         return when {
-            !supported -> ProveResult.Refused.NotAvailable("no App Attest in this process")
-            attestRefused -> ProveResult.Refused.Failed("Apple said no").also { generated++ }
-            else -> ProveResult.Ok(Proof("key-${++generated}", ProofFormat.APP_ATTEST, byteArrayOf(1, 2, 3), chain))
+            !supported -> ProofRefused("no App Attest in this process")
+            attestRefused -> ProofRefused("Apple said no").also { generated++ }
+            else -> AttestResult.Ok(fresh("key-${++generated}"))
         }
+    }
+
+    private fun fresh(handle: String): Proof.Attestation = when (chain) {
+        null -> Proof.AppAttest(handle, byteArrayOf(1, 2, 3))
+        else -> Proof.AndroidKey(handle, listOf(byteArrayOf(1, 2, 3)), chain)
     }
 }
 
@@ -267,12 +270,6 @@ internal fun refusingToken(store: CredentialStore) = object : ScriptedStore(stor
 /** A store whose key id cannot be read. */
 internal fun unreadableKeyId(store: CredentialStore) = object : ScriptedStore(store) {
     override fun keyId(): KeyIdRead = KeyIdRead.Unavailable("keychain locked")
-}
-
-/** An Android device's Keystore, whose fresh proof is a chain that is not whole DER. */
-internal class BrokenChainKey : DeviceIntegrity {
-    override suspend fun prove(challenge: String, handle: String?): ProveResult =
-        ProveResult.Ok(Proof("android-key", ProofFormat.ANDROID_KEY, byteArrayOf(0x30)))
 }
 
 /** The wall clock a walk's record stamps its finds with in a test that does not read them: a fixed instant. */

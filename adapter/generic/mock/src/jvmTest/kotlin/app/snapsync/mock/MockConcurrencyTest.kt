@@ -202,7 +202,7 @@ class MockConcurrencyTest {
         val port = device.enclave.port(available = true)
         assertWhole(
             tears(
-                write = { round -> if (round < CAP) runBlocking { port.prove("c$round", null) } },
+                write = { round -> if (round < CAP) runBlocking { port.attest("c$round") } },
                 read = { MockState.encode(device, MockedSystem.INTEGRITY) },
             ),
         )

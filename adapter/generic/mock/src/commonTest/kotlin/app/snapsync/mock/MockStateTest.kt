@@ -211,7 +211,7 @@ class MockStateTest {
         device.disk.deny(FileArea.PRIVATE, "secret")
         device.preferences.port().set("k", "v")
         device.keychain.port().write(SLOT, "v")
-        device.enclave.port(available = true).prove("challenge", null)
+        device.enclave.port(available = true).attest("challenge")
         device.crashReporter.port().apply {
             start(CrashOptions("dsn"), CrashShaping.STANDARD)
             sendDump(

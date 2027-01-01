@@ -30,5 +30,8 @@ fun DeviceIntegrity.recorded(log: CallLog): DeviceIntegrity = DeviceIntegrityPro
 internal class DeviceIntegrityProxy(private val inner: DeviceIntegrity, log: CallLog) : DeviceIntegrity {
     private val r = log.recorder("DeviceIntegrity")
 
-    override suspend fun prove(challenge: String, handle: String?) = r.answer("prove", inner.prove(challenge, handle))
+    override suspend fun attest(challenge: String) = r.answer("attest", inner.attest(challenge))
+
+    override suspend fun renew(challenge: String, handle: String) =
+        r.answer("renew", inner.renew(challenge, handle))
 }

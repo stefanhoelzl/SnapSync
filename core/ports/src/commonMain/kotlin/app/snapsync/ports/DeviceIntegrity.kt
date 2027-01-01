@@ -16,46 +16,68 @@ package app.snapsync.ports
 interface DeviceIntegrity : Port {
 
     /**
-     * A proof over [challenge]. With no [handle], a **fresh** key is created and attested — the platform's
-     * throttled path, talking to the vendor over the network — and the proof names the new key's handle. With a
-     * [handle], that key signs [challenge]: local work, no network, no throttle.
+     * Create a **fresh** key and attest it over [challenge] — the platform's throttled path, talking to the vendor over
+     * the network. The proof names the new key's handle.
      *
      * Never throws, never hangs, never invents a proof: every way the platform fails to produce one is a
-     * [ProveResult.Refused] — a process without the service answers [ProveResult.Refused.NotAvailable], locally.
+     * [ProofRefused] — a process without the service answers one locally.
      */
-    suspend fun prove(challenge: String, handle: String? = null): ProveResult
+    suspend fun attest(challenge: String): AttestResult
+
+    /**
+     * Sign [challenge] with the key [handle] names: local work, no network, no throttle. Refuses as [attest] does, a
+     * handle that names no key included.
+     */
+    suspend fun renew(challenge: String, handle: String): RenewResult
 }
 
-/** What [DeviceIntegrity.prove] answered. */
-sealed interface ProveResult {
+/** What [DeviceIntegrity.attest] answered: an attestation, or a [ProofRefused]. */
+sealed interface AttestResult {
+    /** The platform attested a new key. */
+    data class Ok(val proof: Proof.Attestation) : AttestResult
+}
 
-    /** The platform produced [proof]. */
-    data class Ok(val proof: Proof) : ProveResult
-
-    /** No proof. A caller that needs only "no proof" matches this; the leaves name why, for the log. */
-    sealed interface Refused : ProveResult {
-
-        /** The platform's own error, in the adapter's words. Names a key handle at most — never key material. */
-        val reason: String
-
-        /** This process has no integrity service — App Attest is unsupported (a simulator). Answered locally. */
-        data class NotAvailable(override val reason: String) : Refused
-
-        /** The handle names no key the platform holds. */
-        data class UnknownKey(override val reason: String) : Refused
-
-        /** Any other refusal the platform answered with. */
-        data class Failed(override val reason: String) : Refused
-    }
+/** What [DeviceIntegrity.renew] answered: a signature, or a [ProofRefused]. */
+sealed interface RenewResult {
+    /** The key signed. */
+    data class Ok(val proof: Proof.Renewal) : RenewResult
 }
 
 /**
- * What the device's integrity service produced over a challenge (the `DeviceIntegrity` port): the [handle] of the
- * key that produced it — newly created for a first proof, the one passed in for a renewal — the [format] the
- * platform's proofs have, and the [bytes] the backend verifies. [chain] summarises the certificates a fresh proof
- * presents, where the platform exposes them (Android); `null` for a renewal, for App Attest and for the fakes.
+ * No proof, of either kind: [reason] is the platform's own error, in the adapter's words, for the log. It names a key
+ * handle at most — never key material. Why it was refused is told apart nowhere: every refusal is "no fresh token".
  */
-class Proof(val handle: String, val format: ProofFormat, val bytes: ByteArray, val chain: AttestationChain? = null)
+data class ProofRefused(val reason: String) : AttestResult, RenewResult
+
+/**
+ * What the device's integrity service produced over a challenge (the `DeviceIntegrity` port), by kind. [handle] names
+ * the key that produced it: newly created for an [Attestation], the one passed in for a [Renewal].
+ */
+sealed interface Proof {
+    val handle: String
+
+    /** A fresh key's proof: what the backend mints a token for, by the verifier its kind names. */
+    sealed interface Attestation : Proof
+
+    /** App Attest's attestation object, as Apple encodes it. App Attest exposes no certificates to summarise. */
+    class AppAttest(override val handle: String, val attestation: ByteArray) : Attestation
+
+    /**
+     * An Android Keystore key attestation: the key's [certificates], leaf first, each as DER. [summary] is what they say
+     * for the operator, `null` when none stands above the leaf.
+     */
+    class AndroidKey(
+        override val handle: String,
+        val certificates: List<ByteArray>,
+        val summary: AttestationChain?,
+    ) : Attestation
+
+    /**
+     * An attested key's [signature] over a later challenge — an App Attest assertion, or an ECDSA signature. It names no
+     * kind: the backend verifies it by what the device's attestation proved.
+     */
+    class Renewal(override val handle: String, val signature: ByteArray) : Proof
+}
 
 /**
  * The certificates a fresh proof presented, summarised for the operator (what a report the app offered for a refused
@@ -76,15 +98,3 @@ data class CertificateFacts(
     val notAfter: String,
     val key: String,
 )
-
-/**
- * Which kind of proof a platform produces — the verifier the backend's mint dispatches to (`proof.format` on the wire).
- * A renewal names none: the backend verifies it by what the device's attestation proved.
- */
-enum class ProofFormat {
-    /** App Attest: an attestation object when fresh, an assertion when renewing. */
-    APP_ATTEST,
-
-    /** Android Keystore key attestation: the key's certificate chain when fresh, an ECDSA signature when renewing. */
-    ANDROID_KEY,
-}

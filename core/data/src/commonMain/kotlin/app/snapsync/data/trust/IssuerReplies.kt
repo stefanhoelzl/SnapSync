@@ -4,11 +4,9 @@ import app.snapsync.data.backend.ReplyFailures
 import app.snapsync.domain.trust.DeviceRefusal
 import app.snapsync.domain.trust.MintIssuance
 import app.snapsync.domain.trust.TokenIssuance
-import app.snapsync.format.DerChain
 import app.snapsync.format.RefusalText
 import app.snapsync.format.TokenText
 import app.snapsync.ports.Proof
-import app.snapsync.ports.ProofFormat
 import app.snapsync.wire.api.ClientError
 import app.snapsync.wire.api.MintTokenReply
 import app.snapsync.wire.api.NoAnswer
@@ -55,14 +53,11 @@ internal object IssuerReplies {
     private val REFUSED = TokenIssuance.Refused(DeviceRefusal.DEVICE_UNVERIFIABLE, detail = null)
 }
 
-/** A proof as the mint takes it: its format names the verifier the backend runs. */
+/** An attestation as the mint takes it: its kind names the verifier the backend runs. */
 internal object Proofs {
-    /** [proof] on the wire, or `null` for an Android chain that is not whole DER — never sent as fewer certificates. */
-    fun wire(proof: Proof): app.snapsync.wire.models.Proof? = when (proof.format) {
-        ProofFormat.APP_ATTEST -> AppleAppAttestProof(keyId = proof.handle, attestation = Base64.encode(proof.bytes))
-        // The chain crosses the integrity port as concatenated DER; the backend takes its certificates one by one.
-        ProofFormat.ANDROID_KEY -> DerChain.elements(proof.bytes)?.let { chain ->
-            AndroidKeyProof(chain = chain.map { Base64.encode(it) })
-        }
+    fun wire(proof: Proof.Attestation): app.snapsync.wire.models.Proof = when (proof) {
+        is Proof.AppAttest ->
+            AppleAppAttestProof(keyId = proof.handle, attestation = Base64.encode(proof.attestation))
+        is Proof.AndroidKey -> AndroidKeyProof(chain = proof.certificates.map { Base64.encode(it) })
     }
 }

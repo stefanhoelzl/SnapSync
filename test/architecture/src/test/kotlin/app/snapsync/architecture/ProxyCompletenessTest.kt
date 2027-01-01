@@ -548,12 +548,15 @@ private fun deliveryDouble(type: KType, body: (List<Any?>) -> Any?): Any {
     }
 }
 
-/** A sealed leaf; one that carries a handle (`DbOpen.Opened`) carries a double of it, as an adapter's would. */
+/** A sealed leaf; one that carries a handle (`DbOpen.Opened`), not a sealed value, carries a double of it, as an adapter's would. */
 private fun leafInstance(leaf: KClass<*>): Any {
     val carried = leaf.primaryConstructor?.parameters.orEmpty().map { it.type.classifier as? KClass<*> }
-    return if (carried.isNotEmpty() && carried.all { it != null && it.java.isInterface }) {
+    return if (carried.isNotEmpty() && carried.all(::isHandle)) {
         leaf.primaryConstructor!!.call(*carried.map { ProxyCompletenessTest.double(it!!) { null } }.toTypedArray())
     } else {
         ProxyCompletenessTest.instance(leaf)
     }
 }
+
+/** Whether [type] is a handle a leaf carries: an interface an adapter implements, which a sealed value is not. */
+private fun isHandle(type: KClass<*>?): Boolean = type != null && type.java.isInterface && !type.isSealed

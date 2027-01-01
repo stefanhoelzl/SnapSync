@@ -5,10 +5,11 @@ package app.snapsync.attest
 import app.snapsync.inbound.Log
 import app.snapsync.objc.objcBoundary
 import app.snapsync.objc.objcCallback
+import app.snapsync.ports.AttestResult
 import app.snapsync.ports.DeviceIntegrity
 import app.snapsync.ports.Proof
-import app.snapsync.ports.ProofFormat
-import app.snapsync.ports.ProveResult
+import app.snapsync.ports.ProofRefused
+import app.snapsync.ports.RenewResult
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.allocArrayOf
@@ -28,7 +29,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The real [DeviceIntegrity], over Apple's `DCAppAttestService`: a fresh proof is `generateKey` then `attestKey`
- * (the throttled path, once per key); a proof by an existing handle is `generateAssertion` (local, no network).
+ * (the throttled path, once per key); a renewal by an existing handle is `generateAssertion` (local, no network).
  *
  * `platform.DeviceCheck` is a Kotlin/Native platform klib, so this needs no cinterop `.def` and no Swift
  * shim — the whole ceremony is reachable straight from `iosMain`.
@@ -37,16 +38,13 @@ import kotlin.time.Duration.Companion.seconds
  * process completed the full ceremony (a 5712-byte attestation, a 141-byte assertion) while the extension, in the very
  * same build, reported `isSupported=false` — and on every simulator.
  *
- * **Every refusal is a value** ([ProveResult.Refused]): App Attest answers each call with a value or an `NSError`, and
- * [refusal] reads it — `invalidKey` is [ProveResult.Refused.UnknownKey]; `featureUnsupported`, or any refusal in a
- * process whose service is not supported, [ProveResult.Refused.NotAvailable] (a simulator does not answer
- * `featureUnsupported` — measured in CI, so the platform's own `isSupported` decides); anything else
- * [ProveResult.Refused.Failed]. `isSupported` is asked only after a refusal that is not `invalidKey`, so the ceremony
- * and an unknown key ask App Attest exactly what the device recording holds.
+ * **Every refusal is a value** ([ProofRefused]): App Attest answers each call with a value or an `NSError`, and the refusal
+ * carries the step, the error's domain and its code — all that tells an unsupported service, an unknown key and a server
+ * fault apart in a log.
  *
  * **A call App Attest never answers is refused too.** Offline, a fresh proof gets no completion at all — no error,
  * however long it waits (measured on the SE2, iOS 26.6.2, airplane mode: nothing within five minutes) — so each call
- * is bounded by [answerWithin], in real time, and one left unanswered is [ProveResult.Refused.Failed].
+ * is bounded by [answerWithin], in real time, and one left unanswered is a [ProofRefused].
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosDeviceIntegrity internal constructor(
@@ -60,40 +58,41 @@ class IosDeviceIntegrity internal constructor(
 
     private val log = Log("deviceIntegrity")
 
-    override suspend fun prove(challenge: String, handle: String?): ProveResult =
-        if (handle == null) {
-            when (val key = generateKey()) {
-                is Step.Refused -> key.refused
-                is Step.Got -> when (val attested = attest(key.value, challenge)) {
-                    is Step.Refused -> attested.refused
-                    is Step.Got -> ProveResult.Ok(Proof(key.value, ProofFormat.APP_ATTEST, attested.value))
-                }
-            }
-        } else {
-            when (val asserted = assert(handle, challenge)) {
-                is Step.Refused -> asserted.refused
-                is Step.Got -> ProveResult.Ok(Proof(handle, ProofFormat.APP_ATTEST, asserted.value))
-            }
+    override suspend fun attest(challenge: String): AttestResult = when (val key = generateKey()) {
+        is Step.Refused -> key.refused
+        is Step.Got -> when (val attested = attestKey(key.value, challenge)) {
+            is Step.Refused -> attested.refused
+            is Step.Got -> AttestResult.Ok(Proof.AppAttest(key.value, attested.value))
+        }
+    }
+
+    override suspend fun renew(challenge: String, handle: String): RenewResult =
+        when (val asserted = generateAssertion(handle, challenge)) {
+            is Step.Refused -> asserted.refused
+            is Step.Got -> RenewResult.Ok(Proof.Renewal(handle, asserted.value))
         }
 
     /** What one App Attest call answered: its value, or the refusal it amounts to. */
     private sealed interface Step<out T> {
         class Got<T>(val value: T) : Step<T>
 
-        class Refused(val refused: ProveResult.Refused) : Step<Nothing>
+        class Refused(val refused: ProofRefused) : Step<Nothing>
     }
 
     // Each completion is what Objective-C calls (through SystemAppAttestApi): contained, like every such block, and it
     // answers its caller with a value either way.
-    private suspend fun generateKey(): Step<String> = bounded("generateKey") {
+    private suspend fun generateKey(): Step<String> = bounded {
         objcCallback(log, "generateKey.completion") { done ->
             service.generateKey { keyId, error ->
                 objcBoundary(done) { keyId?.let { Step.Got(it) } ?: Step.Refused(refused("generateKey", error)) }
             }
         }
-    }
+    } ?: unanswered("generateKey")
 
-    private suspend fun attest(keyId: String, challenge: String): Step<ByteArray> = bounded("attestKey") {
+    private suspend fun attestKey(
+        keyId: String,
+        challenge: String,
+    ): Step<ByteArray> = bounded {
         objcCallback(log, "attestKey.completion") { done ->
             service.attestKey(keyId, sha256(challenge)) { data, error ->
                 objcBoundary(
@@ -101,9 +100,9 @@ class IosDeviceIntegrity internal constructor(
                 ) { data?.let { Step.Got(it.toByteArray()) } ?: Step.Refused(refused("attestKey", error)) }
             }
         }
-    }
+    } ?: unanswered("attestKey")
 
-    private suspend fun assert(keyId: String, challenge: String): Step<ByteArray> = bounded("generateAssertion") {
+    private suspend fun generateAssertion(keyId: String, challenge: String): Step<ByteArray> = bounded {
         objcCallback(log, "generateAssertion.completion") { done ->
             service.generateAssertion(keyId, sha256(challenge)) { data, error ->
                 objcBoundary(done) {
@@ -111,26 +110,22 @@ class IosDeviceIntegrity internal constructor(
                 }
             }
         }
-    }
+    } ?: unanswered("generateAssertion")
 
     /**
-     * [call], or its refusal once [answerWithin] passed without an answer. Waited on [Dispatchers.Default], so the
+     * [call], or `null` once [answerWithin] passed without an answer. Waited on [Dispatchers.Default], so the
      * bound is real time wherever the caller runs — a test's virtual clock would expire it before App Attest answers.
      */
-    private suspend fun <T> bounded(step: String, call: suspend () -> Step<T>): Step<T> =
+    private suspend fun <T : Any> bounded(call: suspend () -> T): T? =
         withContext(Dispatchers.Default) { withTimeoutOrNull(answerWithin) { call() } }
-            ?: Step.Refused(ProveResult.Refused.Failed("App Attest $step: no answer within $answerWithin"))
+
+    /** The refusal [step] amounts to when App Attest never answers it. */
+    private fun unanswered(step: String) =
+        Step.Refused(ProofRefused("App Attest $step: no answer within $answerWithin"))
 
     /** What App Attest's [error] for [step] amounts to; a call that answered neither value nor error is refused too. */
-    private fun refused(step: String, error: NSError?): ProveResult.Refused {
-        val reason = "App Attest $step: domain=${error?.domain} code=${error?.code} ${error?.localizedDescription}"
-        val code = deviceCheckCode(error)
-        return when {
-            code == INVALID_KEY -> ProveResult.Refused.UnknownKey(reason)
-            code == FEATURE_UNSUPPORTED || !service.isSupported() -> ProveResult.Refused.NotAvailable(reason)
-            else -> ProveResult.Refused.Failed(reason)
-        }
-    }
+    private fun refused(step: String, error: NSError?) =
+        ProofRefused("App Attest $step: domain=${error?.domain} code=${error?.code} ${error?.localizedDescription}")
 
     /** Apple wants the SHA-256 of the client data; the challenge IS our client data. */
     private fun sha256(value: String): NSData = memScoped {
@@ -158,11 +153,3 @@ private fun NSData.toByteArray(): ByteArray {
 
 /** How long a composed adapter waits for one App Attest answer: online, the slowest call (`attestKey`) takes seconds. */
 internal val ANSWER_BOUND: Duration = 60.seconds
-
-/** The `DCError` codes a refusal is told apart by (`DCError.h`). */
-private const val DEVICE_CHECK_DOMAIN = "com.apple.devicecheck.error"
-private const val FEATURE_UNSUPPORTED = 1L
-private const val INVALID_KEY = 3L
-
-/** The `DCError` [code] of [error], or `null` when it is not App Attest's own. */
-private fun deviceCheckCode(error: NSError?): Long? = error?.takeIf { it.domain == DEVICE_CHECK_DOMAIN }?.code

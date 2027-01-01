@@ -113,7 +113,7 @@ class PortGridTest {
             "LibraryChangeTokenRead.changeToken → null",
             "Wake.Completion.complete → returns",
             "Wake.Running.expire → returns",
-            "DeviceIntegrity.prove → ProveResult.Refused.Failed",
+            "DeviceIntegrity.attest → ProofRefused",
         )
         val missing = canaries - texts
         assertTrue(missing.isEmpty(), "port grid: expected cells are missing, so the variant expansion broke: $missing")

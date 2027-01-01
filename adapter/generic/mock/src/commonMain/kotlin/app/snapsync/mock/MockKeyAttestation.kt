@@ -8,10 +8,9 @@ import app.snapsync.wire.models.Proof
 
 /**
  * The Android Keystore key attestation the in-memory integrity presents for a fresh key on an Android phone, and the
- * backend mock verifies: a certificate chain, leaf first, crossing the integrity port as concatenated DER — what the
- * app's own translation (`DerChain`) splits into the certificates a mint sends.
+ * backend mock verifies: a certificate chain, leaf first, each certificate as the mint sends it.
  *
- * Each "certificate" is a minimal well-formed DER element — a SEQUENCE holding one UTF8String — so the chain is whole
+ * Each "certificate" is a minimal well-formed DER element — a SEQUENCE holding one UTF8String — so each is
  * DER to the app, with no X.509 a mock would only imitate. The leaf's string is the mock's proof payload
  * ([payload], `attestation:<key>:<challenge>`), what the backend mock checks in place of Google's chain; the two above
  * it name the mock's intermediate and root, which [summary] describes.
@@ -39,8 +38,8 @@ internal object MockKeyAttestation {
             key.isNotEmpty() && payload(key, challenge) == payload
         }
 
-    /** A fresh proof's chain over [payload]: leaf, intermediate, root, as concatenated DER. */
-    fun chain(payload: String): ByteArray = certificate(payload) + certificate(INTERMEDIATE) + certificate(ROOT)
+    /** A fresh proof's chain over [payload]: leaf, intermediate, root. */
+    fun chain(payload: String): List<ByteArray> = listOf(payload, INTERMEDIATE, ROOT).map(::certificate)
 
     /** The text [certificate] holds, or `null` for bytes that are not one of this attestation's certificates. */
     fun textOf(certificate: ByteArray): String? = element(certificate, 0, SEQUENCE)?.let { (start, end) ->

@@ -258,8 +258,8 @@ Where bindings live: beside their implementations.
   (`src/androidDeviceTest`), on `ANDROID_EMU` — the only place the production schemas meet Android's SQLite.
   The Android module has no `commonTest` — every binding there needs the platform — so the convention plugin declares
   the device test for a module with `src/androidDeviceTest` too.
-- `DeviceIntegrity` on Android: its AVAILABLE clauses run live on `ANDROID_EMU` (a key is made, attested, named and
-  signs; an unknown one refuses) — which proves the adapter, never the hardware. The same test RECORDS a proof the api
+- `DeviceIntegrity` on Android: its clauses but the vendor's run live on `ANDROID_EMU` (a key is made, attested, named and
+  signs; an unknown or unusable one refuses, and so does a process without the Keystore's provider) — which proves the adapter, never the hardware. The same test RECORDS a proof the api
   replays through its real routes (`api/test/android-emulator-proof.test.ts`), which is what checks that the bytes the
   adapter produces are the bytes the verifier reads. A real phone's chain first meets the production verifier in the
   closed test; until then Google's recorded device chains stand in (`api/test/android-attest.test.ts`).
