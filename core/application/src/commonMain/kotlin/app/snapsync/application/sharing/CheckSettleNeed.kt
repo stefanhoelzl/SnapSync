@@ -15,8 +15,8 @@ private val log = Log("CheckSettleNeed")
 
 /**
  * **Whether the end of a wake owes [Membership.Active]'s share a settling look**: once the member's own range has
- * ended and no settled share was sent. Under a partial grant a wake itself walks nothing, so this is what makes sure
- * every device eventually says it has settled. A record it cannot read owes nothing now: the next wake asks again.
+ * ended and no settled share was sent — what makes sure every device eventually says it has settled, one whose uploads
+ * were cut or that gives no photo access included. A record it cannot read owes nothing now: the next wake asks again.
  */
 class CheckSettleNeed(private val record: ManifestRecord, private val clock: WallClock) {
     @EntryPointCall

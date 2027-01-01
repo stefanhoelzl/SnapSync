@@ -1955,10 +1955,11 @@ on a photo-library transaction never holds a new request back; the stalled impor
 pass), and `UploadOwn` (`ReturnLostUploads` — the requested rows whose transfer is gone need a job again: one that
 failed before its row was recorded (`EarlyEnds`), and, where the transfers end with the app's process (Android), one
 the session no longer holds (`LostTransfers`; SNAPSYNC-82) — then `TopUp` — create jobs for the known
-`DISCOVERED` rows the policy admits now, until the platform refuses — then `WalkAndPublish`, the walk → manifest publish, full grant only, then a top-up again when the walk
-recorded rows). Under a partial grant the walk
-is a selection change's own work, and the top-up resolves from the in-memory selection snapshot (withheld while it is
-unread). A request while a pass runs **joins** it: the sequence makes exactly one more pass, however many joined, and
+`DISCOVERED` rows the policy admits now, until the platform refuses — then `WalkAndPublish`, the walk → manifest
+publish, unless there is no access, then a top-up again when the walk recorded rows). Under a partial grant the walk
+reads the in-memory selection snapshot, and the top-up resolves from it (both withheld while it is unread). A
+selection change walks it as its own work already; the wake walks it again because that one attempt can fail — while
+`downloads.db` cannot be read nothing is admitted — and no later event would name the photo again. A request while a pass runs **joins** it: the sequence makes exactly one more pass, however many joined, and
 each joiner awaits it; a joiner whose time is up withdraws without cancelling a pass others wait for. Whatever the
 passes ended as, `ensure` steps re-arm the heartbeat (a cut pass counts as work left) and record the memory footprint
 before the run answers. Own work runs **outside** the sequences, so no wake waits behind another wake's walk. The
