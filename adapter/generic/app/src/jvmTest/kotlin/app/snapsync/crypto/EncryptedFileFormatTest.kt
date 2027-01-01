@@ -13,12 +13,12 @@ import app.snapsync.domain.event.EventId
 import app.snapsync.domain.event.EventKey
 import app.snapsync.domain.event.IdentifiedKey
 import app.snapsync.domain.event.MakesEventKey
-import app.snapsync.files.JvmFiles
 import app.snapsync.format.EncryptedFileFormat
 import app.snapsync.format.HeadRead
 import app.snapsync.format.Hkdf
 import app.snapsync.format.Hmac
 import app.snapsync.format.ResourceRoleText
+import app.snapsync.mock.inMemoryFiles
 import app.snapsync.ports.Crypto
 import app.snapsync.ports.FileArea
 import com.google.crypto.tink.subtle.AesGcmHkdfStreaming
@@ -37,11 +37,10 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import java.nio.file.Files as Nio
 
 /**
- * The encrypted file format's Kotlin half — [EncryptedFileFormat] framed by [FileCipher] over the real [JcaCrypto] and
- * [JvmFiles] — held to the shared reference vectors (`test/vectors/encrypted-file.json`, produced independently of this
+ * The encrypted file format's Kotlin half — [EncryptedFileFormat] framed by [FileCipher] over the real [JcaCrypto]
+ * and files held in memory — held to the shared reference vectors (`test/vectors/encrypted-file.json`, produced independently of this
  * code; the TypeScript half is held to the same file) and to Google Tink itself, which must open what is written here
  * and whose output must open here. Exact bytes throughout: the edge's encryption of an extension upload must be what
  * the app writes, so "it round-trips" would prove nothing.
@@ -53,8 +52,8 @@ class EncryptedFileFormatTest {
         File(System.getProperty("snapsync.vectorsDir"), "encrypted-file.json").readText(),
     ).jsonObject
 
-    private val dir: File = Nio.createTempDirectory("encrypted-file").toFile()
-    private val files = JvmFiles(shared = dir, private = null)
+    private val held = mutableMapOf<String, ByteArray>()
+    private val files = inMemoryFiles(shared = held, private = null)
     private val area = FileArea.SHARED
 
     private fun String.hex(): ByteArray = ByteArray(length / 2) { substring(2 * it, 2 * it + 2).toInt(16).toByte() }
@@ -103,8 +102,8 @@ class EncryptedFileFormatTest {
         role,
     )
 
-    private fun write(name: String, bytes: ByteArray): String = name.also { File(dir, it).writeBytes(bytes) }
-    private fun read(name: String): ByteArray = File(dir, name).readBytes()
+    private fun write(name: String, bytes: ByteArray): String = name.also { held[it] = bytes }
+    private fun read(name: String): ByteArray = held.getValue(name)
 
     private fun assertPinned(actual: ByteArray, v: JsonObject, prefix: String = "ciphertext") {
         if (v.containsKey(prefix)) {
@@ -236,11 +235,11 @@ class EncryptedFileFormatTest {
         val sealed = read("sealed")
         fun opens(bytes: ByteArray, key: IdentifiedKey = eventKey, boundTo: FileBinding = primary): OpenRead {
             write("case", bytes)
-            File(dir, "out").delete()
+            held.remove("out")
             return cipher.open(key, boundTo, area, "case", "out").also {
                 if (it != OpenRead.Opened) {
                     assertTrue(
-                        !File(dir, "out").exists() && !File(dir, "out.part").exists(),
+                        "out" !in held && "out.part" !in held,
                         "nothing written for $it",
                     )
                 }

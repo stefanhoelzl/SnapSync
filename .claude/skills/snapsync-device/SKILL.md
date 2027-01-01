@@ -93,8 +93,7 @@ The extension writes `ext-debug.log` into the shared App Group, which is **not**
 rig build, read it through the channel instead — `rig host logs --process extension` (see
 `rig-channel`). The channel reads the **current** file only, so a rolled `.1` sibling is not reachable
 that way. ⚠️ `apps pull app.snapsync.BackgroundUpload Documents/debug.log` is **dead**: the extension
-deletes that stale file on first launch, so the pull fails honestly instead of returning months-old
-content.
+has not written there since 0.2.
 
 🚫 **Never debug with `NSLog`**, from Kotlin or Swift: an interpolated format string is redacted
 wholesale by os_log and never shows up in syslog. Route diagnostics through Kotlin so they land in

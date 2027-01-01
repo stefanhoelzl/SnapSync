@@ -30,7 +30,6 @@ class PhotoKitAbiContainmentTest {
         "mediaSubtypes",
         "SUBTYPE_SCREENSHOT",
         "SUBTYPE_SCREEN_RECORDING",
-        "EXCLUDED_SUBTYPE_MASK",
         "MEDIA_TYPE_IMAGE",
         "MEDIA_TYPE_VIDEO",
     )

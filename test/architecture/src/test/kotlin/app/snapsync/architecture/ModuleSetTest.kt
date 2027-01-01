@@ -177,7 +177,7 @@ class ModuleSetTest {
             "composition/app" to setOf(
                 ":core:composition:process", ":core:domain", ":core:inbound", ":core:ports",
                 ":core:scheduling", ":core:data", ":core:application", ":core:query", ":core:entrypoints",
-                ":core:presentation", ":core:format", ":ui:state",
+                ":core:presentation", ":ui:state",
             ),
             // The UI-state reduction: the domain's vocabulary, the query layer it reads, the inbound kinds its command door
             // fires (`UserCommand`), and the screen's vocabulary it reduces into. `:ui:state` references nothing

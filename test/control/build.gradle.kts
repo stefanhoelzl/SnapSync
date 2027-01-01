@@ -34,7 +34,6 @@ dependencies {
     // A person's choices name the domain's values (`Choices.direction`).
     api(project(":core:domain"))
     api(project(":ui:state"))
-    api(project(":core:presentation"))
     api(libs.ktor.client.core)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.coroutines.core)

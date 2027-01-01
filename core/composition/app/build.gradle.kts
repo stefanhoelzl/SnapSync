@@ -20,7 +20,6 @@ kotlin {
             implementation(project(":core:query"))
             implementation(project(":core:entrypoints"))
             implementation(project(":core:presentation"))
-            implementation(project(":core:format"))
             // The screen's vocabulary the app's `Ui` port is bound to (`Ui<UiState, UiIntent>`).
             implementation(project(":ui:state"))
             implementation(libs.coroutines.core)

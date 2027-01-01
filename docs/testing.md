@@ -251,8 +251,7 @@ Where bindings live: beside their implementations.
   (`InMemoryKeyAttestation`). Neither backend serves a gated request without a token
   (`A_GATED_ROUTE_REFUSES_A_REQUEST_WITHOUT_A_TOKEN`). The `HttpTransport` port beneath it has its own
   contract, held per engine (CIO and OkHttp on the JVM, OkHttp on `ANDROID_EMU`).
-- The live backend, and the JVM `Databases` and `Files` adapters: `:adapter:generic:app` `jvmTest` — so every
-  `build` runs them, not only CI's simulator job.
+- The live backend: `:adapter:generic:app` `jvmTest` — so every `build` runs it, not only CI's simulator job.
 - The iOS `Databases`, `Files` and `Preferences` adapters on Kotlin/Native: `:adapter:ios:ext-safe` tests.
 - The Android `Files`, `Databases`, `Preferences` and `SecureStore` adapters on ART: `:adapter:android`'s device tests
   (`src/androidDeviceTest`), on `ANDROID_EMU` — the only place the production schemas meet Android's SQLite.

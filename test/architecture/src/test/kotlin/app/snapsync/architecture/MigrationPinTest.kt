@@ -49,16 +49,16 @@ class MigrationPinTest {
             "e25008999997ccaeaa0492557716948217f15127c85b7d7ffb4abb8097658237",
         "download/app/snapsync/data/receiving/db/9.sqm" to
             "acb19f0657a61342cd3c48e4f10cf4c2f9662270705ac4cfdb487cd4286f1791",
-        // Not merged yet: the id columns read as a `Stored` (the `InvalidProgramState` change).
+        // The id columns read as a `Stored` (the `InvalidProgramState` change).
         "download/app/snapsync/data/receiving/db/10.sqm" to
             "c6b3f36f768099f74083ea66155ad3c3273d641cb4ca9a7bb21c46265bec45b7",
-        // Not merged yet: a union read stores what the others declared (change `count-declared-photos`).
+        // A union read stores what the others declared (change `count-declared-photos`).
         "download/app/snapsync/data/receiving/db/11.sqm" to
             "8dbc12d5f9b9579d59f9d2b1d391aa5e144cafe8705f7e6c16b8234a07e9d6cf",
         // Not merged yet: `downloadAsset.state` re-typed as the domain's `DownloadState` (phase 4.5, receiving).
         "download/app/snapsync/data/receiving/db/12.sqm" to
             "47e8499f844dd16ff921abba6c1e5c4d8d80aaa6eab75b82ee208367960ff96f",
-        // Not merged yet: a received photo keeps its delivery facts until reported (change `delivery-record`).
+        // A received photo keeps its delivery facts until reported (change `delivery-record`).
         "download/app/snapsync/data/receiving/db/13.sqm" to
             "5a53cdea66de2fa74a907584bb9264a54caf177fe804416a78308272cd001df0",
         // Not merged yet: a planned resource's role is the domain's, and a row whose role no build names is dropped.
@@ -80,22 +80,22 @@ class MigrationPinTest {
         // `pendingLeave.received`.
         "ledger/app/snapsync/data/store/db/16.sqm" to
             "f365d5ba59fd34eb695a684b7fec94130f399573f7a3ab8e598d24100a1fd15f",
-        // Not merged yet: the id columns read as a `Stored` (the `InvalidProgramState` change).
+        // The id columns read as a `Stored` (the `InvalidProgramState` change).
         "ledger/app/snapsync/data/store/db/17.sqm" to
             "0e02ac6aa4c4831be3c55745267c54402ed6edd57c2698403aa38b7344caaa03",
-        // Not merged yet: phase 4.7 (the album) types `membership.saveToAlbum` and `eventAlbum`'s columns as domain values.
+        // Phase 4.7 (the album) types `membership.saveToAlbum` and `eventAlbum`'s columns as domain values.
         "ledger/app/snapsync/data/store/db/18.sqm" to
             "3c3af3b1baaa30f425b2d4064e87ba944c244a8ba8d8f89f236027edf93c1a43",
         // Phase 4.4c (sharing: manifest): the manifest record keeps what it declared and how many photos as columns.
         "ledger/app/snapsync/data/store/db/19.sqm" to
             "154b83c49f5c6269175515fd1c2aa1f93bac11e5da49d3bff54784025118f3e3",
-        // Not merged yet: an upload row keeps when and by which entry point it was found (change `delivery-record`).
+        // An upload row keeps when and by which entry point it was found (change `delivery-record`).
         "ledger/app/snapsync/data/store/db/20.sqm" to
             "93223c34752f3b5770555b5e2fc2554c5dcb37d5e740b247a0e8ccffe8520951",
-        // Not merged yet: the mark record, each photo's name read once (change `keep-received-copies-out`).
+        // The mark record, each photo's name read once (change `keep-received-copies-out`).
         "ledger/app/snapsync/data/store/db/21.sqm" to
             "96636a85f7aa728a2da2a9f1abc1b6b8927b879185005aad96be523aba7565ce",
-        // Not merged yet: the membership's dates read as a `StoredDate` (post-review phase 1).
+        // The membership's dates read as a `StoredDate` (post-review phase 1).
         "ledger/app/snapsync/data/store/db/22.sqm" to
             "0e2edeacf57c941d1955c2ffc24456dac147e872ce2b06cd5160919a06a894b1",
     )

@@ -1,8 +1,8 @@
 // `:adapter:generic:app` (`docs/architecture.md`): platform-free technology implementations of the
-// `:core` ports — the Ktor HTTP clients, the clock and time zone, and the JVM `Databases` adapter.
+// `:core` ports — the Ktor HTTP clients, the clock and time zone.
 // Named for the technology, placed by linkage: generic code links everywhere (JVM harness, app,
-// extension); its one platform source set, `jvmMain`, holds the SQLite driver only the JVM links (the
-// iOS one is `:adapter:ios:ext-safe`'s). The stores themselves are `:core:services`'. The `generic`
+// extension); its one platform source set, `jvmMain`, holds what the JVM host and the tests need of the JDK
+// (crypto, dates, the thread's label). The stores themselves are `:core:data`'s. The `generic`
 // prefix is the platform axis (a pure path grouping, no build file — same as `adapter/ios/`); the `app`
 // leaf is SHIPPABILITY — this module links into the shipped app AND extension binaries (both
 // processes, unlike `:adapter:ios:app-only`, whose leaf encodes PROCESS linkage). Packages keep their
@@ -49,15 +49,8 @@ kotlin {
             // `@Verifies`: a scenario a shipped build's own answer decides is claimed by the test that shows it.
             implementation(project(":test:verifies"))
         }
-        // The JVM `Databases` adapter (`JdbcDatabases`): the one platform source set here, because the SQLDelight
-        // driver is per platform. The iOS one is `:adapter:ios:ext-safe`'s.
-        named("jvmMain") {
-            dependencies {
-                implementation(libs.sqldelight.driver.sqlite)
-            }
-        }
         // The contract bindings (`docs/architecture.md`). The contracts live in `:test:contracts`' commonMain.
-        // `:core:services` is here, test-only, for the encrypted file format: its cipher (`FileCipher`) is held to
+        // `:core:data` is here, test-only, for the encrypted file format: its cipher (`FileCipher`) is held to
         // Tink's reference implementation, which only this JVM test source set links.
         named("jvmTest") {
             dependencies {
@@ -65,6 +58,8 @@ kotlin {
                 implementation(project(":core:format"))
                 implementation(project(":core:domain"))
                 implementation(project(":core:data"))
+                // The cipher's files, held in memory.
+                implementation(project(":adapter:generic:mock"))
                 // The backend contracts' live bindings talk to the real `api/` over a socket, through the one
                 // process lifecycle `:test:edge` holds for every JVM consumer of the real backend.
                 implementation(project(":test:edge"))

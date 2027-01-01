@@ -45,13 +45,3 @@ internal const val SUBTYPE_SCREENSHOT: Long = 1L shl 2
 
 /** `PHAssetMediaSubtype.videoScreenRecording` — `1 shl 19`. Runtime-present since iOS 13. */
 internal const val SUBTYPE_SCREEN_RECORDING: Long = 1L shl 19
-
-/**
- * The subtype bits that exclude an asset outright — inlined into the fetch predicate as a **narrowing**
- * optimization (see `PhotoKitPredicate`, and the hard-won constraint that the
- * predicate form must be `NOT ((mediaSubtypes & N) != 0)`).
- *
- * It can neither widen nor narrow the admitted set: the in-memory admission re-checks the same facts and
- * stays authoritative.
- */
-internal const val EXCLUDED_SUBTYPE_MASK: Long = SUBTYPE_SCREENSHOT or SUBTYPE_SCREEN_RECORDING

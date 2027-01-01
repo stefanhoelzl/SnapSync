@@ -27,8 +27,7 @@ import kotlin.test.assertTrue
  * public routes, or the operating system's deliveries. Nothing else excuses a member: a
  * lever the face grows without a method is a state no test can enter.
  *
- * The faces not yet migrated sit in [NOT_MIGRATED], which may only shrink: an entry for a face that has migrated, or
- * for no face at all, fails.
+ * A face no service declares fails.
  */
 @OptIn(ExperimentalRpcApi::class)
 class LeverFacesTest {
@@ -105,19 +104,9 @@ class LeverFacesTest {
     }
 
     @Test
-    fun `the faces not yet migrated may only shrink`() {
-        val migrated = faces.filterValues { migratedTo(it).isNotEmpty() }.keys
-        val unmigrated = faces.keys - migrated
-        assertEquals(
-            emptyList(),
-            (unmigrated - NOT_MIGRATED).sorted(),
-            "a face no service declares is missing from NOT_MIGRATED",
-        )
-        assertEquals(
-            emptyList(),
-            (NOT_MIGRATED - unmigrated).sorted(),
-            "NOT_MIGRATED lists a face that has migrated, or that no mock has: remove it — the list only shrinks",
-        )
+    fun `every face is a typed service`() {
+        val unserved = faces.filterValues { migratedTo(it).isEmpty() }.keys
+        assertEquals(emptyList(), unserved.sorted(), "declare a service whose interface the face implements")
     }
 
     /**
@@ -167,8 +156,5 @@ class LeverFacesTest {
 
     private companion object {
         val ANY_MEMBERS = setOf("equals", "hashCode", "toString")
-
-        /** The faces that are not typed services yet (phases 3a–3f): the list only shrinks. */
-        val NOT_MIGRATED = emptySet<String>()
     }
 }

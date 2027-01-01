@@ -114,8 +114,8 @@ class TestsWaitOnEventsTest {
         assertTrue(scanned.size > 100, "the app's sources moved: only ${scanned.size} files scanned")
         val found = scanned.filter { THREADS.containsMatchIn(ZoneGates.stripComments(it.text)) }.map { it.path }.toSet()
         assertEquals(
-            OWN_THREAD.keys.toSortedSet(),
-            found.toSortedSet(),
+            emptySet(),
+            found,
             "the composition names every lane the app runs on, and the JVM host's loop runs each one: a dispatcher, a " +
                 "thread or a timer named in the app is work the loop cannot see, so its `Settled` would lie. Take the " +
                 "lane as a parameter from the root instead.",
@@ -155,13 +155,6 @@ class TestsWaitOnEventsTest {
             Regex("""^/core/[^/]+/src/\w+Main/.*"""),
             Regex("""^/adapter/generic/app/src/\w+Main/.*"""),
             Regex("""^/adapter/generic/mock/src/\w+Main/.*"""),
-        )
-
-        /** App code that owns a thread for a reason no lane can stand in for — none the JVM host runs. */
-        val OWN_THREAD = mapOf(
-            "/adapter/generic/app/src/jvmMain/kotlin/app/snapsync/databases/JdbcDatabases.kt" to
-                "the JVM's own Databases adapter, which the JVM host does not run (its databases are the mock's): its " +
-                "commit notifications stand in for the operating system's cross-process one, on a thread of their own",
         )
 
         /** Test classes that verify no requirement, and never will. */
