@@ -33,10 +33,9 @@ import kotlin.time.Instant
  * They live beside the reduction that calls them: the resolution decides what a join or a reconfigure
  * would COMMIT, which is a presentation concern, not a rendering one.
  *
- * These four functions decide what a join or a reconfigure would COMMIT — the bounds, the direction, and
- * whether "From now" is even offered. Until this file existed they were reachable only through a Compose UI
- * test: a range that inverted, or a clamp that stopped clamping, would surface as a wrong string in a
- * rendered row rather than as a failing rule. The rules are pure, so they are tested as rules.
+ * They decide the bounds, the direction, and whether "From now" is even offered. Through a Compose UI test alone, a
+ * range that inverted, or a clamp that stopped clamping, would surface as a wrong string in a rendered row rather
+ * than as a failing rule. The rules are pure, so they are tested as rules.
  *
  * The inversion cases are the point. `until` is resolved FIRST precisely so `from`'s ceiling can be
  * floored to it; swap that order and `resolveFrom` clamps against a bound that has not been computed yet.
@@ -165,13 +164,12 @@ class RangeResolutionTest {
         }
     }
 
-    // ── the COMPOSITION of the two, which was untestable while it lived in a Composable ──────────
+    // ── the COMPOSITION of the two ──────────
 
     @Test
     fun `resolve floors the lower bound to the resolved upper bound rather than the window end`() {
         // The regression this catches: resolving `from` against the WINDOW END instead of the resolved
-        // `until`. Every rendered label still looks plausible, so no UI test distinguishes them — which is
-        // exactly what made this case unreachable while the composition lived in a private @Composable.
+        // `until`. Every rendered label still looks plausible, so no UI test distinguishes them.
         val form = RangeForm(
             preset = RangeChoice.CUSTOM,
             customFrom = afterWindow,

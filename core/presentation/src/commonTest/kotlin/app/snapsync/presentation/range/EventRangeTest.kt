@@ -462,7 +462,7 @@ class EventRangeTest {
     @Test
     fun `a join range restarted on the event's last day may end after the event`() {
         // Until its last day is placed the new range ends where it starts: 18:00 on the 25th, the event's end. An end
-        // after it is a member's choice now, so the nearest valid end to 17:00 is the next minute.
+        // after it is a member's choice, so the nearest valid end to 17:00 is the next minute.
         val lastDay = EVENT_START.pickDay(LocalDate(2026, 7, 25), EVENT)
         assertEquals(LocalDateTime(2026, 7, 25, 18, 1), lastDay.settleUntilHour(17, EVENT).until)
     }

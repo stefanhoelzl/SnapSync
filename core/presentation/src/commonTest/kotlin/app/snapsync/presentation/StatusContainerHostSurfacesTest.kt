@@ -106,12 +106,12 @@ private class Spy {
 /**
  * The **overlay and settings surfaces** of the status container — the rename dialog, the leave
  * confirmation, the diagnostic sheet, and the reconfigure form (capabilities `manage-membership`,
- * `manage-membership`, `privacy-security`, `manage-membership`).
+ * `privacy-security`).
  *
- * `StatusContainerHostTest` covers the join gate, permissions, direction and sync health exhaustively;
- * this whole family was reached by nothing. Each command here "reduces and nothing more" — which is
- * exactly why an untested one fails invisibly: a navigation act that quietly touched a port, or a
- * pre-fill that tracked a background refresh instead of freezing, changes no assertion anywhere else.
+ * `StatusContainerHostTest` covers the join gate, permissions, direction and sync health exhaustively. Each command
+ * here "reduces and nothing more" — which is exactly why an untested one fails invisibly: a navigation act that
+ * quietly touched a port, or a pre-fill that tracked a background refresh instead of freezing, changes no assertion
+ * anywhere else.
  *
  * ⚠️ Driven on a REAL container over a real scope rather than through `orbit-test`'s `test()` harness,
  * which the neighbouring file uses. The harness substitutes its own container, so `screen`
@@ -247,7 +247,7 @@ class StatusContainerHostSurfacesTest {
 
     @Test
     fun `settings open when the membership changes do not follow into the next one`() {
-        // B7: the flag survived a switch, so the new membership opened on the settings surface — pre-filled from
+        // B7: a flag that survived a switch would open the new membership on the settings surface — pre-filled from
         // nothing the member had chosen for it.
         val config = MutableStateFlow<TestMembership?>(CONFIG)
         return onHost(config = config) { host ->
@@ -298,8 +298,8 @@ class StatusContainerHostSurfacesTest {
 
     @Test
     fun `the container counts the range the surface resolves and recounts when it changes`() {
-        // The count is reduced state now: the container asks the query bundle, keyed by the resolved range,
-        // and the screen renders what comes back. The whole event reaches back to 5 photos; From now shares 1.
+        // The count is reduced state: the container asks its lookup, keyed by the resolved range, and the screen
+        // renders what comes back. The whole event reaches back to 5 photos; From now shares 1.
         val eventStart = CONFIG.startsAt.at
         val asked = mutableListOf<CaptureCutoff>()
         return onHost(

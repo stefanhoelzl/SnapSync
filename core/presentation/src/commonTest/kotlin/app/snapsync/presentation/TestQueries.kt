@@ -242,7 +242,7 @@ internal class TestCommands(
                 openLink(opened)
                 requests.answer(r.id, requests.links, LinkAnswer.NOT_OPENED) { openLinkAnswer(opened) }
             },
-            // No presentation test is about the picker; its binding is the shells' and compose/'s.
+            // No presentation test is about the picker.
             choosePhotos = command { _: Unit -> },
         ),
         reconfigure = command { r: SettingsRequest ->

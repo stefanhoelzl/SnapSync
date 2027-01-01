@@ -260,7 +260,7 @@ class WithholdRecognition(
 
 /**
  * A join's housekeeping, before its recognition pass: forget which received photos belonged to every other event and
- * their recognition (change `event-scoped-local-state`), and that any pass ran — a join's pass always runs.
+ * their recognition, and that any pass ran — a join's pass always runs.
  */
 class ForgetOtherEvents(private val records: RecognitionRecords, private val passes: RecognitionPasses) {
     private val log = Log("ForgetOtherEvents")

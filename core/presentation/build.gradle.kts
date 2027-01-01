@@ -11,7 +11,7 @@ plugins {
 
 kotlin {
     sourceSets {
-        // The core's `presentation` zone (`docs/architecture.md`, "The core and its layers"): the UI-state
+        // The core's `presentation` layer (`docs/architecture.md`, "The core and its layers"): the UI-state
         // reduction, over the domain's vocabulary and the query layer's state. Every edge is `implementation()` — a
         // consumer that needs Orbit or kotlinx-datetime declares it, rather than receiving it from here.
         commonMain.dependencies {
@@ -19,7 +19,7 @@ kotlin {
             implementation(project(":core:query"))
             // The command door's entry points (`UserCommand`): fired, never awaited.
             implementation(project(":core:inbound"))
-            // The screen's vocabulary this zone reduces into (`UiState`) and hears (`UiIntent`).
+            // The screen's vocabulary this layer reduces into (`UiState`) and hears (`UiIntent`).
             implementation(project(":ui:state"))
             implementation(libs.orbit.core)
             implementation(libs.kotlinx.datetime)
@@ -39,5 +39,5 @@ kotlin {
 // Coverage (`docs/architecture.md`, "Coverage").
 coverage {
     unit(alsoCoveredBy = listOf(":ui:screens"))
-    integration() // at the goal since phase 22 claimed the app specs
+    integration() // at the goal
 }

@@ -5,7 +5,7 @@ plugins {
 
 // The core's composition layer, its shared half (`docs/architecture.md`, "Composition and shells"): what every process
 // wires — its ports, its first act, and the upload's layers over it. WIRING ONLY: graph classes of `val`s built by
-// constructor calls (`CompositionIsWiringTest`). It sees every layer below presentation, and no old zone.
+// constructor calls (`CompositionIsWiringTest`). It sees neither the query layer nor presentation.
 
 kotlin {
     sourceSets {

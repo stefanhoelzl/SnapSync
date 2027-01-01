@@ -158,7 +158,7 @@ internal class JoinGate(
         load(p.eventId, p.key).let { if (p.keyUnreadable) it.forUnreadableKey() else it }
 
     /**
-     * Confirm a first join with the chosen range, direction and album: enroll → provision (no leave).
+     * Confirm a first join with the chosen range, direction and album: the enrolment, then the membership (no leave).
      *
      * Where the surface said so ([asksAccessOnJoin]), the same tap first raises iOS's photo-access dialog — the one
      * deliberate action the join gate has that may. The join does not wait for the answer: `request()` returns nothing
@@ -180,8 +180,8 @@ internal class JoinGate(
      * first join. This is why the confirmation carries no pickers and this intent takes no arguments — the surface that
      * follows owns every choice.
      *
-     * The leave rides the same [UserCommands.leave] the joined layer's Leave action uses, so in-flight downloads are
-     * cancelled and non-terminal rows pruned before `LeaveEvent` stops the producer and clears the membership.
+     * The leave rides the same [UserCommands.leave] the joined layer's Leave action uses, so `LeaveEvent` clears the
+     * membership first, and only then are its uploads and downloads stopped.
      *
      * Nothing is re-derived after the leave: the loaded phase is always the confirm surface, and whether its confirm
      * also asks for photo access is read live once the membership is gone ([asksAccessOnJoin]).
@@ -228,7 +228,7 @@ internal class JoinGate(
      * A create just minted [eventId]: route it into the **same** pending-join gate a scanned QR uses —
      * non-auto-confirmed — so the creator loads the event, picks a range, and confirms like any joiner. The
      * `POST /events` already minted the event, so the gate holds a real `eventId` and performs a real details load;
-     * provision happens on confirm.
+     * the join itself happens on confirm.
      */
     suspend fun eventCreated(eventId: EventId, key: EventKey?) = startPending(eventId, key)
 

@@ -86,10 +86,9 @@ private val OTHER_MEMBERSHIP = TestMembership(
 )
 
 /**
- * The join gate's less-travelled roads (capability `join-event`): an older invite link's hints, an invite whose key
- * cannot be read, a Retry or a switch confirm with nothing to act on, a details load torn down or overtaken, and a
- * commit refused for
- * the link. `StatusContainerHostTest` owns the gate's main roads.
+ * The join gate's less-travelled roads (capability `join-event`): an invite whose key cannot be read, a Retry or a
+ * switch confirm with nothing to act on, a details load torn down or overtaken, and a commit refused for the link.
+ * `StatusContainerHostTest` owns the gate's main roads.
  *
  * Driven on a real container over the test's own scheduler, and observed at what the gate writes — the pending join
  * cell, the commands it fires and the log lines a headless run reads.

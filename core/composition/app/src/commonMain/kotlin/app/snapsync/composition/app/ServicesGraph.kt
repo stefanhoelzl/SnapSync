@@ -17,9 +17,8 @@ import app.snapsync.scheduling.Exclusion
 /**
  * **The app process's services**, built over [ports] and the [process] — never by a root (`docs/architecture.md`,
  * "Composition and shells"). Nothing here opens a database, reads the Keychain or resolves the device identity as it is
- * built — every store opens on first use — so a locked background launch composes as before. The app's own uploader
- * reads these same instances, so the ledger, the membership and the manifest record it writes are the ones this graph
- * reads.
+ * built — every store opens on first use — so a locked background launch composes. The app's own uploader reads these
+ * same instances, so the ledger, the membership and the manifest record it writes are the ones this graph reads.
  */
 @OptIn(AppProcessOnly::class)
 class ServicesGraph(ports: AppPorts, process: ProcessGraph) {
@@ -41,8 +40,7 @@ class ServicesGraph(ports: AppPorts, process: ProcessGraph) {
     val pendingLeaves: PendingLeaves = PendingLeaves(shared.records)
 
     /**
-     * The device identity. Minting is the app's alone: it also adopts an id an older build wrote, rather than
-     * re-minting a second identity that would orphan this device's byte partition.
+     * The device identity. Minting is the app's alone: a second identity would orphan this device's byte partition.
      */
     val deviceIdentity: MintingDeviceIdentity = MintingDeviceIdentity(ports.secureStore, ports.platformDeviceId)
 

@@ -155,8 +155,8 @@ class GuardedIntentTest {
 
     @Test
     fun `a switch cancelled while its leave runs stays cancelled`() {
-        // B13: the leave used to re-derive the pending join it started from once it finished, so a member who
-        // cancelled in the meantime had the join surface reappear over their cancel.
+        // B13: a leave that re-derived the pending join it started from once it finished would make the join surface
+        // reappear over the member's cancel.
         val spy = Spy()
         onHost(spy, MutableStateFlow(CONFIG)) { host ->
             host.awaitSwitchConfirmation()

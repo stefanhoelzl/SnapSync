@@ -53,8 +53,7 @@ internal data class CreateDraft(
     companion object {
         /**
          * A fresh draft at [now]: an empty name, the start preset to now and the last day to today with its time BLANK.
-         * There is deliberately no complete default: a range the host never looked at is exactly what got created
-         * before.
+         * There is deliberately no complete default: it would create an event over a range the host never looked at.
          */
         fun fresh(session: CreateDraftSession, now: LocalDateTime): CreateDraft =
             CreateDraft(session, name = "", range = EventRange(from = now), rangeTouched = false)

@@ -82,8 +82,7 @@ object ShownFacts {
 
     /**
      * The timing of an event bounded by [startsAt] and [endsAt] at [now]. The start is inclusive (the event has
-     * begun AT its start) and so is the end: an event is [EventTiming.Ended] only once `now` is past [endsAt],
-     * the same comparison the ended marker always made.
+     * begun AT its start) and so is the end: an event is [EventTiming.Ended] only once `now` is past [endsAt].
      */
     fun eventTiming(startsAt: EventStart, endsAt: EventEnd, now: Timestamp): EventTiming {
         return when {

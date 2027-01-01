@@ -5,9 +5,8 @@ plugins {
 
 // The core's composition layer, the upload extension's half (`docs/architecture.md`, "Composition and shells"): the
 // extension process's ports and graph — only what an upload pass needs, its restrictions held by type. WIRING ONLY:
-// graph classes of `val`s built by constructor calls (`CompositionIsWiringTest`). It never links presentation, the
-// query layer or the screen's vocabulary, and no old zone; nothing it links opts into `@AppProcessOnly`
-// (`ExtensionSafetyTest`).
+// graph classes of `val`s built by constructor calls (`CompositionIsWiringTest`). It sees neither presentation, the
+// query layer nor the screen's vocabulary; nothing it links opts into `@AppProcessOnly` (`ExtensionSafetyTest`).
 
 kotlin {
     sourceSets {

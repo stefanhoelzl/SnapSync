@@ -13,12 +13,11 @@ import kotlinx.datetime.LocalDateTime
 
 /**
  * A member's **uncommitted choices** on a decision surface — the join gate and the in-place reconfigure ask for the
- * same seven.
+ * same ones.
  *
- * These used to be seven `mutableStateOf`s held by each screen, declared twice with different seeds. That
- * gave them Compose's lifetime rather than the surface's, which is the wrong one: the join gate advances
- * `Ready → Committing → CommitFailed` beneath them, and a value tied to composition has already caused a
- * seeding bug there. Reduced state gives them a lifetime the type states.
+ * Reduced state, never a screen's `mutableStateOf`: that would have Compose's lifetime rather than the surface's,
+ * which is the wrong one. The join gate advances `Ready → Committing → CommitFailed` beneath them, and a value tied
+ * to composition is seeded at the wrong moment.
  *
  * What is remembered is the PRESET, and the picked wall-clock values behind a `CUSTOM` pick — never a
  * resolved instant. Resolution happens against the event window on every reduction ([resolve]), so a
@@ -58,7 +57,7 @@ data class ResolvedRange(
     val windowEnd: LocalDateTime,
     val from: LocalDateTime,
     val until: LocalDateTime,
-    /** The same bounds in the canonical `…Z` domain — what a commit actually carries. */
+    /** The same bounds as the domain's capture dates — what a commit actually carries. */
     val chosenFrom: CaptureCutoff,
     val chosenUntil: CaptureCeiling,
     val direction: Direction,
@@ -69,8 +68,8 @@ data class ResolvedRange(
     /** The device's date when this was resolved — the day the range calendar marks as today. */
     val today: LocalDate,
     /**
-     * How many of the member's own photos the chosen range would share. Computed by the container over the user-query
-     * bundle — never by the screen — and carried here so the row renders reduced state. Unavailable and zero mean
+     * How many of the member's own photos the chosen range would share. Asked by the container of its shareable-count
+     * lookup — never by the screen — and carried here so the row renders reduced state. Unavailable and zero mean
      * different things: `Ready(0)` says the chosen range admits none of their photos.
      */
     val shareCount: ShareCount = ShareCount.Counting,

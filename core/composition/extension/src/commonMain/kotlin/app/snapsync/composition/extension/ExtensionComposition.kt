@@ -9,11 +9,11 @@ import app.snapsync.scheduling.RuntimePorts
 import kotlinx.coroutines.CoroutineDispatcher
 
 /**
- * **The upload extension's composition** (`docs/architecture.md`, "Composition and shells"; "Events arrive through
- * `inbound`"): its own runtime, the process started first ([startProcess] — crash reporting before anything else), its
- * [ExtensionGraph] over [ports], and its one entry port's handlers registered on [ExtensionPorts.host]. Building opens
- * nothing: every store opens on first use, so the cycle touches the shared database only once the operating system
- * invokes it.
+ * **The upload extension's composition** (`docs/architecture.md`, "Composition and shells" and "Inbound and entry"):
+ * its own runtime, the process started first ([startProcess] — crash reporting before anything else), its
+ * [ExtensionGraph] over [ports], and its one entry port's handlers registered on [ExtensionPorts.host]. Building
+ * opens nothing: every store opens on first use, so the cycle touches the shared database only once the operating
+ * system invokes it.
  */
 @OptIn(CompositionOnly::class)
 fun composeExtension(

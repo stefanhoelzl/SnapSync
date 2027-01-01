@@ -27,7 +27,7 @@ private val log = Log("ReceivingProgressQuery")
  * photo known for it that can still arrive, `inFlight` — those with a transfer under way, `importing` — those whose
  * bytes are all here and that are on their way into the library, and `awaited` — what the
  * others declared beyond them ([AwaitedPhotos]). Scoped to the joined event: the store keeps every past event's
- * received rows as suppression handles, and unscoped "received" was every photo ever received.
+ * received rows as suppression handles, and unscoped "received" would be every photo ever received.
  *
  * Re-read in ONE statement, so it is never a torn composite, each time the download store changes or the membership
  * does — only while the app is in front ([AppForeground.whileInFront]) and someone follows it. The composition

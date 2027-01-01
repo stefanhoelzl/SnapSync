@@ -59,7 +59,7 @@ internal data class SettingsShown(val surface: SettingsSurface, val askingToStop
 
 object JoinedLayer {
     /**
-     * The joined layer itself, once the precedence table above has decided the health.
+     * The joined layer itself, once the health ladder (`StatusHealth`) has decided the health.
      *
      * Its own function because it answers a different question: `reduceFrom` decides WHICH layer and, for
      * this one, which health rung; this assembles what that layer carries.
@@ -217,8 +217,8 @@ object JoinedLayer {
     }
 
     /**
-     * The rename dialog's failure. Two reasons, because the port reports two:
-     * the backend rejected the name, or everything else.
+     * The rename dialog's failure. Three reasons: the backend rejected the name, the event is over, or everything
+     * else.
      *
      * There is deliberately no "this event no longer exists" message for the `404` that also arrives as
      * [RenameFailure.Unanswered]. A `404` here is a single witness that the event is gone, and the
