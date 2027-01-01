@@ -72,8 +72,6 @@ data class FinishedJob(
     val destination: String,
     val action: JobAction,
     val state: JobState,
-    /** What the OS says of the job's failure — `network`, `http:503`, anything; absent for a success or none said. */
-    val error: String? = null,
     /** The job's `Content-Type` — [PlayedJob.contentType] — as the OS keeps it on the job's request. */
     val contentType: String? = null,
 )

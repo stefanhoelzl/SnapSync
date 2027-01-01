@@ -7,12 +7,12 @@ import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.ChangeOutcome
 import app.snapsync.ports.CreateOutcome
+import app.snapsync.ports.EndedUploadJob
 import app.snapsync.ports.GalleryResourceHandle
+import app.snapsync.ports.OfferedUploadJob
 import app.snapsync.ports.OsUploadJob
 import app.snapsync.ports.OsUploadJobHandle
 import app.snapsync.ports.OsUploadQueue
-import app.snapsync.ports.TransferFailure
-import app.snapsync.ports.UploadJobState
 import app.snapsync.ports.UploadTarget
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.sync.Mutex
@@ -53,10 +53,8 @@ class FinishedUploadJob(
     val destination: String,
     /** Which fetch set this job is presented in. */
     val action: SimulatorJobAction,
-    /** The platform state, in the port's vocabulary (`PlatformVocabularyPinTest` pins the SDK's set it maps from). */
+    /** The platform state, in the adapter's vocabulary (`PlatformVocabularyPinTest` pins the SDK's set it maps from). */
     val state: UploadJobState,
-    /** The error to carry, where the state is not a success. The real queue answered none for a refused upload. */
-    val error: TransferFailure?,
     /**
      * The resource the OS hands back on the job, or `null` when it answers none — as the real queue does for a
      * succeeded job and a retry-spent one, whose live resource the upload services then find by identifier.
@@ -174,14 +172,14 @@ internal class SimulatorUploadJobQueue(
     /** The substitute the app composes: the process-wide sets, and a PhotoKit resource as the only usable payload. */
     constructor(log: Log) : this(log, SimulatorUploadJobs, PhotoKitResource::class)
 
-    override suspend fun retryOffered(): List<OsUploadJob> = presented(SimulatorJobAction.RETRY)
+    override suspend fun retryOffered(): List<OfferedUploadJob> =
+        presented(SimulatorJobAction.RETRY).map(::offeredOf)
 
-    override suspend fun terminals(): List<OsUploadJob> = presented(SimulatorJobAction.ACKNOWLEDGE)
+    override suspend fun terminals(): List<EndedUploadJob> =
+        presented(SimulatorJobAction.ACKNOWLEDGE).map(::endedOf)
 
-    private suspend fun presented(action: SimulatorJobAction): List<OsUploadJob> =
-        run {
-            jobs.inSet(action).map(::jobOf)
-        }.also {
+    private suspend fun presented(action: SimulatorJobAction): List<FinishedUploadJob> =
+        jobs.inSet(action).also {
             log.unlabelled.i(
                 "simulated.jobs(set=<action>) = <it.size> job(s)",
                 "action" of action,
@@ -204,7 +202,7 @@ internal class SimulatorUploadJobQueue(
                 }
         }.also { log.unlabelled.i("simulated.create(to=<target.url>) = <it>", "target.url" of target.url, "it" of it) }
 
-    override suspend fun retry(job: OsUploadJob, target: UploadTarget): ChangeOutcome {
+    override suspend fun retry(job: OfferedUploadJob, target: UploadTarget): ChangeOutcome {
         val offered = (job.handle as? Presented)?.job ?: return ChangeOutcome.Refused(null, "not a presented job")
         jobs.remove(offered.destination)
         jobs.record(target.asCreatedJob(isRetry = true, resource = offered.resource))
@@ -217,14 +215,16 @@ internal class SimulatorUploadJobQueue(
         return ChangeOutcome.Applied
     }
 
-    private fun jobOf(job: FinishedUploadJob) = OsUploadJob(
-        handle = Presented(job),
-        destinationUrl = job.destination,
-        contentType = job.contentType,
-        state = job.state,
-        failure = job.error,
-        resource = job.resource,
-    )
+    private fun offeredOf(job: FinishedUploadJob) =
+        OfferedUploadJob(Presented(job), job.destination, job.contentType)
+
+    /** Only a success landed its bytes, as the real adapter reads it. */
+    private fun endedOf(job: FinishedUploadJob): EndedUploadJob = when (job.state) {
+        UploadJobState.SUCCEEDED -> EndedUploadJob.Landed(Presented(job), job.destination, job.contentType)
+        UploadJobState.FAILED, UploadJobState.CANCELLED, UploadJobState.PENDING, UploadJobState.REGISTERED,
+        UploadJobState.UNKNOWN,
+        -> EndedUploadJob.NotLanded(Presented(job), job.destination, job.contentType, job.resource)
+    }
 
     private fun UploadTarget.asCreatedJob(isRetry: Boolean, resource: GalleryResourceHandle?) = CreatedUploadJob(
         destination = url,

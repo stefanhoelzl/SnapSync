@@ -10,13 +10,13 @@ interface OsUploadQueue : Port {
     suspend fun create(resource: GalleryResourceHandle, target: UploadTarget): CreateOutcome
 
     /** The first failures the OS offers for their one free retry. */
-    suspend fun retryOffered(): List<OsUploadJob>
+    suspend fun retryOffered(): List<OfferedUploadJob>
 
     /** The jobs that ended, presented until acknowledged: every one is owed an [acknowledge]. */
-    suspend fun terminals(): List<OsUploadJob>
+    suspend fun terminals(): List<EndedUploadJob>
 
     /** Retry an offered [job] towards [target]. */
-    suspend fun retry(job: OsUploadJob, target: UploadTarget): ChangeOutcome
+    suspend fun retry(job: OfferedUploadJob, target: UploadTarget): ChangeOutcome
 
     /** Answer a presented [job]. */
     suspend fun acknowledge(job: OsUploadJob): ChangeOutcome
@@ -24,18 +24,39 @@ interface OsUploadQueue : Port {
 
 /**
  * One job as the OS presents it — facts only. [destinationUrl] is the URL it was made with, the one fact the OS keeps
- * across its whole life; [contentType] the type it was made with, where the OS stored one; [resource] its own resource,
- * where the OS still holds it (not for a succeeded job). [handle] is the OS's job, for [OsUploadQueue.retry] and
- * [OsUploadQueue.acknowledge].
+ * across its whole life; [contentType] the type it was made with, where the OS stored one. [handle] is the OS's job,
+ * for [OsUploadQueue.retry] and [OsUploadQueue.acknowledge].
  */
-class OsUploadJob(
-    val handle: OsUploadJobHandle,
-    val destinationUrl: String?,
-    val contentType: String?,
-    val state: UploadJobState,
-    val failure: TransferFailure?,
-    val resource: GalleryResourceHandle?,
-)
+sealed interface OsUploadJob {
+    val handle: OsUploadJobHandle
+    val destinationUrl: String?
+    val contentType: String?
+}
+
+/** A job that failed once, offered for its free retry. */
+class OfferedUploadJob(
+    override val handle: OsUploadJobHandle,
+    override val destinationUrl: String?,
+    override val contentType: String?,
+) : OsUploadJob
+
+/** A job that ended: its bytes landed, or they did not — whatever the OS calls the state it ended in. */
+sealed interface EndedUploadJob : OsUploadJob {
+    /** The destination took the bytes. */
+    class Landed(
+        override val handle: OsUploadJobHandle,
+        override val destinationUrl: String?,
+        override val contentType: String?,
+    ) : EndedUploadJob
+
+    /** The bytes did not land. [resource] is the job's own, where the OS still holds it. */
+    class NotLanded(
+        override val handle: OsUploadJobHandle,
+        override val destinationUrl: String?,
+        override val contentType: String?,
+        val resource: GalleryResourceHandle?,
+    ) : EndedUploadJob
+}
 
 /** The OS's own job, opaque above the adapter that presented it. */
 interface OsUploadJobHandle

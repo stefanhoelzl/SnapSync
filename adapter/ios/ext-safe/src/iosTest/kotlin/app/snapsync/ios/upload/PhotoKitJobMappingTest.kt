@@ -1,11 +1,7 @@
 package app.snapsync.ios.upload
 
 import app.snapsync.ports.CreateOutcome
-import app.snapsync.ports.TransferFailure
-import app.snapsync.ports.UploadJobState
-import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSError
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLRequest
@@ -33,7 +29,7 @@ import kotlin.test.assertNull
  * is declared non-null and is nil at runtime, which cost an on-device bug (`8c8dbe28`). Because these calls exist,
  * narrowing the parameters back to the type cinterop claims **stops compiling** — that compile error is the guard.
  */
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+@OptIn(ExperimentalForeignApi::class)
 class PhotoKitJobMappingTest {
 
     private fun request(url: String): NSURLRequest = NSURLRequest.requestWithURL(NSURL.URLWithString(url)!!)
@@ -42,8 +38,6 @@ class PhotoKitJobMappingTest {
         NSMutableURLRequest(
             uRL = NSURL.URLWithString(url)!!,
         ).apply { setValue(contentType, forHTTPHeaderField = "Content-Type") }
-
-    private fun nsError(domain: String, code: Long): NSError = NSError.errorWithDomain(domain, code, userInfo = null)
 
     @Test
     fun `every declared job state maps to its platform-neutral state`() {
@@ -107,14 +101,5 @@ class PhotoKitJobMappingTest {
     fun `the in-flight job cap is distinguished from an outright failure`() {
         assertEquals(CreateOutcome.LIMIT_EXCEEDED, createResultFor(PHPhotosErrorLimitExceeded))
         assertEquals(CreateOutcome.FAILED, createResultFor(PHPhotosErrorInvalidResource))
-    }
-
-    /** The exact string is what the device log and the diagnostic dump carry, so it is pinned. */
-    @Test
-    fun `an NSError flattens to its domain and code`() {
-        assertEquals(
-            TransferFailure("PHPhotosErrorDomain:3307"),
-            photoKitUploadFailure(nsError("PHPhotosErrorDomain", PHPhotosErrorLimitExceeded)),
-        )
     }
 }

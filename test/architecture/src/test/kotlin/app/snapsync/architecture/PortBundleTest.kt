@@ -72,6 +72,8 @@ class PortBundleTest {
         "FileFailure" to "every file answer but ok — a sealed answer the Files port returns",
         "ChangeOutcome" to "what the platform answered a change to an upload — a sealed answer",
         "TransferSource" to "the bytes a session transfer sends, a file or a library resource — a sealed value handed in",
+        "OsUploadJob" to "one job as the OS's queue presents it — a sealed value the OsUploadQueue port returns",
+        "EndedUploadJob" to "a job that ended, landed or not — a sealed value the OsUploadQueue port returns",
         "OsUploadJobHandle" to "the OS's own upload job, presented by the queue and handed back — a handle, not a seam",
         "MetricNode" to "one node of a platform's metric payload, read lazily — a value a port hands over",
         "DateFormats" to "how dates read in one locale, answered by the DateFormatting port — a handle, not a seam",

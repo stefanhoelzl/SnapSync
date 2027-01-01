@@ -55,13 +55,11 @@ import app.snapsync.ports.HttpRequest
 import app.snapsync.ports.HttpResult
 import app.snapsync.ports.HttpTransport
 import app.snapsync.ports.LibraryGrant
-import app.snapsync.ports.OsUploadJob
 import app.snapsync.ports.RegistrationAnswer
 import app.snapsync.ports.RegistrationState
 import app.snapsync.ports.ScheduleResult
 import app.snapsync.ports.Transfer
 import app.snapsync.ports.TransferFailure
-import app.snapsync.ports.UploadJobState
 import app.snapsync.ports.Wake
 import app.snapsync.ports.WakeHandlers
 import app.snapsync.ports.WakeId
@@ -350,27 +348,20 @@ class UploadUseCasesTest {
             tier.create(world.event, shared("A1"), SessionWorld.From)
             tier.create(world.event, shared("A2"), SessionWorld.From)
             val url = { i: Int -> queue.created[i].second.url }
-            fun job(i: Int, held: Boolean = true) =
-                OsUploadJob(
-                    RecordingQueue.JobHandle,
-                    url(i),
-                    null,
-                    UploadJobState.FAILED,
-                    null,
-                    if (held) SessionWorld.Handle else null,
-                )
+            fun ended(i: Int, held: Boolean = true) =
+                queue.notLanded(url(i), if (held) SessionWorld.Handle else null)
 
-            queue.offered = listOf(job(0))
-            queue.terminals = listOf(job(1))
+            queue.offered = listOf(queue.offer(url(0)))
+            queue.terminals = listOf(ended(1))
             assertEquals(UploadPass.CAUGHT_UP, settle(world.event, Presented.Judged(sharing())))
             assertEquals(1, queue.retried.size)
             assertEquals(3, queue.created.size, "the held failure is re-created at once")
 
-            queue.terminals = listOf(job(2, held = false))
+            queue.terminals = listOf(ended(2, held = false))
             assertEquals(UploadPass.CAUGHT_UP, settle(world.event, Presented.Judged(sharingNothing())))
             assertEquals(3, queue.created.size, "a retry-spent job waits for the top-up")
 
-            queue.terminals = listOf(job(1))
+            queue.terminals = listOf(ended(1))
             queue.answer = CreateOutcome.LIMIT_EXCEEDED
             tier.create(world.event, shared("A3"), SessionWorld.From)
             assertEquals(UploadPass.CAUGHT_UP, settle(world.event, Presented.Withheld))
@@ -392,17 +383,11 @@ class UploadUseCasesTest {
         tier.create(world.event, shared("IN"), SessionWorld.From)
         tier.create(world.event, before("OUT"), SessionWorld.From)
         tier.create(world.event, before("GONE"), SessionWorld.From)
-        fun job(i: Int) = OsUploadJob(
-            RecordingQueue.JobHandle,
-            queue.created[i].second.url,
-            null,
-            UploadJobState.FAILED,
-            null,
-            SessionWorld.Handle,
-        )
-        val offeredOut = job(1)
-        queue.offered = listOf(job(0), offeredOut)
-        queue.terminals = listOf(job(2))
+        fun offer(i: Int) = queue.offer(queue.created[i].second.url)
+        fun ended(i: Int) = queue.notLanded(queue.created[i].second.url, SessionWorld.Handle)
+        val offeredOut = offer(1)
+        queue.offered = listOf(offer(0), offeredOut)
+        queue.terminals = listOf(ended(2))
 
         assertEquals(UploadPass.CAUGHT_UP, settle(world.event, Presented.Judged(sharing())))
 
@@ -426,16 +411,10 @@ class UploadUseCasesTest {
         val drain = OsQueueDrain(queue, JobOwners(world.reads), JobAcknowledgement(queue), world.record)
         tier.create(world.event, shared("A1"), SessionWorld.From)
         tier.create(world.event, shared("A2"), SessionWorld.From)
-        fun job(i: Int) = OsUploadJob(
-            RecordingQueue.JobHandle,
-            queue.created[i].second.url,
-            null,
-            UploadJobState.FAILED,
-            null,
-            SessionWorld.Handle,
-        )
-        queue.offered = listOf(job(0))
-        queue.terminals = listOf(job(1))
+        fun offer(i: Int) = queue.offer(queue.created[i].second.url)
+        fun ended(i: Int) = queue.notLanded(queue.created[i].second.url, SessionWorld.Handle)
+        queue.offered = listOf(offer(0))
+        queue.terminals = listOf(ended(1))
 
         val settled = SettlePresentedJobs(drain, tier, world.reads)(world.event, Presented.Judged(sharingNothing()))
 
@@ -453,16 +432,7 @@ class UploadUseCasesTest {
             OsQueueTier(queue, world.requests, world.sealing, mobileDataAnswering { world.network }, world.record)
         val drain = OsQueueDrain(queue, JobOwners(world.reads), JobAcknowledgement(queue), world.record)
         tier.create(world.event, shared("A1"), SessionWorld.From)
-        val failed = {
-            OsUploadJob(
-                RecordingQueue.JobHandle,
-                queue.created[0].second.url,
-                null,
-                UploadJobState.FAILED,
-                null,
-                SessionWorld.Handle,
-            )
-        }
+        val failed = { queue.notLanded(queue.created[0].second.url, SessionWorld.Handle) }
         val elsewhere = SessionWorld().reads
         val locked = SessionWorld().also { it.databases.lock() }.reads
 
@@ -493,7 +463,7 @@ class UploadUseCasesTest {
         val drain = OsQueueDrain(queue, JobOwners(world.reads), JobAcknowledgement(queue), world.record)
         tier.create(world.event, shared("A1"), SessionWorld.From)
         queue.terminals = listOf(
-            OsUploadJob(RecordingQueue.JobHandle, queue.created[0].second.url, null, UploadJobState.FAILED, null, SessionWorld.Handle),
+            queue.notLanded(queue.created[0].second.url, SessionWorld.Handle),
         )
         queue.answer = CreateOutcome.LIMIT_EXCEEDED
 

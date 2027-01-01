@@ -3,14 +3,14 @@ package app.snapsync.contracts
 import app.snapsync.data.upload.Destinations
 import app.snapsync.ports.ChangeOutcome
 import app.snapsync.ports.CreateOutcome
+import app.snapsync.ports.EndedUploadJob
 import app.snapsync.ports.GalleryResourceHandle
+import app.snapsync.ports.OfferedUploadJob
 import app.snapsync.ports.OsUploadJob
 import app.snapsync.ports.OsUploadJobHandle
 import app.snapsync.ports.OsUploadQueue
-import app.snapsync.ports.UploadJobState
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -90,17 +90,17 @@ object OsUploadQueueContract : Contract<OsUploadQueueState, QueueUnderTest>("OsU
     private fun QueueUnderTest.isAt(job: OsUploadJob, route: String) =
         job.destinationUrl?.let { Destinations.pathOf(it).path } == uploadDestination(base, route)
 
-    private suspend fun QueueUnderTest.presented(terminal: Boolean, route: String): OsUploadJob? =
-        (if (terminal) queue.terminals() else queue.retryOffered()).firstOrNull { isAt(it, route) }
+    private suspend fun QueueUnderTest.ended(route: String): EndedUploadJob? =
+        queue.terminals().firstOrNull { isAt(it, route) }
+
+    private suspend fun QueueUnderTest.offered(route: String): OfferedUploadJob? =
+        queue.retryOffered().firstOrNull { isAt(it, route) }
 
     /** A job no queue presented: the queue's own answer for it is a refusal. */
-    private fun QueueUnderTest.neverPresented(id: String) = OsUploadJob(
+    private fun QueueUnderTest.neverPresented(id: String) = OfferedUploadJob(
         handle = object : OsUploadJobHandle {},
         destinationUrl = base + path(id, UPLOAD_ACCEPT),
         contentType = UPLOAD_CONTENT_TYPE,
-        state = UploadJobState.FAILED,
-        failure = null,
-        resource = null,
     )
 
     override val clauses = clauses {
@@ -192,11 +192,10 @@ object OsUploadQueueContract : Contract<OsUploadQueueState, QueueUnderTest>("OsU
         ) { subject ->
             val id = "PRESENTED_SUCCESS_IS_PRESENTED_UNTIL_ACKNOWLEDGED"
             val route = preparedRoute(id, OsUploadQueueState.PRESENTED_SUCCEEDED)
-            val presented = assertNotNull(subject.presented(terminal = true, route), "a settled success is presented")
-            assertEquals(UploadJobState.SUCCEEDED, presented.state)
+            val presented = assertIs<EndedUploadJob.Landed>(subject.ended(route), "a settled success is presented")
             assertEquals(UPLOAD_CONTENT_TYPE, presented.contentType, "under the type it was made with")
             assertEquals(ChangeOutcome.Applied, subject.queue.acknowledge(presented))
-            assertNull(subject.presented(terminal = true, route), "an acknowledged job is not presented again")
+            assertNull(subject.ended(route), "an acknowledged job is not presented again")
             assertEquals(
                 UPLOAD_CONTENT_TYPE,
                 subject.objects.landed(route)?.contentType,
@@ -217,10 +216,9 @@ object OsUploadQueueContract : Contract<OsUploadQueueState, QueueUnderTest>("OsU
             val id = "PRESENTED_REFUSAL_IS_OFFERED_FOR_RETRY"
             val route = preparedRoute(id, OsUploadQueueState.PRESENTED_REFUSED_ONCE)
             val offered = assertNotNull(
-                subject.presented(terminal = false, route),
+                subject.offered(route),
                 "a job the destination refused once is offered for its free retry",
             )
-            assertNotEquals(UploadJobState.SUCCEEDED, offered.state, "a refused job is not a success")
             assertEquals(UPLOAD_CONTENT_TYPE, offered.contentType, "a retried job keeps the type it was made with")
             assertEquals(
                 ChangeOutcome.Applied,
@@ -241,13 +239,12 @@ object OsUploadQueueContract : Contract<OsUploadQueueState, QueueUnderTest>("OsU
         ) { subject ->
             val id = "PRESENTED_RETRY_SPENT_IS_PRESENTED_UNTIL_ACKNOWLEDGED"
             val route = preparedRoute(id, OsUploadQueueState.PRESENTED_RETRY_SPENT)
-            val presented = assertNotNull(
-                subject.presented(terminal = true, route),
+            val presented = assertIs<EndedUploadJob.NotLanded>(
+                subject.ended(route),
                 "a job whose free retry was refused too is presented as terminal",
             )
-            assertNotEquals(UploadJobState.SUCCEEDED, presented.state, "a refused job is not a success")
             assertEquals(ChangeOutcome.Applied, subject.queue.acknowledge(presented))
-            assertNull(subject.presented(terminal = true, route), "an acknowledged job is not presented again")
+            assertNull(subject.ended(route), "an acknowledged job is not presented again")
         }
     }
 }

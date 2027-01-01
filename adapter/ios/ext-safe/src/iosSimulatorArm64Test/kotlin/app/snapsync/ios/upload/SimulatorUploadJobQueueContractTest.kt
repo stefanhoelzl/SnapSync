@@ -23,10 +23,9 @@ import app.snapsync.inbound.Log
 import app.snapsync.ports.ChangeOutcome
 import app.snapsync.ports.CreateOutcome
 import app.snapsync.ports.GalleryResourceHandle
-import app.snapsync.ports.OsUploadJob
+import app.snapsync.ports.OfferedUploadJob
 import app.snapsync.ports.OsUploadQueue
 import app.snapsync.ports.TransferNetwork
-import app.snapsync.ports.UploadJobState
 import app.snapsync.ports.UploadTarget
 import kotlin.test.Test
 
@@ -137,10 +136,16 @@ class SimulatorUploadJobQueueContractTest {
                 if (it == CreateOutcome.CREATED) settle(target, resource, retried = false)
             }
 
-        override suspend fun retry(job: OsUploadJob, target: UploadTarget): ChangeOutcome {
+        override suspend fun retry(job: OfferedUploadJob, target: UploadTarget): ChangeOutcome {
             val before = jobs.createdThisCycle().size
             return queue.retry(job, target).also {
-                if (jobs.createdThisCycle().size > before) settle(target, job.resource, retried = true)
+                if (jobs.createdThisCycle().size > before) {
+                    settle(
+                        target,
+                        jobs.createdThisCycle().last().resource,
+                        retried = true,
+                    )
+                }
             }
         }
 
@@ -158,7 +163,6 @@ class SimulatorUploadJobQueueContractTest {
                             SimulatorJobAction.ACKNOWLEDGE,
                             UploadJobState.SUCCEEDED,
                             null,
-                            null,
                             contentType,
                         ),
                     )
@@ -169,7 +173,6 @@ class SimulatorUploadJobQueueContractTest {
                                 target.url,
                                 SimulatorJobAction.RETRY,
                                 UploadJobState.FAILED,
-                                null,
                                 resource,
                                 contentType,
                             ),
@@ -180,7 +183,6 @@ class SimulatorUploadJobQueueContractTest {
                             target.url,
                             SimulatorJobAction.ACKNOWLEDGE,
                             UploadJobState.FAILED,
-                            null,
                             resource,
                             contentType,
                         ),

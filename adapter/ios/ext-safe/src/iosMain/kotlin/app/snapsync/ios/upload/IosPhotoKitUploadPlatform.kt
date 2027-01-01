@@ -4,7 +4,9 @@ import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.ChangeOutcome
 import app.snapsync.ports.CreateOutcome
+import app.snapsync.ports.EndedUploadJob
 import app.snapsync.ports.GalleryResourceHandle
+import app.snapsync.ports.OfferedUploadJob
 import app.snapsync.ports.OsUploadJob
 import app.snapsync.ports.OsUploadJobHandle
 import app.snapsync.ports.OsUploadQueue
@@ -39,14 +41,14 @@ class IosPhotoKitUploadPlatform internal constructor(
     /** The production adapter, over the real PhotoKit calls. */
     constructor(log: Log) : this(log, SystemUploadJobApi(log))
 
-    override suspend fun retryOffered(): List<OsUploadJob> = fetch(JobSet.RETRY)
+    override suspend fun retryOffered(): List<OfferedUploadJob> = fetch(JobSet.RETRY).map(::offeredOf)
 
-    override suspend fun terminals(): List<OsUploadJob> = fetch(JobSet.ACKNOWLEDGE)
+    override suspend fun terminals(): List<EndedUploadJob> = fetch(JobSet.ACKNOWLEDGE).map(::endedOf)
 
-    private fun fetch(set: JobSet): List<OsUploadJob> =
-        run {
-            api.fetch(set).map(::jobOf)
-        }.also { log.unlabelled.i("photokit.jobs(set=<set>) = <it.size> job(s)", "set" of set, "it.size" of it.size) }
+    private fun fetch(set: JobSet): List<UploadJobFacts> =
+        api.fetch(
+            set,
+        ).also { log.unlabelled.i("photokit.jobs(set=<set>) = <it.size> job(s)", "set" of set, "it.size" of it.size) }
 
     override suspend fun create(resource: GalleryResourceHandle, target: UploadTarget): CreateOutcome =
         run body@{
@@ -64,7 +66,7 @@ class IosPhotoKitUploadPlatform internal constructor(
             }
         }.also { log.unlabelled.i("photokit.create(to=<target.url>) = <it>", "target.url" of target.url, "it" of it) }
 
-    override suspend fun retry(job: OsUploadJob, target: UploadTarget): ChangeOutcome {
+    override suspend fun retry(job: OfferedUploadJob, target: UploadTarget): ChangeOutcome {
         val facts = (job.handle as? PhotoKitJob)?.facts ?: return ChangeOutcome.Refused(null, "not a PhotoKit job")
         val url = NSURL.URLWithString(target.url) ?: return ChangeOutcome.Refused(null, "not a URL")
         return api.retry(facts, uploadUrlRequest(url, target)).toOutcome()
@@ -75,14 +77,17 @@ class IosPhotoKitUploadPlatform internal constructor(
         return api.acknowledge(facts).toOutcome()
     }
 
-    private fun jobOf(facts: UploadJobFacts) = OsUploadJob(
-        handle = PhotoKitJob(facts),
-        destinationUrl = facts.destinationUrl,
-        contentType = facts.contentTypeHeader,
-        state = facts.state,
-        failure = facts.error,
-        resource = facts.resource,
-    )
+    private fun offeredOf(facts: UploadJobFacts) =
+        OfferedUploadJob(PhotoKitJob(facts), facts.destinationUrl, facts.contentTypeHeader)
+
+    /** Only a success landed its bytes: any other state the OS presents as ended did not. */
+    private fun endedOf(facts: UploadJobFacts): EndedUploadJob = when (facts.state) {
+        UploadJobState.SUCCEEDED ->
+            EndedUploadJob.Landed(PhotoKitJob(facts), facts.destinationUrl, facts.contentTypeHeader)
+        UploadJobState.FAILED, UploadJobState.CANCELLED, UploadJobState.PENDING, UploadJobState.REGISTERED,
+        UploadJobState.UNKNOWN,
+        -> EndedUploadJob.NotLanded(PhotoKitJob(facts), facts.destinationUrl, facts.contentTypeHeader, facts.resource)
+    }
 
     private fun ChangeAnswer.toOutcome(): ChangeOutcome =
         if (ok) ChangeOutcome.Applied else ChangeOutcome.Refused(code, description)

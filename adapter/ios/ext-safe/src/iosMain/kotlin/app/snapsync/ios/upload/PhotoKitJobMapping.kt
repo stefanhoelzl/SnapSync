@@ -1,10 +1,7 @@
 package app.snapsync.ios.upload
 
 import app.snapsync.ports.CreateOutcome
-import app.snapsync.ports.TransferFailure
-import app.snapsync.ports.UploadJobState
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSError
 import platform.Foundation.NSURLRequest
 import platform.Foundation.allHTTPHeaderFields
 import platform.Photos.PHAssetResourceUploadJobState
@@ -16,8 +13,8 @@ import platform.Photos.PHAssetResourceUploadJobStateSucceeded
 import platform.Photos.PHPhotosErrorLimitExceeded
 
 /**
- * The PhotoKit upload-job **vocabulary mappings** — Apple's job states, error domain and limit code into the `OsUploadQueue`
- * port's neutral vocabulary. What a job then MEANS for the ledger (its row, its terminal disposition, its offered
+ * The PhotoKit upload-job **vocabulary mappings** — Apple's job states and limit code into this adapter's and the
+ * `OsUploadQueue` port's vocabulary. What a job then MEANS for the ledger (its row, its terminal disposition, its offered
  * retry) is the data layer's (`data/upload/OsQueueDrain.kt`, `JobOwners.kt`); what stays is exactly
  * what an adapter may hold: technology vocabulary, beside the SDK constants it names, so a value moving under us is a
  * red test (`PhotoKitJobMappingTest`) rather than a silent mis-mapping.
@@ -32,6 +29,12 @@ import platform.Photos.PHPhotosErrorLimitExceeded
  *
  * Decision record: `changes/archive/2026-08-09-extract-upload-platform-mappings` (design D2).
  */
+
+/**
+ * Where an OS-held upload job stands, as the platform reports it. [UNKNOWN] is a state the platform reported that this
+ * build does not know — kept apart from [PENDING]: a guess must read as a guess.
+ */
+enum class UploadJobState { SUCCEEDED, FAILED, CANCELLED, PENDING, REGISTERED, UNKNOWN }
 
 /**
  * `PHAssetResourceUploadJobState` → [UploadJobState].
@@ -85,11 +88,3 @@ fun createResultFor(errorCode: Long?): CreateOutcome = when (errorCode) {
     PHPhotosErrorLimitExceeded -> CreateOutcome.LIMIT_EXCEEDED
     else -> CreateOutcome.FAILED
 }
-
-/**
- * `NSError` → [TransferFailure]: its `"domain:code"`, nothing more — the exact text the device logs and diagnostic
- * dumps carry, so it is pinned by test.
- */
-@OptIn(ExperimentalForeignApi::class)
-fun photoKitUploadFailure(error: NSError): TransferFailure =
-    TransferFailure("${error.domain}:${error.code}")

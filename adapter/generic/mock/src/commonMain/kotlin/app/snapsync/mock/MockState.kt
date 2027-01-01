@@ -25,7 +25,6 @@ import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.TransferFailure
 import app.snapsync.ports.TransferNetwork
-import app.snapsync.ports.UploadJobState
 import app.snapsync.ports.UploadTarget
 import app.snapsync.ports.WakeCadence
 import app.snapsync.ports.WakeId
@@ -431,7 +430,7 @@ private class QueueDto(
                 InMemoryResource(PlatformAssetId(it.asset)),
                 UploadTarget(it.url, it.headers, TransferNetwork.valueOf(it.network)),
             ).apply {
-                state = UploadJobState.valueOf(it.state)
+                state = UploadQueueMock.JobState.valueOf(it.state)
                 failure = it.failure?.let(::TransferFailure)
                 retriedOnce = it.retriedOnce
             }
