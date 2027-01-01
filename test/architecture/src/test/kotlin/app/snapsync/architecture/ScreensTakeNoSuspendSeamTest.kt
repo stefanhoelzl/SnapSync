@@ -24,7 +24,7 @@ class ScreensTakeNoSuspendSeamTest {
     private val suspendType = Regex("""\bsuspend\s*\(""")
 
     internal fun offenders(raw: String): List<Int> {
-        val code = ZoneGates.stripComments(raw)
+        val code = LayerGates.stripComments(raw)
         return suspendType.findAll(code).map { m -> code.take(m.range.first).count { it == '\n' } + 1 }.toList()
     }
 

@@ -26,17 +26,17 @@ import kotlin.test.assertTrue
  */
 class CompositionIsWiringTest {
 
-    private fun sources(zone: String): List<Pair<File, String>> =
-        ZoneGates.zoneFiles(zone).map { it to code(it.readText()) }
+    private fun sources(layer: String): List<Pair<File, String>> =
+        LayerGates.layerFiles(layer).map { it to code(it.readText()) }
 
     /** [source] with comments dropped and every string literal blanked, so prose and messages are never read. */
     private fun code(source: String): String =
-        ZoneGates.stripComments(source).replace(Regex(""""(\\.|[^"\\\n])*"""")) { "\"\"" }
+        LayerGates.stripComments(source).replace(Regex(""""(\\.|[^"\\\n])*"""")) { "\"\"" }
 
     @Test
     fun `the composition layer decides nothing and defers nothing`() {
-        val found = ZONES.flatMap { zone ->
-            sources(zone).flatMap { (file, code) ->
+        val found = LAYERS.flatMap { layer ->
+            sources(layer).flatMap { (file, code) ->
                 code.lines().withIndex().flatMap { (i, line) ->
                     FORBIDDEN.filter { (_, pattern) -> pattern.containsMatchIn(line) }
                         .map { (what, _) -> "${SourceScan.relative(file)}:${i + 1} — $what" }
@@ -53,8 +53,8 @@ class CompositionIsWiringTest {
 
     @Test
     fun `a graph class holds only vals built by constructor calls`() {
-        val graphs = ZONES.flatMap { zone ->
-            sources(zone).flatMap { (file, code) ->
+        val graphs = LAYERS.flatMap { layer ->
+            sources(layer).flatMap { (file, code) ->
                 GRAPH.findAll(code).map { m -> Triple(file, m.groupValues[1], body(code, m.range.last)) }
             }
         }
@@ -72,8 +72,8 @@ class CompositionIsWiringTest {
 
     @Test
     fun `each composition module declares exactly its composing functions`() {
-        val declared = ZONES.associateWith { zone ->
-            sources(zone).flatMap { (_, code) ->
+        val declared = LAYERS.associateWith { layer ->
+            sources(layer).flatMap { (_, code) ->
                 FUNCTION.findAll(
                     code,
                 ).map { m -> listOfNotNull(owner(code, m.range.first), m.groupValues[1]).joinToString(".") }
@@ -131,7 +131,7 @@ class CompositionIsWiringTest {
         const val PROCESS = "composition/process"
         const val EXTENSION = "composition/extension"
         const val APP = "composition/app"
-        val ZONES = listOf(PROCESS, EXTENSION, APP)
+        val LAYERS = listOf(PROCESS, EXTENSION, APP)
 
         val FORBIDDEN = listOf(
             "an `if`" to Regex("""\bif\s*\("""),

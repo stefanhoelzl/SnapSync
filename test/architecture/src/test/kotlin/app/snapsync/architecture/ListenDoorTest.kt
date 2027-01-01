@@ -28,7 +28,7 @@ class ListenDoorTest {
     }.filter { src -> src.path.substringAfter("/src/", "").substringBefore('/').endsWith("Main") }
 
     private fun filesMatching(pattern: Regex): Set<String> =
-        production.filter { pattern.containsMatchIn(ZoneGates.stripComments(it.text)) }.mapTo(sortedSetOf()) { it.path }
+        production.filter { pattern.containsMatchIn(LayerGates.stripComments(it.text)) }.mapTo(sortedSetOf()) { it.path }
 
     @Test
     fun `handlers are built only in the composition layer`() {

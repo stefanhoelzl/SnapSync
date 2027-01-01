@@ -42,7 +42,7 @@ class KeychainContainmentTest {
         .filterNot { it.path.contains("/test/architecture/") } // this file names the forbidden tokens
 
     @Test
-    fun `keychain access appears only in domain-keychain`() {
+    fun `keychain access appears only in the extension-safe iOS adapters`() {
         val offenders = productionFiles()
             .filterNot { it.path.contains(owningModule) }
             .flatMap { file -> forbidden.filter { it in file.text }.map { "${file.path} names $it" } }

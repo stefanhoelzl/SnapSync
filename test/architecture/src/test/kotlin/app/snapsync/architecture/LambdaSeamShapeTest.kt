@@ -44,7 +44,7 @@ class LambdaSeamShapeTest {
         }
     }
 
-    private fun code(source: SourceScan.Source) = ZoneGates.stripComments(source.text)
+    private fun code(source: SourceScan.Source) = LayerGates.stripComments(source.text)
 
     @Test
     fun `no production source declares a function-typed var`() {
@@ -109,7 +109,7 @@ class LambdaSeamShapeTest {
      */
     @Test
     fun `the declaration parser sees slots, defaults and function types`() {
-        val sample = ZoneGates.stripComments(
+        val sample = LayerGates.stripComments(
             """
             /** Was `var ghost: () -> Unit = {}` once. */
             class Jobs(

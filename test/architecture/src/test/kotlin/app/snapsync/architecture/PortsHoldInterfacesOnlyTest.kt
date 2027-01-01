@@ -87,7 +87,7 @@ class PortsHoldInterfacesOnlyTest {
 
     @Test
     fun `ports declares interfaces and handler bundles only`() {
-        val found = sources.flatMap { src -> declarations(ZoneGates.stripComments(src.text)).map { it to src.path } }
+        val found = sources.flatMap { src -> declarations(LayerGates.stripComments(src.text)).map { it to src.path } }
         assertTrue(
             found.isEmpty(),
             "`ports/` declares something other than an interface, a `*Handlers` bundle or data vocabulary — a decision " +

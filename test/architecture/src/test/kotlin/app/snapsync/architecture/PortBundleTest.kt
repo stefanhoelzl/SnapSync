@@ -117,7 +117,7 @@ class PortBundleTest {
     }
 
     @Test
-    fun `every interface in the ports zone extends Port`() {
+    fun `every interface in the ports layer extends Port`() {
         val declared = portInterfaces()
         assertTrue(
             declared.size >= 30,

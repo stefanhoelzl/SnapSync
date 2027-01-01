@@ -58,7 +58,7 @@ class ObjCBoundaryGateTest {
 
     /** Every violation in [raw] (a whole file's text). */
     internal fun offenders(raw: String, isHelper: Boolean = false): List<String> {
-        val code = blankStrings(ZoneGates.stripComments(raw))
+        val code = blankStrings(LayerGates.stripComments(raw))
         val out = mutableListOf<String>()
         Regex("""\berror\s*=\s*null\b""").findAll(code).forEach {
             out += "${line(code, it.range.first)}: `error = null` drops the call's failure — use checkedObjC"

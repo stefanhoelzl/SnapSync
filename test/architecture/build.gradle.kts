@@ -67,8 +67,6 @@ dependencies {
     testImplementation(project(":core:composition:extension"))
     // LeverFacesTest holds every operator face to its typed interface, through the interfaces' descriptors.
     testImplementation(project(":test:levers"))
-    // GatedPathPinTest drives the client's REAL ungated-path predicate against the backend's closed list.
-    testImplementation(project(":adapter:generic:app"))
     testImplementation(libs.coroutines.test)
     // PortGridTest reads the ports' compiled shapes — sealed subtypes, enum entries, handler bundles — by reflection:
     // a text scan counts the generic `Reply<T>` as having no subtypes. Versioned by the Kotlin plugin.

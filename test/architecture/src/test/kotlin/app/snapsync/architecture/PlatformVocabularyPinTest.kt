@@ -109,7 +109,7 @@ class PlatformVocabularyPinTest {
     @Test
     fun `every pinned Apple enumeration declares exactly the constants we decode`() {
         // Collect across ALL pinned enumerations before failing (the house idiom — see
-        // `ZoneGates.assertNoViolations`): stopping at the first delta would hide a second one behind a
+        // `LayerGates.assertNoViolations`): stopping at the first delta would hide a second one behind a
         // re-run, and a Kotlin bump can move more than one vocabulary at once.
         val deltas = pinned.groupBy { it.framework }.flatMap { (framework, entries) ->
             val declared = declaredConstants(framework)
