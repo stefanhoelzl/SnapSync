@@ -194,9 +194,6 @@ class AndroidGalleryContractTest {
                     "this binding holds the full grant: a grant short of it is another APK's",
                 )
             }
-            if (state == PhotoAccessState.NO_GRANT) {
-                return Entered.Unreachable("the grant is the process's, and revoking it kills the process")
-            }
             MediaStoreSeeder.grantFull()
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             return Entered.Ready(PhotoAccess(AndroidGallery(context, permission(), scope).recorded(log)))
