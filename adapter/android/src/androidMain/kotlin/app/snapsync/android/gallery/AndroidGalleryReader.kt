@@ -55,8 +55,8 @@ import kotlin.time.Instant
  * holds the name — and creates the directory, so two events never share one. An album resolves ([albumsById]) only
  * while its folder holds an item: an empty folder is no album in any gallery app. [addToAlbum] MOVES a row, keeping its
  * `_ID` (measured, API 30 and 36); the platform lets the app move only the rows it saved itself, and any other is
- * skipped rather than asked about. The event albums sit outside the candidate scope ([DefaultGallery]), so nothing in
- * one is ever read as the member's to share.
+ * skipped rather than asked about. The event albums' folders are read like any other in [DefaultGallery]; a received
+ * photo in one is kept out of the member's share by the record of its import or by its mark, never by its folder.
  *
  * Reads answer [GalleryRead.NotReadable] without querying unless [access] allows one, and hop to [Dispatchers.IO]:
  * every query is a synchronous binder round-trip into the media provider.

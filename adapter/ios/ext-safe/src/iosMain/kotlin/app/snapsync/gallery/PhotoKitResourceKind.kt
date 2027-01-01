@@ -16,10 +16,9 @@ import platform.Photos.PHAssetResourceTypeVideo
  * **Absence:** null means "a PhotoKit resource type the port carries no kind for" — one answer for an unknown type and
  * for one deliberately not carried, because the caller skips the resource either way.
  *
- * **Why it lives here.** This is a table over another system's ABI. It used to sit in `model/` as a `when` over the
- * bare integers `1L, 2L, 3L, 9L`, where it was invisible to every gate — an ABI decoder written in primitives is
- * indistinguishable from arithmetic. Naming the constants here makes the table check itself against the SDK
- * (`docs/architecture.md`).
+ * **Why it lives here.** This is a table over another system's ABI. Written over bare integers it would be invisible
+ * to every gate: an ABI decoder in primitives is indistinguishable from arithmetic. Naming the constants here makes
+ * the table check itself against the SDK (`docs/architecture.md`).
  */
 fun photoKitResourceKind(resourceType: PHAssetResourceType): ResourceKind? = when (resourceType) {
     PHAssetResourceTypePhoto -> ResourceKind.PHOTO

@@ -104,9 +104,10 @@ open class MockDevice(
      * Delete the app, as a member does from the home screen: its files (both areas — the App Group goes with the last
      * app of its group), its databases and its user defaults are gone, and so is its photo grant — the operating system
      * forgets it, and the next request raises the dialog again. That dialog stays OPEN: nobody has answered it until
-     * the operator does (`device/permission`), because a join does not wait for the answer (measured on the SE2,
-     * iOS 26.6: the grant landed 64 s after the join had provisioned). What outlives an app is kept: the Keychain (so
-     * the device id), the photo library and everything the backend holds. Reinstalling is this followed by a launch.
+     * the operator does (`LibraryLevers.permission`), because a join does not wait for the answer (measured on the
+     * SE2, iOS 26.6: the grant landed 64 s after the join had provisioned). What outlives an app is kept: the
+     * Keychain (so the device id), the photo library and everything the backend holds. Reinstalling is this followed
+     * by a launch.
      */
     fun uninstallApp() {
         disk.area(FileArea.SHARED).clear()

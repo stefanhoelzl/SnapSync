@@ -9,11 +9,10 @@ package app.snapsync.android.gallery
  *
  * It is ONE scope ([SQL]), the event albums' folders in [ALBUM_ROOT] included: a received photo filed there is kept out
  * of the member's share as every received photo is — by the record of its import, or its mark after a reinstall —
- * never by its folder (`changes/archive/2026-10-11-close-share-back-gaps`, which retired the separate candidate scope of
- * `changes/archive/2026-09-30-android-event-album` D8).
+ * never by its folder (`changes/archive/2026-10-11-close-share-back-gaps`).
  *
  * A path is MediaStore's `RELATIVE_PATH` — volume-relative, so an SD card's `DCIM` counts as the phone's own does.
- * Matched ignoring case, as SQLite's `LIKE` does for ASCII, so [isAlbumFolder] agrees with the fragments on every path.
+ * Matched ignoring case, as SQLite's `LIKE` does for ASCII, so [isAlbumFolder] agrees with [SQL] on every path.
  */
 internal object DefaultGallery {
 

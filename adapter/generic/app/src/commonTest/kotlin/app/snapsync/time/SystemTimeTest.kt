@@ -7,12 +7,11 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
 /**
- * The production binding of the `Clock` port. The port exists so that nothing else in the tree reads the
- * system clock or zone directly — which makes this object the single
- * place where "now" and "here" enter the app, and the only place a fixed or stubbed value would be
- * invisible. Everything downstream (the cutoff formatting, the attestation staleness check, the event
- * window clamps) reads a port and is tested against an injected fake, so a production binding that
- * quietly answered a constant would pass every one of those tests.
+ * The production binding of the `Clock` port. The port exists so that the core never reads the system clock or zone
+ * directly — which makes this object the single place where "now" and "here" enter it, and the only place a fixed or
+ * stubbed value would be invisible. Everything downstream (the cutoff formatting, the attestation staleness check,
+ * the event window clamps) reads a port and is tested against an injected clock, so a production binding that quietly
+ * answered a constant would pass every one of those tests.
  */
 class SystemTimeTest {
 

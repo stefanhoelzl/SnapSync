@@ -70,9 +70,6 @@ kotlin {
             implementation(project(":core:format"))
             // The Ktor core types darwinHttpClient() returns.
             api(project(":adapter:generic:app"))
-            // (The interim :capability:album and :core:gallery edges died at migration step 6:
-            // the album seams now live in :domain ports/, albumMapSource in feature/album, and the
-            // ResourceEnumerator composition in feature/upload — all reached via api(":domain").)
             implementation(libs.sqldelight.driver.native)
             implementation(libs.ktor.client.darwin)
             implementation(libs.kotlinx.serialization.json)
@@ -81,15 +78,15 @@ kotlin {
             implementation(kotlin("test"))
             // `@Verifies`: a scenario this adapter decides is claimed by the test that shows it.
             implementation(project(":test:verifies"))
-            // The Keychain and App-Group store bindings of `SecureStoreContract` (capability
-            // `docs/architecture.md`). Bound here because the seam and `AppGroupFileSecureStore` are `internal`.
+            // The Keychain and App-Group store bindings of `SecureStoreContract` (`docs/architecture.md`). Bound here
+            // because the seam and `AppGroupFileSecureStore` are `internal`.
             implementation(project(":test:contracts"))
             // The photo-library contracts bind the grant-aware composition production calls over the
             // PhotoKit adapters (`docs/testing.md`, "Hosts").
             implementation(project(":core:composition:app"))
-            // The storage services' SQLite behaviour on this target, measured over the real `IosDatabases`
-            // (`docs/architecture.md`): a `:core:*` build file names no module, so those tests live here.
-            // The device identity's never-mint invariant, end to end through the real adapters.
+            // The data layer's SQLite behaviour on this target, measured over the real `IosDatabases`
+            // (`docs/architecture.md`): a `:core:*` build file names no module, so those tests live here. The device
+            // identity's never-mint invariant, end to end through the real adapters.
             implementation(project(":core:data"))
         }
     }

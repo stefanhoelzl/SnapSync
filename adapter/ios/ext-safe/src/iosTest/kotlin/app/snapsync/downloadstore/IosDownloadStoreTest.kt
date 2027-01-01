@@ -30,10 +30,8 @@ import kotlin.test.assertTrue
  * suites, while what is only true here is that the base path reaches `extendedConfig.basePath` and that this is a
  * **different file** from the ledger.
  *
- * The separation is not tidiness. Each store keeps a single writer per file — the ledger is
- * extension-written, this one is app-written — and WAL is what lets the extension read this store
- * concurrently. Two writers on one file is the arrangement that produces corruption on a device
- * nobody is watching.
+ * The separation is not tidiness. The app and the extension both write the ledger, while this store has one writer,
+ * the app, which alone migrates it; WAL is what lets the extension read it concurrently.
  *
  * The suppression view is the sharper of the two tests. It is the extension's **only** window into
  * the download store, and what it carries is the set of local ids this device created by *importing*

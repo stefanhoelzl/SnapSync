@@ -3,10 +3,8 @@
 // of its own; on Android the workers, the push service and the activity all run in the app's one process, so there is
 // no second binary for a linkage line to protect.
 //
-// Today it holds what the screen and its foreground life need, the storage adapters (files, databases, preferences,
-// the Keystore-sealed secure store, the platform device id) and the platform log. Every other system's adapter arrives
-// with the phase that needs it. Its contract bindings are device tests (`src/androidDeviceTest`): they need ART and the
-// platform's SQLite and Keystore, so they run on the emulator (`androidPlatformTest`).
+// Its contract bindings are device tests (`src/androidDeviceTest`): they need ART and the platform's SQLite and
+// Keystore, so they run on the emulator (`androidPlatformTest`).
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     // The `android` target (`docs/architecture.md`, "The core and its layers") — this module's only one.
@@ -26,7 +24,8 @@ kotlin {
             api(project(":core:inbound"))
             // The device log's file names.
             implementation(project(":core:format"))
-            // The stamp the device-log file sink starts each line with, shared with the iOS one.
+            // What every platform's adapters share: the handler slot, the catch-all, the markers, the device log's
+            // line stamp.
             implementation(project(":adapter:generic:app"))
             // The screen's vocabulary the Ui port is bound to here (`Ui<UiState, UiIntent>`); never presentation.
             implementation(project(":ui:state"))
@@ -67,8 +66,8 @@ kotlin {
             implementation(project(":test:verifies"))
             // The `HttpTransport` contract binds `KtorHttpTransport` over this module's client (`androidHttpClient`).
             implementation(project(":adapter:generic:app"))
-            // The storage services' contracts run through the services over these adapters.
-            // The log sink's test reads its file back through the data layer's log tails, as a bug report does.
+            // The log sink's test reads its file back through the data layer's log tails, as a bug report does; the
+            // push test reads a message through its `PushPayload`.
             implementation(project(":core:data"))
             implementation(libs.kotlinx.datetime)
             // The tour spells the dates it sets (`TimestampText`).

@@ -5,9 +5,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The `PHBackgroundResourceUploadProcessingResult` raw values (capability `background-upload`). The system type is
- * Swift-only, so the Swift shell constructs it via `init?(rawValue:)` from exactly these integers — pinning them here
- * is what keeps the Swift side a transcriber. Derived from the SDK swiftinterface's case order (failure, processing,
+ * The `PHBackgroundResourceUploadProcessingResult` raw values (capability `delivery`). The system type is Swift-only,
+ * so the Swift shell constructs it via `init?(rawValue:)` from exactly these integers — pinning them here is what
+ * keeps the Swift side a transcriber. Derived from the SDK swiftinterface's case order (failure, processing,
  * completed), verified on device.
  */
 class ProcessingAnswerRawValueTest {

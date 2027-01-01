@@ -6,12 +6,11 @@ import kotlin.test.assertEquals
 /**
  * The device-log stamp's text, pinned against known instants.
  *
- * The writer used to build this text from `NSDate.description` (UTC, `yyyy-MM-dd HH:mm:ss +0000`) with
- * the milliseconds spliced in ahead of the zone; [LogStamp.of] produces it arithmetically, so what has to
- * hold is that the calendar arithmetic never drifts from the civil date. The expected strings were
- * computed independently (Python's `datetime`, UTC). The cases are the ones calendar arithmetic gets
- * wrong: the leap day of a leap year and of a leap century (2000), the missing leap day of a non-leap
- * century (2100), and the last millisecond of a day, a month and a year rolling into the next.
+ * The text is `NSDate.description` (UTC, `yyyy-MM-dd HH:mm:ss +0000`) with the milliseconds spliced in ahead of the
+ * zone; [LogStamp.of] produces it arithmetically, so what has to hold is that the calendar arithmetic never drifts
+ * from the civil date. The expected strings were computed independently (Python's `datetime`, UTC). The cases are the
+ * ones calendar arithmetic gets wrong: the leap day of a leap year and of a leap century (2000), the missing leap day
+ * of a non-leap century (2100), and the last millisecond of a day, a month and a year rolling into the next.
  *
  * What this cannot pin is Foundation itself — that `NSDate.description` prints exactly this shape.
  * That one check runs on an iOS host, in `FileLogSinkTest`.

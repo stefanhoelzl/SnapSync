@@ -27,7 +27,7 @@ import platform.Photos.PHPhotoLibrary
  * `setUploadJobExtensionEnabled` is an iOS 26.1 selector and the app deploys to min iOS 18, so calling it below that
  * traps as an unrecognized selector and takes the process with it. The check is [supported], made here once per
  * process: below 26.1 every call answers `Unsupported` and asks the OS nothing, so the root constructs this on every
- * OS and holds no `if` (phase 11f — before it, the root left the adapter unconstructed there).
+ * OS and holds no `if`.
  */
 internal class PhotoKitExtensionRegistry(
     private val log: Log,

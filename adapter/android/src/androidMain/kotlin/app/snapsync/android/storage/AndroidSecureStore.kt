@@ -45,9 +45,10 @@ import java.nio.file.Files as Nio
  * **A lost key is absence, not unavailability** — the one place this store deliberately answers differently from "could
  * not look". A value encrypted under a key the Keystore no longer has, or has permanently invalidated, or that fails its
  * authentication tag, can never be read again by anyone: answering [SecureStoreRead.Unavailable] would leave the
- * device without an identity forever, because the identity service never mints over an unavailable read. So such an
- * item reads [SecureStoreRead.Absent] and its ciphertext is deleted; the device id then comes back the same from the
- * platform id. A Keystore that merely fails to answer (a busy service, an I/O error) stays [SecureStoreRead.Unavailable].
+ * device without an identity forever, because `MintingDeviceIdentity` never mints over an unavailable read. So such
+ * an item reads [SecureStoreRead.Absent] and its ciphertext is deleted; the device id then comes back the same from
+ * the platform id. A Keystore that merely fails to answer (a busy service, an I/O error) stays
+ * [SecureStoreRead.Unavailable].
  *
  * Reads and writes are serialized: two first writes racing would each generate the key, the second replacing the first,
  * and the first's item would then read as lost.

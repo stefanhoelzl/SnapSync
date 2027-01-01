@@ -14,8 +14,7 @@ import platform.darwin.NSObject
  * sheet's header names the event instead of fetching the page for a preview of its own.
  *
  * A URL rather than a string, so the receiving app gets a link; and the metadata is the app's own, so the header is
- * right before the page is ever fetched, offline included. An item whose [url] does not parse falls back to the text,
- * exactly what was shared before this item existed.
+ * right before the page is ever fetched, offline included. An item whose [url] does not parse falls back to the text.
  */
 internal class InviteActivityItem(private val text: String, private val title: String) :
     NSObject(),

@@ -24,9 +24,9 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The iOS [IosWake]'s own vocabulary (capability `background-upload`): what `WakeContract` does not state because it
- * makes no operating-system call to record — a wake iOS does not have, a task identifier the adapter does not know —
- * and the heartbeat's **refusal** path.
+ * The iOS [IosWake]'s own vocabulary (capability `delivery`): what `WakeContract` does not state because it makes no
+ * operating-system call to record — a wake iOS does not have, a task identifier the adapter does not know — and the
+ * heartbeat's **refusal** path.
  *
  * A successful submit is out of reach here: `BGTaskScheduler` only accepts an identifier the process's own `Info.plist`
  * declares under `BGTaskSchedulerPermittedIdentifiers`, and a Kotlin/Native test binary has no such plist. That is a

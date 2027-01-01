@@ -28,10 +28,10 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * queue the PhotoKit tier gets for free, reimplemented in the app process. (The session's binding is fixed per
  * compilation target; see [transferSessionConfiguration].)
  *
- * Thin. It uploads from a **file** ([takesResources] is false): the upload services export the resource with the photo
- * library's `export`, hand the file here, and delete it when the transfer ends. It reports a transfer's end the moment
- * iOS delivers it, through [TransferHandlers.onFinished], whose handler records it inline; the in-flight limit is its
- * own ([cap] live tasks), answered [CreateOutcome.LIMIT_EXCEEDED].
+ * Thin. It uploads from a **file** ([takesResources] is false): the data layer exports the resource with the photo
+ * library's `export`, hands the file here, and deletes it when the transfer ends. It reports a transfer's end the
+ * moment iOS delivers it, through [TransferHandlers.onFinished], whose handler records it inline; the in-flight limit
+ * is its own ([cap] live tasks), answered [CreateOutcome.LIMIT_EXCEEDED].
  *
  * Correctness is **at-least-once**: keys are deterministic and the edge PUT is idempotent, so a re-send overwrites the
  * same object. The ledger is the only durable state; the `URLSession` task list is a transient executor, tagged with

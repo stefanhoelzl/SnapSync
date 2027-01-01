@@ -10,15 +10,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The PhotoKit → neutral-facts interpretation (capability `sync-status`).
+ * The PhotoKit → neutral-facts interpretation (capability `photo-sharing`).
  *
  * This runs on the **simulator**, not the JVM, and that is the whole point: it asserts the pinned
  * constants against the real SDK symbols. The equivalent `commonTest` would compare one copy of a
- * literal to another copy and pass while both were wrong — the drift `RuntimeIdentityTest` exists to
- * catch. Moving the interpretation here is what makes this test possible.
+ * literal to another copy and pass while both were wrong — the drift `RuntimeIdentityTest` exists to catch.
  *
  * `PHAsset` cannot be constructed, so the bits' semantics are exercised directly rather than through
- * `toAssetFacts` — the bits are the part that can be wrong.
+ * `toGalleryAsset` — the bits are the part that can be wrong.
  */
 class PhotoKitAssetFactsTest {
 

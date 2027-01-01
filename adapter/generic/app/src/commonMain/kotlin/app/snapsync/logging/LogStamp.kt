@@ -4,11 +4,10 @@ package app.snapsync.logging
  * The stamp each device-log line starts with, as both platforms' file sinks write it: `yyyy-MM-dd HH:mm:ss.SSS +0000`,
  * in UTC — log timestamps carry millisecond resolution.
  *
- * This is the EXACT text the iOS file writer used to build from `NSDate.description` (a fixed
- * `yyyy-MM-dd HH:mm:ss +0000`, UTC, seconds only) with the milliseconds spliced in ahead of the zone —
- * produced here arithmetically instead, because allocating an `NSDate` and formatting its description was
- * a measurable part of a per-line cost paid on every log line of every background wake. The date is the
- * proleptic-Gregorian civil date of the day number (Howard Hinnant's `civil_from_days`), which is what
+ * This is the EXACT text of `NSDate.description` (a fixed `yyyy-MM-dd HH:mm:ss +0000`, UTC, seconds only) with the
+ * milliseconds spliced in ahead of the zone — produced arithmetically, because allocating an `NSDate` and formatting
+ * its description is a measurable part of a per-line cost paid on every log line of every background wake. The date
+ * is the proleptic-Gregorian civil date of the day number (Howard Hinnant's `civil_from_days`), which is what
  * Foundation's description prints for every date a device log can carry.
  *
  * Pure and platform-free so its identity is pinned by a JVM-run test against known instants (leap years,

@@ -47,7 +47,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 
 /**
- * The honest photo-library fakes, held to the contracts the PhotoKit adapters satisfy (`docs/architecture.md`).
+ * The photo-library mocks, held to the contracts the PhotoKit adapters satisfy (`docs/architecture.md`).
  */
 class PhotoContractBindingsTest {
 

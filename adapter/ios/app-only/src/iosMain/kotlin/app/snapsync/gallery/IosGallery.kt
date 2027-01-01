@@ -38,7 +38,7 @@ import platform.Photos.PHPhotoLibrary
  * 32 MB limit leaves no room for a held walk).
  *
  * The selection snapshots arrive on [selection], from the observer's one serial lane ([SelectionSnapshotLane]), which
- * opens only while [observeChanges] is on and the grant is partial. What [listen]'s handlers hear is an import's
+ * opens only while [observeChanges] is on and the grant is partial. What [inbound]'s handlers hear is an import's
  * placeholder from inside its change block, and its outcome from its completion.
  */
 class IosGallery(

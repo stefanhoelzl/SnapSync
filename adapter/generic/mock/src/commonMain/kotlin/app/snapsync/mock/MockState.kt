@@ -874,7 +874,7 @@ private class LibraryDto(
     }
 }
 
-/** A network access as the state file spells it — the names the enum this replaced wrote, plus RESTRICTED. */
+/** A network access as the state file spells it — fixed names, since a state saved earlier holds them. */
 private fun accessName(access: NetworkAccess): String = when (access) {
     is NetworkAccess.Online -> if (access.restricted) "RESTRICTED" else "ONLINE"
     NetworkAccess.Offline -> "OFFLINE"

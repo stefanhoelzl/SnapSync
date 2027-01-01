@@ -13,8 +13,8 @@ package app.snapsync.scene
  * never decreases — the pure [sceneGenerationAfter] advances it as [scene] hands a scene out, the one way to get one, so
  * the count is complete by construction. It is independent of the mode handed out, so a process whose first pull is already live — Kotlin's
  * `didBecomeActive` observer ran before SwiftUI first evaluated its body — stays at `0` with a live scene, which is
- * correct: nothing needs rebuilding. An earlier revision that answered from the mode instead left a rebuild armed
- * but unfired, which the next ordinary foreground fired, blanking the screen (Bugsink SNAPSYNC-15, SNAPSYNC-24).
+ * correct: nothing needs rebuilding. Answering from the mode instead leaves a rebuild armed but unfired, which the
+ * next ordinary foreground fires, blanking the screen (Bugsink SNAPSYNC-15, SNAPSYNC-24).
  */
 class SceneRecord {
     var everActive: Boolean = false

@@ -25,9 +25,9 @@ import kotlin.native.processUnhandledException
 import kotlin.native.terminateWithUnhandledException
 
 /**
- * The two helpers every Kotlin/Objective-C crossing goes through (law "ObjC boundaries contain every throw",
- * `docs/architecture.md`; decision record `harden-seam-bug-classes`, D9). The ObjC-boundary gate in
- * `:test:architecture` holds the adapters to them.
+ * The two helpers every Kotlin/Objective-C crossing goes through (`docs/architecture.md`, "Errors and containment";
+ * decision record `harden-seam-bug-classes`, D9). The ObjC-boundary gate in `:test:architecture` holds the adapters
+ * to them.
  *
  * **Inbound — [objcBoundary].** A Kotlin exception that unwinds into Objective-C frames does not become an
  * `NSException` a caller could catch: Kotlin/Native terminates the process. So every Kotlin block handed to an
@@ -39,11 +39,11 @@ import kotlin.native.terminateWithUnhandledException
  * [InvalidProgramState], which ends the process ([endProcess]).
  *
  * **Outbound — [checkedObjC].** An ObjC API that reports failure through a `Boolean` result and an `NSError**`
- * out-parameter was being called with `error = null` and its result dropped, so a refused background-task submit
- * or a failed PhotoKit change left no trace anywhere. This allocates the out-parameter, reads the result, and hands
- * the caller a [Result] whose failure carries the platform's domain, code and description ([ObjCFailure]). It does
- * not log: whether a failure is a fault, a warning or expected (removing a file that is already gone) is the call
- * site's to say — and a log writer rolling its own file cannot log at all.
+ * out-parameter, called with `error = null` and its result dropped, leaves no trace of a refused background-task
+ * submit or a failed PhotoKit change. This allocates the out-parameter, reads the result, and hands the caller a
+ * [Result] whose failure carries the platform's domain, code and description ([ObjCFailure]). It does not log:
+ * whether a failure is a fault, a warning or expected (removing a file that is already gone) is the call site's to
+ * say — and a log writer rolling its own file cannot log at all.
  */
 inline fun <R> objcBoundary(log: Log, name: String, fallback: R, block: () -> R): R =
     try {

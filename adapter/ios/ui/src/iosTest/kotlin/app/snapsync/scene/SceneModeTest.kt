@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The pure scene-mode resolver (capability `sync-status`).
+ * The pure scene-mode resolver (capability `app-experience`).
  *
  * The load-bearing case is the **background-woken process**: iOS connects UI scenes in the background, so
  * an unconditional shell composes a Compose runtime and Metal renderer in a process that cannot draw, keeps
@@ -94,7 +94,7 @@ class SceneModeTest {
         assertEquals(SceneMode.Deferred, resolveScene(appVisibilityFrom(99L), everActive = false))
     }
 
-    // ── The rebuild signal (capability `sync-status`) ────────────────────────────────────────────
+    // ── The rebuild signal (capability `app-experience`) ────────────────────────────────────────────
 
     @Test
     fun `handing out a placeholder advances the signal`() {
@@ -102,8 +102,8 @@ class SceneModeTest {
     }
 
     // The case the white-screen reports turned on. No placeholder was ever installed, so nothing needs
-    // retiring; asking the platform to rebuild would discard screen-local state at best and — measured on
-    // device (SE2, iOS 26.6) before the scene stopped being reused — detach the scene entirely.
+    // retiring; asking the platform to rebuild would discard screen-local state, and a reused scene is detached
+    // entirely (measured on device, SE2, iOS 26.6).
     @Test
     fun `handing out a live scene carries the signal forward unchanged`() {
         assertEquals(SCENE_GENERATION_INITIAL, sceneGenerationAfter(SCENE_GENERATION_INITIAL, SceneMode.Live))
@@ -111,11 +111,10 @@ class SceneModeTest {
     }
 
     /**
-     * **The regression this rule was rewritten for.** A first revision answered from the mode most
-     * recently handed out, so once the placeholder was replaced the record said `Live` and the answer fell
-     * `1 → 0`. `.id(…)` reacts to CHANGE, so a fall rebuilds exactly as a rise does: measured on a
-     * simulator (iOS 26, 2026-08-26) as a third `MainViewController` call, on the first warm foreground,
-     * discarding screen-local Compose state.
+     * **The regression this rule prevents.** An answer read from the mode most recently handed out falls `1 → 0` once
+     * the placeholder is replaced. `.id(…)` reacts to CHANGE, so a fall rebuilds exactly as a rise does: measured on
+     * a simulator (iOS 26, 2026-08-26) as a third `MainViewController` call, on the first warm foreground, discarding
+     * screen-local Compose state.
      *
      * The signal must therefore be MONOTONIC across the whole life of a process.
      */
@@ -148,8 +147,8 @@ class SceneModeTest {
         assertEquals(1, bodyFirst)
 
         // Notification first: Kotlin's observer has already set everActive, so the FIRST resolution is
-        // live and no placeholder ever exists. SwiftUI's subscription missed that notification, so this is
-        // the process that used to sit armed. It must ask for no rebuild, then or ever.
+        // live and no placeholder ever exists. SwiftUI's subscription missed that notification, so a signal derived
+        // from it would sit armed here. It must ask for no rebuild, then or ever.
         var notificationFirst = SCENE_GENERATION_INITIAL
         val live = resolveScene(AppVisibility.ACTIVE, everActive = true)
         assertEquals(SceneMode.Live, live)

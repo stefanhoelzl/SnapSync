@@ -17,9 +17,8 @@ import app.snapsync.ports.ExtensionRegistry
  * where a reader meets it — `PROBE-FINDINGS.md`, and the `ios-simulator` skill — and a
  * `PHPhotosErrorDomain:-1` reaching a **device** build stays exactly as loud as it is today, at `Error`,
  * because the closed and measured expected-code enumeration is untouched. What substitution buys is that
- * the tier's own contract becomes exercisable: the disable→enable ritual exists to repair a stale `3202`
- * record, and `stop()`'s repair exists to recover the jobs a disable wipes, and neither could be driven
- * anywhere before this.
+ * the tier's own contract becomes exercisable: the disable→enable ritual, which repairs a stale `3202` record, can be
+ * driven on a simulator.
  *
  * ⏰ **Expiry:** re-measure at the next iOS major, alongside the other PhotoKit platform facts.
  */

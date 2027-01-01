@@ -18,10 +18,10 @@ import platform.UIKit.UIApplicationWillResignActiveNotification
 /**
  * The iOS [Lifecycle]: `UIApplication`'s `didBecomeActive` ↔ the app became active, `willResignActive` ↔ it is leaving
  * the active state — including the transient `.inactive` cases (the app switcher, an incoming call, a permission
- * prompt), which the foreground flow treats as leaving. `willEnterForeground` would lose the cold launch's first
- * activation, so it is not used. Observed from Kotlin, never from SwiftUI's `scenePhase`, whose split was a Swift `if`.
+ * prompt), which the core treats as leaving. `willEnterForeground` would lose the cold launch's first activation, so
+ * it is not used. Observed from Kotlin, never from SwiftUI's `scenePhase`, whose split would be a decision in Swift.
  *
- * [listen] installs the two observers — process-lifetime, never removed; a background launch installs them too and
+ * [inbound] installs the two observers — process-lifetime, never removed; a background launch installs them too and
  * simply never sees `didBecomeActive`. Each activation records [SceneRecord.everActive] **before** the handler runs,
  * so the scene rule already knows the app has been active when the handler's work builds a screen.
  *

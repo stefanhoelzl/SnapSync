@@ -31,8 +31,7 @@ import kotlin.test.assertTrue
  * SNAPSYNC-6 had to make from durations because the stamps could not say).
  *
  * None of it is reachable from the JVM: `NSFileManager` and the `O_APPEND` write are Foundation and POSIX,
- * and so is the one identity check below — that the arithmetic stamp is the text `NSDate.description` used
- * to produce.
+ * and so is the one identity check below — that the arithmetic stamp is the text `NSDate.description` produces.
  */
 class FileLogSinkTest {
 
@@ -86,9 +85,8 @@ class FileLogSinkTest {
         withTempDirectory { dir ->
             val path = "$dir/debug.log"
             val writer = log(path)
-            // Many writes: a run that never observed a sub-100ms millisecond would prove nothing, so
-            // this leans on volume rather than on controlling the clock, which the writer does not
-            // take as a parameter.
+            // Many writes: a run that never observed a sub-100ms millisecond would prove nothing, so this leans on
+            // volume over the real clock.
             repeat(200) { writer.log(LogLevel.INFO, "x", "t", null) }
 
             readTextFile(path).orEmpty().trimEnd('\n').split('\n').forEach { line ->
@@ -190,10 +188,9 @@ class FileLogSinkTest {
     /**
      * The stamp's identity with Foundation — the one check [LogStamp.of]'s platform-free test cannot make.
      *
-     * The writer used to build the stamp from `NSDate.description` (`yyyy-MM-dd HH:mm:ss +0000`, UTC) with
-     * the milliseconds spliced in ahead of the zone. It is now arithmetic, which is cheaper per line and
-     * must print byte-identical text; this pins that against the Foundation on the test host, across the
-     * instants calendar arithmetic gets wrong.
+     * The stamp is arithmetic, which is cheaper per line than `NSDate.description` (`yyyy-MM-dd HH:mm:ss +0000`, UTC)
+     * and must print its text with the milliseconds spliced in ahead of the zone; this pins that against the
+     * Foundation on the test host, across the instants calendar arithmetic gets wrong.
      */
     @Test
     fun `the arithmetic stamp is the text NSDate's description spliced with milliseconds`() {
@@ -214,7 +211,7 @@ class FileLogSinkTest {
 
     /**
      * The size is tracked in memory from the file's size at open — so a log a previous process left past the
-     * ceiling must roll on this process's FIRST line, exactly as the per-line `stat` rolled it.
+     * ceiling must roll on this process's FIRST line.
      */
     @Test
     fun `a log left past the ceiling by a previous process rolls on the first line`() {

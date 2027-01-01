@@ -13,10 +13,8 @@ import platform.Foundation.NSURLSessionConfiguration
  * ## The three properties, and why they are set here rather than at a call site
  *
  * All three are what a bare background configuration **already defaults to** — measured 2026-08-25 on
- * iOS 26.5: `discretionary=false`, `sessionSendsLaunchEvents=true`, `allowsCellularAccess=true`. They are
- * stated rather than inherited because the download transport was relying on them explicitly and the upload
- * platform implicitly, and one seam cannot serve both while leaving that difference unstated. Setting them
- * here changed neither session's behaviour; it made the download's intent survive the move.
+ * iOS 26.5: `discretionary=false`, `sessionSendsLaunchEvents=true`, `allowsCellularAccess=true`. They are stated
+ * rather than inherited because both transports rely on them, and a default is Apple's to change.
  *
  * `discretionary=false` is the load-bearing one to keep: left `true`, the OS defers a transfer to windows it
  * considers favourable — in practice Wi-Fi and charging — and a download can sit indefinitely. With

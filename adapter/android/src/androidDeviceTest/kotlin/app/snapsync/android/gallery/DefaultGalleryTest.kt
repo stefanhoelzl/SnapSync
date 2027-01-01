@@ -7,8 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The member's default gallery on Android: `DCIM` and every folder under it. The selection fragments run as written
- * against SQLite's own `LIKE` — the matcher MediaStore applies them with — over one row per path.
+ * The member's default gallery on Android: `DCIM` and every folder under it. The selection fragment runs as written
+ * against SQLite's own `LIKE` — the matcher MediaStore applies it with — over one row per path.
  */
 class DefaultGalleryTest {
 

@@ -49,9 +49,9 @@ class AndroidBackgroundTime(
 
     override fun begin(label: String, expiry: Running): BackgroundTimeHold {
         // Unique across instances AND processes: the live holds are this process's, and a work's unique name is the
-        // device's. A counter restarting at 1 — per instance, or per process — named a new hold after one whose worker
-        // was still being cancelled, or one a dead process left enqueued: `KEEP` ignored the new request, and the old
-        // worker's stop then expired the new hold.
+        // device's. A counter restarting at 1 — per instance, or per process — would name a new hold after one whose
+        // worker is still being cancelled, or one a dead process left enqueued: `KEEP` ignores the new request, and
+        // the old worker's stop then expires the new hold.
         val id = "hold.${UUID.randomUUID()}"
         val hold = Hold(id, label, expiry)
         holds[id] = hold

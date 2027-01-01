@@ -14,7 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Where `handleEventsForBackgroundURLSession` goes (capability `sync-status`): the app uploader's session by its
+ * Where `handleEventsForBackgroundURLSession` goes (capability `delivery`): the app uploader's session by its
  * identifier, and every other identifier to the download session — so a session this build does not know is handed to
  * one that can report its drain, never dropped with its handler held.
  */

@@ -81,12 +81,11 @@ fun newUserInitiatedLane(name: String, log: Log = Log("qos")): CoroutineDispatch
  * USER_INITIATED — in whichever process links it (the app, and the upload extension, whose own scope runs on
  * `Dispatchers.Default` threads of the class the OS launched it at).
  *
- * The hop's meaning is unchanged (`docs/architecture.md`, "Steps and scheduling"):
- * **throughput**, so a synchronous `assetsd` round-trip does not hold the serial composition lane. What moved is
- * only which thread takes it — its own, at a known QoS, instead of a `Dispatchers.Default` worker at an
- * inherited one. One thread, deliberately: each caller's reads are sequential already, so what one thread costs
- * is only that two callers' reads (say, the status walk and a cycle's walk in the app) queue rather than overlap
- * — PhotoKit's own daemon is where they would meet anyway — and a wedged `assetsd` now parks this thread instead
- * of a worker of the pool presentation state reduces on.
+ * The hop is for **throughput** (`docs/architecture.md`, "Steps and scheduling"), so a synchronous `assetsd`
+ * round-trip does not hold the serial composition lane. It takes a thread of its own, at a known QoS, rather than a
+ * `Dispatchers.Default` worker at an inherited one. One thread, deliberately: each caller's reads are sequential
+ * already, so what one thread costs is only that two callers' reads (say, the status walk and a cycle's walk in the
+ * app) queue rather than overlap — PhotoKit's own daemon is where they would meet anyway — and a wedged `assetsd`
+ * parks this thread instead of a worker of the pool presentation state reduces on.
  */
 val photoKitReadLane: CoroutineDispatcher by lazy { newUserInitiatedLane("snapsync-photokit") }

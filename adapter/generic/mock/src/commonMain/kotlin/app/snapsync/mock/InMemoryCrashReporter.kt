@@ -18,13 +18,13 @@ import kotlin.concurrent.Volatile
  * receives — every automatic event [capture] takes and every dump [sendDump] takes, each shaped by the shaping it was
  * started with as the real channel shapes what leaves, and each carrying the contexts standing when it was sent (the
  * latest [setContext] of each name; an event's own context of the same name wins, as on the capture's own scope).
- * Whoever owns the records observes that the process started reporting and what it transmitted; the fake itself exposes
- * only the port (the honesty gate). Repeated starts are the contract's no-op — the cell just stays `true`.
+ * Whoever owns the records observes that the process started reporting and what it transmitted; the mock itself
+ * exposes only the port. Repeated starts are the contract's no-op — the cell just stays `true`.
  *
  * Licensed by `CrashReporterContract` (`:test:contracts`) up to its `RECEIVED` state — one capture is one event, its
  * tags, the latest context and the breadcrumbs handed over before it ride it, a dump arrives as shaped. What only the
  * SDK and the adapter do on the way out (`ON_THE_WIRE`) — the SDK's install id, the build facts, the size caps — this
- * fake does not model.
+ * mock does not model.
  */
 internal class InMemoryCrashReporter(
     private val started: MutableStateFlow<Boolean>,

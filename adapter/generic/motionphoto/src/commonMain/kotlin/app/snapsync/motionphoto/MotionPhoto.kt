@@ -22,7 +22,7 @@ object MotionPhoto {
     /** The Google container namespace, whose directory lists the file's items. */
     const val CONTAINER_NS: String = "http://ns.google.com/photos/1.0/container/"
 
-    /** "No particular frame": the player picks. What the spike wrote, and what played. */
+    /** "No particular frame": the player picks. Google Photos plays a file that says so. */
     const val UNKNOWN_TIMESTAMP: Long = -1
 
     /** The mime the directory gives the appended video; see the class doc for why it is mp4 for a MOV too. */
@@ -120,8 +120,8 @@ fun withExtension(filename: String, extension: String): String {
  * The `MotionPhoto` item's length from the container directory, its fields read in either RDF form: the attribute form a
  * camera writes (`<Container:Item Item:Semantic="MotionPhoto" Item:Length="…"/>`) and the element form ImageIO hands
  * back when it re-serializes the same XMP (`<Container:Item rdf:parseType="Resource"><Item:Semantic>MotionPhoto
- * </Item:Semantic>…`). Reading only the first made every Pixel and Samsung motion photo a still on iPhone, where the
- * XMP arrives through ImageIO: only a file that also carried the legacy `MicroVideoOffset` moved.
+ * </Item:Semantic>…`). Reading only the first would make every Pixel and Samsung motion photo a still on iPhone,
+ * where the XMP arrives through ImageIO: only a file that also carries the legacy `MicroVideoOffset` would move.
  */
 private fun motionItemLength(xmp: String): Long? =
     Regex("<Container:Item\\b[^>]*?(/>|>[\\s\\S]*?</Container:Item>)").findAll(xmp)

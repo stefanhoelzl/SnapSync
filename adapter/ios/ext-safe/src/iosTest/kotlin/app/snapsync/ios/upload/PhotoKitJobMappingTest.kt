@@ -18,8 +18,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * The PhotoKit upload-job vocabulary mappings (capability `background-upload`). What a job then MEANS for the ledger
- * is the data layer's (`OsQueueTest`, `:test:data`).
+ * The PhotoKit upload-job vocabulary mappings (capability `delivery`). What a job then MEANS for the ledger is the
+ * data layer's (`OsQueueTest`, `:test:data`).
  *
  * Every assertion names the SDK's **own constants** rather than the integers behind them — the lesson
  * `PhotoKitResourceKindTest` records: a table over Apple's ABI asserted as bare integers against bare integers is
@@ -48,7 +48,7 @@ class PhotoKitJobMappingTest {
         assertEquals(UploadJobState.CANCELLED, photoKitJobState(PHAssetResourceUploadJobStateCancelled))
     }
 
-    /** A value no SDK header carries is UNKNOWN — kept apart from PENDING since phase 11f, so a guess reads as one. */
+    /** A value no SDK header carries is UNKNOWN — kept apart from PENDING, so a guess reads as one. */
     @Test
     fun `an undeclared state is unknown and never mistaken for pending`() {
         assertEquals(UploadJobState.UNKNOWN, photoKitJobState(9_999L))
@@ -56,7 +56,7 @@ class PhotoKitJobMappingTest {
 
     @Test
     fun `a destination yields its URL as the job was made with it`() {
-        // The whole URL, query and all: which row it names is the upload services' reading.
+        // The whole URL, query and all: which row it names is the data layer's reading.
         assertEquals(
             "https://edge.example/api/v2/files/devices/D/ABC-123/primary?filename=IMG_1.HEIC",
             photoKitDestinationUrl(

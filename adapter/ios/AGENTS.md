@@ -75,7 +75,7 @@ settled three things in one sitting (2026-08-09) that had each been treated as d
 - `PHAssetResourceUploadJobState` declares exactly five cases, so a table's `else` was absorbing a *known* state,
   not just hypothetical ones.
 - `PHAssetResourceUploadJob.destination` and `.resource` are declared **non-null** and are nil at runtime, so the
-  two widenings in `IosPhotoKitUploadPlatform` are load-bearing, not redundant `?`.
+  two widenings in `SystemUploadJobApi` are load-bearing, not redundant `?`.
 - `PHAssetResourceUploadJob` has no `statusCode`, so its `responseHeaderFields` cannot yield one.
 
 `:test:architecture`'s `PlatformVocabularyPinTest` pins the declared sets from this same source, so a case Apple

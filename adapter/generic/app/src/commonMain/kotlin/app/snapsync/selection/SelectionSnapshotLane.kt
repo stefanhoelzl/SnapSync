@@ -36,18 +36,17 @@ interface SelectionPlatform<F : Any, C : Any, S> {
 }
 
 /**
- * The ordering core of a gallery's partial-grant selection observer (law
- * "State reached from OS callbacks is confined", `docs/architecture.md`; decision record
- * `harden-seam-bug-classes`, D12).
+ * The ordering core of a gallery's partial-grant selection observer (`docs/architecture.md`, "Steps and scheduling";
+ * decision record `harden-seam-bug-classes`, D12).
  *
  * Observes only while the grant is [LibraryGrant.LIMITED] **and** observation is switched on ([observe] — the
  * gallery's `observeChanges`, called only from host assembly): a baseline snapshot when observation begins, and one
  * per change after it. Every piece of work — beginning, ending, the baseline, each change — goes through ONE channel
  * consumed on ONE serial [lane], so:
  *
- *  - snapshots are emitted in the order their reads happened. They used to be launched one coroutine each on a
- *    parallel dispatcher, so two quick changes could emit newest-first and leave the consumer holding a selection
- *    the user had already changed (B9);
+ *  - snapshots are emitted in the order their reads happened. One coroutine each on a parallel dispatcher would let
+ *    two quick changes emit newest-first and leave the consumer holding a selection the user has already changed
+ *    (B9);
  *  - a change that arrives while the baseline is being read queues behind it and is applied to it, instead of
  *    finding no held read and being dropped;
  *  - no snapshot read under an observation that has since ended (a grant upgraded to full mid-read) is emitted,

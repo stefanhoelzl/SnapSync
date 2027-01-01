@@ -17,7 +17,7 @@ import java.util.UUID
  * `ANDROID_ID` is scoped to this app's signing key, the user and the device: it **survives a reinstall** and resets on a
  * factory reset. That is the lifetime a device id has on iOS, whose this-device-only Keychain slot survives a
  * reinstall too — and it is the only lifetime Android offers the app, whose own storage goes with the install (Auto
- * Backup is off). So a reinstalled phone stays the same device to its events: the same capacity slot, the same shared
+ * Backup is off). So a reinstalled phone stays the same device to its events: the same member, the same shared
  * photos. It is not linkable across apps (another signing key sees another value), and the id the backend sees is a
  * digest of it, not the value.
  *

@@ -7,9 +7,8 @@ import app.snapsync.ports.PlatformAssetId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-// The photo-library fakes' factories: the same rule as `Factories.kt` (each returns the PORT type over an
-// `internal` class, taking initial state), kept in their own file so neither file outgrows its measured
-// surface (`docs/architecture.md`).
+// The photo library's factory: the same rule as `Factories.kt` (each returns the PORT type over an `internal` class,
+// taking initial state).
 
 /**
  * The gallery over the caller's own cells: [library] (the assets; an import that lands adds its asset here),

@@ -30,7 +30,7 @@ import kotlin.reflect.KClass
 actual fun uploadJobQueue(log: Log): OsUploadQueue = SimulatorUploadJobQueue(log)
 
 /**
- * The content type a created job reports when its request declared none — the services' own last resort.
+ * The content type a created job reports when its request declared none — the data layer's own last resort.
  */
 private const val GENERIC_CONTENT_TYPE: String = "application/octet-stream"
 
@@ -57,7 +57,7 @@ class FinishedUploadJob(
     val state: UploadJobState,
     /**
      * The resource the OS hands back on the job, or `null` when it answers none — as the real queue does for a
-     * succeeded job and a retry-spent one, whose live resource the upload services then find by identifier.
+     * succeeded job and a retry-spent one, whose live resource the data layer then finds by identifier.
      */
     val resource: GalleryResourceHandle? = null,
     /** The `Content-Type` the job's destination request carries — the OS keeps the request, header and all. */
@@ -91,12 +91,11 @@ class CreatedUploadJob(
  *
  * ## Every accessor is guarded, and that is not defensive
  *
- * An earlier version of this object said it needed no guarding, "because a cycle is invoked on one lane and
- * runs to completion before the next begins". **That is false, and it was measured false.** The cycle runs
- * under the extension root's own `Dispatchers.Default` scope, so which thread `createJob` lands on is not
- * something the caller that began the cycle controls. On 2026-08-26 the first run of three answered with an
- * empty `created` list while the adapter's own log showed three jobs created in that same cycle; the two
- * runs after it were correct.
+ * It looks as if it needs no guarding, because a cycle runs to completion before the next begins. **That is measured
+ * false.** The cycle runs under the extension root's own `Dispatchers.Default` scope, so which thread `createJob`
+ * lands on is not something the caller that began the cycle controls. Measured unguarded on 2026-08-26, the first run
+ * of three answered with an empty `created` list while the adapter's own log showed three jobs created in that same
+ * cycle; the two runs after it were correct.
  *
  * An intermittently empty answer is worse than a consistently wrong one: it reads as "the cycle created
  * nothing", which is a legitimate outcome, so a scenario would record a passing run that tested nothing.
@@ -156,8 +155,8 @@ object SimulatorUploadJobs : SimulatorJobSets()
 
 /**
  * The substituted queue: the [OsUploadQueue] port over sets whoever plays the OS hands in — presented jobs, the ones
- * created, the in-flight limit. Every decision about a job (its row, its disposition, which offered retry is a key's) is
- * the upload services', exactly as over the real queue.
+ * created, the in-flight limit. Every decision about a job (its row, its disposition, which offered retry is a key's)
+ * is the data layer's, exactly as over the real queue.
  *
  * It takes a resource of [payloadType] only — the type boundary the real adapter draws at a PhotoKit resource: a
  * resource of any other type is not a job. A contract binding on a host with no photo library passes its own

@@ -11,8 +11,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * The app-driven tier's outcome decisions (capability `background-upload`) — the symmetric
- * counterpart of `PhotoKitJobMappingTest`.
+ * The app-driven tier's outcome decisions (capability `delivery`) — the symmetric counterpart of
+ * `PhotoKitJobMappingTest`.
  *
  * The `taskDescription = null` case below is the same kind of guard the PhotoKit tests carry: it is a
  * distinct outcome rather than a silent early return, and asserting it here keeps it that way.

@@ -51,9 +51,9 @@ class DeploymentValues private constructor(private val values: Map<String, Strin
 }
 
 /**
- * The compile-time APNs environment this build registers (`sandbox` | `production`), reported in
- * `devices/<id>/config.json` so the backend picks the right APNs host per token. Derived from the same
- * build-channel discriminant as the `aps-environment` entitlement, so the two cannot disagree.
+ * The compile-time APNs environment this build registers (`sandbox` | `production`), reported with the push token
+ * this device registers, so the backend picks the right APNs host per token. Derived from the same build-channel
+ * discriminant as the `aps-environment` entitlement, so the two cannot disagree.
  *
  * `sandbox` when absent — the safe end of the pair: a sandbox token rejected by production APNs fails
  * loudly at registration, where a production token accepted for a sandbox build would silently never

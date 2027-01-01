@@ -21,9 +21,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The path-to-access mapping, over readings handed in through the adapter's seam. The BLOCKED rows are what no host
- * reaches (`IosNetworkMonitor`'s documentation): this pins what the adapter makes of Apple's documented reasons, not
- * that iOS reports them.
+ * The path-to-access mapping, over readings handed in through the adapter's seam. This pins what the adapter makes of
+ * Apple's documented reasons, not that iOS reports them: `NetworkReplayContractTest` replays what a phone reported.
  */
 class IosNetworkMonitorTest {
 

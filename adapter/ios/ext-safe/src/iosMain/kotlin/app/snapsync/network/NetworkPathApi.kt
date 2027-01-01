@@ -28,10 +28,10 @@ internal data class PathReading(
 )
 
 /**
- * **The operating-system boundary of [IosNetworkMonitor]**: the `nw_path_monitor` it runs, reduced to the two values
- * the adapter decides on (`docs/testing.md`, "Record and replay"). It sits below every decision the adapter makes — how
- * a reading maps to an access — so a replay runs the CURRENT mapping against what iOS reported on a device. Same shape
- * as `BackgroundTaskApi`.
+ * **The operating-system boundary of [IosNetworkMonitor]**: the `nw_path_monitor` it runs, reduced to the values the
+ * adapter decides on ([PathReading]) (`docs/testing.md`, "Record and replay"). It sits below every decision the
+ * adapter makes — how a reading maps to an access — so a replay runs the CURRENT mapping against what iOS reported on
+ * a device. Same shape as `BackgroundTaskApi`.
  *
  * `internal`: the recording and replaying implementations live in this module's rig-gated source set and its tests.
  */

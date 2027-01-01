@@ -33,13 +33,13 @@ import kotlin.time.Instant
  *    received photo from being shared back.
  * 2. **Copy the staged bytes**, unchanged: a HEIC stays a HEIC, a MOV stays a QuickTime movie. A Live Photo is the one
  *    exception: its still and video are first built into a motion photo ([MotionPhotoBuilder], BEFORE step 1, so a
- *    failure creates nothing and the still is inserted exactly as before), and that JPEG is what is inserted and
- *    written. Either way the staged resources are released together once the import confirms.
+ *    failure creates nothing and the still is inserted as it is), and that JPEG is what is inserted and written.
+ *    Either way the staged resources are released together once the import confirms.
  * 3. **Publish** (`IS_PENDING = 0`): the one atomic point where the item goes live. The media scanner, which runs on
  *    the publish, fills `DATE_TAKEN` from the file's own metadata (EXIF with its offset, a movie's creation time).
  *    A file that carries no date comes out of that scan with none — and a value written with the publish is
- *    discarded by it (measured on the emulator, 2026-09-30) — so an item left undated is then given the sender's
- *    capture time in an update of its own; a dated one is never touched.
+ *    discarded by it (measured on the emulator, 2026-09-30) — so the pending file's modification time is set to the
+ *    sender's capture time before the publish ([stampModified]), and an undated item sorts by that.
  *
  * A kill before step 3 leaves an invisible pending item. The core's startup sweep finds its recorded id absent and
  * imports again, and [cleanOrphans] — once per process, before the first import — deletes this app's leftover pending

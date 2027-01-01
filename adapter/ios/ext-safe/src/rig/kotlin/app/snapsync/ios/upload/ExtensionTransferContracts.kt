@@ -58,8 +58,8 @@ import platform.Photos.PHFetchOptions
  * preparation's calls are recorded into the clause's block, in call order, and a replay makes them in the same order
  * before the clause, in one go.
  *
- * The port is thin since phase 11f, so a binding needs no ledger: a job is found by the destination it was created
- * with, exactly as the upload services find its row.
+ * A binding needs no ledger: a job is found by the destination it was created with, exactly as the data layer finds
+ * its row.
  *
  * Compiled into this module's `iosMain` only under `-Psnapsync.rig=true`, and into `iosTest` otherwise.
  */

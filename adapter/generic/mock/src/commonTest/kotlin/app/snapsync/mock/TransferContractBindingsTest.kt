@@ -75,8 +75,8 @@ class TransferContractBindingsTest {
     private fun landedOn(received: Map<String, Landed>) = FixtureObjects { path -> received[path] }
 
     /**
-     * The OS's job queue. No queue clause waits on a job it made — what becomes of a made job is the presented states',
-     * which this mock settles at once and so never reaches — so the binding plays no network for it.
+     * The OS's job queue. No queue clause waits on a job it made — what becomes of a made job is the presented
+     * states', which [present] enters before the clause runs — so the binding answers no job during a clause.
      */
     private val queue = object : Binding<OsUploadQueueState, QueueUnderTest> {
         override val host = currentHost

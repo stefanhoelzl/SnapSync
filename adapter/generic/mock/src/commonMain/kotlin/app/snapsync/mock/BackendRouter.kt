@@ -55,7 +55,7 @@ import kotlin.uuid.Uuid
  * (the Backend contract holds both to the same clauses).
  *
  * It answers in the description's vocabulary — statuses, texts and JSON bodies — and decides nothing on the app's
- * behalf: what a `401` or a `409` means is the services' business above the gateway.
+ * behalf: what a `401` or a `409` means is the app's data layer's to read.
  *
  * - **The version gate** is off until [BackendState.minAppVersion] is set; then a request whose `x-snapsync-app-version`
  *   is older, absent or unparseable is answered `426` naming the minimum — on every route.

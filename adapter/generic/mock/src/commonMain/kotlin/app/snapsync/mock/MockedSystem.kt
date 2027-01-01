@@ -5,9 +5,9 @@ package app.snapsync.mock
  * [MockDevice], named by [key] in the adapters file. Every port a system's mock has a face for is REAL or
  * MOCK together: a mocked photo library is both the gallery and the grant.
  *
- * Not systems of the choice: the build's development controls (a rig build's are always the control channel's own), the
- * upload extension's entry port (the channel already plays the operating system's invocations of it, through the real
- * adapter), and MetricKit's process metrics (the channel feeds synthetic reports through the real handler).
+ * Not systems of the choice: the upload extension's entry port (the channel already plays the operating system's
+ * invocations of it, through the real adapter), and MetricKit's process metrics (the channel feeds synthetic reports
+ * through the real handler).
  */
 enum class MockedSystem(val key: String, val what: String) {
     BACKEND("backend", "the backend's routes and byte store"),

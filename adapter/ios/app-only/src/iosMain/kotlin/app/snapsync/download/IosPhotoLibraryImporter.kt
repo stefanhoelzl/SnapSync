@@ -134,11 +134,10 @@ internal class IosPhotoLibraryImporter(
         // system's own expiry signal, which ends the wake's background time at once and deliberately lets this work
         // run on.
         //
-        // Keeping a clock here would restate a known mistake: the process is
-        // suspended for arbitrary spans between a change block and its completion (measured 116 s and
-        // 254 s), so a wall-clock bound expires against transactions that are ALIVE — and every expiry
-        // manufactured an unconfirmed row for the adjudication guard to reason about, which is the supply
-        // line for SNAPSYNC-9.
+        // A clock here would be a mistake: the process is suspended for arbitrary spans between a change block and
+        // its completion (measured 116 s and 254 s), so a wall-clock bound expires against transactions that are
+        // ALIVE — and every expiry leaves an unconfirmed row for the adjudication guard to reason about, which is how
+        // SNAPSYNC-9 arose.
         //
         // An import that never reports therefore never returns. Its ref stays claimed for the life of the
         // process, so no *absent* answer about it is ever acted on and no second asset is created; the
@@ -146,11 +145,12 @@ internal class IosPhotoLibraryImporter(
         return objcCallback(log, "import.completion") { done ->
             PHPhotoLibrary.sharedPhotoLibrary().performChanges(
                 {
-                    // Contained (law "ObjC boundaries contain every throw"): a throw here — the marker's SQLite
-                    // write failing on a full disk — would otherwise unwind into PhotoKit and kill the process.
-                    // PhotoKit still commits whatever the block requested before it threw, and the completion
-                    // below judges that commit exactly as it judges any other: no placeholder means `Failed`, and
-                    // an asset that did land is reported as landed, because retrying it would duplicate it.
+                    // Contained (`docs/architecture.md`, "Errors and containment"): a throw here — the marker's
+                    // SQLite write failing on a full disk — would otherwise unwind into PhotoKit and kill the
+                    // process. PhotoKit still commits whatever the block requested before it threw, and the
+                    // completion below judges that commit exactly as it judges any other: no placeholder means
+                    // `Failed`, and an asset that did land is reported as landed, because retrying it would duplicate
+                    // it.
                     objcBoundary(log, "import.changeBlock") {
                         requestCreation(correlation, typed, captureDate, collection, created, callerQos, handlers)
                     }
@@ -316,10 +316,9 @@ internal class IosPhotoLibraryImporter(
         // (SNAPSYNC-9). This block is an ObjC block untied to the awaiting coroutine, so it still runs when the wait
         // was abandoned minutes ago — which is what makes an abandoned import settle itself.
         return if (success && id != null) {
-            // No read-back of the created asset here. There used to be one — a `PHAsset` fetch by the new
-            // identifier, purely to log its stored creation date — costing ~35 ms of synchronous library work
-            // per import for a diagnostic line no decision reads. The commit verdict above still names the
-            // created identifier, which is what that line carried besides the date.
+            // No read-back of the created asset here: a `PHAsset` fetch by the new identifier costs ~35 ms of
+            // synchronous library work per import, and no decision needs it. The commit verdict above names the
+            // created identifier.
             ImportOutcome.Imported(id)
         } else {
             // THE MIRROR of the in-block write: the library has stated that this

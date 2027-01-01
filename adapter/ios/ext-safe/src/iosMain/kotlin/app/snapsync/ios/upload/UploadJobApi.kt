@@ -48,10 +48,10 @@ internal class UploadJobFacts(
 internal class ChangeAnswer(val ok: Boolean, val code: Long?, val description: String?)
 
 /**
- * The operating-system effects [IosPhotoKitUploadPlatform] makes, as a seam in this module (capability
- * `docs/testing.md`, "Record and replay"): the upload extension's contract run records every call and iOS's answer
- * through it, and every CI build replays that recording against the current adapter. Production binds
- * [SystemUploadJobApi]; nothing else does.
+ * The operating-system effects [IosPhotoKitUploadPlatform] makes, as a seam in this module (`docs/testing.md`,
+ * "Record and replay"): the upload extension's contract run records every call and iOS's answer through it, and every
+ * CI build replays that recording against the current adapter. Production binds [SystemUploadJobApi]; nothing else
+ * does.
  */
 internal interface UploadJobApi {
     fun fetch(set: JobSet): List<UploadJobFacts>

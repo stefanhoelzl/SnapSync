@@ -22,11 +22,11 @@ sealed interface BeforeListen {
 }
 
 /**
- * An event port's one handler cell: the handlers the process's composition registered through `listen`, read by
+ * An event port's one handler cell: the handlers the process's composition registered through `inbound`, read by
  * every delivery. The last registration wins, as the platform's own delegate slot does.
  *
- * A `@Volatile` single-writer cell (law "State reached from OS callbacks is confined"): `listen` writes it once, on
- * the composition's thread, and the platform reads it from whichever thread it delivers on.
+ * A `@Volatile` single-writer cell (`docs/architecture.md`, "Steps and scheduling"): `inbound` writes it once, on the
+ * composition's thread, and the platform reads it from whichever thread it delivers on.
  *
  * [beforeListen] is what [orNull] does while nothing has listened; a delivery that answers the platform differently
  * from its port's other deliveries passes its own. [require] is for a delivery that cannot go on without handlers.
@@ -35,7 +35,7 @@ class HandlerSlot<H : Any>(private val port: String, private val beforeListen: B
     @Volatile
     private var handlers: H? = null
 
-    /** The composition registered [handlers] — what the port's `listen` does. */
+    /** The composition registered [handlers] — what the port's `inbound` does. */
     fun set(handlers: H) {
         this.handlers = handlers
     }
