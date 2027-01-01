@@ -213,8 +213,6 @@ class JoinGateEdgesTest {
         assertEquals(listOf(invite), world.opened, "and the core was told it no longer waits")
     }
 
-    // ---- an invite link's dev hints ---------------------------------------------------------------
-
     // ---- acts with nothing to act on -------------------------------------------------------------
 
     @Test
@@ -365,7 +363,7 @@ class JoinGateEdgesTest {
         world.pending.value = PendingJoin(
             testEventId(EVENT_ID),
             JoinProgress.Detailed(
-                EventDetails("Lake Weekend", FOUND.event.range.start, FOUND.event.range.end, FOUND.event.deletesAt),
+                EventDetails("Lake Weekend", FOUND.event.range.start, FOUND.event.range.end),
                 JoinPhase.Detailed.Step.Ready,
             ),
         )

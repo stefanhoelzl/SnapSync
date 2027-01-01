@@ -895,13 +895,7 @@ class StatusContainerHostTest {
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(
-                    JoinPhase.Detailed.Step.Ready,
-                    "My Party",
-                    EventStart(timestamp("2026-07-06T00:00:00Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
+                JoinPhase.Detailed("My Party", JoinPhase.Detailed.Step.Ready),
             )
             containerHost.confirmJoinAs()
             // Confirm provisions → config present + granted + snapshot total 0 → settled. The state now
@@ -1116,76 +1110,6 @@ class StatusContainerHostTest {
     }
 
     @Test
-    fun `a second-precision event createdAt survives normalization unchanged`() = runTest {
-        // The event's start, as served, is the gate's default unchanged (capability `photo-sharing`).
-        host(
-            FakeSharingProgress(SharingProgressRead.NotYetRead),
-            backgroundScope,
-            permission = FakePermissionSource(PhotoGrant.FULL),
-            configFake = FakeConfig(null),
-            loadJoinDetails = {
-                found(
-                    "Anna's Birthday",
-                    EventStart(timestamp("2026-07-06T14:32:11Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                )
-            },
-        ).testWithInternalState(this) {
-            runOnCreate()
-            containerHost.onInvite(invited(testEventId(EVENT_ID), null))
-            assertJoining(
-                awaitShown(),
-                EVENT_ID,
-                phaseAt(
-                    JoinPhase.Detailed.Step.Ready,
-                    "Anna's Birthday",
-                    EventStart(timestamp("2026-07-06T14:32:11Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
-            )
-            cancelAndIgnoreRemainingItems()
-        }
-    }
-
-    @Test
-    fun `the gate defaults the cutoff to the event start rather than to now`() = runTest {
-        // `startsAt` is always present on a successful load (`EventDirectory` fails the load rather than invent one),
-        // so the default is simply the event's start.
-        host(
-            FakeSharingProgress(SharingProgressRead.NotYetRead),
-            backgroundScope,
-            permission = FakePermissionSource(PhotoGrant.FULL),
-            configFake = FakeConfig(null),
-            loadJoinDetails = {
-                found(
-                    "Anna's Birthday",
-                    EventStart(timestamp("2026-07-04T18:00:00Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                )
-            },
-        ).testWithInternalState(this) {
-            runOnCreate()
-            containerHost.onInvite(invited(testEventId(EVENT_ID), null))
-            // Note it is NOT NOW_CUTOFF (2026-07-09): the event's own start wins.
-            assertJoining(
-                awaitShown(),
-                EVENT_ID,
-                phaseAt(
-                    JoinPhase.Detailed.Step.Ready,
-                    "Anna's Birthday",
-                    EventStart(timestamp("2026-07-04T18:00:00Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
-            )
-            cancelAndIgnoreRemainingItems()
-        }
-    }
-
-    @Test
     fun `a first-join deeplink opens the gate and confirming enrolls then joins`() = runTest {
         val configFake = FakeConfig(null)
         val enrolled = mutableListOf<EventId>()
@@ -1215,7 +1139,7 @@ class StatusContainerHostTest {
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(JoinPhase.Detailed.Step.Ready, "Anna's Birthday", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT),
+                JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.Ready),
             )
             containerHost.confirmJoinAs()
             expectShown(joinedLoading) // commit saved config -> present + granted + Loading snapshot
@@ -1277,7 +1201,7 @@ class StatusContainerHostTest {
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(JoinPhase.Detailed.Step.Ready, "Anna's Birthday", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT),
+                JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.Ready),
             )
             cancelAndIgnoreRemainingItems()
         }
@@ -1298,19 +1222,13 @@ class StatusContainerHostTest {
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(JoinPhase.Detailed.Step.Ready, "Anna's Birthday", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT),
+                JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.Ready),
             )
             containerHost.confirmJoinAs()
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(
-                    JoinPhase.Detailed.Step.CommitFailed,
-                    "Anna's Birthday",
-                    EventStart(CUTOFF.at),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
+                JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.CommitFailed),
             )
             cancelAndIgnoreRemainingItems()
         }
@@ -1350,7 +1268,7 @@ class StatusContainerHostTest {
     fun `the same link delivered twice starts one pending join`() = runTest {
         val other = "22222222-2222-4222-8222-222222222222"
         var loads = 0
-        val ready = phaseAt(JoinPhase.Detailed.Step.Ready, "New Event", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT)
+        val ready = JoinPhase.Detailed("New Event", JoinPhase.Detailed.Step.Ready)
         host(
             FakeSharingProgress(SharingProgressRead.NotYetRead),
             backgroundScope,
@@ -1379,7 +1297,7 @@ class StatusContainerHostTest {
     fun `a different link supersedes the pending join`() = runTest {
         val other = "22222222-2222-4222-8222-222222222222"
         val third = "33333333-3333-4333-8333-333333333333"
-        val ready = phaseAt(JoinPhase.Detailed.Step.Ready, "New Event", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT)
+        val ready = JoinPhase.Detailed("New Event", JoinPhase.Detailed.Step.Ready)
         host(
             FakeSharingProgress(SharingProgressRead.NotYetRead),
             backgroundScope,
@@ -1405,7 +1323,7 @@ class StatusContainerHostTest {
     fun `the same link after a dismissal is acted on again`() = runTest {
         val other = "22222222-2222-4222-8222-222222222222"
         var loads = 0
-        val ready = phaseAt(JoinPhase.Detailed.Step.Ready, "New Event", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT)
+        val ready = JoinPhase.Detailed("New Event", JoinPhase.Detailed.Step.Ready)
         host(
             FakeSharingProgress(SharingProgressRead.NotYetRead),
             backgroundScope,
@@ -1437,7 +1355,7 @@ class StatusContainerHostTest {
         val other = "22222222-2222-4222-8222-222222222222"
         val configFake = FakeConfig(SAMPLE_CONFIG)
         val order = mutableListOf<String>()
-        val ready = phaseAt(JoinPhase.Detailed.Step.Ready, "New Event", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT)
+        val ready = JoinPhase.Detailed("New Event", JoinPhase.Detailed.Step.Ready)
         host(
             FakeSharingProgress(SharingProgressRead.NotYetRead),
             backgroundScope,
@@ -1534,7 +1452,7 @@ class StatusContainerHostTest {
     @Test
     fun `a switch whose config clear fails keeps the confirmation presented`() = runTest {
         val other = "22222222-2222-4222-8222-222222222222"
-        val ready = phaseAt(JoinPhase.Detailed.Step.Ready, "New Event", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT)
+        val ready = JoinPhase.Detailed("New Event", JoinPhase.Detailed.Step.Ready)
         var commits = 0
         host(
             FakeSharingProgress(SharingProgressRead.NotYetRead),
@@ -1654,7 +1572,7 @@ class StatusContainerHostTest {
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(JoinPhase.Detailed.Step.Ready, "Anna's Birthday", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT),
+                JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.Ready),
             )
             containerHost.confirmJoinAs(Direction.DownloadOnly)
             expectShown(joined(SyncHealth.Loading, config = downloadOnly))
@@ -1942,13 +1860,7 @@ class StatusContainerHostTest {
             assertJoining(
                 state,
                 EVENT_ID,
-                phaseAt(
-                    JoinPhase.Detailed.Step.Ready,
-                    "My Party",
-                    EventStart(timestamp("2026-07-06T00:00:00Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
+                JoinPhase.Detailed("My Party", JoinPhase.Detailed.Step.Ready),
             )
             assertTrue(state.asksAccessOnJoin(), "a never-asked first join must say its confirm asks for access")
             cancelAndIgnoreRemainingItems()
@@ -2008,13 +1920,7 @@ class StatusContainerHostTest {
             assertJoining(
                 state,
                 EVENT_ID,
-                phaseAt(
-                    JoinPhase.Detailed.Step.Ready,
-                    "My Party",
-                    EventStart(timestamp("2026-07-06T00:00:00Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
+                JoinPhase.Detailed("My Party", JoinPhase.Detailed.Step.Ready),
             )
             assertFalse(state.asksAccessOnJoin(), "$answered must not announce a dialog")
             // capability `join-event`, "Limited access is told what is shared": only a partial grant shares a
@@ -2052,13 +1958,7 @@ class StatusContainerHostTest {
                     SyncHealth.NeedsAccess(canAsk = true),
                     PendingSwitch(
                         other,
-                        phaseAt(
-                            JoinPhase.Detailed.Step.Ready,
-                            "My Party",
-                            EventStart(timestamp("2026-07-06T00:00:00Z")),
-                            ENDS_AT,
-                            DELETES_AT,
-                        ),
+                        JoinPhase.Detailed("My Party", JoinPhase.Detailed.Step.Ready),
                     ),
                 ),
             )
@@ -2092,13 +1992,7 @@ class StatusContainerHostTest {
             assertJoining(
                 state,
                 other,
-                phaseAt(
-                    JoinPhase.Detailed.Step.Ready,
-                    "My Party",
-                    EventStart(timestamp("2026-07-06T00:00:00Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
+                JoinPhase.Detailed("My Party", JoinPhase.Detailed.Step.Ready),
             )
             assertTrue(state.asksAccessOnJoin())
             cancelAndIgnoreRemainingItems()
@@ -2253,13 +2147,7 @@ class StatusContainerHostJoinGateTest {
             ).join()
             runCurrent()
             val ready =
-                phaseAt(
-                    JoinPhase.Detailed.Step.Ready,
-                    "Anna's Birthday",
-                    EventStart(timestamp("2026-07-04T18:00:00Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                )
+                JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.Ready)
             assertJoining(containerHost.screen.value, EVENT_ID, ready)
 
             containerHost.onInvite(InviteLinkVerdict.NotAnInvite).join()
@@ -2309,13 +2197,7 @@ class StatusContainerHostJoinGateTest {
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(
-                    JoinPhase.Detailed.Step.Ready,
-                    "My Party",
-                    EventStart(timestamp("2026-07-06T00:00:00Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
+                JoinPhase.Detailed("My Party", JoinPhase.Detailed.Step.Ready),
             )
             containerHost.confirmJoinAs()
             // The pending join is discarded, so the persisted config alone decides the state: the joined
@@ -2338,26 +2220,14 @@ class StatusContainerHostJoinGateTest {
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(
-                    JoinPhase.Detailed.Step.Ready,
-                    "My Party",
-                    EventStart(timestamp("2026-07-06T00:00:00Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
+                JoinPhase.Detailed("My Party", JoinPhase.Detailed.Step.Ready),
             )
             containerHost.confirmJoinAs()
             // The retryable phase, not a parked `Committing` spinner with no button on it.
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(
-                    JoinPhase.Detailed.Step.CommitFailed,
-                    "My Party",
-                    EventStart(timestamp("2026-07-06T00:00:00Z")),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
+                JoinPhase.Detailed("My Party", JoinPhase.Detailed.Step.CommitFailed),
             )
             cancelAndIgnoreRemainingItems()
         }
@@ -2437,19 +2307,6 @@ class StatusContainerHostJoinGateTest {
 }
 
 /**
- * A loaded join phase at [step], as the screen shows it: the event's name, and which step is showing. The facts behind
- * it are the loader's ([startsAt], [endsAt], [deletesAt]), which the screen does not show.
- */
-@Suppress("UNUSED_PARAMETER")
-private fun phaseAt(
-    step: JoinPhase.Detailed.Step,
-    name: String,
-    startsAt: EventStart,
-    endsAt: EventEnd,
-    deletesAt: DeletesAt,
-) = JoinPhase.Detailed(name, step)
-
-/**
  * The join gate against an event that has CLOSED (capability `join-event`, "A closed or finished event cannot be
  * joined") — its own class beside [StatusContainerHostTest], sharing this file's fixtures, because that class is at its
  * size ceiling.
@@ -2502,7 +2359,7 @@ class ClosedEventJoinTest {
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(JoinPhase.Detailed.Step.Ready, "Anna's Birthday", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT),
+                JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.Ready),
             )
             containerHost.confirmJoinAs()
             assertJoining(awaitShown(), EVENT_ID, JoinPhase.Closed)
@@ -2703,16 +2560,10 @@ class StatusContainerHostRefusalTest {
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(JoinPhase.Detailed.Step.Ready, "Anna's Birthday", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT),
+                JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.Ready),
             )
             containerHost.confirmJoinAs()
-            val refused = phaseAt(
-                JoinPhase.Detailed.Step.DeviceRefused,
-                "Anna's Birthday",
-                EventStart(CUTOFF.at),
-                ENDS_AT,
-                DELETES_AT,
-            )
+            val refused = JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.DeviceRefused)
                 .copy(refusal = ScreenMessage.DEVICE_MODIFIED)
             assertJoining(awaitShown(), EVENT_ID, refused)
             containerHost.onRetryJoin()
@@ -2740,19 +2591,13 @@ class StatusContainerHostRefusalTest {
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(JoinPhase.Detailed.Step.Ready, "Anna's Birthday", EventStart(CUTOFF.at), ENDS_AT, DELETES_AT),
+                JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.Ready),
             )
             containerHost.confirmJoinAs()
             assertJoining(
                 awaitShown(),
                 EVENT_ID,
-                phaseAt(
-                    JoinPhase.Detailed.Step.CommitFailed,
-                    "Anna's Birthday",
-                    EventStart(CUTOFF.at),
-                    ENDS_AT,
-                    DELETES_AT,
-                ),
+                JoinPhase.Detailed("Anna's Birthday", JoinPhase.Detailed.Step.CommitFailed),
             )
             cancelAndIgnoreRemainingItems()
         }

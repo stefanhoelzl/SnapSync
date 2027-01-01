@@ -92,13 +92,10 @@ object RangeResolution {
 
     /**
      * "Now" is offered only while the present is INSIDE the event window (`startsAt <= now <= endsAt`).
-     *
-     * Compared as instants. An absent start means the window is not known yet, which is not the same as "now
-     * qualifies"; an absent end
-     * means no upper bound, which is.
+     * Compared as instants.
      */
-    internal fun nowWithinWindow(now: Timestamp, startsAt: Timestamp?, endsAt: Timestamp?): Boolean =
-        startsAt != null && now >= startsAt && (endsAt == null || now <= endsAt)
+    internal fun nowWithinWindow(now: Timestamp, startsAt: Timestamp, endsAt: Timestamp): Boolean =
+        now in startsAt..endsAt
 
     /**
      * The seeds the RECONFIGURE surface starts from, reconstructed from the persisted timestamps.
