@@ -102,7 +102,7 @@ private object NoDownloads : Download {
 
 private object NoTarget : BackendTarget {
     override val base = "https://backend.test/api/v2"
-    override val declaredVersion = ""
+    override val declaredVersion = "1.0"
 }
 
 private object NoVersions : VersionObserver {

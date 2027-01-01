@@ -10,7 +10,7 @@ interface BackendTarget {
     /** The device API's base, one version prefix included. */
     val base: String
 
-    /** The marketing version every request declares; blank declares none. */
+    /** The marketing version every request declares, never blank ([BuildInfo.appVersion]). */
     val declaredVersion: String
 }
 

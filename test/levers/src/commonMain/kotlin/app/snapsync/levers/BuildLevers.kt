@@ -15,7 +15,7 @@ interface BuildLevers {
     suspend fun declare(version: String)
 
     /** The version the build declares now. */
-    suspend fun declared(): String?
+    suspend fun declared(): String
 
     /**
      * The build names the store called [name] at [url] — a build listed in another store — or, both omitted, carries

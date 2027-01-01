@@ -1,7 +1,6 @@
 package app.snapsync.rig
 
 import app.snapsync.contracts.Attester
-import app.snapsync.contracts.SERVED_APP_VERSION
 import app.snapsync.contracts.attest.DeviceTokens
 import app.snapsync.data.trust.TrustSlots
 import app.snapsync.domain.asset.AssetId
@@ -144,7 +143,7 @@ class BackendReach(
     /** A photo's sealed name opened with its event's key — `null` where this world cannot (`EventKeyLedger.openedFileName`). */
     private val openedFileName: (binding: FileBinding, envelope: String) -> String? = { _, _ -> null },
 ) {
-    private val tokens = DeviceTokens(transport, base, attester, { declared.value ?: SERVED_APP_VERSION })
+    private val tokens = DeviceTokens(transport, base, attester, { declared.value })
 
     /** [deviceId]'s token, or `null` where the backend will not mint one (a refused build, a refused phone). */
     private suspend fun tokenFor(deviceId: String): String? =
@@ -294,7 +293,7 @@ class BackendReach(
         tokenFor(deviceId)?.let { mapOf(AUTHORIZATION to "Bearer $it") }.orEmpty()
 
     private fun versionHeaders(): Map<String, String> =
-        declared.value?.let { mapOf(Limits.VERSION_HEADER to it) }.orEmpty()
+        mapOf(Limits.VERSION_HEADER to declared.value)
 
     private fun refused(step: String, reply: Reply): Nothing = error(
         "step '$step' was refused by the $name backend: $reply",

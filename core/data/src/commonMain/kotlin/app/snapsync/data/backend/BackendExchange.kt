@@ -47,12 +47,11 @@ class BackendExchange(
         )
 
     /**
-     * What every request declares besides its own headers — the OS-performed transfers too: the version, which none
-     * declares for a build without one (a test's) and the backend then answers as too old, and the delivery context.
+     * What every request declares besides its own headers — the OS-performed transfers too: the version and
+     * the delivery context.
      */
     suspend fun transferHeaders(): Map<String, String> =
-        mapOf(Limits.VERSION_HEADER to target.declaredVersion).filterValues { it.isNotBlank() } +
-            context.headers()
+        mapOf(Limits.VERSION_HEADER to target.declaredVersion) + context.headers()
 
     /** The absolute address of [path] — a route's path — on the target's backend. */
     fun url(path: String): String = target.base.trimEnd('/') + path

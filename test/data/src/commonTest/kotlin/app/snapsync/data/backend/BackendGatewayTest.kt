@@ -48,18 +48,6 @@ class BackendGatewayTest {
     }
 
     @Test
-    fun a_build_that_declares_no_version_sends_no_version_header() = runTest {
-        val transport = ScriptedTransport()
-        BackendExchange(
-            transport,
-            Target(declaredVersion = ""),
-            VersionIgnored,
-            DeliveryContext(),
-        ).send(Routes.Challenge.request())
-        assertEquals(null, transport.requests.single().headers[Limits.VERSION_HEADER], "the backend answers it too old")
-    }
-
-    @Test
     fun an_open_request_never_carries_a_token() = runTest {
         val transport = ScriptedTransport { json(200, """{"challenge":"c"}""") }
         BackendGateway(exchangeOver(transport), ScriptedCredential("T1")).open.send(Routes.Challenge.request())
