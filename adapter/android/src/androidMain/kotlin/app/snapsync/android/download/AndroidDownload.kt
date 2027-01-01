@@ -99,7 +99,7 @@ class AndroidDownload(
     override fun inbound(handlers: DownloadHandlers) {
         this.handlers.set(handlers)
         registration.value = this
-        val recovered = deliverFinished(null)
+        val recovered = deliverFinished()
         if (recovered > 0) {
             log.unlabelled.i(
                 "delivered <recovered> transfer(s) a previous process left finished",
@@ -219,9 +219,7 @@ class AndroidDownload(
                 parked.all.values.mapNotNull { (it as? String)?.let(Parked::decode)?.tag }
                     .also { parked.edit(commit = true) { clear() } }
             }
-            rows(
-                null,
-            ) { cursor -> cursor.long(DownloadManager.COLUMN_ID) to cursor.string(DownloadManager.COLUMN_DESCRIPTION) }
+            rows { cursor -> cursor.long(DownloadManager.COLUMN_ID) to cursor.string(DownloadManager.COLUMN_DESCRIPTION) }
                 .onEach { (id, _) -> manager.remove(id) } + parkedTags.map { null to it }
         }
         // DownloadManager says nothing about a removal, so every cancelled transfer is reported here, as the port promises.
@@ -240,7 +238,7 @@ class AndroidDownload(
         run body@{
             val current = handlers.orNull("a completion broadcast") ?: return@body 0.also { completion.complete() }
             current.onBackgroundEvents.handle(SessionRelaunch(drains.get()), completion)
-            deliverFinished(null).also { current.onEventsDrained.deliver(SessionDrain(drains.incrementAndGet())) }
+            deliverFinished().also { current.onEventsDrained.deliver(SessionDrain(drains.incrementAndGet())) }
         }.also {
             log.unlabelled.i(
                 "download.handleEvents(id=<id>) = <it> finished transfer(s)",
@@ -252,10 +250,10 @@ class AndroidDownload(
     /** The drain reports made so far — what a broadcast's relaunch is told it arrived after. */
     private val drains = AtomicInteger(0)
 
-    /** Deliver every finished row still held (only [id]'s when given), each removed once delivered. Answers how many. */
-    private fun deliverFinished(id: Long?): Int = synchronized(lock) {
+    /** Deliver every finished row still held, each removed once delivered. Answers how many. */
+    private fun deliverFinished(): Int = synchronized(lock) {
         val current = handlers.orNull("a finished transfer") ?: return 0
-        val finished = rows(id) { it.finishedRow() }.filterNotNull()
+        val finished = rows { it.finishedRow() }.filterNotNull()
         for (row in finished) {
             PlatformCalls.attempt {
                 run {
@@ -346,12 +344,11 @@ class AndroidDownload(
         )
     }
 
-    /** Each of this app's rows ([id]'s alone when given), mapped by [read]. DownloadManager answers only this app's. */
-    private fun <T> rows(id: Long?, read: (Cursor) -> T): List<T> {
-        val query = DownloadManager.Query().apply { if (id != null) setFilterById(id) }
-        return manager.query(query)?.use { cursor -> buildList { while (cursor.moveToNext()) add(read(cursor)) } }
+    /** Each of this app's rows, mapped by [read]. DownloadManager answers only this app's. */
+    private fun <T> rows(read: (Cursor) -> T): List<T> =
+        manager.query(DownloadManager.Query())
+            ?.use { cursor -> buildList { while (cursor.moveToNext()) add(read(cursor)) } }
             ?: emptyList()
-    }
 
     private fun Cursor.finishedRow(): FinishedRow? {
         val status = int(DownloadManager.COLUMN_STATUS)

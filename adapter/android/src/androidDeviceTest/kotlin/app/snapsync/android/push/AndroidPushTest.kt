@@ -45,14 +45,8 @@ class AndroidPushTest {
     private val failures = Collections.synchronizedList(mutableListOf<PlatformError?>())
     private val messages = Collections.synchronizedList(mutableListOf<Pair<String?, Completion>>())
 
-    private fun adapter(
-        config: FirebaseConfig = FirebaseConfig(
-            "",
-            "",
-            "",
-            "",
-        ),
-    ) = AndroidPushNotifications(context, config).apply {
+    /** The adapter of a build that names no Firebase project. */
+    private fun adapter() = AndroidPushNotifications(context, FirebaseConfig("", "", "", "")).apply {
         inbound(
             PushHandlers(
                 onToken = inboundOf { tokens += it },
