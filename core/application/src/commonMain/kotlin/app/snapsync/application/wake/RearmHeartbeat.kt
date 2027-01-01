@@ -25,10 +25,10 @@ import app.snapsync.domain.wake.UploadsLeft
  * `changes/timely-background-receiving`, D1): made once the wake's own uploads have run — or were cut short — and
  * before the wake answers the operating system.
  *
- * After a wake whose uploads ran for a membership that contributes, the library-change wake is requested first, so a
- * device that is caught up still notices the next photo; where one stands (Android) the heartbeat need not look for
- * new photos itself, and where none can (iOS) the confirmed OS uploader stands in for it. Then the heartbeat is armed
- * at the cadence [CadenceFacts] answers — replacing the pending one — and stays pending while the device is joined.
+ * The heartbeat is armed at the cadence [CadenceFacts] answers — replacing the pending one — and stays pending while
+ * the device is joined. Where the library-change wake this wake asked for as it began ([WatchLibrary]) stands
+ * (Android), the heartbeat need not look for new photos itself; where none can (iOS), the confirmed OS uploader stands
+ * in for it.
  */
 class RearmHeartbeat(
     private val arming: WakeArming,
@@ -39,7 +39,7 @@ class RearmHeartbeat(
     private val mobileData: MobileDataStore,
 ) {
     @EntryPointCall
-    suspend operator fun invoke(uploads: UploadsLeft, imports: StagedImports): RearmOutcome {
+    suspend operator fun invoke(uploads: UploadsLeft, imports: StagedImports, watch: LibraryWatch): RearmOutcome {
         val facts = CadenceFacts(
             membership = joined(membership.state.value),
             event = running(membership.state.value),
@@ -47,17 +47,12 @@ class RearmHeartbeat(
             osUploader = osUploader.standing(),
             uploads = uploads,
             imports = imports,
-            libraryWatch = watched(uploads),
+            libraryWatch = watch,
         )
         return when (val verdict = facts.cadence()) {
             HeartbeatVerdict.None -> RearmOutcome.NotJoined
             is HeartbeatVerdict.Arm -> armed(verdict.cadence)
         }
-    }
-
-    private suspend fun watched(uploads: UploadsLeft): LibraryWatch = when (uploads) {
-        UploadsLeft.WORK_LEFT, UploadsLeft.CAUGHT_UP -> arming.watchLibrary()
-        UploadsLeft.NOT_CONTRIBUTING -> LibraryWatch.NONE
     }
 
     private suspend fun armed(cadence: HeartbeatCadence): RearmOutcome =

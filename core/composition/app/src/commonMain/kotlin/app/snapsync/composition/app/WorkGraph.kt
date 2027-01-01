@@ -149,7 +149,16 @@ class WorkGraph(
     )
 
     val wakeWork: WakeWork =
-        WakeWork(prelude, importReceived, uploadOwn, wake.rearm, receiving.counts, endOfWake, footprints)
+        WakeWork(
+            prelude,
+            wake.watchLibrary,
+            importReceived,
+            uploadOwn,
+            wake.rearm,
+            receiving.counts,
+            endOfWake,
+            footprints,
+        )
 
     /** What a membership transition arms the app's uploader with. */
     private val uploaderArm: UploaderArm = UploaderArm(wakeWork, wake.arming)

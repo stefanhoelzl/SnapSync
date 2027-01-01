@@ -18,6 +18,7 @@ import app.snapsync.application.trust.RefreshAttestation
 import app.snapsync.application.upload.RecordFinishedUpload
 import app.snapsync.application.upload.SettleStoredUploads
 import app.snapsync.application.wake.RearmHeartbeat
+import app.snapsync.application.wake.WatchLibrary
 import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.data.foreground.AppForeground
 import app.snapsync.data.links.LinkRead
@@ -54,6 +55,7 @@ import app.snapsync.domain.request.MembershipReadRequest
 import app.snapsync.domain.request.MobileDataRequest
 import app.snapsync.domain.upload.UploadAdmission
 import app.snapsync.domain.upload.UploadPass
+import app.snapsync.domain.wake.LibraryWatch
 import app.snapsync.domain.wake.UploadsLeft
 import app.snapsync.entrypoints.MembershipEntryPoints.membership
 import app.snapsync.inbound.Field.Companion.of
@@ -556,12 +558,14 @@ class ForegroundWork(
 }
 
 /**
- * What a wake hands on after its own work: the imports and this device's uploads at the same time, then the end of the
+ * What a wake hands on after its own work: first the library watch, so a photo taken from here on wakes the app again
+ * however long this wake runs; then the imports and this device's uploads at the same time, then the end of the
  * wake once both have ended — and, however those ended, the re-arm the next wake depends on. Neither stops the other:
  * an import can stall in the library, and uploads never wait behind it.
  */
 class WakeWork(
     private val prelude: Prelude,
+    private val watchLibrary: WatchLibrary,
     private val importReceived: ImportReceived,
     private val uploadOwn: UploadOwn,
     private val rearm: RearmHeartbeat,
@@ -572,8 +576,10 @@ class WakeWork(
     @OptIn(EntryPointCall::class)
     suspend fun full(kind: WakeKind, on: Run) = on.steps {
         var uploads: Pass<UploadPass> = Pass.Cut
-        ensure("re-arm") { rearm(leftOf(uploads), downloads.stagedImports()) }
+        var watch = LibraryWatch.NONE
+        ensure("re-arm") { rearm(leftOf(uploads), downloads.stagedImports(), watch) }
         ensure("footprint") { footprints("after the ${kind.name.lowercase()} wake") }
+        isolated("library watch") { watch = watchLibrary() }
         concurrently {
             child("import received") { run(importReceived, kind.reads) }
             child("upload own") { uploads = run(uploadOwn) }
