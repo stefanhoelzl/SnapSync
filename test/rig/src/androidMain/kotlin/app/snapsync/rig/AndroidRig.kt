@@ -64,13 +64,13 @@ class AndroidRigLaunch internal constructor(
     /** The real api's base, the build's resolved one. */
     realBase: String,
 ) {
-    /** Where this launch's backend is: the mock's synthetic base, or the real api's. */
     /** The world the channel serves its callers' acts in: the events, from the last act on. */
     val hostWorld: HostWorld = HostWorld.onADevice(events)
 
     /** Where the app's runtime tells its entry points' work: the mocked device's, which feeds [hostWorld]'s events. */
     val entryEvents: EntryEvents = world.device.entryEvents.port()
 
+    /** Where this launch's backend is: the mock's synthetic base, or the real api's. */
     val uploadBase: String = if (MockedSystem.BACKEND in launch.choice.mocked) MOCK_BASE else realBase
 
     /** How this launch creates events: its choice's. */

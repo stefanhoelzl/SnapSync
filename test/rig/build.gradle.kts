@@ -110,18 +110,18 @@ kotlin {
             implementation(libs.coroutines.core)
         }
 
+        // The launch-time adapters both app hosts' launches read (`LaunchHost.kt`, `docs/testing.md`).
+        named("launchHostMain").dependencies {
+            implementation(project(":test:launch-adapters"))
+        }
+
         // The iOS half — the launch, its services and the gallery read. `commonMain` names no platform API; the
         // seeder and the wiper are PhotoKit by nature.
         //
         // `:adapter:ios:app-only` for the photo-access port impl the wipe must ask through, and
         // `:adapter:ios:ext-safe` for the log destinations and sinks an invoked extension cycle writes through. Both
         // are already on `:app:ios`'s compile path, so neither widens what a rig build links — and neither is
-        // reachable from a build without `-Psnapsync.rig=true`, which links none of this module. The launch-time
-        // adapters both app hosts' launches read (`LaunchHost.kt`, `docs/testing.md`).
-        named("launchHostMain").dependencies {
-            implementation(project(":test:launch-adapters"))
-        }
-
+        // reachable from a build without `-Psnapsync.rig=true`, which links none of this module.
         iosMain.dependencies {
             implementation(project(":adapter:ios:app-only"))
             implementation(project(":adapter:ios:ext-safe"))
