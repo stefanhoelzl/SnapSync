@@ -18,8 +18,8 @@ import kotlin.time.TimeSource
 
 /**
  * The rig server's own lifecycle, as its `[rig]` log tells it: a stop is not a bind failure. Every host a test starts
- * is stopped, and an `Error` line on each stop was noise in every test log — and, on a rig build, an event for the
- * crash reporter. A bind that really fails must still say so at `Error`.
+ * is stopped, and an `Error` line on each stop would be noise in every test log — and, on a rig build, an event for
+ * the crash reporter. A bind that really fails must still say so at `Error`.
  *
  * Read off the process's stdout, where the JVM host's log sink prints every line it formats: the composition installs
  * the process's log writers itself, so nothing a test adds before a start survives it.

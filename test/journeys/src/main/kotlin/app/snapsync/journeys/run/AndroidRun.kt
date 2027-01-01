@@ -23,8 +23,8 @@ import kotlin.time.TimeSource
  * `scripts/journeys-build android`; this run builds nothing.
  *
  * It starts the real backend, installs the rig build, grants it the photo library BEFORE its first launch, and chooses
- * its adapters: real for every system Android has an adapter for, mock for the rest (the crash reporter, and the iOS-only
- * upload-job queue and extension registration). Then the journeys, over the control channel — the same ones the iOS
+ * its adapters: real for every system Android has but the crash reporter, which is mocked, as are the iOS-only
+ * upload-job queue and extension registration. Then the journeys, over the control channel — the same ones the iOS
  * simulator app runs — then the two only Android can play: the swipe-away journey, and, last, the force-stop one.
  *
  * It FAILS on: a backend that never answers, an app baked for another backend, a vocabulary entry the host leaves
@@ -140,8 +140,9 @@ class AndroidRun(
         val GRANTS = listOf("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "ACCESS_MEDIA_LOCATION")
 
         /**
-         * Real wherever Android has an adapter; every other system named `mock` (an omitted one reads as real, and a
-         * choice leaving a system real that has no Android adapter is refused).
+         * Real wherever Android has an adapter, bar the crash reporter; that one and every other system are named
+         * `mock` (an omitted one reads as real, and a choice leaving a system real that has no Android adapter is
+         * refused).
          */
         val CHOICE = (
             listOf(

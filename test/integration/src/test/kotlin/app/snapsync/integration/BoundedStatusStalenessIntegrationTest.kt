@@ -12,24 +12,21 @@ import kotlin.time.Duration.Companion.seconds
  * The **bounded staleness** pins, over the real composed stack, driven through the
  * control protocol.
  *
- * These cover a defect that every other test in the repository was blind to, for a structural reason:
- * the world harness refreshes the status sources after every operator action, so a projection that goes
- * stale between refreshes is unreachable there. The screen therefore looked correct — before and after —
- * while it could hold a checkmarked **"In sync"** over an outstanding burst for a whole foreground
- * session.
+ * A projection that goes stale is unreachable in the world harness, which brings the app to the front after every
+ * operator action. The screen looks correct there even if it can hold a checkmarked **"In sync"** over an outstanding
+ * burst for a whole foreground session.
  *
- * The mechanism, and why re-ordering is not the fix. `Foreground` launches the status refresh and the
- * download reconcile as **siblings**, deliberately: sequencing the refresh behind its siblings is
- * forbidden, because a cycle's discovery walk can stay outstanding for 774 s and a member's
- * whole visit can be shorter than that. So the refresh typically reads the download projection *before*
- * the reconcile's union fetch has planned anything, and the only available repair is a later **re-read**.
+ * The mechanism, and why re-ordering is no answer. The screen's first read of the counts never waits for
+ * `OnForeground`'s own work, the download reconcile among it: a discovery walk can stay outstanding for 774 s
+ * (measured) and a member's whole visit can be shorter than that. So the screen typically reads the download counts
+ * *before* the reconcile's union fetch has planned anything, and the only available repair is a later **re-read**.
  *
  * That re-read is the screen's own, on each change the stores announce while the app is in front — on BOTH arms:
- * the arrows are conjunctive, so a screen that followed one arm's changes alone was left unbounded through the other.
+ * the arrows are conjunctive, so a screen that followed one arm's changes alone would be unbounded through the other.
  *
  * These bring the app in front the way the phone does — the foreground entry — and assert what a member actually
- * sees. The load-bearing part of each is that **no status read** is requested between
- * the stale read and the assertion: no `status/refresh`, no second foreground.
+ * sees. The load-bearing part of each is that **no status read** is requested between the stale read and the
+ * assertion: no second foreground.
  */
 @Verifies(spec = "sync-status", requirement = "The status stays current while the app is open")
 class BoundedStatusStalenessIntegrationTest {
@@ -46,12 +43,13 @@ class BoundedStatusStalenessIntegrationTest {
             })
         }
 
-        // Discovery lands AFTER that read — the order `Foreground` actually produces, since the status refresh does not
-        // wait for the reconcile's union fetch. A fellow member's photo appears, and a reconcile plans its download.
+        // Discovery lands AFTER that read — the order `OnForeground` actually produces, since the screen's read does
+        // not wait for the reconcile's union fetch. A fellow member's photo appears, and a reconcile plans its
+        // download.
         //
         // From there NOTHING asks for the status: no refresh, no trigger. Only the stores' change notices move the screen,
-        // exactly as while a member watches it. A screen that followed one arm alone stayed "In sync" for the rest of the
-        // session; what is asserted is that the download store's change corrects it.
+        // exactly as while a member watches it. A screen that followed one arm alone would stay "In sync" for the
+        // rest of the session; what is asserted is that the download store's change corrects it.
         whenever {
             publicBackend.foreignDevice(DEV_F, listOf("FA"))
             os.foreground()

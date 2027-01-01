@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 
 /**
  * No invite link, however it is crafted, joins, switches or starts sharing without the member confirming on the join
- * screen. Links once carried development hints (`autoJoin` and its overrides); one that still does opens the ordinary
+ * screen. An older link may carry development hints (`autoJoin` and its overrides); it opens the ordinary
  * confirmation — which is also what shows the link decoded and loaded, so the negatives cannot pass by the link
  * simply failing.
  */
@@ -26,7 +26,7 @@ import kotlin.test.assertEquals
 )
 class InviteLinkHintsIntegrationTest {
 
-    /** Every hint links once carried, set to its most damaging value, on the event's whole invite. */
+    /** Every hint an older link may carry, set to its most damaging value, on the event's whole invite. */
     private suspend fun Acts.craftedLink(eventId: String) =
         "$LINK_ORIGIN/join/$eventId#" + listOfNotNull(
             keyOf(eventId)?.let { "k=$it" },

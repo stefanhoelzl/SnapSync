@@ -23,8 +23,8 @@ import io.ktor.client.request.setBody
  * The JVM host's backend (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"): the in-memory
  * backend mock — the default — or the real `api/` served locally through `:test:edge`. Everything the host does to its
  * backend over the backend's public surface goes through [reach]; what only the mock's operator can do goes through
- * [operator], which the real backend has none of — a lever it cannot honour answers `409` with [unavailable]'s reason,
- * never a silent no-op.
+ * [operator], which the real backend has none of — a lever it cannot honour is refused (`LeverRefused`) with
+ * [unavailable]'s reason, never a silent no-op.
  */
 internal sealed interface RigBackend {
     /** A short name for refusals and logs — `mock` or `deno`. */

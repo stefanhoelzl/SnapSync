@@ -91,7 +91,7 @@ class DiagnosticDumpIntegrationTest {
         assertEquals(SCREEN, dump.state["screen"])
         assertEquals("app: cycle finished\n", dump.appLog)
         assertEquals("ext: enumeration 1 seen\n", dump.extensionLog)
-        // The five counts, read live off the same stores the cycle just wrote.
+        // The upload counts, read live off the same store the cycle just wrote.
         assertEquals("1", dump.ledger["photos_completed"])
         assertEquals("0", dump.ledger["photos_pending"])
         assertEquals("true", dump.state["joined"])

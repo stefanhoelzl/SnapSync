@@ -1,10 +1,10 @@
 // `:test:feature` (`docs/testing.md`, "Service-backed suites compose real services over port mocks"): the suites that
-// build real services and layers over the ports' in-memory mocks — a compile path no `:core:*` module's own test
-// source set has. The features it was named for are gone (4.10); what stays here is what needs the mocks and a service.
+// build the real layers over the ports' in-memory mocks — a compile path no `:core:*` module's own test source set
+// has.
 //
-// Test-only: no main sources, never linked into anything. Targets mirror `:adapter:generic:mock` (jvm +
-// iosSimulatorArm64 + android) — the tests run on the JVM only, as the layers' own do (`docs/testing.md`, "Where
-// each test runs").
+// Test-only: no main sources, never linked into anything. Targets are those of `:adapter:generic:mock` without the
+// phone's (jvm + iosSimulatorArm64 + android) — the tests run on the JVM only, as the layers' own do
+// (`docs/testing.md`, "Where each test runs").
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     // The `android` target (`snapsync.android`), mirroring the mocks'. Its `commonTest` is not run on the emulator.
@@ -31,7 +31,7 @@ kotlin {
             implementation(project(":core:data"))
             // The status total's use case, which the cross-consumer ceiling fixture asks like every other consumer.
             implementation(project(":core:application"))
-            // The runtime a feature's outliving work runs under (`support/Runtime.kt`), and the entry points' tests.
+            // The runtime over a test's scheduler (`support/Runtime.kt`).
             implementation(project(":core:scheduling"))
             implementation(project(":core:inbound"))
             implementation(project(":adapter:generic:mock"))

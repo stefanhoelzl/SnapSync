@@ -140,7 +140,8 @@ enum class LeverNeed(val what: String) {
 
 /**
  * On an `event` parameter: omitted (`null`), it names the event this device is joined to — the channel resolves it
- * before the call reaches the service, and answers `400` when the device is joined to none.
+ * before the call reaches the service, and fails it with an `IllegalArgumentException` when the device is joined to
+ * none.
  */
 @Target(AnnotationTarget.VALUE_PARAMETER)
 annotation class JoinedEvent
@@ -159,7 +160,7 @@ annotation class ThisDevice
 @Retention(AnnotationRetention.RUNTIME)
 annotation class StandsInFor(vararg val members: String)
 
-/** Every service the channel serves. A face migrates by joining this list; nothing else registers it. */
+/** Every service the channel serves. Nothing else registers one. */
 val LEVER_SERVICES: List<LeverService<*>> = listOf<LeverService<*>>(
     RigLevers,
     WorldLevers,

@@ -71,7 +71,7 @@ enum class BackendState {
 
     /**
      * An event that ended for good — completed by the sweep — whose every write is answered `410 closed`: a wire
-     * fixture, since the sweep has no route and nothing closes any more.
+     * fixture, since the sweep has no route and nothing closes an event.
      */
     ENDED_FOR_GOOD,
 

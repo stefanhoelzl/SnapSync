@@ -58,7 +58,7 @@ class AdapterFacts(
     val realAdapters: Set<MockedSystem>? = null,
     /**
      * What a launch with no adapters file composes over: `null` for all real (iOS), or the platform's default choice
-     * where not every system has a real adapter (Android: every system without one mocked).
+     * (Android: every system mocked but the screen and its foreground life).
      */
     val whenAbsent: AdapterChoice? = null,
     /**

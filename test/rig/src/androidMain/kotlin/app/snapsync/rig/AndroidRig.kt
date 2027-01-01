@@ -36,12 +36,11 @@ import kotlin.time.Clock
 
 /**
  * **The Android rig build's launch** (`docs/testing.md`, "Launch-time adapters"): the app composed over the adapter choice
- * read once at the process's start from the adapters file, as the iOS app host reads one — with two differences that
- * both come from Android not having every real adapter yet. **No file is not "all real"**: it is [ANDROID_DEFAULT],
- * every system mocked but the screen and its foreground life, which is what every launch without a file has always
- * composed. And **a choice may leave real only the systems Android has an adapter for** ([ANDROID_REAL_ADAPTERS]) —
- * naming another `real`, or omitting it (which the file's grammar reads as real), refuses the launch: it would compose
- * over an adapter nobody wrote. A refused launch composes nothing; the process stops at start naming why.
+ * read once at the process's start from the adapters file, as the iOS app host reads one — with two differences. **No
+ * file is not "all real"**: it is [ANDROID_DEFAULT], every system mocked but the screen and its foreground life. And
+ * **a choice may leave real only the systems Android has an adapter for** ([ANDROID_REAL_ADAPTERS]) — naming another
+ * `real`, or omitting it (which the file's grammar reads as real), refuses the launch: it would compose over an
+ * adapter nobody wrote. A refused launch composes nothing; the process stops at start naming why.
  *
  * A launch read from an adapters file keeps its mocked systems' state, as the iOS host does — saved beside the file and
  * restored at the next start — because a real system then outlives the process and the mocks must too: a real config
@@ -113,10 +112,10 @@ fun androidRigLaunch(real: AppDevicePorts, uploadBase: String): AndroidRigLaunch
 }
 
 /**
- * The adapter choice verbs, as the iOS app host serves them (`launchAdapterCommands`), with Android's differences:
- * `/device/adapters/current` lists the systems Android can make real; a choice leaving a system real that Android has
- * no adapter for is refused, as is one breaking a rule over a system Android does not have at all; and
- * `/device/adapters/clear` deletes the choice file alone — the app exits, and its next start is [ANDROID_DEFAULT].
+ * The adapter choice verbs, as the iOS app host serves them (`adaptersService`), with Android's differences:
+ * `adapters.current` lists the systems Android can make real; a choice leaving a system real that Android has no
+ * adapter for is refused, as is one breaking a rule over a system Android does not have at all; and
+ * `adapters.clear` deletes the choice file alone — the app exits, and its next start is [ANDROID_DEFAULT].
  */
 private fun adapterVerbs(launch: AndroidRigLaunch): AdapterVerbs =
     AdapterVerbs(
@@ -192,8 +191,8 @@ private fun AndroidRigLaunch.hooks(
 /**
  * The Android operating system, driven where its system is real: the app's foreground life, through the same adapter
  * method the process's resume and pause reach, on the main thread, and an App Link, as the VIEW intent a running
- * activity is handed. Every other system has no Android adapter yet, so [ChosenEntryDriver] hands its deliveries to
- * the mock and never here.
+ * activity is handed. Every other delivery is served only where its system is mocked, so [ChosenEntryDriver] hands it
+ * to the mock; over the real system it fails here, by name.
  */
 private class AndroidEntryDriver(
     private val lifecycle: AndroidLifecycle,

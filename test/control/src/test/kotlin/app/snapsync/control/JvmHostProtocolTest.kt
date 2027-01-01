@@ -69,8 +69,8 @@ class JvmHostProtocolTest {
     }
 
     /**
-     * The host a test drives is the phone's: its status host observes the version refusal, which the JVM host once
-     * left out when it assembled its own (`docs/architecture.md`, "Composition and shells").
+     * The host a test drives is the phone's: its status host is the composition's, so it observes the version refusal
+     * (`docs/architecture.md`, "Composition and shells").
      */
     @Test
     fun a_refused_build_reaches_the_update_required_screen() = onHost { client ->
@@ -138,7 +138,7 @@ class JvmHostProtocolTest {
         os.backgroundTask(UPLOAD_HEARTBEAT_TASK)
     }
 
-    /** ...and it registers for pushes, which the JVM host once never did. */
+    /** ...and it registers for pushes. */
     @Test
     fun a_delivered_push_token_is_registered_on_the_backend() = onHost { client ->
         client.levers(OsLevers).pushToken("DEADBEEF")

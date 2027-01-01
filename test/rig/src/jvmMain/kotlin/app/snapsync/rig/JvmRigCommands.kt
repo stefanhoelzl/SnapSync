@@ -42,9 +42,9 @@ internal fun jvmWorld(rig: JvmRig, os: PlayedOs): MockWorld = MockWorld(
 )
 
 /**
- * The joined event: the one the screen last showed, or — where no screen was built — the one the membership file on the
- * device's disk names. `null` when neither does. It is the very state `host.state()` reports, so a caller that read a
- * joined screen there finds the event here, whatever the test did to the databases since.
+ * The joined event: the one the screen last showed, or — where no screen was built — the one the membership in the
+ * device's `ledger.db` names. `null` when neither does. It is the very state `host.state()` reports, so a caller that
+ * read a joined screen there finds the event here, whatever the test did to the databases since.
  */
 internal fun joinedEventId(rig: JvmRig): String? {
     val shown = rig.mocks.screen.shown.value?.layer as? Layer.Joined

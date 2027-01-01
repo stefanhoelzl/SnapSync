@@ -12,26 +12,25 @@ plugins {
 // shipped-format binary. JVM-only because every caller of the protocol is: a test drives the simulator app over
 // HTTP from the build host exactly as it drives the JVM host.
 //
-// THE COMPILE BOUNDARY IS THE READ-MODEL RULE. The wire types stay in `:test:rig`'s `commonMain` — the device
-// build needs them without a client — and the rig declares its own module dependencies `implementation()`, so
-// nothing it depends on reaches here. `RigState` embeds the real `UiState` (in `model/`), so this module declares
-// `:core:domain` and `:core:presentation` itself — each explicitly, since the core's zones export nothing
-// transitively. Nothing on this compile path exports `ports/`, `flow/`, `compose/` or the host, so a client or test
-// naming one fails to compile: the compile boundary is the whole rule.
+// THE COMPILE BOUNDARY IS THE READ-MODEL RULE. The wire types are `:test:levers`' — the device build needs them
+// without a client — and the rig declares its core dependencies `implementation()`, so none of them reaches here.
+// `RigState` embeds the real `UiState`, so this module declares `:ui:state` itself, and `:core:domain` for the values
+// a person's choices name. Nothing on this compile path exports the ports, the entry points or the composition, so a
+// client or test naming one fails to compile: the compile boundary is the whole rule.
 kotlin {
     jvmToolchain(libs.versions.jdk.get().toInt())
 }
 
 dependencies {
-    // The wire types (and, for the tests, the JVM host they start).
+    // The hosts' vocabulary (and, for the tests, the JVM host they start).
     api(project(":test:rig"))
-    // The client (`RigClient`, `:test:client`) and the typed services it calls instead of a string verb.
+    // The client (`RigClient`, `:test:client`) and the typed services it calls.
     api(project(":test:client"))
     api(project(":test:levers"))
     // `@Verifies`, which every test driving the protocol carries: its own module so a Compose test can carry it too.
     api(project(":test:verifies"))
-    // `RigState.ui` is the real `UiState` (`model/`), decoded by its compiler-generated serializer.
-    // A person's choices name the domain's values (`Choices.direction`).
+    // `RigState.ui` is the real `UiState` (`:ui:state`), decoded by its compiler-generated serializer. A person's
+    // choices name the domain's values (`Choices.direction`).
     api(project(":core:domain"))
     api(project(":ui:state"))
     api(libs.ktor.client.core)

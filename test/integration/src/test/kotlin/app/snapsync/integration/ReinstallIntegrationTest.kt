@@ -499,10 +499,10 @@ class ReinstallIntegrationTest {
         // The downloads the rejoin planned finish while the dialog is still open, as they did on the phone.
         step("the rejoin's downloads finished", act = { downloadSession.finish() }, until = { settled { true } })
         // Closing the dialog makes the app active: iOS delivers the foreground right after the grant, and on the SE2
-        // its import ran while the grant's adoption was still reading names (2026-10-01). Every import drain now waits
+        // its import ran while the grant's adoption was still reading names (2026-10-01). So every import drain waits
         // for the membership's adoption (`ImportNextStaged` requires the `Recognised` it mints). The grant's adoption
-        // is the app's answer to it, and it runs before the uploads are armed: the settle is that pass done, so a cycle
-        // forced next (as a test may) cannot overtake it, as none can on a phone.
+        // is the app's answer to it, and it runs before the uploads are armed: the settle is that pass done, so a
+        // cycle forced next (as a test may) cannot overtake it, as none can on a phone.
         step("photo access granted, and the app in front", act = {
             library.permission(PhotoGrant.GRANTED)
             os.foreground()

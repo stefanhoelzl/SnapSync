@@ -46,9 +46,9 @@ import app.snapsync.testids.testEventId
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
-// The feature tests' services: the REAL services, over the ports' in-memory mocks (`docs/testing.md`, "Service-backed
-// suites compose real services over port mocks"). A feature under test sees exactly what production hands it; what a
-// test observes or forces is at the PORT, never a double of the service.
+// What this module's suites run over: the REAL stores and repositories, over the ports' in-memory mocks
+// (`docs/testing.md`, "Service-backed suites compose real services over port mocks"). A use case under test sees
+// exactly what production hands it; what a test observes or forces is at the PORT, never a double of a repository.
 
 /** The instant the feature tests' clock is pinned at, unless a test states another. */
 val TEST_NOW: Instant = Instant.parse("2026-06-15T12:00:00Z")

@@ -38,7 +38,7 @@ sealed interface FixtureAnswer {
 
 /**
  * The route vocabulary both transfer hosts answer from — the loopback server `scripts/transfer-fixture.py` serves to
- * the simulator app, and the network a world binding plays. The answer is encoded in the route's LAST segment, so
+ * the simulator app, and the network a mock's binding plays. The answer is encoded in the route's LAST segment, so
  * neither side needs to be told anything but the URL:
  *
  * ```

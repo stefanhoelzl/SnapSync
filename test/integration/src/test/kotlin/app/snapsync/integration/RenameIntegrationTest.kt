@@ -138,9 +138,9 @@ class RenameIntegrationTest {
         whenever { rename("Ana's 30th") }
         then {
             failed = screen<Layer.Joined> { it.renameState is RenameState.Failed }
-            // THE INVARIANT: a 404 is ONE witness, and the self-leave needs two. The membership must survive a rename
-            // against a swept event byte for byte — the config is the only record of the join, and losing it is
-            // unrecoverable. Its name is the heading, so that survives too.
+            // THE INVARIANT: a 404 alone is no proof of a deletion, and nothing but the member ends a membership. It
+            // must survive a rename against a swept event unchanged — the stored membership is the only record of the
+            // join, and losing it is unrecoverable. Its name is the heading, so that survives too.
             neverScreen<Layer.Joined> { it.membership != before }
             neverScreen<Layer.CreateEvent>()
         }

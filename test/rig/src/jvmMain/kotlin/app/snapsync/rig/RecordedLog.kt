@@ -4,7 +4,7 @@ import app.snapsync.inbound.LogLevel
 import app.snapsync.ports.LogSink
 
 /**
- * What the JVM host's app logged, in order — `/device/logs`' answer for the app process, as a device's `debug.log` is
+ * What the JVM host's app logged, in order — `host.logs()`'s answer for the app process, as a device's `debug.log` is
  * the phone's. The app process's one [LogSink]: every line the process logs is written here, formatted as a device's
  * file sink receives it, and echoed to standard output so a test run still shows it.
  */

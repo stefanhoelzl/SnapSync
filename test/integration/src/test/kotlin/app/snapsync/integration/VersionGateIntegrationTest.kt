@@ -16,15 +16,14 @@ import kotlin.test.assertNotNull
  * The version gate end to end, over the REAL composed core, driven through the control protocol.
  *
  * Nothing here is simulated between the backend port and the screen. The backend mock answers a genuine `426`, as the
- * real backend does; the REAL authenticated backend composed in `AppGraph` hands it to the
- * REAL `AppVersionGate`, which records it; and the REAL container reduces it into `UiState`. What each of those steps
- * proves separately is asserted separately — `BackendGatewayTest` for the branch, `BackendContract` for the refusal —
- * and what only this can prove is that they are CONNECTED, which is exactly the class of defect a device meets and no
- * unit test sees.
+ * real backend does; the REAL `BackendExchange` composed in `AppGraph` hands it to the REAL `AppVersionGate`, which
+ * records it; and the REAL status host reduces it into `UiState`. What each of those steps proves separately is
+ * asserted separately — `BackendGatewayTest` for the branch, `BackendContract` for the refusal — and what only this
+ * can prove is that they are CONNECTED, which is exactly the class of defect a device meets and no unit test sees.
  *
  * The second test is the one that matters most in the field. A refusal that never clears is a member stuck on an
- * update screen after they have already updated, and nothing about the screen itself would reveal it: the wiring
- * that heals it is a single `onServed` on a status nobody thinks about.
+ * update screen after they have already updated, and nothing about the screen itself would reveal it: the wiring that
+ * heals it is a single `VersionVerdict.Clear` on an answer nobody thinks about.
  */
 class VersionGateIntegrationTest {
 

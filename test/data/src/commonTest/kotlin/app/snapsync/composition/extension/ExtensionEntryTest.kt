@@ -63,9 +63,9 @@ import kotlin.time.Instant
  * device token is re-read at **every** operating-system invocation (capability `privacy-security`).
  *
  * The app renews into the protected item both processes share, and the extension's copy cannot see that; the re-read at
- * each `process()` is what bounds the copy's staleness to one invocation. Pinned here, in the composition's zone,
- * because nothing outside the process can see it early: on a device the token's staleness shows only as a refusal much
- * later. What each invocation answers the operating system is `UploadCycleIntegrationTest`'s.
+ * each `process()` is what bounds the copy's staleness to one invocation. Pinned here because nothing outside the
+ * process can see it early: on a device the token's staleness shows only as a refusal much later. What each
+ * invocation answers the operating system is `UploadCycleIntegrationTest`'s.
  */
 @OptIn(AppProcessOnly::class)
 class ExtensionEntryTest {

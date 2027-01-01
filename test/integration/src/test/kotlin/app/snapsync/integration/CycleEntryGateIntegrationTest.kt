@@ -14,14 +14,12 @@ import kotlin.test.assertEquals
  * and ledger over the backend mock, driven through the control protocol, with the phone locked since it restarted
  * (`device.lock`) — the Keychain, the databases the membership lives in and the files, all sealed at once.
  *
- * These assertions could not be made before the gate moved into the shared core, in either of the two senses that
- * matter:
+ * Two things make these assertions possible, and both must stay:
  *
- *  - The **harness** could not express an unreadable membership. Its config cell was nullable, so it modelled
- *    only *joined* and *absent* — the outcome three shipped bugs turned on was the one the harness could
- *    not reach.
- *  - The **decision** lived in each composition root, which is `iosMain` and untested by project rule. No
- *    test could reach it at all, which is why one tier had it and the other did not.
+ *  - The **host** can play an unreadable membership, apart from *joined* and *absent*: a mock that holds a nullable
+ *    membership models only those two, and hides the outcome the gate is about.
+ *  - The **decision** is the core's, for every uploader: in a composition root no test reaches it, and one uploader
+ *    can have it while the other does not.
  *
  * The distinction under test is not academic. An unreadable read that acted like a leave would touch a
  * settled membership's upload state or publish over its manifest; a cycle must do neither until it can read what
@@ -48,9 +46,9 @@ class CycleEntryGateIntegrationTest {
         scenario = "A locked phone never looks like a leave",
     )
     fun an_unreadable_membership_leaves_the_ledger_untouched() = behaviour {
-        // Weakened from "the ledger rows are byte-identical" (the ledger is internal) to its observable twins: the
-        // device stays joined, nothing is uploaded and no job is created while unreadable — and once readable again,
-        // the settled photo is NOT re-queued, which a cleared ledger would do.
+        // The ledger is internal, so this asserts what its untouched rows show outside: the device stays joined,
+        // nothing is uploaded and no job is created while unreadable — and once readable again, the settled photo is
+        // NOT re-queued, which a cleared ledger would do.
         given {
             extensionUploadsOnly()
             joinedEvent()
@@ -99,9 +97,9 @@ class CycleEntryGateIntegrationTest {
         then {
             never<WorldEvent.UploadJobCreated>() // no upload job
             never<WorldEvent.BytesStored>() // no object landed
-            // The publish is what announces a device's asset set now (there is no notify route on the
-            // versioned device API), so "touched no storage" has to mean the cycle published nothing — not
-            // merely that the resulting manifest looks unchanged, which a republish would satisfy too.
+            // The publish is what announces a device's asset set (there is no notify route on the device API), so
+            // "touched no storage" has to mean the cycle published nothing — not merely that the resulting manifest
+            // looks unchanged, which a republish would satisfy too.
             never<WorldEvent.ManifestPublished>()
         }
     }
@@ -128,7 +126,7 @@ class CycleEntryGateIntegrationTest {
         }
     }
 
-    // The other half of the gate: the fix must not turn a REAL leave into a skip. A definitively absent
+    // The other half of the gate: it must not take a REAL leave for an unreadable membership. A definitively absent
     // membership reads as not joined, and the cycle uploads nothing for it.
     @Test
     @Verifies(
@@ -183,8 +181,7 @@ class CycleEntryGateIntegrationTest {
         scenario = "A wake before the first unlock after a restart",
     )
     fun the_membership_is_re_read_each_cycle_so_the_skip_is_not_sticky() = behaviour {
-        // The cycle is long-lived now. An unreadable read must not latch: the next cycle, once the device
-        // is unlocked, has to resume normally.
+        // An unreadable read must not latch: the next cycle, once the device is unlocked, has to resume normally.
         given {
             extensionUploadsOnly()
             joinedEvent()

@@ -107,8 +107,7 @@ internal fun ClauseList<BackendState, EdgeSubject<BackendClient>>.completionClau
             backend(Routes.PublishManifest.ID, PublishManifestReply.Published::class)
         },
     ) { s ->
-        // Nothing closes an event any more: the one member settled after the end and
-        // left, and it may still come back.
+        // Nothing closes an event: the one member settled after the end and left, and it may still come back.
         settle(s)
         assertAnswer<LeaveEventReply.Left>(s.leave(received = false))
         assertAnswer<JoinEventReply.Joined>(s.join(), "an event is open until its photos are deleted")
@@ -158,8 +157,8 @@ internal fun ClauseList<BackendState, EdgeSubject<BackendClient>>.completionClau
         assertAnswer<EventNotFound>(s.received(0))
     }
 
-    // An event completed by the sweep refuses every write as closed. The
-    // sweep has no route and nothing closes any more, so a wire fixture plays the backend's answer.
+    // An event completed by the sweep refuses every write as closed. The sweep has no route and nothing closes an
+    // event, so a wire fixture plays the backend's answer.
     clause(
         "ENDED_FOR_GOOD_EVERY_WRITE_IS_CLOSED",
         BackendState.ENDED_FOR_GOOD,

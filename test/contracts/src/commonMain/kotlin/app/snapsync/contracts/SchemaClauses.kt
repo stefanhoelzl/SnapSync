@@ -67,7 +67,7 @@ private class ProductionSchema<D : Transacter, Q>(
 /**
  * [this] schema as it stood at [version], holding [rows]: every migration below [version] run on an empty database.
  * The migration chain is each schema's only source (`deriveSchemaFromMigrations`), so an older shape is never written
- * out by hand — a copy would be a second source that could disagree with what devices hold. Shared with the services'
+ * out by hand — a copy would be a second source that could disagree with what devices hold. Shared with the stores'
  * migration suites.
  */
 fun SqlSchema<QueryResult.Value<Unit>>.at(version: Long, vararg rows: String): SqlSchema<QueryResult.Value<Unit>> {
@@ -170,7 +170,7 @@ private fun Databases.openedReadWrite(name: String, schema: SqlSchema<QueryResul
 /**
  * Runs every statement of [production] on [driver]: each read on the database as it is, then each write in a
  * transaction that is rolled back — the reads run again inside it, so they also see a row the write left. A
- * failure names the statement: what failed is this platform's SQLite, not a service rule.
+ * failure names the statement: what failed is this platform's SQLite, not a rule of the data layer.
  */
 private fun <D : Transacter, Q> runEveryStatement(production: ProductionSchema<D, Q>, driver: SqlDriver) {
     val database = production.database(driver)
@@ -213,11 +213,11 @@ private fun SqlDriver.rows(sql: String, width: Int): List<List<String?>> =
     }, 0).value
 
 /**
- * The production schemas' clauses (`docs/testing.md`, "Port contracts"): the services' rules
- * are tested over the mocks on the JVM, so these are what keep each platform's own SQLite executing every
- * statement of `ledger.db` and `downloads.db` — through the port, on a database the adapter created or migrated.
+ * The production schemas' clauses (`docs/testing.md`, "Port contracts"): the data layer's rules are tested over the
+ * mocks on the JVM, so these are what keep each platform's own SQLite executing every statement of `ledger.db` and
+ * `downloads.db` — through the port, on a database the adapter created or migrated.
  *
- * They assert that a statement RUNS, never what it answers: that is the services' contract, not the platform's.
+ * They assert that a statement RUNS, never what it answers: that is the data layer's, not the platform's.
  */
 internal fun ClauseList<DatabasesState, DatabasesSubject>.schemaClauses() {
     listOf(LEDGER, DOWNLOADS).forEach { production ->

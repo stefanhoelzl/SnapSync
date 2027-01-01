@@ -169,8 +169,7 @@ interface RigActs {
     suspend fun <T> act(name: String, block: suspend () -> T): T
 
     /**
-     * Runs a **read** where an act would run, unannounced: a read may still start app work (the state read refreshes
-     * the counts it reports), which the loop must see like any other.
+     * Runs a **read** where an act would run, unannounced, so the loop sees what it runs like any other task.
      */
     suspend fun <T> read(block: suspend () -> T): T
 

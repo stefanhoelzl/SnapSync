@@ -240,8 +240,8 @@ object GalleryContract : Contract<GalleryState, GalleryChange>("Gallery") {
     }
 
     /**
-     * Two reads [QUIET_GAP] apart, and whether they compared equal — distinct objects, equal by value. No gap against a
-     * fake ([pause]), whose token moves only when it is written.
+     * Two reads [QUIET_GAP] apart, and whether they compared equal — distinct objects, equal by value. No gap against
+     * a mock ([pause]), whose token moves only when it is written.
      */
     private suspend fun quietGap(gallery: Gallery): Boolean {
         val first: LibraryChangeToken = assertNotNull(gallery.changeToken())

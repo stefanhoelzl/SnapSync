@@ -13,25 +13,21 @@ import kotlin.test.Test
 /**
  * The **un-read status** pins, over the real composed stack, driven through the control protocol.
  *
- * These exist because the defect they cover was invisible to every other test in the repository. The
- * status projection reads three `StateFlow`s, and a `StateFlow` always has a value — so `combine`
- * emitted on its first dispatch, minting a snapshot from three placeholder zeros. `syncHealth` hides a
- * direction arrow when `synced >= total`, `0 >= 0` holds on BOTH arms, and the joined screen rendered a
- * check mark reading **"In sync"** on a device that had read nothing. Members reported it as the status
- * going backwards across launches, with no photos taken in between (`SNAPSYNC-14`, `SNAPSYNC-16`).
+ * An unread count must never pass for a zero. `syncHealth` hides a direction arrow when `synced >= total`, and `0 >=
+ * 0` holds on BOTH arms, so placeholder zeros would render a check mark reading **"In sync"** on a device that has
+ * read nothing. Members see that as the status going backwards across launches, with no photos taken in between
+ * (`SNAPSYNC-14`, `SNAPSYNC-16`).
  *
- * No unit test could reach that state: the fakes seeded counts, so "never refreshed" was unreachable.
- * These drive the composed app, and assert the frame a member actually sees **before** any status read has
- * run — the cold-launch frame, reached by `/device/relaunch` while joined: the relaunched app performs no
- * status read until something triggers one. The foreground's refresh is that read.
+ * These drive the composed app, and assert the frame a member actually sees **before** any count has been read — the
+ * cold-launch frame, reached by `/device/relaunch` while joined: the relaunched app reads no count until it comes to
+ * the front.
  *
  * The load-bearing assertion in each is the NEGATIVE one: never `InSync` before a read. Each is followed by a
  * positive transition, which proves the projection was live during the wait — so the wait measured a real
  * absence of `InSync` rather than a dead screen.
  *
- * Not ported: `an_un_read_download_arm_alone_holds_the_screen_out_of_in_sync`. It needed a partial refresh —
- * the upload arm read, the download arm not — which no entry point performs, so the protocol cannot reach it
- * (design D8). That composed case is **uncovered**; its pieces are `ReceivingProgressQueryTest`'s and
+ * An unread download arm alone is **uncovered** here: it needs the upload arm read and the download arm not, which no
+ * entry point does, so the protocol cannot reach it. Its pieces are `ReceivingProgressQueryTest`'s and
  * `SharingProgressQueryTest`'s.
  */
 class UnreadStatusIntegrationTest {
@@ -56,8 +52,7 @@ class UnreadStatusIntegrationTest {
 
         // Access granted and the network up — the world's defaults — so no condition outranks the read.
         // The cold launch: a joined membership, photos in the library, and nothing read yet. The neutral first frame,
-        // and it STAYS neutral: nothing has been counted, so there is nothing to be settled about. Before the fix the
-        // projection minted a snapshot from three placeholder zeros and this read `Joined(InSync)` within a dispatch.
+        // and it STAYS neutral: nothing has been counted, so there is nothing to be settled about.
         whenever { host.relaunch() }
         then {
             screen<Layer.Joined> { it.health == SyncHealth.Loading }
@@ -104,8 +99,8 @@ class UnreadStatusIntegrationTest {
     )
     fun a_counted_zero_still_settles_the_screen() = behaviour {
         // A download-only membership contributes nothing, so its upload total is a COUNTED zero — reached on the
-        // selection policy's own no-upload branch without enumerating. The fix must not turn that legitimate
-        // settled state into a permanent "Syncing…" (design D3).
+        // selection policy's own no-upload branch without enumerating. An unread count must not be confused with it:
+        // that would turn a legitimate settled state into a permanent "Syncing…".
         given {
             joinedEvent(Choices(direction = Direction.DownloadOnly))
             step("cold launched", act = { host.relaunch() }, until = { settled { true } })
@@ -125,18 +120,17 @@ class UnreadStatusIntegrationTest {
             step("cold launched", act = { host.relaunch() }, until = { settled { true } })
         }
 
-        // A platform walk can throw. The status refresh bounds it, because the refresh runs as one child of the
-        // Foreground flow's scope — an escaping failure would cancel the download reconcile, the staged-byte
-        // reclaim and the membership refresh, none of which have anything to do with enumerating a library
-        // (design D5). The foreground must still be answered.
+        // A platform walk can fail. The count is one child of the foreground's own concurrent step, and its failure
+        // must not stop its siblings: the download reconcile, the staged-byte reclaim and the membership refresh have
+        // nothing to do with enumerating a library. The foreground must still be answered.
         //
         // The failed count is no count: it is deliberately not collapsed to `0`, which would read "In sync". The
         // lever is one-shot, like a transient platform failure, so the same opening's upload walk reads the library
         // after it — and every walk counts the total, so the app has looked and the new photo shows as work.
         //
-        // The library changes first: the status read sits behind the app's walk memo (`changes/own-work-per-wake`,
-        // D9), which answers an unchanged library without walking, so only a moved change token makes the refresh
-        // walk at all — and only a walk can fail.
+        // The library changes first: the count sits behind the app's walk memo (`changes/own-work-per-wake`, D9),
+        // which answers an unchanged library without walking, so only a moved change token makes the count walk at
+        // all — and only a walk can fail.
         whenever {
             library.add("B")
             library.failNextEnumeration()
@@ -158,14 +152,13 @@ class UnreadStatusIntegrationTest {
     fun `a limited grant whose selection has not arrived never reads in sync`() = behaviour {
         // A partial grant, a joined membership, photos in the library — and NO selection snapshot yet. On device
         // that window is the cold launch: the snapshot source's baseline read is a PhotoKit fetch plus an eager
-        // per-asset resource read (~110 ms each), while the foreground status refresh is two SQLite reads and an
-        // in-memory count. The refresh wins. Here the selection observer never emits, which holds that window
-        // open.
+        // per-asset resource read (~110 ms each), while the foreground's counts are two SQLite reads and an in-memory
+        // count. The counts win. Here the selection observer never emits, which holds that window open.
         given { limitedMemberWithAPhoto() }
 
         // "We hold no selection" is not "the selection is empty". Collapsing them counts a zero, and a counted
         // zero SETTLES — on a member who has photos selected and simply has not been told which yet (the
-        // `SNAPSYNC-14` / `SNAPSYNC-16` shape, one grant over from where it was fixed).
+        // `SNAPSYNC-14` / `SNAPSYNC-16` shape, under a partial grant).
         whenever { os.foreground() }
         then { neverInSync() }
     }
@@ -198,8 +191,7 @@ class UnreadStatusIntegrationTest {
         given { limitedMemberWithAPhoto() } // the photo is in the library, but not selected — outside the scope
 
         // A snapshot DID arrive and it is empty. Receive-only under a partial grant is a valid resting state, so
-        // this must still settle — the fix must not turn every limited
-        // member's screen into a permanent "Syncing…".
+        // this must still settle — never a permanent "Syncing…" on every limited member's screen.
         whenever {
             library.changeSelection(emptyList())
             os.foreground()

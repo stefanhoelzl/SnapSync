@@ -14,16 +14,15 @@ import kotlin.test.assertTrue
 /**
  * **The manifest declares intent**, over the real stack.
  *
- * The unit tests assert the projection over a list of rows. This asserts the consequence the change exists for,
- * through the composed core the device shells actually run and the backend mock, driven through the control
- * protocol: a device declares what it will provide, and the backend — not the device — is what keeps a
- * half-uploaded asset out of the event union until every declared role has arrived.
+ * The unit tests assert the projection over a list of rows. This asserts the consequence, through the composed core
+ * the device shells actually run and the backend mock, driven through the control protocol: a device declares what it
+ * will provide, and the backend — not the device — is what keeps a half-uploaded asset out of the event union until
+ * every declared role has arrived.
  *
- * The shape is the one that produced the defect this closes. A Live Photo is two resources, and they can complete
- * in different cycles. With a manifest that listed only COMPLETED rows, the asset was declared with `primary` alone
- * in between, so the union served it as a complete one-resource asset — and a recipient reconciling in that window
- * imported it as a plain still, marked the asset settled, and never took the video, because a recipient plans per
- * ASSET.
+ * The shape is a Live Photo: two resources, which can complete in different cycles. A manifest that listed only
+ * COMPLETED rows would declare the asset with `primary` alone in between, so the union would serve it as a complete
+ * one-resource asset — and a recipient reconciling in that window would import it as a plain still, mark the asset
+ * settled, and never take the video, because a recipient plans per ASSET.
  */
 @Verifies(spec = "photo-sharing", requirement = "Other members see a photo only once it is complete")
 class DeclaredIntentIntegrationTest {
@@ -42,7 +41,7 @@ class DeclaredIntentIntegrationTest {
             joinedEvent()
             photoTaken("LIVE", LibraryPhotoKind.LIVE_PHOTO)
             // One slot: the cycle can start exactly one of the two resources, so the asset is genuinely half-uploaded
-            // when the manifest is published — the state the old projection mis-described.
+            // when the manifest is published.
             step("one slot", act = { uploadQueue.jobLimit(1) }, until = {})
         }
 
@@ -84,7 +83,7 @@ class DeclaredIntentIntegrationTest {
         then {
             second = event<WorldEvent.BytesStored> { it.asset == "LIVE" }
             times(1) { event<WorldEvent.BytesStored>() }
-            // And it is served WHOLE — never as the still-only asset the old projection offered.
+            // And it is served WHOLE — never as a still-only asset.
             served = event<WorldEvent.UnionChanged> { it.asset == "LIVE" }
         }
         assertEquals(bothRoles, setOf(landed.value.role, second.value.role), "both roles' bytes landed")

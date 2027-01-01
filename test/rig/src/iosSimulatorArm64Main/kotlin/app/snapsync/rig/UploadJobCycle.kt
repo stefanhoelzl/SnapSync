@@ -14,8 +14,8 @@ import app.snapsync.levers.UploadJobLevers
 import app.snapsync.mock.MockedSystem
 
 /**
- * The simulator target: **the caller plays the OS**, so this invocation's job sets arrive in the request
- * body and the jobs the cycle creates leave in the response.
+ * The simulator target: **the caller plays the OS**, so this invocation's job sets arrive as `upload-jobs.process`'s
+ * argument and the jobs the cycle creates leave in its answer.
  *
  * The queue holds nothing between invocations, and that is the point rather than a simplification. The real
  * queue's durability lives outside the app process — `photolibraryd` holds it, and `process()` is handed the
@@ -58,10 +58,8 @@ internal actual suspend fun beginUnscriptedCycle() = SimulatorUploadJobs.beginCy
 /**
  * The jobs this cycle created, **with their destination URL and headers verbatim**.
  *
- * Verbatim rather than summarised, because that is the one thing this host can prove that nothing else
- * can: the exact string the edge-URL builder composed, next to the backend's real answer to it. The
- * builder is pinned by `commonMain` tests on string-building alone, so until now nothing anywhere
- * demonstrated that a URL it composes is one the backend accepts.
+ * Verbatim rather than summarised, because [performUploadJob] sends exactly what the cycle composed: the exact
+ * address, next to the backend's real answer to it.
  */
 private suspend fun cycleOf(raw: Int): JobCycle = JobCycle(
     raw = raw,
@@ -82,11 +80,10 @@ private fun FinishedJob.platform() = FinishedUploadJob(
 /**
  * The registration levers — what makes the disable→enable ritual's own contract drivable.
  *
- * Two scenarios it exists for, neither reachable anywhere before. **A stale record**: plant one
- * (`registered=true`) and the leading disable reports that a record existed and was removed, which is the
- * evidence the ritual is built on. **A refused enable**: arm `failNextWith=3202` and the enable fails
- * exactly as it does against a record a differently-signed build left behind — after which, on a device,
- * the OS never launches the extension and nothing else reports it. `0` disarms it.
+ * Two scenarios it exists for. **A stale record**: plant one (`registered=true`) and the leading disable reports that
+ * a record existed and was removed, which is the evidence the ritual is built on. **A refused enable**: arm
+ * `failNextWith=3202` and the enable fails exactly as it does against a record a differently-signed build left behind
+ * — after which, on a device, the OS never launches the extension and nothing else reports it. `0` disarms it.
  *
  * The failure is **one-shot**, because the ritual is a pair: a sticky lever would fail both halves and
  * could not express "the disable succeeded and the enable did not", which is the interesting case.

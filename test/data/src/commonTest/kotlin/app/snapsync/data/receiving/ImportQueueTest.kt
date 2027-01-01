@@ -73,7 +73,7 @@ class ImportQueueTest {
     @Test
     fun `a staged photo an older build planned with no sender filename settles unimportable and frees its bytes`() =
         runTest {
-            // Only a union that served an empty name could have planned such a row, and none does any more (change
+            // Only a union that served an empty name could plan such a row, and none does (change
             // `a-received-photo-always-has-a-sender-filename`): with no name to arrive under, it is never imported.
             val a = photo(
                 ref("A"),

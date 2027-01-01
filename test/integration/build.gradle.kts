@@ -17,17 +17,16 @@ plugins {
 // compile path carries only the wire types and the read-model types (the rig declares its own dependencies
 // `implementation`), which is what holds that rule.
 //
-// JVM-only, and that FORGOES the composed graph's Kotlin/Native run over fakes (`docs/testing.md`,
-// "Where each test runs"): the host is an in-process HTTP server, a JVM target.
-// The native composition is still exercised by the core's own `iosSimulatorArm64` unit tests, and by the
-// simulator app running the composed graph over real adapters under the contracts and the journeys.
+// JVM-only, and that FORGOES the composed graph's Kotlin/Native run over mocks (`docs/testing.md`, "Where each test
+// runs"): the host is an in-process HTTP server, a JVM target. The native composition is exercised by the simulator
+// app, which runs the composed graph over real adapters under the journeys.
 kotlin {
     jvmToolchain(libs.versions.jdk.get().toInt())
 }
 
 dependencies {
     testImplementation(project(":test:control"))
-    // Named explicitly, not received through the client: the core's zones export nothing transitively.
+    // Named explicitly, not received through the client: the core's layers export nothing transitively.
     testImplementation(project(":core:domain"))
     // An invite link's text and an event key's: the codecs the app shares them in.
     testImplementation(project(":core:format"))

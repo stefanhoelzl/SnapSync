@@ -16,10 +16,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Seam ↔ UI-state integration for the join gate over the real
- * `engine → status → presentation` stack, driven through the control protocol against the backend mock: the deeplink
- * decode, `GET /event/:id` details gate, register-only enrollment PUT, and the switch composition — asserting both
- * `UiState` (the membership the joined layer carries) and backend outcomes (the device manifest, the departure).
+ * Seam ↔ UI-state integration for the join gate over the real composed stack, driven through the control protocol
+ * against the backend mock: the deeplink decode, `getEvent` details gate, register-only enrollment PUT, and the
+ * switch composition — asserting both `UiState` (the membership the joined layer carries) and backend outcomes (the
+ * device manifest, the departure).
  */
 class JoinGateIntegrationTest {
 
@@ -116,11 +116,10 @@ class JoinGateIntegrationTest {
     }
 
     /**
-     * The switch's confirm leaves and **nothing else**; the join that follows is the regular surface, so
-     * the member configures the new membership like any joiner. This is the regression the capability
-     * exists for: the old compact dialog could only ever produce `Direction.Both` with the album off, and
-     * re-scanning the joined event short-circuits as `AlreadyJoined`, so there was no route to any other
-     * shape at all. Here the switch lands a **receive-only, album-on** membership.
+     * The switch's confirm leaves and **nothing else**; the join that follows is the regular surface, so the member
+     * configures the new membership like any joiner. A switch that joined by itself could only ever produce one fixed
+     * shape, and re-scanning the joined event short-circuits as `AlreadyJoined`, so it would leave no way to choose
+     * another at the join. Here the switch lands a **receive-only, album-on** membership.
      */
     @Test
     @Verifies(
@@ -235,7 +234,7 @@ class JoinGateIntegrationTest {
     @Test
     @Verifies(spec = "event-album", requirement = "The album is offered on by default and declinable in one tap")
     fun an_untouched_gate_commits_the_album() = behaviour {
-        // The seed is only a claim until it crosses `JoinEvent`. Every other join case here sets the album
+        // The seed is only a claim until it crosses `OnJoinConfirmed`. Every other join case here sets the album
         // explicitly, so without this one nothing covers the default actually reaching the persisted membership.
         given { gateReady(registeredEvent(name = "Anna's Wedding")) }
 
@@ -250,7 +249,7 @@ class JoinGateIntegrationTest {
     @Verifies(spec = "join-event", requirement = "The shared capture range is always bounded and chosen by the member")
     fun join_persists_the_capture_date_cutoff_through_the_provision_path() = behaviour {
         // Regression: the chosen cutoff must survive the confirm → the join → the stored membership. A wiring that
-        // drops it (as an early iOS build did) leaves the extension whole-library.
+        // drops it leaves the extension whole-library.
         //
         // The cutoff here is ABOVE the event's start (and inside its window), so the floor binds nothing and it
         // lands verbatim.
@@ -270,10 +269,10 @@ class JoinGateIntegrationTest {
         )
     }
 
-    // ── The membership self-leave ─────────────────────────────────────────────────────────────────────────────
+    // ── An event the service no longer finds ──────────────────────────────────────────────────────────────────
     //
-    // The one path that destroys user state without a tap. It runs over the REAL composition — the same
-    // `OnForeground` and `RefreshMembership` every phone runs — so these prove the WIRING, not just the rule.
+    // The app never ends a membership without a tap. This runs over the REAL composition — the same `OnForeground`
+    // and `RefreshMembership` every phone runs — so these prove the WIRING, not just the rule.
 
     @Test
     @Verifies(spec = "event-lifetime", requirement = "Deletion is never announced and never touches anyone's library")
@@ -281,7 +280,7 @@ class JoinGateIntegrationTest {
         given {
             val event = joinedEvent()
             // The nightly sweep deletes the event out from under a still-active member, and time moves past the
-            // deadline the membership persisted at join. BOTH witnesses now hold.
+            // deadline the membership persisted at join. BOTH witnesses of the deletion hold.
             step("the event swept", act = { backend.sweep(event) }, until = {})
             pastEveryDeadline()
         }

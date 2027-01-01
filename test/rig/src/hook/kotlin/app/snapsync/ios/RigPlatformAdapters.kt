@@ -64,10 +64,10 @@ import platform.Foundation.writeToFile
  *
  * The set differs from production in the launch-time adapters (`docs/testing.md`, "Launch-time adapters"): the ports
  * the app composes over are [real] with every system the adapters file mocks swapped for its mock ([rigLaunch], which
- * reads it), and an adapter choice the process refuses composes nothing. Besides, the UI and the process metrics are decorated ([RigUi] — the
- * channel's `screen.tap` reach the core as the intents a tap produces, through the same handlers) and how the
- * build creates events is the launch's choice. The `os` service
- * delivers through the platform's own adapters ([IosEntryDriver]) — or a mocked system's operator face.
+ * reads it), and an adapter choice the process refuses composes nothing. Besides, the UI and the process metrics are
+ * decorated ([RigUi] — the channel's `screen.tap` reaches the core as the intent a tap produces, through the same
+ * handlers) and how the build creates events is the launch's choice. The `os` service delivers through the platform's
+ * own adapters ([IosEntryDriver]) — or a mocked system's operator face.
  *
  * Being compiled INTO `:app:ios` is what lets this file reach the root's adapters without widening anything to
  * `public` — and it means this directory is in the shell gate's scanned roots (`appShellSources`), so this file may

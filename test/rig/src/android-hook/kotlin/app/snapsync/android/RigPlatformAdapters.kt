@@ -9,10 +9,9 @@ import app.snapsync.rig.start
  * `:test:rig`'s tree. `app/android/build.gradle.kts` compiles this directory in place of `src/prod`, and adds the
  * `:test:rig` dependency, ONLY under `-Psnapsync.rig=true`.
  *
- * The app composes over the mocks, bar the real screen and lifecycle ([androidRigLaunch]); the UI is decorated so the
- * channel's `/user` verbs reach the core as taps do; how the build creates events is
- * the launch's choice. Compiled INTO `:app:android` and scanned by the shell gate, so it holds no decisions — they live
- * in `:test:rig`.
+ * The app composes over the launch's adapter choice ([androidRigLaunch]); the UI is decorated so the channel's
+ * `screen.tap` reaches the core as a tap does; how the build creates events is the launch's choice. Compiled INTO
+ * `:app:android` and scanned by the shell gate, so it holds no decisions — they live in `:test:rig`.
  */
 internal fun platformAdapters(real: AppDevicePorts): PlatformAdapters {
     val launch = androidRigLaunch(real, uploadBase = BuildConfig.UPLOAD_BASE)

@@ -15,7 +15,7 @@ import app.snapsync.ports.HttpTransport
 
 /**
  * **The real backend gateway over a scripted transport** — every request answered by [answer] and recorded in
- * [requests], carrying a held token. For a feature whose data read asks the backend one thing (the join's listing).
+ * [requests], carrying a held token. For a use case whose data read asks the backend one thing (the join's listing).
  */
 class ScriptedBackend(var answer: suspend (HttpRequest) -> HttpResult) {
     val requests = mutableListOf<HttpRequest>()

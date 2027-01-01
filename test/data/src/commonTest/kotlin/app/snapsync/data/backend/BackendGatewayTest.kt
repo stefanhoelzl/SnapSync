@@ -23,10 +23,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 /**
- * The backend's protocol (`docs/architecture.md`, "The backend boundary"; capability `privacy-security`, "Only a
- * rejected credential is invalidated, and only that one"; capability `app-update-required`): which token a request
- * carries, what an [Unauthorized] means and what is done about it, what every request declares, and what the version
- * gate learns.
+ * The backend's protocol (`docs/architecture.md`, "The backend boundary"; capability `privacy-security`; capability
+ * `app-update-required`): which token a request carries, what an [Unauthorized] means and what is done about it, what
+ * every request declares, and what the version gate learns.
  */
 class BackendGatewayTest {
 

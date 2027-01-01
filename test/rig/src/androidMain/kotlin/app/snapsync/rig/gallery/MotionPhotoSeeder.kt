@@ -14,10 +14,10 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /**
- * `POST /device/gallery/add-moving` where the photo library is REAL on Android: ONE motion photo — a camera's single
- * file, still and video — inserted into MediaStore's `DCIM/Camera` byte for byte, as the app's own item (`adb push` is
- * hidden from the app; `seedMediaStore` says why). Android's gallery has no Live Photo, so a still with a movie is
- * refused: two files are two photos here.
+ * `gallery.addMoving` where the photo library is REAL on Android: ONE motion photo — a camera's single file, still
+ * and video — inserted into MediaStore's `DCIM/Camera` byte for byte, as the app's own item (`adb push` is hidden
+ * from the app; `seedMediaStore` says why). Android's gallery has no Live Photo, so a still with a movie is refused:
+ * two files are two photos here.
  *
  * The capture date goes where a camera puts it, into the file's EXIF: MediaStore takes `DATE_TAKEN` from there when the
  * item is published, and refuses an app's later update of it (measured on the emulator, 2026-10-13). Each EXIF date is

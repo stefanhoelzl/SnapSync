@@ -11,8 +11,8 @@ import kotlin.test.Test
  * installed by the host assembly exactly as the iOS shell installs it) driven through the control protocol against the backend mock,
  * asserting the backend outcome: each registration it stores. The backend's own promise — a token is published, a
  * rotated one overwrites — is `BackendContract`'s `DEVICE_CONFIG_*` clauses; the backend notify fan-out is Deno-side
- * logic, covered by `api/test/app.test.ts`. What stays here is the wiring: which triggers make the composed app register
- * at all.
+ * logic, covered by `api/test/fanout-bound.test.ts`. What stays here is the wiring: which triggers make the composed
+ * app register at all.
  */
 @Verifies(spec = "delivery", requirement = "Only new photos are announced by a silent wake, and never only by it")
 class PushRegistrationIntegrationTest {
@@ -39,22 +39,22 @@ class PushRegistrationIntegrationTest {
     }
 
     /**
-     * **The credential arm of `AppGraph.installCompositionSubscriptions` is wired**.
+     * **The credential arm of `StartSubscriptions` is wired**.
      *
      * THE JOIN THIS PINS. The app publishes a delivered APNs token only when it differs from the last
      * registration the backend accepted. A registration refused because the backend rejected the credential
      * would therefore wait for the next app entry to be re-sent, and a device that receives no silent pushes
      * gets few — no download wakes, and none of the wake-driven attestation renewals that depend on them. What saves it is that obtaining a NEW
-     * credential re-runs the registration, and that is a join between two features that are blind to each
-     * other: the trust feature announces the new token, the push feature consumes the announcement.
+     * credential re-runs the registration, and that is a join between two parts that are blind to each other: the
+     * app's credential announces the new token, and `OnCredentialChanged` consumes the announcement.
      *
-     * RESHAPED to isolate the arm by what the backend stores. The first registration — the DELIVERY arm — is
-     * refused (`refuseNextCredential`, armed before the token arrives). Since the authenticated backend retries a call
-     * refused for its token once, with the token its recovery obtained (phase 11c), that refused PUT is itself answered
-     * by its retry: ONE stored registration. Obtaining the new credential also announces it, and the credential arm
-     * re-publishes unconditionally: a SECOND stored registration, with no second delivery — which only the credential
-     * announcement can have made. (That second PUT is redundant here, the accepted cost of keeping the healing path
-     * unconditional: it is what still heals a refusal the retry could not, as in the upload extension.)
+     * What the backend stores isolates the arm. The first registration — the DELIVERY arm — is refused
+     * (`refuseNextCredential`, armed before the token arrives). Since `BackendGateway` retries a call refused for its
+     * token once, with the token its recovery obtained, that refused PUT is itself answered by its retry: ONE stored
+     * registration. Obtaining the new credential also announces it, and the credential arm re-publishes
+     * unconditionally: a SECOND stored registration, with no second delivery — which only the credential announcement
+     * can have made. (That second PUT is redundant here, the accepted cost of keeping the healing path unconditional:
+     * it is what still heals a refusal the retry could not, as in the upload extension.)
      *
      * That the first PUT is the one refused rests on it being the only credentialed request between the lever and the
      * delivery on an unjoined host.

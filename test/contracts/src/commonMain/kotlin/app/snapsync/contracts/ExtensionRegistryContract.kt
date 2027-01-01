@@ -48,10 +48,10 @@ enum class ExtensionRegistryState {
  * prose: the device's recording holds iOS's answer, and every CI build replays it against the current adapter. The
  * read-back is asserted only under a full grant, because it is grant-dependent.
  *
- * Its recorded name is the port's old one, `UploadExtensionRegistry`: the adapter's operating-system calls did not
- * change when the port became [ExtensionRegistry] (phase 11f), so both grants' device recordings replay unedited. A
- * platform without the mechanism answers `Unsupported` with no operating-system call to record: its clause has a state
- * of its own, [ExtensionRegistryState.NO_MECHANISM], which the recorded host never reaches.
+ * Its name is `UploadExtensionRegistry`, not the port's: a contract's name is the one its device recordings are filed
+ * under, and both grants' recordings carry this one. A platform without the mechanism answers `Unsupported` with no
+ * operating-system call to record: its clause has a state of its own, [ExtensionRegistryState.NO_MECHANISM], which
+ * the recorded host never reaches.
  */
 object ExtensionRegistryContract :
     Contract<ExtensionRegistryState, ExtensionRegistry>("UploadExtensionRegistry") {

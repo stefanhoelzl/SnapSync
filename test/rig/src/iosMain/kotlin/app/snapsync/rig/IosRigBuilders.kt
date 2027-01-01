@@ -28,8 +28,7 @@ import kotlinx.coroutines.Dispatchers
  * The hook file lives in this module's tree but is compiled INTO `:app:ios`, so it is scanned by the shell
  * gate and may hold **no** decisions — not a default, not a cast, not an elvis. Every `when`, every parse,
  * every fallback that the commands need therefore lives here, one module across the seam, where it is
- * ordinary ungated code. That split is the same one `rigPort` already made for a single env-var parse; the
- * command maps just make it carry more.
+ * ordinary ungated code. `rigPort` makes the same split for a single env-var parse.
  */
 
 private val log = Log("rig")
@@ -136,8 +135,8 @@ private fun photoKitGalleryReader(core: () -> AppGraph): suspend (String?, Boole
  *
  * `isUploadJobExtensionEnabled` is a **26.1 selector** and this app deploys to min iOS 18, so calling it
  * unconditionally traps as an unrecognized selector. [osSupportsOsDrivenUpload] is the capability check
- * that gates the selector's existence — asked directly now, rather than through the resolved tier, since
- * which mechanism *runs* is a runtime fact and this question is about what the OS *has*.
+ * that gates the selector's existence — asked directly, since which mechanism *runs* is a runtime fact and this
+ * question is about what the OS *has*.
  *
  * It is also grant-dependent in a way the name does not admit: measured on device (SE2, iOS 26.6), the
  * read returns `false` for a live configuration record whenever the app does not hold photo access, so a

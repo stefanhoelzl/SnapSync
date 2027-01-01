@@ -15,7 +15,7 @@ import kotlin.test.assertIs
 
 /**
  * A database [name] as [schema] builds it — an older version, from `SqlSchema.at` — entered THROUGH THE PORT: the first
- * open creates it and stamps that version, so a service's own open migrates it from there — the path an upgrading phone
+ * open creates it and stamps that version, so a store's own open migrates it from there — the path an upgrading phone
  * takes. Answers the databases and the driver, for a test that reads what no query exposes.
  */
 fun databaseAt(name: String, schema: SqlSchema<QueryResult.Value<Unit>>): Pair<Databases, SqlDriver> {

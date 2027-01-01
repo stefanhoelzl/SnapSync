@@ -16,9 +16,9 @@ import kotlin.time.Duration.Companion.seconds
  * The first test replays the downgrade measured on an SE2 (iOS 26.6, 2026-09-22): four uploads in flight under a
  * full grant, access narrowed to two of the four photos, and every object landing on the backend while the
  * withheld extension was presented nothing — so the uploads stayed unacknowledged and the screen read `Syncing`
- * until full access returned. The landing without an acknowledgement is the backend's `deposit` lever, with the jobs
- * never completed. Under the partial grant it is the app's uploader that runs — the extension withholds by its own
- * admission — so each test switches the uploaders as the phase needs.
+ * until full access returned. The landing without an acknowledgement is the OS finishing the jobs
+ * (`uploadQueue.completeJob`) with the extension never invoked. Under the partial grant it is the app's uploader that
+ * runs — the extension withholds by its own admission — so each test switches the uploaders as the phase needs.
  */
 class SelectionIsTheWalkIntegrationTest {
 
@@ -84,14 +84,14 @@ class SelectionIsTheWalkIntegrationTest {
     @Test
     @Verifies(spec = "photo-access", requirement = "A selection the app has not yet looked at withdraws nothing")
     fun an_unread_selection_withholds_the_cycle_and_deletes_nothing() = behaviour {
-        // A cold launch under a partial grant: the selection has not been read yet. Collapsed to an empty
-        // selection, the enqueue resolved every waiting row against it and deleted each one as gone.
+        // A cold launch under a partial grant: the selection has not been read yet. Collapsed to an empty selection,
+        // it would make the top-up look up every waiting row in it and delete each one as gone.
         given {
             extensionUploadsOnly() // the full-grant cycle that declares the row is the OS-driven one
             photoAccess(PhotoGrant.GRANTED)
             joinedEvent()
             photos("A")
-            // discovered and declared, no job: the row the old collapse deleted
+            // discovered and declared, no job: the row such a collapse would delete
             step("the queue takes no job", act = { uploadQueue.jobLimit(0) }, until = {})
             step("A declared on discovery", act = { cycle() }, until = {
                 event<WorldEvent.ManifestPublished> { "A" in it.added }

@@ -19,12 +19,11 @@ import kotlin.test.assertEquals
  * **One admitted set, over the real stack**.
  *
  * The unit tests assert the property over one policy value. This asserts it over the composed core the device
- * shells actually run — the real upload pass, the real status total, the real preview — with only PhotoKit faked,
- * driven through the control protocol. That distinction is the whole reason the original bug survived: each
- * consumer's own unit tests passed while the four disagreed in production, because nothing composed them and
- * compared.
+ * shells actually run — the real upload pass, the real status total, the real preview — with PhotoKit and the backend
+ * mocked, driven through the control protocol. Only a composed run can show it: each consumer's own unit tests pass
+ * while the four disagree, unless something composes them and compares.
  *
- * The fixture is the shape that surfaced it on device: a **closed** capture window (an event whose end has passed)
+ * The fixture is the shape in which they can disagree: a **closed** capture window (an event whose end has passed)
  * holding a photo taken after the ceiling.
  */
 @Verifies(
@@ -67,16 +66,16 @@ class AdmittedSetIntegrationTest {
         whenever { cycle() }
         then { onlyJobs("IN", excluded = listOf("AFTER")) }
 
-        // ④ the device manifest — the consumer that leaked. A post-ceiling asset listed here enters the event union
-        //    and is offered to every other member as bytes that were never uploaded: a 404 for everyone, and
-        //    invisible on the device that caused it. The manifest lists what landed once the cycle that records the
-        //    completion re-projects, so complete the job, then invoke again.
+        // ④ the device manifest. A post-ceiling asset listed here enters the event union and is offered to every
+        //    other member as bytes that were never uploaded: a 404 for everyone, and invisible on the device that
+        //    caused it. The manifest declares a photo when a walk finds it and must keep declaring it once its
+        //    completion is recorded, so complete the job, then invoke again.
         whenever { landedAndRecorded() }
         then { declared("IN", excluded = listOf("AFTER")) } // the manifest lists only the in-window photo
 
-        // ② the status total N — the half the user can see. Counting AFTER here is what pegged the screen below
-        //    100% forever, because its bytes were never going to arrive: In sync once IN has landed is N = 1. The
-        //    member opens the app for the first time here, so this is the screen's first look.
+        // ② the status total N — the half the user can see. Counting AFTER here would peg the screen below 100%
+        //    forever, because its bytes never arrive: In sync once IN has landed is N = 1. The member opens the app
+        //    for the first time here, so this is the screen's first look.
         whenever { os.foreground() }
         then { screen<Layer.Joined> { it.health == SyncHealth.InSync } }
     }
@@ -84,8 +83,8 @@ class AdmittedSetIntegrationTest {
     @Test
     fun an_open_window_admits_the_same_photo_at_every_consumer() = behaviour {
         // The control. Without it the assertions above would pass just as well against a stack that dropped AFTER
-        // for some unrelated reason — which is exactly how the original bug hid behind four green suites. An event
-        // is at most 30 days long, so "open" is a window whose end lies past AFTER.
+        // for some unrelated reason. An event is at most 30 days long, so "open" is a window whose end lies past
+        // AFTER.
         given {
             extensionUploadsOnly()
             photoTaken("IN", date = inWindow)
@@ -123,8 +122,8 @@ class AdmittedSetIntegrationTest {
     @Test
     @Verifies(spec = "photo-sharing", requirement = "Media that is certainly not an event photo is excluded")
     fun the_origin_exclusions_reach_every_consumer_too() = behaviour {
-        // The ceiling is the bound that drifted, but the property is about the SET, not about one rule: a
-        // screenshot and a sub-floor image must be absent from all four answers just as firmly.
+        // The ceiling is one bound, but the property is about the SET, not about one rule: a screenshot and a
+        // sub-floor image must be absent from all four answers just as firmly.
         val excluded = listOf("SHOT", "WA")
         given {
             extensionUploadsOnly()

@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
  *
  * An omitted `event` is the joined event and an omitted `device` this device ([JoinedEvent], [ThisDevice]); every
  * other argument is required unless it is nullable, and then an omitted one is `null`, which the method says the
- * meaning of — the curl verb has only the interface's types, never its default values.
+ * meaning of — the host sees only the arguments that arrived, never the interface's default values.
  */
 @Rpc
 interface BackendLevers {
@@ -165,7 +165,7 @@ enum class BackendFault {
     /** A `200` whose body is no JSON — an answer outside the contract. */
     MALFORMED,
 
-    /** `410 closed` — an event that ended for good, as a backend that still closed events answered every write. */
+    /** `410 closed` — an event that ended for good, every write refused. */
     ENDED_FOR_GOOD,
 
     /** `409` with a JSON `closed` body — a conflict in a shape the operation does not name, so a refusal it cannot read. */

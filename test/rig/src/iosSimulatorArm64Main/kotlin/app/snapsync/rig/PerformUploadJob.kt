@@ -36,9 +36,8 @@ import kotlin.coroutines.resume
  *
  * **Why the transfer is real rather than declared.** Declaring a job succeeded without moving bytes is what
  * the JVM host's mocked job queue already does, in memory, faster, and on JVM too — it would add nothing here. A real
- * transfer is the entire marginal value of this host: it is the only thing anywhere that demonstrates a URL
- * the edge-URL builder composed is one the backend accepts, carrying the bytes PhotoKit yields, under a
- * real attestation token. That builder is pinned only by `commonMain` tests on string composition.
+ * transfer is the entire marginal value of this host: it demonstrates that the backend accepts the URL the cycle
+ * composed, carrying the bytes PhotoKit yields, under a token the backend minted.
  *
  * Failure, by contrast, is worth forging: `fail` skips the PUT entirely so a retry chain is deterministic
  * without having to break the backend to get one.
@@ -117,10 +116,10 @@ private suspend fun put(request: PlayedJob, file: NSURL, log: Log): PerformedJob
 /**
  * Stage the resource's bytes to a file, the way the app-driven tier already does on this very host.
  *
- * `writeDataForAssetResource(_:toFile:)` rather than an in-memory read: it is the technique
- * `IosUrlSessionUploadPlatform.stageResource` uses and the one measured to work on a simulator. The
- * *adapter* is deliberately not reused — that class IS the app-driven tier's mechanism, and routing the
- * OS-driven tier's test transport through it would launder the thing under test through its alternative.
+ * `writeDataForAssetResource(_:toFile:)` rather than an in-memory read: it is the technique `IosGalleryReader.export`
+ * uses and the one measured to work on a simulator. The *adapter* is deliberately not reused — its export is the
+ * app-driven tier's mechanism, and routing the OS-driven tier's test transport through it would launder the thing
+ * under test through its alternative.
  */
 private suspend fun stageResource(resource: PHAssetResource): NSURL? {
     val dir = NSURL.fileURLWithPath(NSTemporaryDirectory())

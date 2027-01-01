@@ -26,7 +26,7 @@ kotlin {
 dependencies {
     // `EdgeSetup` (the public-HTTP state entry) and the contract result types `LiveEdge.enter` builds.
     api(project(":test:contracts"))
-    // The production interceptor `LiveEdge.client` installs, so the client under contract is the shipped one.
+    // The production transport (`KtorHttpTransport`) the client under contract talks through.
     implementation(project(":adapter:generic:app"))
     api(libs.ktor.client.core)
     implementation(libs.ktor.client.cio)

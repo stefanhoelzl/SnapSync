@@ -54,7 +54,7 @@ class ForceStopJourney {
                 // A re-arms its heartbeat at every wake's end (the foreground's, a scheduled one's, the download
                 // session's), and JobScheduler replaces the pending job each time, so a single read can fall in that
                 // gap: one read found none and the next, in the same assertion, one (CI 2026-11-08). The read repeats,
-                // as the force-stop's below does; on the emulator the arm after the join lands as on main (~340 ms).
+                // as the force-stop's below does; on the emulator the arm after the join lands in ~340 ms.
                 until(REARMED, "A, joined, has its heartbeat pending") { heartbeats() >= 1 }
 
                 // The force-stop lands on an idle A: a job JobScheduler is running or binding when the package stops is

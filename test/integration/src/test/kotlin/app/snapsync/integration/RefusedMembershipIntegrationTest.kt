@@ -10,8 +10,8 @@ import kotlin.test.Test
 /**
  * **A membership this build refuses** (capability `join-event`, "An unknown range shares nothing"): a share range an
  * older build stored that this build's rules forbid. Nothing is shared for it, and scanning the event's invite again
- * joins it afresh — the join replaces the row rather than failing on it, which left the member in no event and unable to
- * join any.
+ * joins it afresh — the join replaces the row: failing on it would leave the member in no event and unable to join
+ * any.
  *
  * The refused row is an older build's (`olderInstall.refusedShareRange`); the relaunch after it is the update.
  */

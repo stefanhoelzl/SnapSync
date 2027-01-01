@@ -138,8 +138,8 @@ class Journeys {
     /** Journey 1 — create an event, confirm the join it opens, and reach the joined screen. */
     private suspend fun createAndJoin(a: RigClient): String {
         // The contracts ran on this app first and leave photos behind; the journey starts unjoined, leaving any event
-        // the install is still a member of. There is no reset to clear the rest: a reset is a reinstall (phase 4.5),
-        // and every journey run installs the app fresh.
+        // the install is still a member of. There is no reset to clear the rest: a reset is a reinstall, and every
+        // journey run installs the app fresh.
         if (a.levers(ScreenLevers).shown()?.layer is Layer.Joined) {
             a.person().tap(UiIntent.LeaveEvent)
             a.awaitScreen(JOIN, "the event this install was still a member of, left") {

@@ -26,9 +26,9 @@ interface DatabasesLevers {
 
     /**
      * The next [times] (omitted: one) statements of [kind] on [table] of [database] fail, as SQLite fails a write whose
-     * lock another process holds: the statement throws and changes nothing, and the database stays open. Held to the
-     * `Databases` contract's `A_REFUSED_WRITE_THROWS_AND_CHANGES_NOTHING`. A database the device has not created yet, or
-     * a table it does not hold, is refused. Each failure is told as [WorldEvent.DatabaseFaulted].
+     * lock another process holds: the statement fails and changes nothing, and the database stays open. Held to the
+     * `Databases` contract's `A_REFUSED_WRITE_FAILS_AND_CHANGES_NOTHING`. A database the device has not created yet,
+     * or a table it does not hold, is refused. Each failure is told as [WorldEvent.DatabaseFaulted].
      */
     suspend fun fail(database: String, table: String, kind: WriteKind, times: Int? = null)
 

@@ -29,9 +29,9 @@ enum class WipeScope(val includesAssets: Boolean, val includesAlbums: Boolean) {
  * so if one asset is poison, chunking is what lets the other 95 through. The wipe that worked on 2026-08-08
  * pushed 9525 assets in a single transaction, so chunking has never been exercised on this device.
  *
- * Absent, the whole matched `PHFetchResult` is submitted exactly as before — the lazy handle, not a
- * materialized copy. That distinction is deliberate: it keeps the un-windowed path byte-identical to the
- * one that has been measured, so a window can never be blamed for a result it did not change.
+ * Absent, the whole matched `PHFetchResult` is submitted — the lazy handle, not a materialized copy. That distinction
+ * is deliberate: it keeps the un-windowed path byte-identical to the one that has been measured, so a window can
+ * never be blamed for a result it did not change.
  */
 @Serializable
 data class WipeWindow(val offset: Long, val limit: Long?)

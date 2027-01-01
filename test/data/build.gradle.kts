@@ -6,7 +6,7 @@ plugins {
 // test-only (`docs/testing.md`, "Service-backed suites compose real services over port mocks"): the data layer's
 // repositories and the backend's protocol run over the ports' in-memory mocks — the real secure store, transport and
 // integrity doubles — and are observed at the port. `:core:data` cannot name a mock (no core module may), so its suites
-// live here; their coverage is credited to it and to `:core:application` and `:core:query` (their `coverage { }`).
+// live here; their coverage is credited to every module whose `coverage { }` names this one in `alsoCoveredBy`.
 // jvm()+iosSimulatorArm64, commonTest only.
 
 kotlin {
@@ -38,7 +38,6 @@ kotlin {
             implementation(libs.sqldelight.runtime)
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
-            // The structured log's severities, read back from what a suite records.
             // `@Verifies`: a scenario only a use case can be reached with is claimed by the test that shows it.
             implementation(project(":test:verifies"))
         }

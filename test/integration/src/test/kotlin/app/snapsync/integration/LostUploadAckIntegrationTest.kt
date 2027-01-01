@@ -62,8 +62,8 @@ class LostUploadAckIntegrationTest {
         then {
             // Nothing is left outstanding: the screen settles over the photo it uploaded.
             screen<Layer.Joined> { it.health == SyncHealth.InSync }
-            // And its bytes are NEVER sent again — this is the whole defect: a lost acknowledgement used to read as a
-            // lost upload, and the photo was re-uploaded on every relaunch. The object landed once.
+            // And its bytes are NEVER sent again — a lost acknowledgement that reads as a lost upload re-uploads the
+            // photo on every relaunch. The object landed once.
             never<WorldEvent.UploadJobCreated>()
             never<WorldEvent.BytesStored>()
             never<WorldEvent.ManifestPublished> { "A" in it.withdrawn }

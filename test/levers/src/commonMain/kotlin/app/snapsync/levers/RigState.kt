@@ -4,17 +4,16 @@ import app.snapsync.ui.state.UiState
 import kotlinx.serialization.Serializable
 
 /**
- * `/state`'s body: the **real** reduced [UiState] plus the one read-model the screen does not carry.
+ * `host.state()`'s answer: the **real** reduced [UiState] plus what the screen does not carry.
  *
  * Every field is a direct `.value` read of a flow the screen itself observes, or a fact of the build. Aggregation,
- * never transformation — the encoder for [ui] is compiler-generated from the declaration in `:core:presentation`, so
- * there is no second rendering of the state that could disagree with the screen. That is the property that lets this
- * module carry no tests.
+ * never transformation — the encoder for [ui] is compiler-generated from the declaration in `:ui:state`, so there is
+ * no second rendering of the state that could disagree with the screen.
  *
- * **Narrowed in 11g2** (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"): the ledger counts,
- * the permission, the invite URL, the event name and the create error are gone. The last four are inside [ui], so a
- * second copy of them could only disagree with it; the ledger is the app's own bookkeeping, which no assertion may read
- * (bytes that landed are read from the backend instead).
+ * **Narrow on purpose** (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"): the permission,
+ * the invite URL, the event name and the create error are inside [ui], so a second copy of them could only disagree
+ * with it; the ledger is the app's own bookkeeping, which no assertion may read (bytes that landed are read from the
+ * backend instead).
  */
 @Serializable
 data class RigState(
@@ -23,9 +22,9 @@ data class RigState(
     val ready: Readiness,
     val download: DownloadView,
     /**
-     * What this build IS — composition mode, upload tier, baked upload base. Moved here from `/health`,
-     * which now answers only "is the channel up": a caller reading state should not need a second request
-     * to learn which backend the build it is reading is pointed at.
+     * What this build IS — upload tier, baked upload base, transfer binding. Here and not in `/health`, which answers
+     * only "is the channel up": a caller reading state should not need a second request to learn which backend the
+     * build it is reading is pointed at.
      */
     val build: Map<String, String>,
     /** What the OS says about the upload-job extension. See [OsExtensionView]. */

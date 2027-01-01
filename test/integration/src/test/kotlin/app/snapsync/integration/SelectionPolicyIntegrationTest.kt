@@ -13,14 +13,14 @@ import kotlin.test.Test
 
 /**
  * The selection policy over the **real** stack: the real upload pass, ledger and manifest publish over the backend
- * mock, with only PhotoKit faked — driven through the control protocol.
+ * mock, with PhotoKit mocked too — driven through the control protocol.
  *
- * Each test asserts the consequences an exclusion must have, because getting one and missing another is exactly
- * the failure mode this change exists to close:
+ * Each test asserts the consequences an exclusion must have, because getting one and missing another is exactly how
+ * an exclusion fails:
  *
  *  1. **No bytes.** No upload job, no object on the backend.
- *  2. **Not in the manifest** — so it never enters the event union and no other member downloads it. This is the
- *     one that used to leak: the manifest hook was fed the raw discovery.
+ *  2. **Not in the manifest** — so it never enters the event union and no other member downloads it. A manifest fed
+ *     the raw discovery would leak it.
  */
 class SelectionPolicyIntegrationTest {
 
@@ -42,8 +42,8 @@ class SelectionPolicyIntegrationTest {
         whenever { cycle() }
         then { onlyCameraJob(excluded = "SHOT") }
 
-        // 2. Not in the manifest → never in the event union, so no other member ever sees it. The manifest lists what
-        //    landed once the cycle that records the completion re-projects: complete the admitted job and invoke again.
+        // 2. Not in the manifest → never in the event union, so no other member ever sees it. The manifest keeps
+        //    declaring the admitted photo once its completion is recorded: complete its job and invoke again.
         whenever { cameraPhotoLanded() }
         then { onlyCameraShared(excluded = "SHOT") } // only the camera photo reaches the device manifest and the union
     }

@@ -29,9 +29,9 @@ import kotlin.time.Instant
 // The marketing screenshots' states (`docs/deployment.md`, "Screenshots"), each reached the way a person reaches it:
 // the world seeded through the mocks' operator faces, the app driven through the intents a tap produces. So every
 // committed raw is a screen the real reduction reached. `ShotsTest` runs them on the JVM host on every build;
-// `:test:integration:screenshots` runs them against the rig build on an iOS simulator or an Android emulator and captures
-// each (`screenshots.yml`). Both wait the same way: on the host's events, served from where the latest act began
-// (`RigClient.awaitScreen`, `RigClient.awaitEvent`).
+// this module's `screenshots` source set runs them against the rig build on an iOS simulator or an Android emulator
+// and captures each (`screenshots.yml`). Both wait the same way: on the host's events, served from where the latest
+// act began (`RigClient.awaitScreen`, `RigClient.awaitEvent`).
 
 /** One marketing screenshot: its file name's stem, and the screen it settles on. */
 enum class Shot(val id: String, val settled: (UiState) -> Boolean) {
