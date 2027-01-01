@@ -7,7 +7,7 @@ import { assert, assertEquals, assertFalse } from "@std/assert";
 import {
   type Db,
   enroll,
-  eventFinished,
+  eventsWithCounts,
   insertEvent,
   memberCounts,
   recordReceived,
@@ -30,6 +30,12 @@ async function event(db: Db) {
     capacity: 10,
     lifetimeSeconds: 30 * 86400,
   });
+}
+
+/** Whether the event is finished at [nowIso], as the sweep reads it. */
+async function finishedAt(db: Db, nowIso: string): Promise<boolean> {
+  const [only] = await eventsWithCounts(db, nowIso);
+  return only.finished;
 }
 
 /** A member that settled with one landed photo [asset] (two roles). */
@@ -80,8 +86,8 @@ Deno.test("finished → everyone shared and received, after the open-until date;
   const last = await gain(db, "b", "b-B");
   await recordReceived(db, E, "a", last);
   await recordReceived(db, E, "b", last);
-  assertFalse(await eventFinished(db, E, BEFORE), "never before the open-until date");
-  assert(await eventFinished(db, E, AFTER));
+  assertFalse(await finishedAt(db, BEFORE), "never before the open-until date");
+  assert(await finishedAt(db, AFTER));
   assert(head < last);
 });
 
@@ -90,7 +96,7 @@ Deno.test("finished → a member that never said what it received is not done", 
   await event(db);
   await sharedMember(db, "a");
   await gain(db, "a", "a-A");
-  assertFalse(await eventFinished(db, E, AFTER));
+  assertFalse(await finishedAt(db, AFTER));
 });
 
 Deno.test("finished → an own photo declared but not landed makes it unfinished", async () => {
@@ -99,9 +105,9 @@ Deno.test("finished → an own photo declared but not landed makes it unfinished
   await sharedMember(db, "a");
   const p = await gain(db, "a", "a-A");
   await recordReceived(db, E, "a", p);
-  assert(await eventFinished(db, E, AFTER));
+  assert(await finishedAt(db, AFTER));
   await declare(db, "a", "a-NEW");
-  assertFalse(await eventFinished(db, E, AFTER));
+  assertFalse(await finishedAt(db, AFTER));
   assertEquals((await memberCounts(db, E)).waiting, 1);
 });
 
@@ -113,9 +119,9 @@ Deno.test("finished → a new gain past a member's received position makes it un
   const p = await gain(db, "a", "a-A");
   await recordReceived(db, E, "a", p);
   await recordReceived(db, E, "b", p);
-  assert(await eventFinished(db, E, AFTER));
+  assert(await finishedAt(db, AFTER));
   await gain(db, "b", "b-A");
-  assertFalse(await eventFinished(db, E, AFTER));
+  assertFalse(await finishedAt(db, AFTER));
 });
 
 Deno.test("finished → a late join makes it unfinished; a member who left holds up nothing", async () => {
@@ -125,10 +131,10 @@ Deno.test("finished → a late join makes it unfinished; a member who left holds
   const p = await gain(db, "a", "a-A");
   await recordReceived(db, E, "a", p);
   await enroll(db, E, "late", "2026-06-07T00:00:00Z");
-  assertFalse(await eventFinished(db, E, AFTER));
+  assertFalse(await finishedAt(db, AFTER));
   assertEquals(await memberCounts(db, E), { active: 2, final: 1, waiting: 1 });
   await db.execute(`UPDATE memberships SET state = 'left' WHERE device_id = 'late'`);
-  assert(await eventFinished(db, E, AFTER));
+  assert(await finishedAt(db, AFTER));
 });
 
 Deno.test("finished → a member that receives nothing is done once it shared, whatever the others add later", async () => {
@@ -139,19 +145,19 @@ Deno.test("finished → a member that receives nothing is done once it shared, w
   await recordReceived(db, E, "shares-only", 0, true);
   const p = await gain(db, "shares-only", "shares-only-A");
   await recordReceived(db, E, "a", p);
-  assert(await eventFinished(db, E, AFTER));
+  assert(await finishedAt(db, AFTER));
   const later = await gain(db, "a", "a-LATER");
   await recordReceived(db, E, "a", later);
   assert(
-    await eventFinished(db, E, AFTER),
+    await finishedAt(db, AFTER),
     "a photo added after its last report is not owed to it",
   );
 
   // It receives again: any report without the flag clears it, and its position counts once more.
   await recordReceived(db, E, "shares-only", 0);
-  assertFalse(await eventFinished(db, E, AFTER));
+  assertFalse(await finishedAt(db, AFTER));
   await recordReceived(db, E, "shares-only", later);
-  assert(await eventFinished(db, E, AFTER));
+  assert(await finishedAt(db, AFTER));
 });
 
 Deno.test("finished → a member that receives nothing still has to share everything", async () => {
@@ -160,13 +166,13 @@ Deno.test("finished → a member that receives nothing still has to share everyt
   await sharedMember(db, "shares-only");
   await recordReceived(db, E, "shares-only", 0, true);
   await declare(db, "shares-only", "shares-only-NEW");
-  assertFalse(await eventFinished(db, E, AFTER));
+  assertFalse(await finishedAt(db, AFTER));
 });
 
 Deno.test("finished → an event nobody joined is never finished", async () => {
   const db = await emptyStore();
   await event(db);
-  assertFalse(await eventFinished(db, E, AFTER));
+  assertFalse(await finishedAt(db, AFTER));
 });
 
 Deno.test("recordReceived → monotonic, and only for a member still in the event", async () => {

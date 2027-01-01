@@ -287,19 +287,6 @@ export function leaveStatements(
   }];
 }
 
-/** The membership's state, or `null` when this device holds none in this event. */
-export async function membershipState(
-  db: Db,
-  eventId: string,
-  deviceId: string,
-): Promise<MembershipState | null> {
-  const { rows } = await db.execute(
-    `SELECT state FROM memberships WHERE event_id = ? AND device_id = ?`,
-    [eventId, deviceId],
-  );
-  return rows.length === 0 ? null : String(rows[0].state) as MembershipState;
-}
-
 // ── The manifest publish ──────────────────────────────────────────────────────────────────────────
 
 /**
@@ -498,15 +485,6 @@ export async function sharedByEveryone(db: Db, eventId: string): Promise<boolean
     [eventId, eventId],
   );
   return Number(rows[0].shared) === 1;
-}
-
-/** Whether the event is FINISHED at [nowIso] (see [finishedEvent]); `false` for an event that does not exist. */
-export async function eventFinished(db: Db, eventId: string, nowIso: string): Promise<boolean> {
-  const { rows } = await db.execute(
-    `SELECT 1 FROM events e WHERE e.id = ? AND ${finishedEvent("e")}`,
-    [eventId, nowIso],
-  );
-  return rows.length > 0;
 }
 
 /**
@@ -1170,25 +1148,6 @@ export async function putDeviceRecord(
   return { rowsAffected };
 }
 
-/**
- * The device's registered token, or `null` when it has no record or no registration. The two collapse
- * deliberately: the only caller is the best-effort notify fan-out, which skips the device either way,
- * and no consequence distinguishes them.
- */
-export async function readDeviceRecord(
-  db: Db,
-  deviceId: string,
-): Promise<DevicePushToken | null> {
-  const { rows } = await db.execute(
-    `SELECT push_kind, push_token, push_env FROM devices WHERE device_id = ?`,
-    [deviceId],
-  );
-  if (rows.length === 0) return null;
-  const { push_kind: kind, push_token: token, push_env: env } = rows[0];
-  if (typeof kind !== "string" || typeof token !== "string" || typeof env !== "string") return null;
-  return { kind, token, env };
-}
-
 // ── The nightly sweep's queries ───────────────────────────────────
 //
 // The sweep runs its EVENT phase first and deletes stale rows; every query below then reads the store
@@ -1347,11 +1306,6 @@ export async function deviceResources(
 }
 
 /**
- * The event this device is PRESENT in (`sharing`/`settled`), or `null` — where an event-less byte route files
- * its upload, and what its listing answers for (change `per-event-storage-layout`, D4). Single active
- * membership is the current contract; should two ever be present, the one first joined latest is taken.
- */
-/**
  * What a byte route needs to know about the event it files an upload under, in ONE statement (each is an
  * Edge subrequest the route's fan-out cannot spare): the device's membership state there, when it joined (what the
  * delivery record's `backlog` compares a photo's capture with), and the event's key id — `null` for a plain event.
@@ -1405,6 +1359,11 @@ export async function presentUploadMembership(
   };
 }
 
+/**
+ * The event this device is PRESENT in (`sharing`/`settled`), or `null` — where an event-less byte route files
+ * its upload, and what its listing answers for (change `per-event-storage-layout`, D4). Single active
+ * membership is the current contract; should two ever be present, the one first joined latest is taken.
+ */
 export async function presentMembership(db: Db, deviceId: string): Promise<string | null> {
   const { rows } = await db.execute(
     `SELECT event_id FROM memberships WHERE device_id = ? AND state IN ${PRESENT}

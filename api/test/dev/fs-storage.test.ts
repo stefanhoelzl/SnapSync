@@ -10,15 +10,9 @@
 // broke rather than the rig. It does NOT prove either matches bunny — nothing in this repo does, beyond the
 // directory-listing behaviour measured in `listDir`'s doc. Recorded here rather than implied.
 
-import { assert, assertEquals, assertRejects } from "@std/assert";
+import { assertEquals, assertRejects } from "@std/assert";
 import { storageConfig } from "../../src/config.ts";
-import {
-  decodeObjectName,
-  deleteObject,
-  type FetchLike,
-  listDir,
-  putObject,
-} from "../../src/storage.ts";
+import { deleteObject, type FetchLike, listDir, putObject } from "../../src/storage.ts";
 import { fsFetch } from "../../src/dev/fs-storage.ts";
 
 const CONFIG = storageConfig("dev-access-key");
@@ -60,9 +54,6 @@ Deno.test("round trip: PUT then LIST then GET then DELETE", async () => {
     assertEquals(entries?.length, 1);
     assertEquals(entries![0].ObjectName, "IMG_0001.HEIC");
     assertEquals(entries![0].IsDirectory, false);
-    assertEquals(entries![0].Length, "photo-bytes".length);
-    // `LastChanged` is an instant, as bunny sends one.
-    assert(!Number.isNaN(Date.parse(entries![0].LastChanged)));
 
     assertEquals(await readObjectText(f, CONFIG, key), "photo-bytes");
 
@@ -112,7 +103,7 @@ Deno.test("a percent-encoded filename round-trips byte-exact", async () => {
     );
     const entries = await listDir(f, CONFIG, `files/devices/${D}/`);
     assertEquals(entries?.length, 1);
-    assertEquals(decodeObjectName(entries![0].ObjectName), filename);
+    assertEquals(decodeURIComponent(entries![0].ObjectName), filename);
   });
 });
 
@@ -146,23 +137,6 @@ Deno.test("a streamed body is stored whole", async () => {
     });
     assertEquals(res.status, 201);
     assertEquals(await readObjectText(f, CONFIG, key), "chunk-onechunk-two");
-  });
-});
-
-Deno.test("manifest siblings carry distinct LastChanged, so membership resolves last-write-wins", async () => {
-  await withStore(async (f) => {
-    const dir = `events/7a3f9c21-0000-4000-8000-000000000001/devices/`;
-    await putObject(f, CONFIG, `${dir}${D}.json`, "{}", "application/json");
-    await new Promise((r) => setTimeout(r, 10));
-    await putObject(f, CONFIG, `${dir}${D}.left.json`, "{}", "application/json");
-
-    const entries = await listDir(f, CONFIG, dir);
-    const active = entries!.find((e) => e.ObjectName === `${D}.json`)!;
-    const left = entries!.find((e) => e.ObjectName === `${D}.left.json`)!;
-    assert(
-      Date.parse(left.LastChanged) >= Date.parse(active.LastChanged),
-      "the later write must not report an earlier LastChanged",
-    );
   });
 });
 

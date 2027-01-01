@@ -116,8 +116,6 @@ export type Config = {
    * host are generated from, so agreement is constructed rather than asserted.
    */
   linkDomain: string;
-  /** The app's App Store page. The site links it; no route reads it. */
-  appStoreUrl: string;
   /** Largest permitted `endsAt - startsAt`, in seconds; also the absent-`endsAt` fallback. */
   eventWindowMaxSeconds: number;
   /** Event lifetime in seconds — stamped onto the row, measured from `max(createdAt, openUntil)`. */
@@ -269,7 +267,6 @@ export function deploymentFields(
   | "androidAttestationTrust"
   | "attestTokenTtlSeconds"
   | "linkDomain"
-  | "appStoreUrl"
   | "eventWindowMaxSeconds"
   | "eventLifetimeSeconds"
   | "eventStorageMaxSeconds"
@@ -287,7 +284,6 @@ export function deploymentFields(
     ...androidFields(d),
     attestTokenTtlSeconds: d.attestTokenTtlSeconds,
     linkDomain: d.domain,
-    appStoreUrl: d.appStoreUrl,
     eventWindowMaxSeconds: d.eventWindowMaxSeconds,
     eventLifetimeSeconds: d.eventLifetimeSeconds,
     eventStorageMaxSeconds: d.eventStorageMaxSeconds,

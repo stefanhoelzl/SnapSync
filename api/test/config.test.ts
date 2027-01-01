@@ -56,7 +56,6 @@ Deno.test("readConfig: the secrets → Config, with every non-secret from the re
     // The event link's domain (capability `invite-link`). The app's entitlement and LINK_ORIGIN are
     // GENERATED from this same value now, so agreement is constructed rather than asserted.
     linkDomain: D.domain,
-    appStoreUrl: D.appStoreUrl,
     // The event limits (capability `event-lifetime`) — the window and the lifetime apply when an event is
     // created (the lifetime is stamped on its row), the storage cap on every read.
     eventWindowMaxSeconds: D.eventWindowMaxSeconds,

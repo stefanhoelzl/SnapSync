@@ -153,14 +153,7 @@ async function listDirectory(objectsRoot: string, key: string): Promise<Response
   const entries: BunnyEntry[] = [];
   try {
     for await (const entry of Deno.readDir(dir)) {
-      const stat = await Deno.stat(join(dir, entry.name));
-      entries.push({
-        ObjectName: entry.name,
-        Length: entry.isDirectory ? 0 : stat.size,
-        IsDirectory: entry.isDirectory,
-        // An ISO instant, as bunny sends one. Nothing reads it.
-        LastChanged: (stat.mtime ?? new Date(0)).toISOString(),
-      });
+      entries.push({ ObjectName: entry.name, IsDirectory: entry.isDirectory });
     }
   } catch (e) {
     if (e instanceof Deno.errors.NotFound) return new Response("not found", { status: 404 });

@@ -284,7 +284,7 @@ async function verifyChain(
   chain: x509.X509Certificate[],
   config: Config,
   at: Date,
-): Promise<Provisioning> {
+): Promise<void> {
   const method = provisioning(chain);
   if (chain.length !== CHAIN_LENGTH[method]) {
     throw new Error(
@@ -322,7 +322,6 @@ async function verifyChain(
       throw new Error("a certificate in the chain has expired");
     }
   }
-  return method;
 }
 
 // ── Revocation ──────────────────────────────────────────────────────────────────────────────────────

@@ -55,51 +55,43 @@ function event(eventId: string, openUntil: string, overrides: Record<string, unk
 }
 
 /**
- * In-memory bunny native-Storage fake, covering what lives in storage: the photo BYTES and the
- * directories that hold them. GET a directory LIST of direct children with `LastChanged`; DELETE
- * (idempotent). As on bunny, a directory OUTLIVES its last object, and a DELETE of a directory key (a
- * trailing `/`) is RECURSIVE. Every DELETE is recorded in order, so a test can assert both what went and
- * the SEQUENCE.
+ * In-memory bunny native-Storage fake, covering what lives in storage: the photo BYTES and the directories that hold
+ * them. GET a directory LIST of direct children; DELETE (idempotent). As on bunny, a directory OUTLIVES its last
+ * object, and a DELETE of a directory key (a trailing `/`) is RECURSIVE. Every DELETE is recorded in order, so a test
+ * can assert both what went and the SEQUENCE.
  */
-function fake(initial: Record<string, { lc?: string; len?: number }>) {
-  const store = new Map<string, { lc: string; len: number }>();
+function fake(...initial: string[]) {
+  const store = new Set<string>();
   const dirs = new Set<string>();
-  const put = (k: string, v: { lc?: string; len?: number } = {}) => {
-    store.set(k, { lc: v.lc ?? "2026-07-01T00:00:00.000Z", len: v.len ?? 1 });
+  for (const k of initial) {
+    store.add(k);
     for (let i = k.indexOf("/"); i !== -1; i = k.indexOf("/", i + 1)) dirs.add(k.slice(0, i + 1));
-  };
-  for (const [k, v] of Object.entries(initial)) put(k, v);
+  }
   const deletes: string[] = [];
   const list = (key: string): Response => {
-    const children = new Map<string, { name: string; dir: boolean; lc: string; len: number }>();
+    const children = new Map<string, { ObjectName: string; IsDirectory: boolean }>();
     let any = false;
-    for (const [k, v] of store) {
+    for (const k of store) {
       if (!k.startsWith(key)) continue;
       any = true;
       const rest = k.slice(key.length);
-      if (!rest.includes("/")) children.set(rest, { name: rest, dir: false, lc: v.lc, len: v.len });
+      if (!rest.includes("/")) children.set(rest, { ObjectName: rest, IsDirectory: false });
     }
     for (const d of dirs) {
       if (!d.startsWith(key)) continue;
       any = true;
       const rest = d.slice(key.length, -1);
       if (rest !== "" && !rest.includes("/")) {
-        children.set(rest, { name: rest, dir: true, lc: "", len: 0 });
+        children.set(rest, { ObjectName: rest, IsDirectory: true });
       }
     }
     if (!any) return new Response("nf", { status: 404 });
-    const entries = [...children.values()].map((e) => ({
-      ObjectName: e.name,
-      IsDirectory: e.dir,
-      Length: e.len,
-      LastChanged: e.lc,
-    }));
-    return new Response(JSON.stringify(entries), { status: 200 });
+    return new Response(JSON.stringify([...children.values()]), { status: 200 });
   };
   const remove = (key: string): boolean => {
     if (!key.endsWith("/")) return store.delete(key);
     let found = false;
-    for (const k of [...store.keys()]) if (k.startsWith(key)) found = store.delete(k) || found;
+    for (const k of [...store]) if (k.startsWith(key)) found = store.delete(k) || found;
     for (const d of [...dirs]) if (d.startsWith(key)) found = dirs.delete(d) || found;
     return found;
   };
@@ -122,7 +114,7 @@ function fake(initial: Record<string, { lc?: string; len?: number }>) {
     }
     return Promise.resolve(new Response(null, { status: 405 }));
   };
-  return { store, dirs, deletes, put, fetchImpl };
+  return { store, deletes, fetchImpl };
 }
 
 /** A migrated store. */
@@ -222,7 +214,7 @@ Deno.test("event phase → an event past its deadline is deleted; one within it 
   await member(d, STALE, D, []);
   await member(d, LIVE, D, []);
 
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [[STALE, "deleted"]]);
   assertEquals(await eventIds(d), [LIVE]);
   d.close();
@@ -245,7 +237,7 @@ Deno.test("event phase → deleting an event leaves the delivery record of its r
     ],
   );
 
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await eventIds(d), []);
   const { rows } = await d.execute(`SELECT reqid FROM request_log WHERE method <> ?`, [
     SWEEP_METHOD,
@@ -268,7 +260,7 @@ Deno.test("event phase → deleting an event CASCADES to its memberships, assets
   assertEquals((await d.execute(`SELECT * FROM event_assets`)).rows.length, 1);
   assertEquals((await d.execute(`SELECT * FROM resources`)).rows.length, 1);
 
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals((await d.execute(`SELECT * FROM memberships`)).rows.length, 0);
   assertEquals((await d.execute(`SELECT * FROM event_assets`)).rows.length, 0);
   assertEquals((await d.execute(`SELECT * FROM resources`)).rows.length, 0);
@@ -281,7 +273,7 @@ Deno.test("event phase → an EMPTIED event is COMPLETED early: memberships gone
   await insertEvent(d, event(E, LIVE_STARTS));
   await member(d, E, D, ["a"], "left");
   await member(d, E, D2, [], "left");
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [[E, "completed"]]);
   // The row stays until its deadline so a device still joined is told "completed", not "not found".
   assertEquals(await eventIds(d), [E]);
@@ -304,7 +296,7 @@ Deno.test("event phase → a COMPLETED event is left alone until its deadline dr
     "2026-07-12T00:00:00.000Z",
     "2026-07-12T00:00:00.000Z",
   ]);
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(
     await outcomes(d),
     [[EXPIRED, "deleted"]],
@@ -325,7 +317,7 @@ Deno.test("event phase → the CLOCK completes an ended event with a silent memb
   await insertEvent(d, event(NOT_YET, LIVE_STARTS, { endsAt: "2026-07-11T13:00:00Z" }));
   await member(d, DUE, D, []);
   await member(d, NOT_YET, D, []);
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [[DUE, "completed"]]);
   const completed = (await d.execute(`SELECT id FROM events WHERE completed_at IS NOT NULL`)).rows;
   assertEquals(completed.map((r) => String(r.id)), [DUE]);
@@ -339,7 +331,7 @@ Deno.test("event phase → a late LANDING moves the clock: 3 days after the last
   await insertEvent(d, event(E, LIVE_STARTS, { endsAt: "2026-07-05T00:00:00Z" }));
   await d.execute(`UPDATE events SET last_landed_at = ?`, ["2026-07-12T00:00:00.000Z"]);
   await member(d, E, D, []);
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [], "kept");
   d.close();
 });
@@ -348,7 +340,7 @@ Deno.test("event phase → the clock never applies to a NEVER-JOINED event", asy
   const d = await db();
   const E = "cccccccc-0000-4000-8000-000000000003";
   await insertEvent(d, event(E, LIVE_STARTS, { endsAt: "2026-07-02T00:00:00Z" }));
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [], "kept");
   d.close();
 });
@@ -358,7 +350,7 @@ Deno.test("byte phase → a COMPLETED event's folder is deleted like a deleted e
   const E = "cccccccc-0000-4000-8000-000000000003";
   await insertEvent(d, event(E, LIVE_STARTS));
   const [path] = await member(d, E, D, ["a"], "left");
-  const store = fake({ [path]: { len: 4 } });
+  const store = fake(path);
   await run(d, store);
   assertEquals(await outcomes(d), [[E, "completed"]]);
   // ONE recursive delete of the event's folder.
@@ -371,7 +363,7 @@ Deno.test("dry-run → a completion is said and nothing is written", async () =>
   const E = "cccccccc-0000-4000-8000-000000000003";
   await insertEvent(d, event(E, LIVE_STARTS));
   const [path] = await member(d, E, D, ["a"], "left");
-  const store = fake({ [path]: { len: 4 } });
+  const store = fake(path);
   const { log } = await run(d, store, true);
   assert(log.some((m) => m.startsWith(`[dry-run] would complete event ${E}`)), log.join("\n"));
   assert(log.includes(`[dry-run] would delete files/${E}/`), log.join("\n"));
@@ -388,7 +380,7 @@ Deno.test("event phase → ONE active member keeps a within-deadline event alive
   await insertEvent(d, event(E, LIVE_STARTS));
   await member(d, E, D, [], "left");
   await member(d, E, D2, []);
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [], "kept");
   d.close();
 });
@@ -401,7 +393,7 @@ Deno.test("event phase → a MINTED-BUT-NEVER-JOINED event is not empty and surv
   const d = await db();
   const E = "cccccccc-0000-4000-8000-000000000003";
   await insertEvent(d, event(E, LIVE_STARTS));
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [], "kept");
   d.close();
 });
@@ -416,7 +408,7 @@ Deno.test("event phase → the deadline anchors at max(createdAt, openUntil), bo
   // Open until after its creation → anchored at the open-until date (2026-07-13T18:00) + 1 day → LIVE.
   const EARLY = "eeeeeeee-0000-4000-8000-000000000005";
   await insertEvent(d, event(EARLY, "2026-07-13T18:00:00Z", { lifetimeSeconds: 24 * 60 * 60 }));
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await eventIds(d), [EARLY]);
   d.close();
 });
@@ -429,7 +421,7 @@ Deno.test("event phase → a back-dated event lives 30 days past the date its ho
     d,
     event(E, "2026-05-03T00:00:00Z", { openUntil: "2026-06-20T00:00:00Z", lastLandedAt: null }),
   );
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await eventIds(d), [E]);
   d.close();
 });
@@ -458,7 +450,7 @@ Deno.test("event phase → a FINISHED event is completed at once; not before its
     await member(d, e, D, ["a"]);
     await done(d, e, D);
   }
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [[FINISHED, "completed"]]);
   const completed = (await d.execute(`SELECT id FROM events WHERE completed_at IS NOT NULL`)).rows;
   assertEquals(completed.map((r) => String(r.id)), [FINISHED]);
@@ -478,7 +470,7 @@ Deno.test("event phase → a member who has not received everything keeps a fini
     `INSERT INTO union_log (event_id, kind, device_id, asset_id) VALUES (?, 'gained', ?, 'a')`,
     [E, D],
   );
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [], "kept");
   d.close();
 });
@@ -494,7 +486,7 @@ Deno.test("event phase → a late JOIN moves the clock: 3 days after the last jo
     `INSERT INTO memberships (event_id, device_id, state, joined_at) VALUES (?, ?, 'sharing', ?)`,
     [E, D2, "2026-07-13T00:00:00.000Z"],
   );
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [], "kept");
   d.close();
 });
@@ -505,7 +497,7 @@ Deno.test("event phase → an event past its WINDOW but within 3 days of it is u
   const E = "cccccccc-0000-4000-8000-000000000003";
   await insertEvent(d, event(E, LIVE_STARTS, { endsAt: "2026-07-12T00:00:00Z" }));
   await member(d, E, D, []);
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals(await outcomes(d), [], "kept");
   d.close();
 });
@@ -520,7 +512,7 @@ Deno.test("byte phase → a LIVE event's folder is kept, a dropped one's deleted
   await insertEvent(d, event(LIVE, LIVE_STARTS));
   const [gone] = await member(d, STALE, D, ["a"]);
   const [kept] = await member(d, LIVE, D, ["b"]);
-  const store = fake({ [gone]: { len: 2 }, [kept]: { len: 3 } });
+  const store = fake(gone, kept);
   await run(d, store);
   assertEquals(store.deletes, [`files/${STALE}/`]);
   assert(store.store.has(kept));
@@ -540,10 +532,10 @@ Deno.test("byte phase → a folder with NO event row is deleted: a crash, or a b
     "2026-07-12T00:00:00.000Z",
   ]);
   const NO_ROW = "dddddddd-0000-4000-8000-000000000004";
-  const store = fake({
-    [`files/${E}/late`]: { len: 1 },
-    [`files/${NO_ROW}/orphan`]: { len: 1 },
-  });
+  const store = fake(
+    `files/${E}/late`,
+    `files/${NO_ROW}/orphan`,
+  );
   await run(d, store);
   assertEquals(store.deletes.sort(), [`files/${E}/`, `files/${NO_ROW}/`].sort());
   d.close();
@@ -551,7 +543,7 @@ Deno.test("byte phase → a folder with NO event row is deleted: a crash, or a b
 
 Deno.test("byte phase → a folder not named by an event id is never touched", async () => {
   const d = await db();
-  const store = fake({ [`files/not-an-event/x`]: { len: 1 } });
+  const store = fake(`files/not-an-event/x`);
   await run(d, store);
   assertEquals(store.deletes, []);
   d.close();
@@ -561,7 +553,7 @@ Deno.test("byte phase → a failed folder delete is counted as an error and the 
   const d = await db();
   const A = "aaaaaaaa-0000-4000-8000-000000000001";
   const B = "bbbbbbbb-0000-4000-8000-000000000002";
-  const store = fake({ [`files/${A}/x`]: { len: 1 }, [`files/${B}/y`]: { len: 1 } });
+  const store = fake(`files/${A}/x`, `files/${B}/y`);
   const failing: FetchLike = (url, init) =>
     init.method === "DELETE" && url.endsWith(`/files/${A}/`)
       ? Promise.resolve(new Response("boom", { status: 500 }))
@@ -584,7 +576,7 @@ Deno.test("dry-run → deletes NOTHING, but says the same candidates a real run 
   const STALE = "aaaaaaaa-0000-4000-8000-000000000001";
   await insertEvent(d, event(STALE, STALE_STARTS));
   const [path] = await member(d, STALE, D, ["a"]);
-  const store = fake({ [path]: { len: 6 } });
+  const store = fake(path);
   const { log } = await run(d, store, true);
   assert(log.some((m) => m.startsWith(`[dry-run] would delete event ${STALE}`)), log.join("\n"));
   assert(log.includes(`[dry-run] would delete files/${STALE}/`), log.join("\n"));
@@ -598,7 +590,7 @@ Deno.test("dry-run → deletes NOTHING, but says the same candidates a real run 
 Deno.test("an empty store with an EMPTY zone sweeps normally", async () => {
   // An empty world is an ordinary world: nothing referenced, nothing stored, nothing to do.
   const d = await db();
-  const store = fake({});
+  const store = fake();
   const { outcome } = await run(d, store);
   assertEquals(outcome, {});
   assertEquals(store.deletes, []);
@@ -611,11 +603,11 @@ Deno.test("site/ prefix is never touched by the sweep", async () => {
   // (`docs/deployment.md`). The sweep enumerates `files/` and deletes only event folders.
   const d = await db();
   const NO_ROW = "dddddddd-0000-4000-8000-000000000004";
-  const store = fake({
-    "site/index.html": {},
-    "site/_astro/app.abc123.js": {},
-    [`files/${NO_ROW}/a`]: { len: 1 },
-  });
+  const store = fake(
+    "site/index.html",
+    "site/_astro/app.abc123.js",
+    `files/${NO_ROW}/a`,
+  );
   await run(d, store);
   assert(store.store.has("site/index.html"));
   assert(store.store.has("site/_astro/app.abc123.js"));
@@ -628,7 +620,7 @@ Deno.test("site/ prefix is never touched by the sweep", async () => {
 Deno.test("devices → a device in NO surviving event, whose token expired, loses its whole record", async () => {
   const d = await db();
   await enrolDevice(d, ORPHAN, DEAD_TOKEN);
-  await run(d, fake({}));
+  await run(d, fake());
   // One row, attestation included.
   assertEquals((await d.execute(`SELECT * FROM devices`)).rows.length, 0);
   d.close();
@@ -642,7 +634,7 @@ Deno.test("devices → an orphan that may still hold a WORKING token keeps its r
   // run then re-arms the following night, once per launch-day, for as long as it stays orphaned.
   const d = await db();
   await enrolDevice(d, ORPHAN, LIVE_TOKEN);
-  await run(d, fake({}));
+  await run(d, fake());
   assertEquals((await d.execute(`SELECT * FROM devices`)).rows.length, 1);
   d.close();
 });
@@ -654,7 +646,7 @@ Deno.test("devices → a DEPARTED member of a surviving event keeps its record a
   await enrolDevice(d, D, DEAD_TOKEN);
   const [path] = await member(d, E, D, ["a"], "left");
   await member(d, E, D2, []);
-  const store = fake({ [path]: { len: 1 } });
+  const store = fake(path);
   await run(d, store);
   assertEquals(
     (await d.execute(`SELECT device_id FROM devices`)).rows.map((r) => String(r.device_id)),
