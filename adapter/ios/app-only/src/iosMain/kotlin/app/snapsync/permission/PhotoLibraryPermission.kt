@@ -51,7 +51,7 @@ class PhotoLibraryPermission {
     fun current(): LibraryGrant = read().also { state.value = it }
 
     // Block-based observer kept for the app's lifetime; the center retains it until removeObserver,
-    // which v1 never calls (single app-lifetime adapter).
+    // which nothing calls (one adapter for the app's lifetime).
     @Suppress("unused")
     private val foregroundObserver: NSObjectProtocol =
         NSNotificationCenter.defaultCenter.addObserverForName(
@@ -96,12 +96,8 @@ class PhotoLibraryPermission {
      * Suppressing the alert WITHOUT this call would strand a limited user with no way to widen their
      * selection from inside the app.
      *
-     * It lived beside this class as a top-level `presentLimitedLibraryPicker()` the composition root
-     * passed as `AppPorts.presentPhotoPicker: () -> Unit` — a platform presentation handed to the core
-     * behind a type that said nothing, and defaulted inert, so a composition that never wired it looked
-     * exactly like one that had (`docs/architecture.md`, "Ports"). It lives in this adapter because the same object
-     * already presents the permission dialog, and the picker is the second face of that one need; [IosGallery] exposes
-     * it as `widenSelection`.
+     * It lives in this adapter because the same object presents the permission dialog, and the picker is the second
+     * face of that one need; [IosGallery] exposes it as `widenSelection`.
      *
      * Answers the grant once the picker is presented — presented only under a partial grant, the one with a selection
      * to revise: PhotoKit reports the resulting selection through the library change observer, never through a

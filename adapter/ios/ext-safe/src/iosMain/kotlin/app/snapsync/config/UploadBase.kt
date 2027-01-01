@@ -20,8 +20,8 @@ package app.snapsync.config
  * `:app:*` Kotlin is gated to zero decisions, and a named function holding this one fails that gate.
  *
  * Blank when the key is missing, which is a build misconfiguration rather than a state to handle:
- * `buildUploadConfig` treats a blank host exactly as it treats an absent one — nothing to do — so a
- * misconfigured build uploads nowhere rather than somewhere unintended.
+ * the core's `UploadHost` reads a blank host as none — nothing to do — so a misconfigured build uploads nowhere
+ * rather than somewhere unintended.
  */
 fun bakedUploadBase(
     deployment: DeploymentValues = DeploymentValues.main,

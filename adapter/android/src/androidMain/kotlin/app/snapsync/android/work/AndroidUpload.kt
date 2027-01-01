@@ -71,16 +71,16 @@ import java.util.concurrent.TimeUnit
  * (measured on the API 36 emulator, 2026-10-03: an in-process PUT goes out on cellular and metered Wi-Fi alike), so this
  * adapter plays the part `nsurlsessiond` plays on iOS and the core sees the same created-but-unfinished job either way.
  * A wait still held when background time is up ends like any other transfer the core cancels: reported failed, and
- * re-created by a later run — the upload flow's wake for that run asks for an unmetered network.
+ * re-created by a later run — the heartbeat armed for that run asks for an unmetered network.
  *
  * **One transfer at a time** ([MAX_LIVE]); the next create answers [CreateOutcome.LIMIT_EXCEEDED], and the core
  * tops the freed slot up when it ends. A transfer still waiting for an unmetered network holds no slot — it sends
  * nothing — so turning mobile data on lets a transfer that may use it start beside the waiting ones (measured on the
- * API 36 emulator, 2026-11-06: before, the waiting one refused it); every PUT takes a send permit, so a waiting one
- * the network releases still sends one at a time. Parallel streams add no bandwidth, only divide it: four PUTs on a thin uplink
- * each moved a few KB/s, and all four were cut off with nothing landed (Bugsink SNAPSYNC-54, 2026-10-08) — where one
- * at the whole uplink lands a photo, then the next. On a fast link a photo is megabytes, so one stream loses only the
- * per-request handshake between transfers.
+ * API 36 emulator, 2026-11-06); every PUT takes a send permit, so a waiting one the network releases still sends one
+ * at a time. Parallel streams add no bandwidth, only divide it: four PUTs on a thin uplink each moved a few KB/s, and
+ * all four were cut off with nothing landed (Bugsink SNAPSYNC-54, 2026-10-08) — where one at the whole uplink lands a
+ * photo, then the next. On a fast link a photo is megabytes, so one stream loses only the per-request handshake
+ * between transfers.
  *
  * Every end is reported inline through [TransferHandlers.onFinished], once — from the transfer's completion, not from
  * inside it, so a transfer cancelled before its coroutine ever ran (a leave right after a create, on a busy device)
@@ -95,7 +95,8 @@ import java.util.concurrent.TimeUnit
 class AndroidUpload(
     context: Context,
     private val log: Log = Log("upload"),
-    /** How many transfers run at once. A contract binding enters its cap with fewer photos through the same path. */
+    /** How many transfers run at once. The contract's binding passes its own cap, so the cap is reached with two
+     * transfers in flight. */
     private val maxLive: Int = MAX_LIVE,
     /** The journal's preferences file; a binding names its own, so two instances share one to play a relaunch. */
     journalName: String = JOURNAL,

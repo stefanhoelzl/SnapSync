@@ -18,11 +18,11 @@ import kotlin.test.Test
 
 /**
  * The device's `nw_path_monitor`, REPLAYED (`docs/architecture.md`): the CURRENT [IosNetworkMonitor] runs against what
- * iOS reported when `NetworkMonitor@IOS_DEVICE_APP.ONLINE.rec` (Wi-Fi joined) and `….OFFLINE.rec` (airplane mode) were
- * recorded on the SE2, and `….BLOCKED.rec` (mobile data only, withheld from the app) on the XS, and the current clauses
- * judge.
+ * iOS reported when `NetworkMonitor@IOS_DEVICE_APP.ONLINE.rec` (Wi-Fi joined), `….RESTRICTED.rec` and `….OFFLINE.rec`
+ * (airplane mode) were recorded on the SE2, and `….BLOCKED.rec` (mobile data only, withheld from the app) on the XS,
+ * and the current clauses judge.
  *
- * One binding per recording, because the network is a precondition a person sets between the two runs, never a state a
+ * One binding per recording, because the network is a precondition a person sets between the runs, never a state a
  * binding enters. A `Diverged` means the adapter now asks iOS something else: re-record (the `rig-channel` runbook).
  */
 class NetworkReplayContractTest {

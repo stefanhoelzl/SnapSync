@@ -7,13 +7,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The web-link test over a delivered `NSUserActivity` (capability `join-event`).
+ * The web-link test over a delivered `NSUserActivity` (capability `invite-link`).
  *
- * This assertion used to live in `:core`'s `commonTest` as
- * `assertEquals("NSUserActivityTypeBrowsingWeb", BROWSING_WEB_ACTIVITY_TYPE)` — a constant compared
- * to a copy of itself, which cannot fail and says nothing about iOS. Here it compares against the
- * platform's own symbol, so drifting the value we match on is a red test rather than every invite
- * silently dropping (the 2026-07-16 failure class).
+ * On the JVM this could only compare a constant to a copy of itself, which cannot fail and says nothing about iOS.
+ * Here it compares against the platform's own symbol, so drifting the value we match on is a red test rather than
+ * every invite silently dropping (the 2026-07-16 failure class).
  */
 class WebLinkActivityTest {
 

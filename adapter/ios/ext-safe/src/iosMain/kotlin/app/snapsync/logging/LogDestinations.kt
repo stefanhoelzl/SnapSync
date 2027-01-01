@@ -10,14 +10,14 @@ import platform.Foundation.NSUserDomainMask
 /*
  * Where each process writes its device log.
  *
- * The **app** writes its own `Documents/`[DeviceLogText.APP_LOG], exactly as it always has — a process can
- * always read its own container, so relocating it would buy no capability while breaking every
- * `pymobiledevice3 apps pull app.snapsync Documents/debug.log` in the runbook.
+ * The **app** writes its own `Documents/`[DeviceLogText.APP_LOG], because a process can always read its own
+ * container: relocating it would buy no capability while breaking every `pymobiledevice3 apps pull app.snapsync
+ * Documents/debug.log` in the runbook.
  *
- * The **extension** writes [DeviceLogText.EXTENSION_LOG] into the **shared App Group** container. That is
- * the one read the old placement made impossible: the two processes have separate sandboxes, so the
- * app cannot read the extension's `Documents/`, and the app is the process that assembles a
- * diagnostic dump. The file names are `model/`'s, shared with the log-tail service that reads them.
+ * The **extension** writes [DeviceLogText.EXTENSION_LOG] into the **shared App Group** container. The two processes
+ * have separate sandboxes, so the app cannot read the extension's `Documents/`, and the app is the process that
+ * assembles a diagnostic dump. The file names are `:core:format`'s, shared with the data layer's `DeviceLogTails`,
+ * which reads them.
  *
  * Resolution — including the fallback and the sentence that announces it — lives here rather than in
  * the composition roots, which hold no decisions (`docs/architecture.md`, "Composition and shells").

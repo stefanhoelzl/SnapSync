@@ -49,10 +49,10 @@ class FirebaseConfig(
  *   Google Play services, answer [register] with [PushHandlers.onTokenFailure] and never hear a push; their photos
  *   arrive on the next opening, as with a dropped wake.
  * - **A push** is a high-priority FCM data message whose data is the whole payload (`eventId`), handed over whole —
- *   `model/`'s codec reads it. [SnapSyncMessagingService] holds FCM's worker thread until the core releases the
- *   completion, at most [MESSAGE_BUDGET_MILLIS]: FCM allows a message about ten seconds of the process. The push's own
- *   work and the tail after it run under the process's background time, which the core holds across the wake — the
- *   completion has no expiry signal of its own.
+ *   the core's `PushPayloadText` reads it. [SnapSyncMessagingService] holds FCM's worker thread until the core
+ *   releases the completion, at most [MESSAGE_BUDGET_MILLIS]: FCM allows a message about ten seconds of the process.
+ *   The push's own work and the tail after it run under the process's background time, which the core holds across
+ *   the wake — the completion has no expiry signal of its own.
  */
 class AndroidPushNotifications(
     context: Context,
@@ -97,8 +97,8 @@ class AndroidPushNotifications(
      * Ask FCM for this device's token. `getToken()` is deprecated in Firebase Messaging 25 for `register()` +
      * `onRegistered`, which deliver a token when it is issued; the core instead asks at every app entry and compares the
      * answer against what the backend last accepted — `getToken()`'s semantics, which answers the current token every
-     * time. Whether `onRegistered` re-delivers an unchanged token to a new process is not measured (no Firebase project
-     * exists to measure it with); move only once it is.
+     * time. Whether `onRegistered` re-delivers an unchanged token to a new process is not measured; move only once it
+     * is.
      */
     @Suppress("DEPRECATION")
     override fun register() {

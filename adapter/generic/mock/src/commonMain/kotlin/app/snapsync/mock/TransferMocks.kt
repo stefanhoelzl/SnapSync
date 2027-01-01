@@ -85,7 +85,7 @@ internal fun jobNameOf(url: String): String = DestinationPathText.of(url).path.s
 
 /**
  * The PhotoKit tier's upload-job queue: jobs the operating system holds between the app's cycles, presented in its two
- * sets. It decides nothing — which ledger row a job belongs to and what its end means are the upload services'.
+ * sets. It decides nothing — which ledger row a job belongs to and what its end means are the data layer's.
  *
  * - `create` enqueues a PENDING job and answers `CREATED`, unless the in-flight cap is reached (`LIMIT_EXCEEDED`), the
  *   create is set to fail, or the resource is not this platform's handle (`FAILED`) — the in-memory library's
@@ -380,7 +380,7 @@ class UploadSessionMock(
     /** The port face a process is handed. */
     internal inner class Face : TransferSession {
         /**
-         * Android's in-process session — WorkManager reading a library item's content URI — also sends a library
+         * Android's in-process session — streaming a library item straight from MediaStore — also sends a library
          * resource; a background `URLSession` sends files only. Read as the process composes, as the session it is.
          */
         override val takesResources: Boolean = inProcess

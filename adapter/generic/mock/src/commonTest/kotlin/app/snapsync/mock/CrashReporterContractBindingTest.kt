@@ -51,7 +51,7 @@ class CrashReporterContractBindingTest {
             val observe = object : CrashObservation {
                 override fun channelRunning() = started.value
 
-                // The fake delivers synchronously: whatever will ever be delivered already has been.
+                // The mock delivers synchronously: whatever will ever be delivered already has been.
                 override fun delivered(until: (List<DeliveredEvent>) -> Boolean): List<DeliveredEvent> {
                     val events = dumps.value.map { dump ->
                         DeliveredEvent(

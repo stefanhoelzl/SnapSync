@@ -178,7 +178,7 @@ class AndroidImportContractTest {
             assertEquals(
                 fixture,
                 column(id, MediaStore.MediaColumns.DISPLAY_NAME),
-                "the sender's filename is kept, with SnapSync's mark",
+                "the filename it was handed is kept",
             )
             if (fixture in UNDATED) {
                 // MediaProvider ignores an app's DATE_TAKEN; only the scan writes it, from the file. A file with no
@@ -227,7 +227,7 @@ class AndroidImportContractTest {
         assertEquals(
             "$stem.jpg",
             column(id, MediaStore.MediaColumns.DISPLAY_NAME),
-            "the sender's name with SnapSync's mark, and the new extension",
+            "the name it was handed, with the new extension",
         )
         assertEquals(
             0,
@@ -295,7 +295,7 @@ class AndroidImportContractTest {
     )
     fun `a Live Photo whose still cannot carry the motion arrives as its still exactly once`(): Unit = runBlocking {
         // A still that already describes a motion photo cannot be given a second one: the conversion answers "no" before
-        // anything is inserted, and the still is imported exactly as before.
+        // anything is inserted, and the still is imported as it is.
         val still = assertNotNull(motionPhotoStill(fixture("noexif.jpg"), videoLength = 10))
         val stem = uniqueStem("FALLBACK")
         val resources = listOf(

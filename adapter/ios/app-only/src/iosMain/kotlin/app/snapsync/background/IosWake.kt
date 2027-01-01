@@ -38,8 +38,8 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  *
  * **With Background App Refresh off, iOS keeps neither.** Measured on the SE2 / iOS 26.6.2 (2026-09-30): both requests
  * are *accepted* and then nothing is pending — no refusal to react to, and a processing request is dropped exactly like
- * a refresh, so there is no fallback to make. Such a device wakes in the background only as the system allows otherwise
- * — as the phone's system allows. ⏰ Re-measure at the next iOS major.
+ * a refresh, so there is no fallback to make. Such a device wakes in the background only as the system allows
+ * otherwise. ⏰ Re-measure at the next iOS major.
  *
  * iOS keeps one pending request per identifier, and the two identifiers coexist — so **each submission cancels the
  * other identifier** first, or an idle re-arm would leave the busy wake standing. [cancel] withdraws both, and both
@@ -48,10 +48,10 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * iOS gives an app no library-change wake (its equivalent is the upload extension, which the OS invokes on its own), so
  * [WakeId.LibraryChanged] is [ScheduleResult.Unsupported] and makes no operating-system call.
  *
- * **[listen] is the launch-handler registration** — one per identifier — Apple requires before the app finishes launching, once per process
- * (a second registration raises): the root composes its graph from `onLaunch`, so the host zone's one `listen` lands
- * in time. It moved here from the Swift shell in phase 11f, so the launch handler, the task's completion and its
- * expiration handler are one adapter's, and the shell only forces the root.
+ * **[inbound] is the launch-handler registration** — one per identifier — Apple requires before the app finishes
+ * launching, once per process (a second registration raises): the root composes its graph from `onLaunch`, so the
+ * composition's one `inbound` lands in time. The launch handler, the task's completion and its expiration handler are
+ * this one adapter's, and the shell only forces the root.
  *
  * **Reachable only on a device.** On a simulator every submission is refused `BGTaskSchedulerErrorDomain/1`
  * (`Unavailable`) and nothing is pending afterwards — measured 2026-09-23, iOS 26.5 simulator. So the contract is
@@ -112,7 +112,7 @@ class IosWake internal constructor(
      * completed at once and logged, because a task held forever costs the app its future background time. Answers the
      * run the task's expiry expires, or `null` when none started.
      *
-     * Public for the control channel, which plays the operating system (`/os onBackgroundTask`).
+     * Public for the control channel, which plays the operating system (`os.backgroundTask`).
      */
     fun onTaskLaunched(identifier: String, completion: Completion): Running? =
         route(

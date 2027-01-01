@@ -27,14 +27,12 @@ import platform.darwin.NSObject
  * dropped — is the core's, and tested there. This class hands the platform's own serialization over as a lazy view
  * ([metricNode]), converting a node only when the core reads it.
  *
- * ⚠️ **The subscriber is held in a field that is READ — do not make it write-only again.**
- * MetricKit is not documented to keep a strong reference to a subscriber, and the sibling
- * `PhotoSelectionObserver` measured exactly that hazard with `PHPhotoLibrary`. An earlier shape here
- * nested a private `Subscriber` and held it in a field that was **assigned and never read**. It armed
- * cleanly — the `observing` line was written on every launch — and then **no callback ever fired**,
- * across four days and a dozen launches, where the probe that preceded it received seventeen payloads.
- * Whether that field was elided or merely unreliable was never settled; what is settled is that it is
- * the only structural difference between the shape that worked and the shape that did not.
+ * ⚠️ **The subscriber is held in a field that is READ — never make it write-only.** MetricKit is not documented to
+ * keep a strong reference to a subscriber, and the sibling `PhotoSelectionObserver` measured exactly that hazard with
+ * `PHPhotoLibrary`. A subscriber held in a field that is **assigned and never read** arms cleanly — the `observing`
+ * line is written on every launch — and then **no callback ever fires**: measured across four days and a dozen
+ * launches, where a probe whose field was read received seventeen payloads. Whether such a field is elided or merely
+ * unreliable is not settled; it was the only structural difference between the two.
  *
  * So the subscriber is held in a field that [SystemMetricKitApi.subscribe] writes and reads, and it reads where it
  * delivers on every delivery. Nothing here is write-only.
@@ -48,8 +46,8 @@ import platform.darwin.NSObject
  * ⚠️ **Registering commits us to handling.** Delivery is one-shot: MetricKit holds a report
  * indefinitely while nobody subscribes, and hands it over exactly once thereafter (measured — reports
  * survived a full day of a non-subscribing build and arrived when a subscriber returned). So
- * [listen] must only be called where the handler is already live; registering and then dropping what
- * arrives is strictly worse than never registering.
+ * [inbound] must only be called where the handler is already live; registering and then dropping what arrives is
+ * strictly worse than never registering.
  *
  * **Contracted on a device.** MetricKit delivers when the OS decides — roughly daily, one-shot, and only on a
  * device — so `ProcessMetricsContract`'s delivery is recorded on the SE2 by a run that waits for it, at the
@@ -141,9 +139,8 @@ internal class SystemMetricKitApi : MetricKitApi {
  * delivery means losing the report permanently.
  *
  * Separate from [MetricKitProcessMetrics] because Kotlin/Native refuses to mix Kotlin and ObjC
- * supertypes, so the class ObjC is handed cannot also be the class `:core` sees. Internal rather
- * than private: a private nested class was the previous shape, and keeping this one visible to the
- * module is a small nudge against quietly nesting it again.
+ * supertypes, so the class ObjC is handed cannot also be the class `:core` sees. Internal rather than private, so
+ * [SystemMetricKitApi] can hold it in the field it reads.
  */
 internal class MetricKitSubscriber(
     private val log: Log,

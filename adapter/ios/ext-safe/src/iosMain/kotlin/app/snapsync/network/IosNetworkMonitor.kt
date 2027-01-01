@@ -20,11 +20,10 @@ import platform.Network.nw_path_unsatisfied_reason_wifi_denied
  * extension, so both processes read it: the app to decide and to tell, the upload extension only for its requests'
  * delivery context — its uploads go through PhotoKit, which waits for a network by itself.
  *
- * WHAT IS CONTRACTED, AND WHAT CANNOT BE. `NetworkMonitorContract` runs live on the simulator app (online) and is
- * replayed from the SE2 online and in airplane mode. The BLOCKED mapping has no host: it needs the per-app Cellular
- * switch turned off on a phone with mobile data and no Wi-Fi (or a China-region device's WLAN switch), and no phone the
- * project drives has a SIM. That belief — iOS reports such a path unsatisfied with reason `cellularDenied` /
- * `wifiDenied` — is Apple's documented contract (`NWPath`'s unsatisfied reason, iOS 14+), unmeasured here.
+ * WHAT IS CONTRACTED. `NetworkMonitorContract` runs live on the simulator app (online) and is replayed from the SE2
+ * online, restricted and in airplane mode, and from the XS with mobile data as its only network and withheld from the
+ * app (BLOCKED, iOS 18.7.10). The `wifiDenied` half of BLOCKED needs a China-region device's WLAN switch, so it rests
+ * on Apple's documented contract (`NWPath`'s unsatisfied reason, iOS 14+), unmeasured here.
  */
 class IosNetworkMonitor internal constructor(private val paths: NetworkPathApi) : NetworkMonitor {
     constructor() : this(SystemNetworkPathApi)

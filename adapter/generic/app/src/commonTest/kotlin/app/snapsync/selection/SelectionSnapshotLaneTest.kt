@@ -90,8 +90,8 @@ class SelectionSnapshotLaneTest {
 
     @Test
     fun rapid_changes_from_many_threads_emit_in_the_order_they_were_applied() = runTest {
-        // B9: each snapshot used to be read and emitted on its own coroutine over a parallel dispatcher, so a later
-        // selection could be overtaken by an earlier one — and the consumer kept the stale one.
+        // B9: read and emitted each on its own coroutine over a parallel dispatcher, a later selection can be
+        // overtaken by an earlier one — and the consumer keeps the stale one.
         val seen = mutableListOf<List<String>>()
         withContext(Dispatchers.Default) {
             val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -215,9 +215,9 @@ class SelectionSnapshotLaneTest {
 
     @Test
     fun a_change_queued_before_the_grant_becomes_full_is_not_emitted_after_it() = runTest {
-        // Grant-flip gap (own-work-per-wake, D14): the change path used to skip the baseline path's generation check,
-        // so the running enumeration and the change queued before the end both emitted limited-scope snapshots
-        // after the grant had become full — and this test asserted it.
+        // Grant-flip gap (own-work-per-wake, D14): without the baseline path's generation check on the change path
+        // too, the running enumeration and the change queued before the end both emit limited-scope snapshots after
+        // the grant has become full.
         val lane = StandardTestDispatcher(testScheduler)
         val scope = CoroutineScope(lane + Job())
         val permission = MutableStateFlow(LibraryGrant.LIMITED)

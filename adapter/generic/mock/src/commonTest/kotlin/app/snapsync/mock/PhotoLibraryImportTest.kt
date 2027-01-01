@@ -24,11 +24,10 @@ import kotlin.time.Instant
 /**
  * The photo-library mock's import properties — the ones every download test silently depends on.
  *
- * This file exists because of a specific failure. The predecessor branch's flagship duplicate-download
- * test passed **while the duplicate was being created**: its fake reused one created-asset identifier
- * across attempts, so "the marker survived" and "the marker was destroyed and a second asset made under
- * the same identifier" were indistinguishable to every assertion. Creating that second asset *is* the harm
- * the capability exists to prevent, and no test could see it.
+ * A mock that reuses one created-asset identifier across attempts lets a duplicate-download test pass **while the
+ * duplicate is created**: "the marker survived" and "the marker was destroyed and a second asset made under the same
+ * identifier" are then indistinguishable to every assertion. Creating that second asset *is* the harm the capability
+ * exists to prevent.
  *
  * A property that load-bearing may not rest on a comment. It is asserted here.
  */
@@ -71,9 +70,9 @@ class PhotoLibraryImportTest {
     }
 
     /**
-     * The exact hole that shipped: a FAILED attempt must still consume an identifier. When it did not, the
-     * re-import that followed a wrongly-cleared marker minted the bare form — byte-identical to a marker a
-     * test had planted by hand — and the flagship assertion passed over a live duplicate.
+     * A FAILED attempt must still consume an identifier. Otherwise the re-import that follows a wrongly-cleared
+     * marker mints the bare form — byte-identical to a marker a test planted by hand — and a duplicate-download
+     * assertion passes over a live duplicate.
      */
     @Test
     fun a_failed_attempt_still_consumes_an_identifier() = runTest {

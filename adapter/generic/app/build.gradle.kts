@@ -1,14 +1,12 @@
 // `:adapter:generic:app` (`docs/architecture.md`): platform-free technology implementations of the
-// `:core` ports — the Ktor HTTP clients, the clock and time zone.
-// Named for the technology, placed by linkage: generic code links everywhere (JVM harness, app,
-// extension); its one platform source set, `jvmMain`, holds what the JVM host and the tests need of the JDK
-// (crypto, dates, the thread's label). The stores themselves are `:core:data`'s. The `generic`
-// prefix is the platform axis (a pure path grouping, no build file — same as `adapter/ios/`); the `app`
-// leaf is SHIPPABILITY — this module links into the shipped app AND extension binaries (both
-// processes, unlike `:adapter:ios:app-only`, whose leaf encodes PROCESS linkage). Packages keep their
-// pre-migration names deliberately (decision D2 of `extract-adapter-modules`): every gate and diagram
-// scopes by directory, and the pure-move diff is the review artifact; package normalization rides the
-// feature-move steps.
+// `:core` ports — the Ktor HTTP transport, the clock and time zone, and what every platform's adapters share
+// (`HandlerSlot`, `PlatformCalls`, the annotations, the log stamp). Named for the technology, placed by linkage:
+// generic code links everywhere (JVM harness, app, extension); its one platform source set, `jvmMain`, holds what the
+// JVM host and the tests need of the JDK (crypto, dates, the thread's label). The stores themselves are
+// `:core:data`'s. The `generic` prefix is the platform axis (a pure path grouping, no build file — same as
+// `adapter/ios/`); the `app` leaf is SHIPPABILITY — this module links into the shipped app AND extension binaries
+// (both processes, unlike `:adapter:ios:app-only`, whose leaf encodes PROCESS linkage). Gates and diagrams scope by
+// directory, not by package name.
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -35,8 +33,8 @@ kotlin {
             // The inbound kinds the event ports deliver through.
             api(project(":core:inbound"))
             api(libs.coroutines.core)
-            // HttpClient appears in every Ktor adapter's public constructor — consumers construct
-            // their own engine (Darwin on device, MockEngine in the world/harness), so the type is API.
+            // `KtorHttpTransport` takes an HttpClient in its public constructor — each consumer constructs its own
+            // engine (Darwin, OkHttp, CIO, a test's MockEngine), so the type is API.
             api(libs.ktor.client.core)
             implementation(libs.kotlinx.serialization.json)
             // The dates' time zones.

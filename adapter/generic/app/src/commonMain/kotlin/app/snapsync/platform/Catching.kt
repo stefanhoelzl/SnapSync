@@ -5,8 +5,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * **The adapters' catch-all at a platform boundary whose failures the platform does not document** — [runCatching]
- * that never catches cancellation (law "Catch sites keep cancellation", `docs/architecture.md`), nor an
- * [InvalidProgramState], which nothing catches (`docs/patterns.md`, "Invalid program state").
+ * that never catches cancellation (`docs/architecture.md`, "Errors and containment"), nor an [InvalidProgramState],
+ * which nothing catches (`docs/patterns.md`, "Invalid program state").
  *
  * `runCatching` catches every `Throwable`, and a cancelled coroutine signals by throwing [CancellationException].
  * Wrapped around a suspend call, it turns "my caller gave up" into an ordinary failure value, and structured concurrency

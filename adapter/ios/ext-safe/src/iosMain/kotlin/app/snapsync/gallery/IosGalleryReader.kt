@@ -56,13 +56,13 @@ import kotlin.time.Instant
  * on an SE2 — runs only in [resources], for the assets the caller asks for, after one fetch by identifier for
  * all of them. Measured (rig probe, SE2, iOS 26.6, 2026-09-22): ~4.5 ms per request plus ~3.45 ms per photo.
  *
- * **Every read hops to [photoKitReadLane], for concurrency rather than for safety.** Off-main is the
- * composition's job (law "Dispatcher lanes are fixed by the composition"); the hop keeps a read from holding the
- * composition's **serial** lane while `assetsd` answers, at a pinned USER_INITIATED class: the calling thread's
- * QoS propagates over the XPC, and PhotoKit calls made at `QOS_CLASS_BACKGROUND` measured 6–7× slower on an SE2.
- * Forcing proof for keeping every PhotoKit call off main at all: build 521 died of the 10 s scene-update watchdog
- * (`0x8BADF00D`) on 2026-07-26 (iPhone11,2 / iOS 18.7.9) with `assetsd` wedged. No timeout can abandon a wedged
- * call — cancellation is cooperative and the thread is inside it — so the hop chooses where it parks.
+ * **Every read hops to [photoKitReadLane], for concurrency rather than for safety.** Off-main is the composition's
+ * job (`docs/architecture.md`, "Steps and scheduling"); the hop keeps a read from holding the composition's
+ * **serial** lane while `assetsd` answers, at a pinned USER_INITIATED class: the calling thread's QoS propagates over
+ * the XPC, and PhotoKit calls made at `QOS_CLASS_BACKGROUND` measured 6–7× slower on an SE2. Forcing proof for
+ * keeping every PhotoKit call off main at all: build 521 died of the 10 s scene-update watchdog (`0x8BADF00D`) on
+ * 2026-07-26 (iPhone11,2 / iOS 18.7.9) with `assetsd` wedged. No timeout can abandon a wedged call — cancellation is
+ * cooperative and the thread is inside it — so the hop chooses where it parks.
  *
  * **Reads answer [GalleryRead.NotReadable] without touching PhotoKit** unless the grant is full or partial:
  * with no grant a fetch returns nothing for assets that exist, and fetching an asset collection under
@@ -184,8 +184,7 @@ class IosGalleryReader(private val log: Log = Log("gallery")) : GalleryReader {
 
     /**
      * `PHAssetResourceManager.writeDataForAssetResource` to [to], after removing whatever was there (a prior partial
-     * export for the same key). It moved here from the app's `URLSession` uploader in phase 11f: reading a resource's
-     * bytes is the photo library's, and the uploader now takes the file.
+     * export for the same key). Reading a resource's bytes is the photo library's; the app's uploader takes the file.
      */
     override suspend fun export(resource: GalleryResourceHandle, to: String): WriteOutcome {
         val handle = (resource as? PhotoKitResource)?.resource

@@ -183,7 +183,7 @@ class SimAppSessionBinding : Binding<TransferSessionState, SessionUnderTest>, Ru
             ),
         )
         val files = scratch("$contract-files", clauseId)
-        // The file uploader sends a file: the seeded photo, exported by the photo library as the upload service does.
+        // The file uploader sends a file: the seeded photo, exported by the photo library as the data layer does.
         val usable: suspend (String) -> TransferSource = { key ->
             val resource = seedOne(contract, clauseId)
             val path = "$files/$key"

@@ -55,7 +55,7 @@ import java.util.concurrent.atomic.AtomicInteger
  *   dead process started is attributed when a later one delivers it.
  * - **Delivery is at-least-once.** A finished row is delivered by the completion broadcast ([DownloadCompleteReceiver],
  *   which starts a dead process), and — because a force-stopped app receives no broadcasts — by the pass every
- *   [listen] runs over the rows still held. A row is removed (which deletes its file) only after `onFinished` has
+ *   [inbound] runs over the rows still held. A row is removed (which deletes its file) only after `onFinished` has
  *   returned, under one lock, so a broadcast and the pass never deliver one row twice in a process; across processes
  *   staging tolerates a repeat.
  * - **The bytes received are the file's**, not the row's count: a rescheduled running download can end SUCCESSFUL

@@ -26,25 +26,21 @@ import kotlin.time.Clock
  * device-log channel that sidesteps os_log's `<private>` redaction entirely (the `NSLog`-based
  * [PublicNSLogSink] is redacted on current iOS).
  *
- * Consolidated here: the app and the upload extension are
- * separate processes, and one writer serves both. It takes its *destination* rather than resolving
- * one, because the two processes no longer write to the same place — the app to its own
- * `Documents/debug.log`, the extension to `ext-debug.log` in the shared App Group so the app can read
- * it for a diagnostic dump (see `LogDestinations.kt`). The writer needs no *process identity*, which
- * is what D1's "parameter-free" was about; it needs a path, and the composition roots choose it.
+ * The app and the upload extension are separate processes, and one writer serves both. It takes its *destination*
+ * rather than resolving one, because the two processes write to different places — the app to its own
+ * `Documents/debug.log`, the extension to `ext-debug.log` in the shared App Group so the app can read it for a
+ * diagnostic dump (see `LogDestinations.kt`). The writer needs no *process identity*; it needs a path, and the
+ * composition roots choose it.
  *
- * Each line arrives formatted (`model/logLineBody`, entry-point prefix included); this sink puts the stamp
- * ([LogStamp.of]) in front and writes it as a single atomic
- * `O_APPEND` `write()` (D2 read-side, D7) so concurrent-thread writes never tear a line. The file is
- * bounded by rolling to a `.1` sibling past [maxBytes] (D7).
+ * Each line arrives formatted (`DeviceLogText` in `:core:format`, entry-point prefix included); this sink puts the
+ * stamp ([LogStamp.of]) in front and writes it as a single atomic `O_APPEND` `write()` (D2 read-side, D7) so
+ * concurrent-thread writes never tear a line. The file is bounded by rolling to a `.1` sibling past [maxBytes] (D7).
  *
- * **One descriptor, held open.** Measured on an SE2, the per-line cost of this writer was ~0.48 ms in the
- * foreground and ~5.0 ms in a background (darwinbg) wake, and a wake logs 27 (median) to 1,620 lines: every
- * line paid a `stat` (the roll check), a `fileExists`, an `open`, the `write` and a `close`, plus an `NSDate`
- * and its `description` for the stamp. Now the descriptor is opened once (and after each roll), the file's
- * size is tracked in memory from ONE `fstat` at open, and the stamp is arithmetic ([LogStamp.of]) — the
- * bytes written are identical, and so is the roll: the size is checked against [maxBytes] before each
- * line, exactly as the per-line `stat` did.
+ * **One descriptor, held open.** The descriptor is opened once (and after each roll), the file's size is tracked in
+ * memory from ONE `fstat` at open and checked against [maxBytes] before each line, and the stamp is arithmetic
+ * ([LogStamp.of]). Opening per line — a `stat`, a `fileExists`, an `open`, the `write` and a `close`, plus an
+ * `NSDate` and its `description` — measured ~0.48 ms a line in the foreground and ~5.0 ms in a background (darwinbg)
+ * wake on an SE2, and a wake logs 27 (median) to 1,620 lines.
  *
  * **A vanished file is reopened by a periodic check, not per line.** Nothing in production removes a live
  * log (the extension's launch-time cleanup removes only a path the writer is NOT using), but a file removed
@@ -112,9 +108,9 @@ class FileLogSink internal constructor(
     }
 
     /**
-     * Open [path] for appending, creating it first if absent, and read its size and identity once. The
-     * creation goes through the same `NSFileManager.createFileAtPath` the per-line path used, so a fresh
-     * file carries the same attributes (and data-protection class) as before.
+     * Open [path] for appending, creating it first if absent, and read its size and identity once. The creation goes
+     * through `NSFileManager.createFileAtPath`, so a fresh file carries Foundation's default attributes (and
+     * data-protection class).
      */
     private fun openLocked(path: String): Boolean {
         val mgr = NSFileManager.defaultManager
@@ -151,7 +147,7 @@ class FileLogSink internal constructor(
      *
      * Every failure below is dropped, deliberately and visibly: this IS the log, so there is nowhere to report
      * one, and a roll that fails leaves the log growing past its cap rather than losing lines — the reopen then
-     * finds the same file, its size still over the cap, and the next line tries again, as the per-line check did.
+     * finds the same file, its size still over the cap, and the next line tries again.
      */
     private fun roll(path: String) {
         closeLocked()

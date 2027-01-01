@@ -39,9 +39,9 @@ const val DOWNLOAD_SESSION_ID = "app.snapsync.download.bg"
  * on completion. The binding is fixed by the compilation target — see [transferSessionConfiguration] for what
  * `iosSimulatorArm64` gets instead, and for the properties a run on that target does **not** evidence.
  *
- * Thin since phase 11f: it reports a finished body's facts and its temporary file to the registered handlers, which
- * judge and move it before the callback returns — the port's `onFinished` is inline for that reason. The queue, the
- * window, the tag codec and the staging path are the download feature's.
+ * It reports a finished body's facts and its temporary file to the registered handlers, which judge and move it
+ * before the callback returns; the port's `onFinished` is inline for that reason. The queue, the window, the tag
+ * codec and the staging path are the core's.
  *
  * **It never invalidates the session.** Cancellation is [cancelAll], task by task; the session outlives every leave.
  * If the *system* invalidates it, every transfer it still held is reported completed with an error — as a cancelled one

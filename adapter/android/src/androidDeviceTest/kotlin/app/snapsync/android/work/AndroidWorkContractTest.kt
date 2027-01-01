@@ -114,10 +114,9 @@ class AndroidWorkContractTest {
             }
             val name = AndroidWake.nameOf(WakeId.Heartbeat)
             val seeded = mutableSetOf<PlatformAssetId>()
-            // A new photo in the default gallery changes the library; the job scheduler's timeout is the system's end.
-            // WorkManager runs a due worker in this process rather than through the job scheduler, so the system's end of
-            // a running wake that reaches it is a lost constraint: the heartbeat needs a network, and airplane mode takes
-            // it away.
+            // A new photo in the default gallery changes the library. WorkManager runs a due worker in this process
+            // rather than through the job scheduler, so the system's end of a running wake that reaches it is a lost
+            // constraint: the heartbeat needs a network, and airplane mode takes it away.
             val os = WakeOs(
                 changeLibrary = { seeded += MediaStoreSeeder.seed(MediaStoreSeeder.CAMERA, "2001-01-03T12:00:00Z", count = 1) },
                 endRunningWake = { Airplane.enter() },
@@ -530,7 +529,7 @@ class AndroidWorkContractTest {
     }
 
     private companion object {
-        /** Production's cap is 4; a smaller one enters the cap with fewer photos through the same path. */
+        /** Production's cap is 1 (`MAX_LIVE`); here two transfers in flight reach it. */
         const val CAP = 2
 
         /** How long a wake the operating system owes is waited for: a library change is due within its 1 s delay. */

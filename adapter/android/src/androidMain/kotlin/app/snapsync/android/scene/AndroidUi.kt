@@ -26,9 +26,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  *
  * **The activity pulls the screen** at its creation ([content]), so a process a worker or a push started in the
  * background builds none — the property iOS gets from its deferred scene, here for free: no activity, no screen. A pull
- * first calls the core's `onLive` handler, which assembles the status host and [show]s its current state, so the first
- * frame already renders it. A re-created activity (a rotation, a return from the back stack) pulls again; `onLive` is
- * idempotent.
+ * first calls the core's `onLive` handler, which answers the state the screen starts from, so the first frame already
+ * renders it. A re-created activity (a rotation, a return from the back stack) pulls again; `onLive` is idempotent.
  *
  * [show] keeps the latest state in a conflated flow every live screen collects; while no screen is live it only updates
  * the flow.

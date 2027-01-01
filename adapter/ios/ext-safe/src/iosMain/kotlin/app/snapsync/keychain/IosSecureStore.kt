@@ -52,10 +52,9 @@ import platform.posix.memcpy
  * The accessibility class every SnapSync Keychain item is stored under: readable while the device is
  * **locked**, once it has been unlocked at least once since boot.
  *
- * This is the whole fix. The iOS default is `kSecAttrAccessibleWhenUnlocked`, under which *every*
- * background wake — a `BGProcessingTask`, a silent push, a background `URLSession` completion, and the
- * OS-scheduled upload extension — fails to read the device id and the event config, because background
- * work runs when the device is *idle*, which usually means *locked*.
+ * The iOS default is `kSecAttrAccessibleWhenUnlocked`, under which *every* background wake — a `BGProcessingTask`, a
+ * silent push, a background `URLSession` completion, and the OS-scheduled upload extension — fails to read the device
+ * id and the event config, because background work runs when the device is *idle*, which usually means *locked*.
  *
  * It is deliberately **not** `…ThisDeviceOnly`: the item must ride an encrypted backup, because the app
  * container (the SQL ledger) rides it too. A device-bound id would give a
@@ -85,17 +84,15 @@ val ACCESSIBLE_AFTER_FIRST_UNLOCK: String =
  * attestation token and its key id are unshared — a pinned inventory (`RuntimeIdentityTest`). Everything
  * else names its group.
  *
- * This used to read: *"No `kSecAttrAccessGroup` is set: the app's entitlement declares the shared
- * group as its first entry, so items land there by default and the upload extension reads the same
- * item."* That was false, and the device proved it. When no group is named the platform chooses one
- * **at write time** from the entitlements of the build performing the write, so an item's group is a
- * fact about its author, not about this contract. A build signed through the dev re-sign inherits the
- * provisioning profile's wildcard grant (`<team>.*` — every Apple *development* profile grants it,
- * because keychain groups need no portal registration and Apple cannot know which concrete groups are
- * intended); a wildcard is not a writable group name, so writes fall back to each process's own
- * `application-identifier` group. On 2026-07-20 the app and the upload extension therefore held two
- * *different* device-id items, in two groups neither could see into, while **both reads reported
- * success** — the app re-downloaded and re-imported every photo it had itself uploaded.
+ * Leaving the group out for a shared item does not work, although the app's entitlement declares the shared group
+ * first. When no group is named the platform chooses one **at write time** from the entitlements of the build
+ * performing the write, so an item's group is a fact about its author, not about this contract. A build signed
+ * through the dev re-sign inherits the provisioning profile's wildcard grant (`<team>.*` — every Apple *development*
+ * profile grants it, because keychain groups need no portal registration and Apple cannot know which concrete groups
+ * are intended); a wildcard is not a writable group name, so writes fall back to each process's own
+ * `application-identifier` group. Measured on 2026-07-20 with no group named: the app and the upload extension held
+ * two *different* device-id items, in two groups neither could see into, while **both reads reported success** — the
+ * app re-downloaded and re-imported every photo it had itself uploaded.
  *
  * Decision record: `changes/archive/2026-07-20-fix-split-device-identity`.
  */
@@ -199,9 +196,9 @@ internal class KeychainItem(
     /**
      * The attributes **every** written item carries, as plain strings. This is the single source of
      * truth: [write] builds its CF dictionary from it, so a test can
-     * assert the accessibility class the adapter really applies without needing a working Keychain —
-     * which, as it turns out, no test has: a Kotlin/Native test binary is not an app bundle, so
-     * `securityd` refuses it Keychain access outright (`errSecNotAvailable`, -25291).
+     * assert the accessibility class the adapter really applies without needing a working Keychain — which no test
+     * has: a Kotlin/Native test binary is not an app bundle, so `securityd` refuses it Keychain access outright
+     * (`errSecNotAvailable`, -25291).
      *
      * That makes this the *only* mechanical proof that every item is written background-readable — the
      * half of `docs/architecture.md`'s two-part argument that containment alone cannot supply.

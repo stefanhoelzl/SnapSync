@@ -21,11 +21,10 @@ import kotlin.test.assertTrue
  * call returns `errSecNotAvailable` (**-25291**). The HOST is part of that fact: an unhosted Swift `.xctest`
  * on the same simulator answers the same calls with `errSecMissingEntitlement` (-34018) instead. No test
  * executable can LIVE-exercise the happy path — store an item, read its accessibility class back, migrate
- * a legacy item; only the entitled app on a device can. That path is now covered anyway: the app runs
+ * a legacy item; only the entitled app on a device can. That path is covered elsewhere: the app runs
  * `SecureStoreContract` on a device over the rig, recording every `SecItem*` call and iOS's answer, and
  * `IosSecureStoreReplayContractTest` replays the recording against this adapter on every build
- * (`docs/architecture.md`). This was discovered the hard way — the first version of this file assumed a working
- * Keychain and failed 9 of its 19 assertions.
+ * (`docs/architecture.md`).
  *
  * What remains is not nothing. It is, in fact, **the bug itself**: an inaccessible Keychain is exactly
  * what a locked device presents, and the build-297 crash *was* the adapter mistaking that condition for
@@ -86,7 +85,7 @@ class IosSecureStoreTest {
         )
     }
 
-    /** A refused write answers so — the old adapter threw — and carries the adapter's diagnostic. */
+    /** A refused write answers so, never by a throw, and carries the adapter's diagnostic. */
     @Test
     fun `a write to an inaccessible keychain answers Failed`() {
         val written = store.write(slot, "a-value")

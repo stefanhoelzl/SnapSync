@@ -16,11 +16,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * does, an ORGANIC one does not — and what opening one does, is the core's.
  *
  * **At most once.** Play answers the same referrer for 90 days after the install, so a small record of its own
- * ([record]) keeps it from reopening the join screen on every launch. That is this platform quirk's bookkeeping, not a
- * service's state, so it does not go through the `Preferences` port. The record is written AFTER the delivery returns:
- * a crash between the two re-offers the invite once, which the user can dismiss, where recording first would lose it
- * silently. Clearing the app's data within the 90 days re-offers it once too — the same invite, joined only on
- * confirmation.
+ * ([record]) keeps it from reopening the join screen on every launch. That is this platform quirk's bookkeeping, not
+ * the core's state, so it does not go through the `Preferences` port. The record is written AFTER the delivery
+ * returns: a crash between the two re-offers the invite once, which the user can dismiss, where recording first would
+ * lose it silently. Clearing the app's data within the 90 days re-offers it once too — the same invite, joined only
+ * on confirmation.
  *
  * **When Play cannot answer.** A device with no Play Store ([ReferrerAnswer.NeverAvailable]) is recorded as handled: it
  * never will. A Play service that is busy, disconnects or refuses ([ReferrerAnswer.TryLater]) is not, so the next

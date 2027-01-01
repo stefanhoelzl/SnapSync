@@ -10,9 +10,10 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * An honest in-memory [ExtensionRegistry]. With no [record] it is a platform without the upload extension — the JVM,
- * iOS below 26.1 — and answers `Unsupported` to everything, which is what every off-device composition composes.
- * With one, a write is applied to the caller's cell and answered as taken — except the answers a device gives: a disable
- * that finds no record, and every change under a partial grant, are refused with the device's own codes.
+ * iOS below 26.1 — and answers `Unsupported` to everything, which is what an off-device composition composes by
+ * default. With one, a write is applied to the caller's cell and answered as taken — except the answers a device
+ * gives: a disable that finds no record, and every change under a partial grant, are refused with the device's own
+ * codes.
  */
 internal class InMemoryExtensionRegistry(
     private val record: MutableStateFlow<Boolean>?,

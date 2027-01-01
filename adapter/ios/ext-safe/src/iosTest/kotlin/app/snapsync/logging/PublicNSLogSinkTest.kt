@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
  * worst, on the debugging path, from data the app was merely trying to describe.
  *
  * `NSLog` writes to the unified log and nothing can read it back, so the format string is asserted
- * where it is built. What the line itself says is `model/logLineBody`'s, tested there.
+ * where it is built. What the line itself says is `DeviceLogText`'s, tested in `:core:format`.
  */
 class PublicNSLogSinkTest {
 

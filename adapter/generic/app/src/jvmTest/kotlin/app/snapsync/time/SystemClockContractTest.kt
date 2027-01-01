@@ -12,7 +12,7 @@ import app.snapsync.contracts.verify
 import app.snapsync.ports.Clock
 import kotlin.test.Test
 
-/** The process clock every JVM and Android composition binds — [SystemClock] — against the [ClockContract]. */
+/** The process clock every shipped process binds — [SystemClock] — against the [ClockContract]. */
 class SystemClockContractTest {
 
     private val binding = object : Binding<ClockState, Clock> {

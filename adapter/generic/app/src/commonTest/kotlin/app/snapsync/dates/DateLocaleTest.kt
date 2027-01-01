@@ -4,7 +4,8 @@ import app.snapsync.ports.DateLocale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** [DateLocales.resolve]: the one rule every platform's `DateFormatting` applies to the tag it is handed. */
+/** [DateLocales.resolve]: the one rule that turns the screen's language tag into the `DateLocale` every platform's
+ * `DateFormatting` is handed. */
 class DateLocaleTest {
 
     @Test

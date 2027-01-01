@@ -24,7 +24,7 @@ import java.io.File
  *
  * The motion photo is written to a scratch file in [scratchDir] BEFORE the import's one insert, so a failure here — any
  * exception, and an `OutOfMemoryError` on the ~48 MB bitmap — creates nothing: [build] answers null and the still is
- * imported exactly as before (D6). [MediaStoreImport] is `@Synchronized`, so at most one bitmap is alive per process.
+ * imported as it is (D6). [MediaStoreImport] is `@Synchronized`, so at most one bitmap is alive per process.
  */
 internal class MotionPhotoBuilder(private val scratchDir: File, private val log: Log) {
 

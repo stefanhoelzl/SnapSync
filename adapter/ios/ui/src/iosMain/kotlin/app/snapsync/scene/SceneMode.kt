@@ -3,9 +3,8 @@ package app.snapsync.scene
 /**
  * How visible the app is when the shell asks whether to compose a scene.
  *
- * Named for the need rather than for the platform enum it is read from, so the rule below stays testable
- * off-device and `model/` keeps no UIKit knowledge. The three values are the only distinctions the rule
- * makes; the platform's finer states collapse into them at the shell.
+ * Named for the need rather than for the platform enum it is read from, so the rule below names no UIKit type. The
+ * three values are the only distinctions the rule makes; the platform's finer states collapse into them at the shell.
  *
  * - [ACTIVE] — foreground and active: the user can see and touch the UI.
  * - [INACTIVE] — foreground but not active (app switcher, an incoming-call banner, Control Centre).
@@ -21,13 +20,12 @@ enum class AppVisibility {
 /**
  * `UIApplicationState`'s raw values, mapped here rather than in the shell.
  *
- * The mapping is a **decision**, so it belongs in tested code — the same move the PhotoKit processing
- * result made when its `when` left the shell for `model/` with its raw values pinned in `commonTest`. The
- * shell then reads one platform property and passes its raw value through, branching on nothing.
+ * The mapping is a **decision**, so it belongs in tested code. The shell then reads one platform property and passes
+ * its raw value through, branching on nothing.
  *
  * The values are Apple's, fixed by ABI: `UIApplicationStateActive` = 0, `UIApplicationStateInactive` = 1,
- * `UIApplicationStateBackground` = 2. They are pinned in `commonTest` against the same constants, so a
- * platform change breaks a test rather than silently re-classifying every launch as active.
+ * `UIApplicationStateBackground` = 2. They are pinned in `SceneModeTest`, so a platform change breaks a test rather
+ * than silently re-classifying every launch as active.
  *
  * An unrecognized value maps to [AppVisibility.BACKGROUND] — the **safe** direction: it defers composing,
  * which costs a scene built one transition later, where the unsafe direction composes a renderer in a
@@ -109,24 +107,22 @@ fun resolveScene(visibility: AppVisibility, everActive: Boolean): SceneMode = wh
  *
  * **It counts placeholders retired, and it never decreases.** That monotonicity is the whole contract:
  * `.id(…)` reacts to CHANGE, not to magnitude, so a value that fell back would rebuild just as surely as
- * one that rose. An earlier revision of this rule answered from the mode most recently handed out, which
- * reads correctly and is wrong: after the placeholder is replaced the record says [SceneMode.Live], the
- * answer drops `1 → 0`, and the first ordinary foreground rebuilds a scene that did not need rebuilding.
- * Measured on a simulator (iOS 26, 2026-08-26) before this note existed — three `MainViewController`
- * calls in one process, the third on a warm activation. Threading the previous value through is what
- * makes "once retired, stays retired" expressible without the shell holding a branch.
+ * one that rose. Answering from the mode most recently handed out reads correctly and is wrong: after the placeholder
+ * is replaced the record says [SceneMode.Live], the answer drops `1 → 0`, and the first ordinary foreground rebuilds
+ * a scene that does not need rebuilding (measured on a simulator, iOS 26, 2026-08-26: three `MainViewController`
+ * calls in one process, the third on a warm activation). Threading the previous value through is what makes "once
+ * retired, stays retired" expressible without the shell holding a branch.
  *
  * **Why it is a function of what was handed out and not of the activation notification.** The shell learns
  * "the app became active" through two independent subscriptions to the same notification: Kotlin's own
  * `NSNotificationCenter` observer (which writes `resolveScene`'s `everActive`) and SwiftUI's `.onReceive`
  * (which assigns this value). Only one of them exists before the platform view's body is first evaluated,
- * and WHICH one is not ours to decide. Deriving the rebuild signal from the notification made it disagree
- * with the scene actually installed: when the notification won, the first resolution was already
- * [SceneMode.Live] while `.onReceive` — not yet subscribed — missed it, leaving a live scene sitting
- * against a signal that had never advanced. The next ordinary foreground then advanced it and rebuilt a
- * scene that did not need it (Bugsink SNAPSYNC-15, SNAPSYNC-24). Reading what was handed out instead makes
- * both orderings correct, which is why the spec can leave the ordering uncontracted rather than trying to
- * pin it — the platform's callback order is not something this app can constrain.
+ * and WHICH one is not ours to decide. A rebuild signal derived from the notification disagrees with the scene
+ * actually installed: when the notification wins, the first resolution is already [SceneMode.Live] while `.onReceive`
+ * — not yet subscribed — misses it, leaving a live scene against a signal that never advanced. The next ordinary
+ * foreground then advances it and rebuilds a scene that does not need it (Bugsink SNAPSYNC-15, SNAPSYNC-24). Reading
+ * what was handed out instead makes both orderings correct, which is why the spec can leave the ordering uncontracted
+ * rather than trying to pin it — the platform's callback order is not something this app can constrain.
  *
  * The two answers, and why each is the only safe one:
  *
@@ -134,8 +130,7 @@ fun resolveScene(visibility: AppVisibility, everActive: Boolean): SceneMode = wh
  *   and this is the one case that advances the signal.
  * - [SceneMode.Live] — the real scene is being installed. The signal carries forward unchanged: no rebuild
  *   is asked for now, and none will be later, because nothing else can move it. A rebuild here is not
- *   merely wasteful — it discards screen-local Compose state, and (before the scene stopped being reused)
- *   detached the scene entirely.
+ *   merely wasteful — it discards screen-local Compose state.
  *
  * Total over the sealed type, so a third [SceneMode] fails the compile here rather than silently picking a
  * rebuild policy. Expiry: dies with the deferral, when CMP-5978 is fixed upstream.

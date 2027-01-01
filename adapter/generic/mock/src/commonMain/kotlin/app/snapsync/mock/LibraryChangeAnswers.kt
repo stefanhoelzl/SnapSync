@@ -4,10 +4,10 @@ package app.snapsync.mock
  * How the in-memory photo library answers one import's change: the stand-in for `performChanges`, whose
  * change block, commit and completion are three separate platform events.
  *
- * It is the library's behaviour, so it is a constructor collaborator of the honest importer rather than a
- * lever on it. The default is the ordinary answer: the change runs, it lands, and the completion reports
- * success. The photo-library mock's [ImportScript] scripts the other answers (a refusal, a hold, a failure reported
- * after the commit). Each member answers `null` to proceed or a message to fail with.
+ * It is the library's behaviour, so it is a constructor collaborator of the in-memory library rather than a lever on
+ * it. The default is the ordinary answer: the change runs, it lands, and the completion reports success. The
+ * photo-library mock's [ImportScript] scripts the other answers (a refusal, a hold, a failure reported after the
+ * commit). Each member answers `null` to proceed or a message to fail with.
  */
 interface LibraryChangeAnswers {
     /** Before the change block runs. A message refuses the change: no marker, no asset. */

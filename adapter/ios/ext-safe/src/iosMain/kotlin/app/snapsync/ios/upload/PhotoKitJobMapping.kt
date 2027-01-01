@@ -40,10 +40,10 @@ enum class UploadJobState { SUCCEEDED, FAILED, CANCELLED, PENDING, REGISTERED, U
  * `PHAssetResourceUploadJobState` → [UploadJobState].
  *
  * All five states the SDK declares are named. The `else` therefore means exactly one thing — a value no SDK header
- * carries — and maps to [UploadJobState.UNKNOWN], kept apart from `PENDING` since phase 11f so a guess reads as a
- * guess. The declared set is pinned at build time by `:test:architecture`'s platform-vocabulary pin, so a case Apple
- * adds fails the Kotlin/Native bump rather than reaching a device untaught. The `else` cannot be removed: cinterop
- * renders `NS_ENUM` as a typealias over `NSInteger`, never a Kotlin `enum class`.
+ * carries — and maps to [UploadJobState.UNKNOWN], kept apart from `PENDING` so that a guess reads as a guess. The
+ * declared set is pinned at build time by `:test:architecture`'s platform-vocabulary pin, so a case Apple adds fails
+ * the Kotlin/Native bump rather than reaching a device untaught. The `else` cannot be removed: cinterop renders
+ * `NS_ENUM` as a typealias over `NSInteger`, never a Kotlin `enum class`.
  */
 fun photoKitJobState(state: PHAssetResourceUploadJobState): UploadJobState = when (state) {
     PHAssetResourceUploadJobStateSucceeded -> UploadJobState.SUCCEEDED
@@ -55,7 +55,7 @@ fun photoKitJobState(state: PHAssetResourceUploadJobState): UploadJobState = whe
 }
 
 /**
- * The URL a job's stored destination names — what the upload services resolve its ledger row by — or null when the OS
+ * The URL a job's stored destination names — what the data layer resolves its ledger row by — or null when the OS
  * answered no destination. [destination] is nullable on purpose (see this file's KDoc).
  */
 @OptIn(ExperimentalForeignApi::class)
@@ -79,9 +79,9 @@ fun NSURLRequest?.contentTypeHeader(): String? {
 
 /**
  * The outcome of `creationRequestForJobWithDestination`, from the error it reported (`null` = created).
- * `PHPhotosErrorLimitExceeded` is the system's in-flight job cap — the services defer the remainder. Measured inside
- * the extension (SE2, iOS 26.6.2, 2026-10-12, `OsUploadQueue@IOS_DEVICE_PHOTOKIT_EXT.rec`): 200 jobs in flight, the
- * 201st refused with 3307. No API declares it. Any other error means the job was **not** created.
+ * `PHPhotosErrorLimitExceeded` is the system's in-flight job cap — the core defers the remainder. Measured inside the
+ * extension (SE2, iOS 26.6.2, 2026-10-12, `OsUploadQueue@IOS_DEVICE_PHOTOKIT_EXT.rec`): 200 jobs in flight, the 201st
+ * refused with 3307. No API declares it. Any other error means the job was **not** created.
  */
 fun createResultFor(errorCode: Long?): CreateOutcome = when (errorCode) {
     null -> CreateOutcome.CREATED

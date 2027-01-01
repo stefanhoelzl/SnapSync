@@ -145,7 +145,7 @@ class AndroidPushTest {
         val started = TimeSource.Monotonic.markNow()
         SnapSyncMessagingService().onMessageReceived(message)
         released.join()
-        assertEquals(EVENT, messages.single().first, "the payload is handed over whole; model's codec reads the event")
+        assertEquals(EVENT, messages.single().first, "the payload is handed over whole; the core reads its event")
         assertTrue(
             started.elapsedNow().inWholeMilliseconds < AndroidPushNotifications.MESSAGE_BUDGET_MILLIS,
             "released, not timed out",

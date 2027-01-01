@@ -1,11 +1,11 @@
 // `:adapter:ios:app-only` (`docs/architecture.md`): iOS adapters only the MAIN APP process
-// links — placed by linkage. Two reference app-only OS surfaces outright (`BGTaskScheduler`);
-// the others are app-process-bound by identity or need: `IosUrlSessionUploadPlatform` and
-// `IosDownload` own background-`URLSession` ids the OS reattaches to the app process across relaunch (a second,
-// extension-side claimant of an OS-held session identity must be structurally impossible), `IosPhotoLibraryImporter`
-// is the download feature's import writer, and `PhotoLibraryPermission` requests authorization where the system sheet
-// can present. Keeping them out of `:adapter:ios:ext-safe` keeps the extension binary lean and the extension-safety
-// gate scoped to code the appex can actually contain.
+// links — placed by linkage. Some reference app-only OS surfaces outright (`BGTaskScheduler`, `UIApplication`); the
+// others are app-process-bound by identity or need: `IosUrlSessionUploadPlatform` and `IosDownload` own
+// background-`URLSession` ids the OS reattaches to the app process across relaunch (a second, extension-side claimant
+// of an OS-held session identity must be structurally impossible), `IosPhotoLibraryImporter` writes received photos
+// into the library, and `PhotoLibraryPermission` requests authorization where the system sheet can present. Keeping
+// them out of `:adapter:ios:ext-safe` keeps the extension binary lean and the extension-safety gate scoped to code
+// the appex can actually contain.
 
 import app.snapsync.buildlogic.rigEnabled
 
@@ -47,7 +47,7 @@ kotlin {
             implementation(project(":adapter:generic:motionphoto"))
             api(project(":core:ports"))
             api(project(":core:inbound"))
-            // The shared PhotoKit discovery walk (IosDiscovery) the URLSession tier reuses.
+            // The shared PhotoKit reader (`IosGalleryReader`) the app's `IosGallery` delegates to.
             api(project(":adapter:ios:ext-safe"))
             implementation(libs.coroutines.core)
             // The date formatting adapter's wall-clock values.
@@ -61,7 +61,6 @@ kotlin {
             // contracts over the grant-aware composition production calls.
             implementation(project(":test:contracts"))
             implementation(project(":core:composition:app"))
-            // The transfer contracts record into the real ledger, which is a service over the `Databases` adapter.
         }
     }
 }

@@ -12,7 +12,7 @@ import app.snapsync.contracts.verify
 import app.snapsync.ports.PlatformDeviceId
 import kotlin.test.Test
 
-/** iOS and the JVM offer no stable id this app may use: the identity service then mints a random one. */
+/** iOS and the JVM offer no stable id this app may use: `MintingDeviceIdentity` then mints a random one. */
 class NoPlatformDeviceIdContractTest {
 
     private val binding = object : Binding<PlatformDeviceIdState, PlatformDeviceId> {

@@ -25,10 +25,10 @@ import kotlin.test.assertTrue
  * containment argument. The directory is injected: an `xctest` host carries no App-Group entitlement,
  * so the production default would only ever exercise the unavailable branch.
  *
- * What matters here is the **three-state read**, not the file format. `resolveOrMint`'s ordering is
- * built on absence and unavailability being different answers — absence may mint, failure may never —
- * and a store that blurred them would reintroduce, on this target, the fault the whole port exists to
- * prevent: a process that mints a second identity because it could not read the first.
+ * What matters here is the **three-state read**, not the file format. The device identity's resolution
+ * (`MintingDeviceIdentity`) is built on absence and unavailability being different answers — absence may mint,
+ * failure may never — and a store that blurred them would reintroduce, on this target, the fault the whole port
+ * exists to prevent: a process that mints a second identity because it could not read the first.
  */
 class AppGroupFileSecureStoreTest {
 
@@ -50,8 +50,7 @@ class AppGroupFileSecureStoreTest {
         assertIs<SecureStoreRead.Found>(read)
         assertEquals("11111111-0000-4000-8000-000000000002", read.value)
         // The file is written CompleteUntilFirstUserAuthentication like every other App-Group file, so
-        // this is the honest answer — and it is what keeps `resolveOrMint` from ever asking for a
-        // migration this store cannot perform.
+        // this is the honest answer.
         assertEquals(StoredProtection.BACKGROUND_READABLE, read.protection)
     }
 

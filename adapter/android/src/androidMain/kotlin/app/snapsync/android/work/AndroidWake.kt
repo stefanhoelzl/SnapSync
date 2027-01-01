@@ -86,16 +86,16 @@ import kotlin.time.toJavaDuration
  *   first to end. A request while both have started asks nothing: the waiting one is the next delivery.
  *
  * Both entry ports ([WakeWorker], [WakeJobService]) live on the process's one composition. Each finds this adapter
- * through [registration], set when the composition [listen]s in `Application.onCreate`, which Android runs before any
- * worker or job. Each holds its run open until the core releases the wake's [Completion]. The run being stopped (the
- * worker's `onStopped`, the job's `onStopJob`, either way its coroutine cancelled) IS the operating system's expiry:
- * the completion's expiry action runs, and the core stops cooperatively.
+ * through [registration], set when the composition calls [inbound] in `Application.onCreate`, which Android runs
+ * before any worker or job. Each holds its run open until the core releases the wake's [Completion]. The run being
+ * stopped (the worker's `onStopped`, the job's `onStopJob`, either way its coroutine cancelled) IS the operating
+ * system's expiry: the completion's expiry action runs, and the core stops cooperatively.
  *
  * - **Force-stop.** Android cancels every job, both schedulers' alike, until the app is next opened. Then WorkManager
  *   reschedules the heartbeat, and the opening's re-arm requests the library-change wake again.
  * - **Reboot.** A content-URI job cannot be persisted, so a reboot drops the library-change wake. The heartbeat,
  *   which WorkManager re-registers at boot, re-arms it on its next run. Until then, a new photo waits for that run
- *   (a decision of this phase, 2026-11-08).
+ *   (decided 2026-11-08).
  */
 @NeverAnswers(
     Never(member = "schedule", answer = "ScheduleResult.Unsupported"),
@@ -142,10 +142,10 @@ class AndroidWake(context: Context, private val log: Log = Log("wake")) : Wake {
             .apply { constrain(trigger) }
             .build()
         val policy = if (id in running) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE
-        // Awaited: WorkManager enqueues asynchronously, so answering before it registered the request missed an
-        // enqueue that failed later. `Scheduled` now means the platform holds the request.
-        // Suspended for, never blocked on: the caller is often the main thread, and WorkManager runs its operations
-        // one at a time. Behind a burst of other work, a blocking wait here froze the app into an ANR (SNAPSYNC-40).
+        // Awaited: WorkManager enqueues asynchronously, so answering before it registered the request would miss an
+        // enqueue that fails later. `Scheduled` means the platform holds the request. Suspended for, never blocked
+        // on: the caller is often the main thread, and WorkManager runs its operations one at a time. Behind a burst
+        // of other work, a blocking wait here freezes the app into an ANR (SNAPSYNC-40).
         work.enqueueUniqueWork(nameOf(id), policy, request).await()
         return ScheduleResult.Scheduled
     }

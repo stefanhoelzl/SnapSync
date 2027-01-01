@@ -13,8 +13,8 @@ import platform.Photos.PHPhotoLibrary
  *
  * It lives here, in the module the extension links, because the extension needs it too: its cycle withholds
  * under anything but a full grant, and the app-only permission adapter — which also presents the picker and opens
- * Settings — imports UIKit and PhotosUI, which the extension-safety gate forbids. `Photos` is allowed, so the
- * mapping moved and the app-only adapter delegates to it: one mapping, not a copy that could drift.
+ * Settings — imports UIKit and PhotosUI, which the extension-safety gate forbids. `Photos` is allowed, so the mapping
+ * is here and the app-only adapter delegates to it: one mapping, not a copy that could drift.
  *
  * A status read, never a request: it can present no dialog.
  */

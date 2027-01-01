@@ -51,11 +51,9 @@ internal object SystemBackgroundTimeApi : BackgroundTimeApi {
  * **The expiration handler only requests the stop.** Apple calls it *"shortly before the app's remaining background
  * time reaches 0"*, on the main thread, and expects it back promptly; so it invokes the core's `onExpiry` — which
  * requests a cooperative stop and returns — and returns itself. The adapter does not end the task; the core does,
- * through [BackgroundTimeHold.end], and it does so **at once, from inside that same `onExpiry`**: it requests the
- * tail's stop, releases the OS handler it guards and ends the hold without waiting for the unit in flight, which runs
- * on until iOS suspends the process (every unit is a safe retry). That is Apple's own recipe — end the task inside
- * the handler — and it leaves nothing for the watchdog to decide: a task not ended *"before time expires"* gets the
- * app killed (decision record `changes/own-work-per-wake`, D4 as amended at apply).
+ * through [BackgroundTimeHold.end], once the run's cancellation has unwound or its short grace (`EXPIRY_GRACE`) has
+ * run out, whichever is first. The grace is bounded because a task not ended *"before time expires"* gets the app
+ * killed.
  *
  * **A refusal is an immediate expiry.** `beginBackgroundTask` answers `UIBackgroundTaskInvalid` when the app may
  * not run in the background — its time is already up. That is reported through `onExpiry`, before [begin] returns,

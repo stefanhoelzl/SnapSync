@@ -69,10 +69,10 @@ internal object SystemShareSheetApi : ShareSheetApi {
  * adapter, because presenting UI and `UIApplication` are app-only API and an extension has nothing to present over or
  * leave from.
  *
- * Every member names the **main queue** itself: the container invokes these commands from an Orbit intent on
- * `Dispatchers.Default`, and UIKit asserts the main queue (`dispatch_assert_queue`) — presenting off-main traps with
- * SIGTRAP. Naming the lane here keeps the adapter correct for any caller, not only the commands declared on that
- * lane (law "Dispatcher lanes are fixed by the composition").
+ * Every member names the **main queue** itself: the core runs these commands on the composition's lane, which is not
+ * the main thread, and UIKit asserts the main queue (`dispatch_assert_queue`) — presenting off-main traps with
+ * SIGTRAP. Naming the lane here keeps the adapter correct for any caller, not only for the composition's lane
+ * (`docs/architecture.md`, "Steps and scheduling").
  */
 class IosSystemUi internal constructor(
     private val urls: UrlOpenerApi,

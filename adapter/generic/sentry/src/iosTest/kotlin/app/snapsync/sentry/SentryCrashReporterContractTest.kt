@@ -46,8 +46,8 @@ class SentryCrashReporterContractTest {
         override val adapter = SentryCrashReporter::class
 
         // Not `ACROSS_A_RESTART`: its clause holds a build number given at start to the build the report was captured
-        // under, and sentry-cocoa re-stamps the dist at SEND — so iOS is given none (`model/`'s `crashDist`), and the
-        // crash-time build rides in the crash report itself (a belief, documented on the reporter).
+        // under, and sentry-cocoa re-stamps the dist at SEND — so iOS is given none (`ReportingBuild.reporting`), and
+        // the crash-time build rides in the crash report itself (a belief, documented on the reporter).
         override val reaches = setOf(
             CrashReporterState.NOT_STARTED,
             CrashReporterState.STARTED,

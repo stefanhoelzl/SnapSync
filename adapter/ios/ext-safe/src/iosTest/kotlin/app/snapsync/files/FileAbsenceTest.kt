@@ -11,12 +11,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The ⑥ classifier: absence is the not-found error class **only** (capability
- * `photo-sharing`).
+ * The absence classifier: absence is the not-found error class **only** (capability `delivery`).
  *
- * These assertions used to live in `:core`'s `commonTest`, where they compared integer literals
- * against integer literals and could not fail — a JVM run has no `NSCocoaErrorDomain` to disagree
- * with. Here they name Apple's own constants, so the suite fails if a value ever moves under us.
+ * A JVM run could only compare integer literals against integer literals, with no `NSCocoaErrorDomain` to disagree
+ * with. Here the assertions name Apple's own constants, so the suite fails if a value ever moves under us.
  */
 class FileAbsenceTest {
 
@@ -29,9 +27,8 @@ class FileAbsenceTest {
 
     @Test
     fun `the not-found codes are still the values this classifier was written against`() {
-        // The pin the commonTest version was really making, now against the real symbols: if Apple
-        // renumbers these, the classifier's `else -> false` would start reading a genuinely missing
-        // file as unreadable, and the device would defer forever instead of leaving.
+        // The pin against the real symbols: if Apple renumbers these, the classifier's `else -> false` would start
+        // reading a genuinely missing file as unreadable, and the device would defer forever instead of leaving.
         assertTrue(NSFileReadNoSuchFileError == 260L)
         assertTrue(NSFileNoSuchFileError == 4L)
     }

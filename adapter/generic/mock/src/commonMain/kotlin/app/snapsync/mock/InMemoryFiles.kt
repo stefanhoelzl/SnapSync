@@ -10,10 +10,10 @@ import app.snapsync.ports.Files
 
 /**
  * The honest in-memory [Files]: one map of path → bytes per area, the maps being the caller's own cells (initial
- * state by constructor, per the fake-honesty rule). An area mapped to `null` is unreachable — every operation
- * answers [FileResult.AreaUnavailable] — and a path in [denied] is a present file this process may not touch,
- * answering [FileResult.Denied] and never absence. While [seal] is on every area is unreachable: a device not unlocked
- * since it restarted, whose files iOS keeps closed.
+ * state by constructor). An area mapped to `null` is unreachable — every operation answers
+ * [FileResult.AreaUnavailable] — and a path in [denied] is a present file this process may not touch, answering
+ * [FileResult.Denied] and never absence. While [seal] is on every area is unreachable: a device not unlocked since it
+ * restarted, whose files iOS keeps closed.
  */
 internal class InMemoryFiles(
     private val areas: Map<FileArea, MutableMap<String, ByteArray>?>,

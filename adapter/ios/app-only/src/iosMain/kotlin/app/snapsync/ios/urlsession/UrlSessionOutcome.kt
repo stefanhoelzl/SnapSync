@@ -6,18 +6,14 @@ import platform.Foundation.NSError
 
 /**
  * The app-driven tier's **outcome vocabulary** — how a delivered `URLSession` completion reads as an upload job's
- * terminal state, the counterpart of `PhotoKitJobMapping.kt`'s state mapping. What that state then means for the ledger
- * is the upload services' (phase 11f).
+ * terminal state, the counterpart of `PhotoKitJobMapping.kt`'s state mapping. What that state then means for the
+ * ledger is the data layer's.
  *
- * Tier asymmetry is this project's recurring failure mode: the rejoin reconciliation, the direction
- * gate and the membership read each shipped on one upload tier and not the other (see
- * `docs/architecture.md` §11). A decision that is tested on the PhotoKit tier and welded to a delegate
- * callback on this one is the same asymmetry in a smaller form, so both tiers' decisions move out
- * together.
+ * Tier asymmetry is this project's recurring failure mode (see `docs/architecture.md` §11): a decision that is tested
+ * on the PhotoKit tier and welded to a delegate callback on this one is that asymmetry in a small form, so both
+ * tiers' decisions are functions a test calls.
  *
- * What stays in `IosUrlSessionUploadPlatform`: the lock, the in-flight registry, byte staging, the
- * orphan sweep, and the session/delegate lifecycle. Their correctness is concurrency and filesystem
- * behaviour, which extraction does not make more provable.
+ * What stays in `IosUrlSessionUploadPlatform` is the session's lifecycle, its in-flight limit and its drain reports.
  *
  * Decision record: `changes/archive/2026-08-09-extract-upload-platform-mappings` (design D3).
  */

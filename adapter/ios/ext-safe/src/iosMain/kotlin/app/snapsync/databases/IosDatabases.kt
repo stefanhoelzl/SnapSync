@@ -32,9 +32,8 @@ import kotlin.concurrent.Volatile
  * [basePath] is the container, resolved once: the production constructor looks it up when the adapter is
  * built — a path resolve, not I/O, so building the composition still opens nothing — and a test passes a
  * directory it owns, because a bundle-less test binary has no App-Group entitlement. `null` is a build without
- * that entitlement: every open then answers [DbOpen.Failed] naming it. Before this port the store factories
- * crashed the process there instead; a store that cannot be reached now fails where it is used, which every
- * caller of a store already handles.
+ * that entitlement: every open then answers [DbOpen.Failed] naming it, so a store that cannot be reached fails where
+ * it is used, which every caller of a store handles.
  *
  * **Placement is the failure to guard.** The base path travels through the driver's `onConfiguration` into
  * `extendedConfig.basePath`, a nested copy whose failure mode is not an error but a database opened *somewhere
@@ -54,8 +53,8 @@ import kotlin.concurrent.Volatile
  * **What the other process committed arrives as a Darwin notification** ([DarwinCommits]): each commit through an
  * opened driver posts the database's notification, and each opened driver observes it, delivering a notice that is
  * not its own commit to [DatabaseHandlers.onChangedElsewhere]. One open per database per process is the shape
- * production has (the storage services keep theirs): two opens in one process are two connections, and each would
- * hear the other's commits as another process's.
+ * production has (the data layer keeps its open): two opens in one process are two connections, and each would hear
+ * the other's commits as another process's.
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosDatabases(private val basePath: String?) : Databases {

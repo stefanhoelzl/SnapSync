@@ -30,10 +30,11 @@ import java.nio.file.Files as Nio
  * relative path may exist in both.
  *
  * **Error mapping is the load-bearing part**, as on iOS: only a definite not-found answers [FileResult.NotFound]; the
- * permission class answers [FileResult.Denied]; anything else [FileResult.Failed]. A read of the config file
- * misclassified as not-found is a false leave, with no error anywhere. So every operation goes through `java.nio.file`,
- * never `java.io`: `FileInputStream` and `RandomAccessFile` answer a file this process may not read with a
- * `FileNotFoundException` — the permission failure dressed as absence — where NIO throws `AccessDeniedException`.
+ * permission class answers [FileResult.Denied]; anything else [FileResult.Failed]. The core acts on absence: an older
+ * build's membership file misread as not-found is a false leave, with no error anywhere. So every operation goes
+ * through `java.nio.file`, never `java.io`: `FileInputStream` and `RandomAccessFile` answer a file this process may
+ * not read with a `FileNotFoundException` — the permission failure dressed as absence — where NIO throws
+ * `AccessDeniedException`.
  *
  * Writes are atomic (a temp file beside the target, then a rename) and create missing parent directories. There is no
  * locked-device read to arrange: the app is not direct-boot aware, so no code of it runs before the first unlock.

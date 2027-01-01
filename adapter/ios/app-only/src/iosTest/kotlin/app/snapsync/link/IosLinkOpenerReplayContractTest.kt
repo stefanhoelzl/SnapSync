@@ -24,8 +24,8 @@ import kotlin.test.Test
  * per recording, because the restriction is a precondition a person sets between the two runs.
  *
  * This is what keeps the store button working: an adapter that stops asking iOS through
- * `openURL:options:completionHandler:` — the deprecated one-argument form it used until 2026-09-23 answered
- * `false` and opened nothing — reads `Diverged`. Re-record on the device (the `rig-channel` runbook).
+ * `openURL:options:completionHandler:` — the deprecated one-argument form answers `false` and opens nothing — reads
+ * `Diverged`. Re-record on the device (the `rig-channel` runbook).
  */
 class IosLinkOpenerReplayContractTest {
 

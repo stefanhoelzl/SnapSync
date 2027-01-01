@@ -42,11 +42,11 @@ import io.sentry.kotlin.multiplatform.protocol.Breadcrumb
  * keeps the port's contract true regardless.
  *
  * **What is asserted, and what is only believed.** `CrashReporterContract` (`:test:contracts`) runs this class, over
- * the real SDK, against a loopback ingest, on the iOS simulator test executable and on the Android emulator. One claim
- * has no host and stays a belief: that the global-scope tags ride a crash delivered on a LATER launch after a real
- * process death — a reading of sentry-cocoa's source
- * (`changes/archive/2026-07-29-add-release-and-process-to-crash-reports`) on iOS, and on Android the cache-and-restart
- * clause `RESTART_CACHED_EVENT_KEEPS_ITS_BUILD` rather than a crash.
+ * the real SDK, against a loopback ingest, on the iOS simulator test executable and on the Android emulator. One
+ * claim no clause asserts: that the global-scope tags ride a crash delivered on a LATER launch after a real process
+ * death (the process-death clause asserts the report, not its tags). On iOS it rests on a reading of sentry-cocoa's
+ * source (`changes/archive/2026-07-29-add-release-and-process-to-crash-reports`), on Android on the cache-and-restart
+ * clause `RESTART_CACHED_EVENT_KEEPS_ITS_BUILD`.
  */
 class SentryCrashReporter : CrashReporter {
 
