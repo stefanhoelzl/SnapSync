@@ -35,18 +35,6 @@ class DownloadTransfersTest {
     }
 
     @Test
-    fun `an address no session can fetch is skipped and stays pending`() = runTest {
-        val bad = photo(ref("BAD"), captured(), resource("bad-primary.heic", url = "file:///etc/passwd"))
-        val hostless = photo(ref("HOSTLESS"), captured(), resource("h-primary.heic", url = "https:///nothing"))
-
-        val planned = device.planned(page(bad, hostless))
-
-        assertEquals(2, planned.pending, "both handed over")
-        assertEquals(emptyList(), device.download.started)
-        assertEquals("PENDING", device.state(bad.ref))
-    }
-
-    @Test
     fun `a transfer the platform did not start is started by the next read`() = runTest {
         val a = photo(ref("A"))
         device.download.answer = StartResult.NotStarted

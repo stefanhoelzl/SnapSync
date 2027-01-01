@@ -103,7 +103,7 @@ class WalkAndListingTest {
     @Test
     fun `what the backend lists for this device settles its in-flight rows`() = runTest {
         world.joined()
-        world.tier.create(world.event, world.discovered(), SessionWorld.From)
+        world.tier.create(world.contributor, world.discovered(), SessionWorld.From)
         world.transport.answer = {
             json(
                 200,

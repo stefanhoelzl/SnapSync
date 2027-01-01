@@ -12,6 +12,7 @@ import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.sharing.SelectionPolicy
 import app.snapsync.domain.sharing.Sharing
+import app.snapsync.domain.upload.Contributor
 import app.snapsync.domain.upload.UploadPass
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.inbound.Field.Companion.of
@@ -23,12 +24,12 @@ private val log = Log("SettlePresentedJobs")
 sealed interface Presented {
     /**
      * The pass may create: every retry the queue offers and every failure it holds bytes for is judged by the
-     * membership's [policy] now — a membership that shares nothing refuses them all.
+     * membership's [policy] now, and sent as [contributor] — a membership that shares nothing refuses them all.
      */
-    class Judged(val policy: SelectionPolicy) : Presented
+    class Judged(val contributor: Contributor, val policy: SelectionPolicy) : Presented
 
-    /** This process may not create: record and acknowledge what the queue presents, and create nothing. */
-    data object Withheld : Presented
+    /** This process may not create: record and acknowledge what the queue presents for [event], and create nothing. */
+    class Withheld(val event: EventId) : Presented
 }
 
 /**
@@ -45,18 +46,18 @@ class SettlePresentedJobs(
     private val rows: OwnUploadRows,
 ) {
     @EntryPointCall
-    suspend operator fun invoke(event: EventId, presented: Presented): UploadPass = when (presented) {
-        is Presented.Judged -> judged(event, presented.policy)
-        Presented.Withheld -> UploadPass.CAUGHT_UP.also { drain.drain(event) }
+    suspend operator fun invoke(presented: Presented): UploadPass = when (presented) {
+        is Presented.Judged -> judged(presented.contributor, presented.policy)
+        is Presented.Withheld -> UploadPass.CAUGHT_UP.also { drain.drain(presented.event) }
     }
 
-    private suspend fun judged(event: EventId, policy: SelectionPolicy): UploadPass {
-        val offered = drain.offered(event)
+    private suspend fun judged(contributor: Contributor, policy: SelectionPolicy): UploadPass {
+        val offered = drain.offered(contributor.event)
         val sharedOffered = shared(policy, offered.map { it.row })
-        offered.forEach { retried(event, it, it.row.key.asset in sharedOffered) }
-        val recreatable = drain.drain(event).mapNotNull { recreatable(event, it) }
+        offered.forEach { retried(contributor, it, it.row.key.asset in sharedOffered) }
+        val recreatable = drain.drain(contributor.event).mapNotNull { recreatable(contributor.event, it) }
         val sharedFailed = shared(policy, recreatable.map { it.first })
-        return recreated(event, recreatable.filter { (row) -> row.key.asset in sharedFailed })
+        return recreated(contributor, recreatable.filter { (row) -> row.key.asset in sharedFailed })
     }
 
     /** The photos among [rows] the membership shares now: none when it shares nothing, else what its policy admits. */
@@ -65,17 +66,24 @@ class SettlePresentedJobs(
         Sharing.SHARES_NOTHING -> emptySet()
     }
 
-    private suspend fun retried(event: EventId, offered: OfferedRetry, shared: Boolean) = when (shared) {
-        true -> log.i("offered retry re-pointed", "key" of offered.row.key, "answer" of tier.retry(event, offered))
+    private suspend fun retried(contributor: Contributor, offered: OfferedRetry, shared: Boolean) = when (shared) {
+        true -> log.i(
+            "offered retry re-pointed",
+            "key" of offered.row.key,
+            "answer" of tier.retry(contributor, offered),
+        )
         false -> {
-            drain.decline(event, offered)
+            drain.decline(contributor.event, offered)
             log.i("offered retry declined — the photo is no longer shared", "key" of offered.row.key)
         }
     }
 
-    private suspend fun recreated(event: EventId, returned: List<Pair<UploadRow.Discovered, SendFrom>>): UploadPass {
+    private suspend fun recreated(
+        contributor: Contributor,
+        returned: List<Pair<UploadRow.Discovered, SendFrom>>,
+    ): UploadPass {
         for ((row, from) in returned) {
-            when (val outcome = JobOutcome.of(tier.create(event, row, from))) {
+            when (val outcome = JobOutcome.of(tier.create(contributor, row, from))) {
                 JobOutcome.GoesOn -> Unit
                 is JobOutcome.EndsPass -> return outcome.pass
             }

@@ -20,14 +20,14 @@ class LostTransfersTest {
         joined()
         var told: FinishedAnswer? = null
         session.beforeAnswering = { tag -> told = ends.finished(event, SessionEnd(tag, failure)) }
-        tier.create(event, discovered(asset), SessionWorld.From)
+        tier.create(contributor, discovered(asset), SessionWorld.From)
         session.beforeAnswering = {}
         return told!!
     }
 
     private suspend fun SessionWorld.sent(asset: String = "A1"): String {
         joined()
-        tier.create(event, discovered(asset), SessionWorld.From)
+        tier.create(contributor, discovered(asset), SessionWorld.From)
         return tag(asset)
     }
 
@@ -60,7 +60,7 @@ class LostTransfersTest {
         val world = SessionWorld()
         world.endsAtOnce(failure = TransferFailure("network"))
         world.lost.returned(world.event)
-        world.tier.create(world.event, world.row() as UploadRow.Discovered, SessionWorld.From)
+        world.tier.create(world.contributor, world.row() as UploadRow.Discovered, SessionWorld.From)
 
         world.lost.returned(world.event)
 

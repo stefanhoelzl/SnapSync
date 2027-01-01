@@ -1,6 +1,5 @@
 package app.snapsync.domain.event
 
-import app.snapsync.domain.device.DeviceId
 import app.snapsync.domain.membership.Membership
 
 /** How one upload goes up. Never plaintext into an encrypted event, and never sealed for another event than its own. */
@@ -8,8 +7,8 @@ sealed interface SealVerdict {
     /** A plain event's: the bytes as the library holds them. */
     data object Plain : SealVerdict
 
-    /** An encrypted event's: sealed under its [key], bound to the resource as [device] shares it. */
-    class Sealed(val key: IdentifiedKey, val device: DeviceId) : SealVerdict
+    /** An encrypted event's: sealed under its [key]. */
+    class Sealed(val key: IdentifiedKey) : SealVerdict
 
     /** Nothing goes up now, [because] — the next cycle asks again. */
     class Withheld(val because: Because) : SealVerdict {
@@ -22,37 +21,34 @@ sealed interface SealVerdict {
 
             /** The event's key is not kept. */
             KEY_LOST,
-
-            /** This device cannot name itself now, and a sealed file is bound to it. */
-            DEVICE_UNKNOWN,
         }
     }
 
     companion object {
         /**
          * How bytes bound for [sendingTo] — the event the cycle's requests address — go up, given the [membership]
-         * held, what its key slot holds ([fact]) and this device's id ([device], `null` when it cannot be read).
+         * held and what its key slot holds ([fact]).
          */
-        fun of(membership: Membership?, sendingTo: EventId, fact: KeyRead, device: DeviceId?): SealVerdict =
+        fun of(membership: Membership?, sendingTo: EventId, fact: KeyRead): SealVerdict =
             when (membership) {
                 null -> Withheld(Withheld.Because.NOT_JOINED)
-                else -> sending(membership.event, sendingTo, fact, device)
+                else -> sending(membership.event, sendingTo, fact)
             }
 
-        private fun sending(joined: Event, sendingTo: EventId, fact: KeyRead, device: DeviceId?): SealVerdict =
+        private fun sending(joined: Event, sendingTo: EventId, fact: KeyRead): SealVerdict =
             when (joined.id == sendingTo) {
-                true -> joined(joined.encryption, fact, device)
+                true -> joined(joined.encryption, fact)
                 false -> Withheld(Withheld.Because.NOT_JOINED)
             }
 
-        private fun joined(encryption: Encryption, fact: KeyRead, device: DeviceId?): SealVerdict =
+        private fun joined(encryption: Encryption, fact: KeyRead): SealVerdict =
             when (encryption) {
-                is Encryption.Encrypted -> keyed(KeyPresence.of(encryption, fact), device)
+                is Encryption.Encrypted -> keyed(KeyPresence.of(encryption, fact))
                 is Encryption.Plain -> Plain
             }
 
-        private fun keyed(presence: KeyPresence.Needed, device: DeviceId?): SealVerdict = when (presence) {
-            is KeyPresence.Held -> device?.let { Sealed(presence.key, it) } ?: Withheld(Withheld.Because.DEVICE_UNKNOWN)
+        private fun keyed(presence: KeyPresence.Needed): SealVerdict = when (presence) {
+            is KeyPresence.Held -> Sealed(presence.key)
             is KeyPresence.Unknown -> Withheld(Withheld.Because.KEY_UNREADABLE)
             is KeyPresence.Lost -> Withheld(Withheld.Because.KEY_LOST)
         }

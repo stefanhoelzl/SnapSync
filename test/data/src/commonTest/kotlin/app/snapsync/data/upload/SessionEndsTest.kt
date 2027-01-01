@@ -21,7 +21,7 @@ class SessionEndsTest {
 
     private suspend fun SessionWorld.sent(asset: String = "A1"): String {
         joined()
-        tier.create(event, discovered(asset), SessionWorld.From)
+        tier.create(contributor, discovered(asset), SessionWorld.From)
         return tag(asset)
     }
 

@@ -13,6 +13,7 @@ import app.snapsync.application.upload.WalkOwnPhotos
 import app.snapsync.data.sharing.Contribution
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.membership.Membership
+import app.snapsync.domain.upload.UploadGate
 import app.snapsync.domain.upload.UploadPass
 import app.snapsync.scheduling.Items
 import app.snapsync.scheduling.Next
@@ -30,13 +31,13 @@ class JobCreation(
     private val album: AlbumPlacement,
     private val create: CreateJob,
 ) {
-    suspend fun run(joined: Membership.Active, planned: List<PlannedUpload>, on: Run): UploadPass =
-        Items(planned).untilStopped(end = UploadPass.CAUGHT_UP) { upload -> one(joined, upload, on) }
+    suspend fun run(pass: UploadGate.Run, planned: List<PlannedUpload>, on: Run): UploadPass =
+        Items(planned).untilStopped(end = UploadPass.CAUGHT_UP) { upload -> one(pass, upload, on) }
 
     @OptIn(EntryPointCall::class)
-    private suspend fun one(joined: Membership.Active, upload: PlannedUpload, on: Run): Next<UploadPass> = on.steps {
-        when (val located = required { locate(joined.event.id, upload) }) {
-            is Located.Ready -> required { placedThenCreated(joined, located, on) }
+    private suspend fun one(pass: UploadGate.Run, upload: PlannedUpload, on: Run): Next<UploadPass> = on.steps {
+        when (val located = required { locate(pass.membership.event.id, upload) }) {
+            is Located.Ready -> required { placedThenCreated(pass, located, on) }
             Located.Skipped -> Next.GoOn
         }
     }
@@ -47,12 +48,12 @@ class JobCreation(
      */
     @OptIn(EntryPointCall::class)
     private suspend fun placedThenCreated(
-        joined: Membership.Active,
+        pass: UploadGate.Run,
         located: Located.Ready,
         on: Run,
     ): Next<UploadPass> = on.steps {
-        required { album.place(joined, setOf(located.row.key.asset), on) }
-        when (val outcome = required { create(joined.event.id, located) }) {
+        required { album.place(pass.membership, setOf(located.row.key.asset), on) }
+        when (val outcome = required { create(pass.contributor, located) }) {
             JobOutcome.GoesOn -> Next.GoOn
             is JobOutcome.EndsPass -> Next.Stop(outcome.pass)
         }

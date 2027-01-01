@@ -6,14 +6,12 @@ import app.snapsync.data.backend.EntryPointLabel
 import app.snapsync.data.backend.TokenRead
 import app.snapsync.data.crypto.FileNameCipher
 import app.snapsync.data.crypto.UploadSeal
-import app.snapsync.data.identity.DeviceIdRead
-import app.snapsync.data.identity.DeviceIdentity
 import app.snapsync.data.time.WallClock
 import app.snapsync.data.trust.CachedCredentialStore
 import app.snapsync.domain.asset.CaptureDate
 import app.snapsync.domain.device.DeviceId
-import app.snapsync.domain.event.EventId
 import app.snapsync.domain.trust.BearerToken
+import app.snapsync.domain.upload.Contributor
 import app.snapsync.domain.upload.DestinationPath
 import app.snapsync.domain.upload.Discovery
 import app.snapsync.domain.upload.RowDetail
@@ -43,31 +41,33 @@ class UploadRequests(
     private val exchange: BackendExchange,
     private val credentials: CachedCredentialStore,
     private val credential: Credential,
-    private val identity: DeviceIdentity,
     private val names: FileNameCipher,
     private val clock: WallClock,
 ) {
     /**
-     * [key]'s first upload into [event], described by [detail] — as its event's [seal] says: an encrypted event's
+     * [key]'s first upload as [contributor], described by [detail] — as its event's [seal] says: an encrypted event's
      * seals the photo's name with its bytes.
      */
-    suspend fun first(event: EventId, key: UploadKey, detail: RowDetail, seal: UploadSeal.Goes): RequestBuilt =
-        built(Upload(event, key, detail, seal))
+    suspend fun first(
+        contributor: Contributor,
+        key: UploadKey,
+        detail: RowDetail,
+        seal: UploadSeal.Goes,
+    ): RequestBuilt = built(Upload(contributor, key, detail, seal))
 
     /** [key]'s upload again, after a failure: the token read from its store of record first. */
-    suspend fun retry(event: EventId, key: UploadKey, detail: RowDetail, seal: UploadSeal.Goes): RequestBuilt {
+    suspend fun retry(
+        contributor: Contributor,
+        key: UploadKey,
+        detail: RowDetail,
+        seal: UploadSeal.Goes,
+    ): RequestBuilt {
         credentials.reread()
-        return built(Upload(event, key, detail, seal))
+        return built(Upload(contributor, key, detail, seal))
     }
 
-    private suspend fun built(upload: Upload): RequestBuilt = when (val id = identity.id()) {
-        is DeviceIdRead.Ok -> proven(upload, id.value)
-        DeviceIdRead.Absent -> RequestBuilt.NoIdentity
-        is DeviceIdRead.Unavailable -> RequestBuilt.IdentityUnreadable(id.detail)
-    }
-
-    private suspend fun proven(upload: Upload, device: DeviceId): RequestBuilt = when (val token = gated()) {
-        is TokenRead.Held -> RequestBuilt.Built(request(upload, device, token.token))
+    private suspend fun built(upload: Upload): RequestBuilt = when (val token = gated()) {
+        is TokenRead.Held -> RequestBuilt.Built(request(upload, token.token))
         TokenRead.None -> RequestBuilt.Unverified("no proof is held, and this process could obtain none")
         is TokenRead.Unavailable -> RequestBuilt.Unverified(token.detail)
     }
@@ -78,11 +78,11 @@ class UploadRequests(
         is TokenRead.Held, is TokenRead.Unavailable -> read
     }
 
-    private suspend fun request(upload: Upload, device: DeviceId, token: BearerToken): BuiltRequest {
+    private suspend fun request(upload: Upload, token: BearerToken): BuiltRequest {
         val key = upload.key
         val path = Routes.UploadResource.path(
-            upload.event.value,
-            device.value,
+            upload.contributor.event.value,
+            upload.contributor.device.value,
             key.asset.value,
             ResourceRoleText.of(key.role),
             nameOf(upload),
@@ -90,7 +90,7 @@ class UploadRequests(
         val url = exchange.url(path)
         val headers = mapOf("Content-Type" to upload.detail.contentType) + exchange.transferHeaders() +
             delivery(upload.detail) + mapOf("Authorization" to "Bearer ${token.secret}")
-        return BuiltRequest(url, headers, Destinations.pathOf(url), device)
+        return BuiltRequest(url, headers, Destinations.pathOf(url), upload.contributor.device)
     }
 
     /**
@@ -106,7 +106,12 @@ class UploadRequests(
     }
 
     /** One upload's request, as its tier asks for it. */
-    private class Upload(val event: EventId, val key: UploadKey, val detail: RowDetail, val seal: UploadSeal.Goes)
+    private class Upload(
+        val contributor: Contributor,
+        val key: UploadKey,
+        val detail: RowDetail,
+        val seal: UploadSeal.Goes,
+    )
 
     /**
      * The delivery record's facts of this upload (decision record `changes/delivery-record`, D3): when the photo was
@@ -134,12 +139,6 @@ class UploadRequests(
 /** What building an upload's request came to. */
 sealed interface RequestBuilt {
     class Built(val request: BuiltRequest) : RequestBuilt
-
-    /** This process holds no device id and may not mint one: nothing can be addressed to this device. */
-    data object NoIdentity : RequestBuilt
-
-    /** The device id could not be read now (a locked device). [detail] is diagnostics only. */
-    data class IdentityUnreadable(val detail: String) : RequestBuilt
 
     /**
      * This phone holds no proof it is a genuine SnapSync app, and could obtain none now — or its proof could not be

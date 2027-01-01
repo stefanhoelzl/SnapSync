@@ -23,10 +23,10 @@ import app.snapsync.domain.event.KeyMaterial
 import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
+import app.snapsync.domain.upload.Contributor
 import app.snapsync.feature.support.RecordingFiles
 import app.snapsync.feature.support.SharedStore
 import app.snapsync.feature.support.TestEventKeys
-import app.snapsync.feature.support.testIdentity
 import app.snapsync.format.EncryptedFileFormat
 import app.snapsync.format.EventKeyText
 import app.snapsync.format.HeadRead
@@ -87,7 +87,7 @@ class EncryptedTransfersTest {
         val keys = TestEventKeys(crypto, inMemorySecureStore()).also { k -> linkKey?.let(k::keep) }
         val membership = MembershipRepository(SharedStore().apply { persist(joined(keyId)) }.db)
         val cipher = FileCipher(crypto, files)
-        val sealing = UploadSealing(membership, keys.store, testIdentity(id), cipher)
+        val sealing = UploadSealing(membership, keys.store, cipher)
         val opening = DownloadOpening(membership, keys.store, cipher, files)
 
         /**
@@ -128,7 +128,11 @@ class EncryptedTransfersTest {
 
     /** How [device] seals the one photo's primary for the event. */
     private fun sealOf(device: Device) =
-        device.sealing.sealFor(testEventId(EVENT), testAssetId(ASSET), ResourceRole.PRIMARY)
+        device.sealing.sealFor(
+            Contributor(testEventId(EVENT), DeviceId.parse(device.id)!!),
+            testAssetId(ASSET),
+            ResourceRole.PRIMARY,
+        )
 
     private fun adFor(device: String) = EncryptedFileFormat.associatedData(
         FileBinding(EventId.parse(EVENT)!!, DeviceId.parse(device)!!, AssetId.parse(ASSET)!!, ResourceRole.PRIMARY),

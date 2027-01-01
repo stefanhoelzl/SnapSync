@@ -83,8 +83,8 @@ class UploadGraph(
     /** The member's admitted photos as this process last counted or walked them — the joined screen's total `N`. */
     val admitted: AdmittedPhotos = AdmittedPhotos()
     val resources: OwnPhotoResources = OwnPhotoResources(photos)
-    val requests: UploadRequests = UploadRequests(exchange, credentials, credential, identity, names, clock)
-    val sealing: UploadSealing = UploadSealing(membership, keys, identity, cipher)
+    val requests: UploadRequests = UploadRequests(exchange, credentials, credential, names, clock)
+    val sealing: UploadSealing = UploadSealing(membership, keys, cipher)
     val gate: UploadGateRead =
         UploadGateRead(records, PassEntryRead(rows, membership, identity, keys), host, admission, received)
     val contribute: DeriveContribution = DeriveContribution(photos)

@@ -3,7 +3,7 @@ package app.snapsync.application.upload
 import app.snapsync.application.EntryPointCall
 import app.snapsync.data.upload.CreateAnswer
 import app.snapsync.data.upload.UploadTier
-import app.snapsync.domain.event.EventId
+import app.snapsync.domain.upload.Contributor
 import app.snapsync.domain.upload.UploadPass
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.inbound.Field.Companion.of
@@ -39,8 +39,8 @@ sealed interface JobOutcome {
  */
 class CreateJob(private val tier: UploadTier) {
     @EntryPointCall
-    suspend operator fun invoke(event: EventId, located: Located.Ready): JobOutcome {
-        val answer = tier.create(event, located.row, located.from)
+    suspend operator fun invoke(contributor: Contributor, located: Located.Ready): JobOutcome {
+        val answer = tier.create(contributor, located.row, located.from)
         logged(located.row, answer)
         return JobOutcome.of(answer)
     }

@@ -1,7 +1,6 @@
 package app.snapsync.domain.event
 
 import app.snapsync.domain.album.AlbumChoice
-import app.snapsync.domain.device.DeviceId
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.Share
 import app.snapsync.domain.sharing.CaptureCeiling
@@ -24,7 +23,6 @@ class SealVerdictsTest {
 
     private val id = EventKeyId("0011223344556677")
     private val key = IdentifiedKey(EventKey.of(ByteArray(EventKey.LENGTH) { 1 })!!, id)
-    private val device = DeviceId.parse("7c9e6679-7425-40de-944b-e07fc1f90ae7")!!
     private val other = EventId.parse("1c9e6679-7425-40de-944b-e07fc1f90ae7")!!
 
     private val share = Share(
@@ -44,45 +42,40 @@ class SealVerdictsTest {
     private val event = anEvent().id
 
     @Test
-    fun `an encrypted event's upload is sealed under its key, as this device`() {
-        val sealed = assertIs<SealVerdict.Sealed>(SealVerdict.of(encrypted, event, KeyRead.Kept(key), device))
+    fun `an encrypted event's upload is sealed under its key`() {
+        val sealed = assertIs<SealVerdict.Sealed>(SealVerdict.of(encrypted, event, KeyRead.Kept(key)))
         assertSame(key, sealed.key)
-        assertEquals(device, sealed.device)
         assertEquals(
             SealVerdict.Plain,
-            SealVerdict.of(plain, event, KeyRead.Absent, null),
+            SealVerdict.of(plain, event, KeyRead.Absent),
             "a plain one's as it is",
         )
     }
 
     @Test
-    fun `nothing goes up without the key, the device, or the membership of the event the bytes go to`() {
+    fun `nothing goes up without the key, or the membership of the event the bytes go to`() {
         fun because(verdict: SealVerdict) = assertIs<SealVerdict.Withheld>(verdict).because
         assertEquals(
             SealVerdict.Withheld.Because.KEY_UNREADABLE,
-            because(SealVerdict.of(encrypted, event, KeyRead.Unreadable, device)),
+            because(SealVerdict.of(encrypted, event, KeyRead.Unreadable)),
         )
         assertEquals(
             SealVerdict.Withheld.Because.KEY_LOST,
-            because(SealVerdict.of(encrypted, event, KeyRead.Absent, device)),
-        )
-        assertEquals(
-            SealVerdict.Withheld.Because.DEVICE_UNKNOWN,
-            because(SealVerdict.of(encrypted, event, KeyRead.Kept(key), null)),
+            because(SealVerdict.of(encrypted, event, KeyRead.Absent)),
         )
         assertEquals(
             SealVerdict.Withheld.Because.NOT_JOINED,
-            because(SealVerdict.of(null, event, KeyRead.Absent, device)),
+            because(SealVerdict.of(null, event, KeyRead.Absent)),
             "a leave mid-cycle",
         )
         assertEquals(
             SealVerdict.Withheld.Because.NOT_JOINED,
-            because(SealVerdict.of(encrypted, other, KeyRead.Kept(key), device)),
+            because(SealVerdict.of(encrypted, other, KeyRead.Kept(key))),
             "a cycle that outlived its membership: a switch to another event",
         )
         assertEquals(
             SealVerdict.Withheld.Because.NOT_JOINED,
-            because(SealVerdict.of(plain, other, KeyRead.Absent, device)),
+            because(SealVerdict.of(plain, other, KeyRead.Absent)),
             "never plaintext to an event left behind, whatever the new one is",
         )
     }

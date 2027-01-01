@@ -1,13 +1,11 @@
 package app.snapsync.data.upload
 
-import app.snapsync.application.membership.FixedIdentity
 import app.snapsync.data.FakeClient
 import app.snapsync.data.Held
 import app.snapsync.data.backend.Credential
 import app.snapsync.data.backend.TokenRead
 import app.snapsync.data.crypto.FileNameCipher
 import app.snapsync.data.crypto.UploadSeal
-import app.snapsync.data.identity.DeviceIdRead
 import app.snapsync.data.token
 import app.snapsync.data.trust.CachedCredentialStore
 import app.snapsync.data.walkClock
@@ -16,6 +14,7 @@ import app.snapsync.domain.asset.CaptureDate
 import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.time.Timestamp
 import app.snapsync.domain.trust.BearerToken
+import app.snapsync.domain.upload.Contributor
 import app.snapsync.domain.upload.Discovery
 import app.snapsync.domain.upload.RowDetail
 import app.snapsync.domain.upload.UploadKey
@@ -59,12 +58,11 @@ class UploadRequestsTest {
     }
 
     private val held = Held(token = token(30))
-    private val identity = FixedIdentity(DeviceIdRead.Ok(device, DeviceIdRead.Via.READ))
+    private val contributor = Contributor(event, device)
     private val requests = UploadRequests(
         FakeClient().exchange(),
         held.store,
         Gated(held.store),
-        identity,
         FileNameCipher(fakeCrypto()),
         walkClock,
     )
@@ -73,7 +71,7 @@ class UploadRequestsTest {
 
     @Test
     fun `a first upload is addressed to the event, this device, the asset and its role, carrying the token`() = runTest {
-        val request = built(requests.first(event, key, detail, UploadSeal.Plain))
+        val request = built(requests.first(contributor, key, detail, UploadSeal.Plain))
 
         val path = "/events/${event.value}/files/devices/${device.value}/A1/live"
         assertEquals("${FakeClient.BASE}$path?filename=IMG_0001.MOV", request.url)
@@ -90,7 +88,7 @@ class UploadRequestsTest {
         val dated = RowDetail(CaptureDate.Dated(taken), "image/heic", "IMG_0001.HEIC", found)
 
         val request = withContext(Trigger.of("OnUploadSessionEvents")) {
-            built(requests.first(event, key, dated, UploadSeal.Plain))
+            built(requests.first(contributor, key, dated, UploadSeal.Plain))
         }
 
         assertEquals("2026-07-14T09:00:00Z", request.headers["x-snapsync-taken"])
@@ -105,7 +103,7 @@ class UploadRequestsTest {
         runTest {
             val request = built(
                 requests.first(
-                    event,
+                    contributor,
                     key,
                     RowDetail(
                         CaptureDate.Undated,
@@ -119,7 +117,7 @@ class UploadRequestsTest {
                     UploadSeal.Plain,
                 ),
             )
-            val bare = built(requests.first(event, key, detail, UploadSeal.Plain))
+            val bare = built(requests.first(contributor, key, detail, UploadSeal.Plain))
 
             assertEquals(null, request.headers["x-snapsync-taken"])
             assertEquals(null, request.headers["x-snapsync-discovered-by"])
@@ -132,7 +130,14 @@ class UploadRequestsTest {
     @Test
     fun `a row that records no file name is named by its key, whose extension is the same`() = runTest {
         val request =
-            built(requests.first(event, key, RowDetail(CaptureDate.Undated, "video/quicktime", ""), UploadSeal.Plain))
+            built(
+                requests.first(
+                    contributor,
+                    key,
+                    RowDetail(CaptureDate.Undated, "video/quicktime", ""),
+                    UploadSeal.Plain,
+                ),
+            )
 
         assertEquals(true, request.url.endsWith("?filename=A1-live.mov"))
     }
@@ -142,21 +147,21 @@ class UploadRequestsTest {
         val empty = Held().store
         val attesting = Gated(empty, obtains = token(31))
         val app =
-            UploadRequests(FakeClient().exchange(), empty, attesting, identity, FileNameCipher(fakeCrypto()), walkClock)
+            UploadRequests(FakeClient().exchange(), empty, attesting, FileNameCipher(fakeCrypto()), walkClock)
         assertEquals(
             "Bearer ${token(31)}",
-            built(app.first(event, key, detail, UploadSeal.Plain)).headers["Authorization"],
+            built(app.first(contributor, key, detail, UploadSeal.Plain)).headers["Authorization"],
         )
         assertEquals(1, attesting.asked, "the app attests on the spot")
 
         val dropOnly = Gated(empty)
         val extension =
-            UploadRequests(FakeClient().exchange(), empty, dropOnly, identity, FileNameCipher(fakeCrypto()), walkClock)
+            UploadRequests(FakeClient().exchange(), empty, dropOnly, FileNameCipher(fakeCrypto()), walkClock)
         assertIs<RequestBuilt.Unverified>(
-            extension.first(event, key, detail, UploadSeal.Plain),
+            extension.first(contributor, key, detail, UploadSeal.Plain),
             "no request without a proof",
         )
-        assertIs<RequestBuilt.Unverified>(extension.retry(event, key, detail, UploadSeal.Plain))
+        assertIs<RequestBuilt.Unverified>(extension.retry(contributor, key, detail, UploadSeal.Plain))
     }
 
     @Test
@@ -171,36 +176,29 @@ class UploadRequestsTest {
             FakeClient().exchange(),
             held.store,
             unreadable,
-            identity,
             FileNameCipher(fakeCrypto()),
             walkClock,
         )
 
-        assertEquals(RequestBuilt.Unverified("keychain locked"), locked.first(event, key, detail, UploadSeal.Plain))
+        assertEquals(
+            RequestBuilt.Unverified("keychain locked"),
+            locked.first(contributor, key, detail, UploadSeal.Plain),
+        )
         assertEquals(0, unreadable.asked)
     }
 
     @Test
     fun `a retry carries the token the other process renewed since`() = runTest {
-        requests.first(event, key, detail, UploadSeal.Plain)
+        requests.first(contributor, key, detail, UploadSeal.Plain)
         held.record.setToken(app.snapsync.data.bearer(token(29)))
 
         assertEquals(
             "Bearer ${token(30)}",
-            built(requests.first(event, key, detail, UploadSeal.Plain)).headers["Authorization"],
+            built(requests.first(contributor, key, detail, UploadSeal.Plain)).headers["Authorization"],
         )
         assertEquals(
             "Bearer ${token(29)}",
-            built(requests.retry(event, key, detail, UploadSeal.Plain)).headers["Authorization"],
+            built(requests.retry(contributor, key, detail, UploadSeal.Plain)).headers["Authorization"],
         )
-    }
-
-    @Test
-    fun `nothing is built for a device whose id this process cannot read or may not mint`() = runTest {
-        identity.read = DeviceIdRead.Absent
-        assertEquals(RequestBuilt.NoIdentity, requests.first(event, key, detail, UploadSeal.Plain))
-
-        identity.read = DeviceIdRead.Unavailable("locked")
-        assertEquals(RequestBuilt.IdentityUnreadable("locked"), requests.retry(event, key, detail, UploadSeal.Plain))
     }
 }
