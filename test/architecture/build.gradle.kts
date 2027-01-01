@@ -136,7 +136,7 @@ val guardedSources = listOf(
     "build/deployment.properties",
     // The contracts module, whose top level holds no list of exceptions (`ClauseCoversTest`), and its recordings.
     "test/contracts/**",
-    // The migration chains (`MigrationPinTest`).
+    // The migration chains (`MigrationPinTest`), and the files of queries that docs name (`NamesExistTest`).
     "core/data/src/commonMain/sqldelight/**/*.sqm",
     "core/data/src/commonMain/sqldelight/**/*.sq",
     "config/detekt/*.yml",
