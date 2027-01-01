@@ -37,8 +37,8 @@ class IosBuildInfo(
     private val deployment by lazy {
         if (bundle == NSBundle.mainBundle) DeploymentValues.main else DeploymentValues.of(bundle)
     }
-    override val appVersion: String by lazy { appMarketingVersion() }
-    override val buildNumber: String by lazy { bundleValue("CFBundleVersion") }
+    override val appVersion: String by lazy { appMarketingVersion(bundle) }
+    override val buildNumber: String by lazy { bundleValue(bundle, "CFBundleVersion") }
     override val uploadHost: String by lazy { bakedUploadBase(deployment) }
     override val store: StoreListing? by lazy { bakedAppStoreUrl(deployment)?.let { StoreListing(APP_STORE, it) } }
     override val pushEnvironment: String by lazy { bakedApnsEnv(deployment) }
@@ -57,8 +57,9 @@ class IosBuildInfo(
     override val processId: String? by lazy { bundle.bundleIdentifier?.takeIf { it.isNotBlank() } }
 }
 
-/** A key of the process's own bundle, `?` when it carries none — never Kotlin's `"null"`, which reads as a value. */
-private fun bundleValue(key: String): String = NSBundle.mainBundle.objectForInfoDictionaryKey(key) as? String ?: "?"
+/** A key of [bundle], `?` when it carries none — never Kotlin's `"null"`, which reads as a value. */
+private fun bundleValue(bundle: NSBundle, key: String): String =
+    bundle.objectForInfoDictionaryKey(key) as? String ?: "?"
 
 /**
  * The hardware identifier — e.g. `iPhone12,8` — from `uname()`, not the UI framework's model: this module is linked by

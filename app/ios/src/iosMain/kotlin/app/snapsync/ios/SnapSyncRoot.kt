@@ -21,10 +21,12 @@ import app.snapsync.files.IosFiles
 import app.snapsync.gallery.IosGallery
 import app.snapsync.gallery.IosGalleryReader
 import app.snapsync.http.KtorHttpTransport
+import app.snapsync.http.darwinHttpClient
 import app.snapsync.identity.NoPlatformDeviceId
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ios.qos.newUserInitiatedLane
+import app.snapsync.ios.registry.extensionRegistry as platformExtensionRegistry
 import app.snapsync.ios.urlsession.BackgroundSessions
 import app.snapsync.ios.urlsession.IosUrlSessionUploadPlatform
 import app.snapsync.ios.urlsession.UPLOAD_SESSION_ID
@@ -35,7 +37,6 @@ import app.snapsync.logging.IosThreadLabel
 import app.snapsync.logging.PublicNSLogSink
 import app.snapsync.logging.appLogDestination
 import app.snapsync.logging.neverBlockOnStdio
-import app.snapsync.membership.darwinHttpClient
 import app.snapsync.metrics.MetricKitProcessMetrics
 import app.snapsync.network.IosNetworkMonitor
 import app.snapsync.permission.PhotoLibraryPermission
@@ -56,7 +57,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import platform.Foundation.NSUserActivity
-import app.snapsync.ios.registry.extensionRegistry as platformExtensionRegistry
 
 /**
  * The iOS composition root (D7): a single app-lifetime singleton that assembles the real live

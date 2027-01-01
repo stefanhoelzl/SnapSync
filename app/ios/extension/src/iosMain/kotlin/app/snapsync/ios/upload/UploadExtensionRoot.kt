@@ -16,6 +16,7 @@ import app.snapsync.extension.IosExtensionHost
 import app.snapsync.files.IosFiles
 import app.snapsync.gallery.IosGalleryReader
 import app.snapsync.http.KtorHttpTransport
+import app.snapsync.http.darwinHttpClient
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.keychain.platformSecureStore
@@ -24,7 +25,6 @@ import app.snapsync.logging.IosThreadLabel
 import app.snapsync.logging.PublicNSLogSink
 import app.snapsync.logging.extensionLogDestination
 import app.snapsync.logging.neverBlockOnStdio
-import app.snapsync.membership.darwinHttpClient
 import app.snapsync.metrics.NoProcessMetrics
 import app.snapsync.network.IosNetworkMonitor
 import app.snapsync.preferences.IosPreferences

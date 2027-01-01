@@ -1,6 +1,6 @@
 package app.snapsync.logging
 
-import app.snapsync.engine.LEDGER_APP_GROUP
+import app.snapsync.config.APP_GROUP
 import app.snapsync.format.DeviceLogText
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -51,7 +51,7 @@ fun documentsDirectory(): String? =
 /** The shared App Group container, or `null` when the entitlement is missing or unprovisioned. */
 fun appGroupDirectory(): String? =
     NSFileManager.defaultManager
-        .containerURLForSecurityApplicationGroupIdentifier(LEDGER_APP_GROUP)
+        .containerURLForSecurityApplicationGroupIdentifier(APP_GROUP)
         ?.path
 
 /** The app process's log destination: its own `Documents/`[DeviceLogText.APP_LOG]. */

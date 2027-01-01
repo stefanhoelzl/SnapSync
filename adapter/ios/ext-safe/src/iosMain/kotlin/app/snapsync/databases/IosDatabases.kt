@@ -4,7 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
-import app.snapsync.engine.LEDGER_APP_GROUP
+import app.snapsync.config.APP_GROUP
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
@@ -61,7 +61,7 @@ class IosDatabases(private val basePath: String?) : Databases {
 
     /** Production: the shared App-Group container (a secondary constructor, not a default — `docs/architecture.md`). */
     constructor() : this(
-        NSFileManager.defaultManager.containerURLForSecurityApplicationGroupIdentifier(LEDGER_APP_GROUP)?.path,
+        NSFileManager.defaultManager.containerURLForSecurityApplicationGroupIdentifier(APP_GROUP)?.path,
     )
 
     private val log = Log("databases")
@@ -84,7 +84,7 @@ class IosDatabases(private val basePath: String?) : Databases {
     override fun open(name: String, schema: SqlSchema<QueryResult.Value<Unit>>, readOnly: Boolean): DbOpen {
         val base = basePath
             ?: return DbOpen.Failed(
-                "App Group container '$LEDGER_APP_GROUP' unavailable — the application-groups entitlement is " +
+                "App Group container '$APP_GROUP' unavailable — the application-groups entitlement is " +
                     "missing or unprovisioned",
             )
         if (readOnly && !NSFileManager.defaultManager.fileExistsAtPath("$base/$name")) return DbOpen.Missing

@@ -2,7 +2,7 @@ package app.snapsync.preferences
 
 import app.snapsync.annotations.Never
 import app.snapsync.annotations.NeverAnswers
-import app.snapsync.engine.LEDGER_APP_GROUP
+import app.snapsync.config.APP_GROUP
 import app.snapsync.ports.PrefRead
 import app.snapsync.ports.Preferences
 import app.snapsync.ports.WriteOutcome
@@ -29,7 +29,7 @@ import platform.Foundation.NSUserDefaults
 class IosPreferences(suiteName: String) : Preferences {
 
     /** Production: the App Group's suite (a secondary constructor, not a default — `docs/architecture.md`). */
-    constructor() : this(LEDGER_APP_GROUP)
+    constructor() : this(APP_GROUP)
 
     private val defaults = NSUserDefaults(suiteName = suiteName)
 

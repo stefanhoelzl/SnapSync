@@ -1,6 +1,6 @@
 package app.snapsync.rig
 
-import app.snapsync.engine.LEDGER_APP_GROUP
+import app.snapsync.config.APP_GROUP
 import app.snapsync.levers.ContainerCensus
 import app.snapsync.levers.DiskCensus
 import app.snapsync.levers.DiskTally
@@ -22,7 +22,7 @@ import platform.Foundation.NSNumber
  */
 fun diskCensus(depth: Int, largest: Int): DiskCensus = DiskCensus(
     shared = census(
-        NSFileManager.defaultManager.containerURLForSecurityApplicationGroupIdentifier(LEDGER_APP_GROUP)?.path,
+        NSFileManager.defaultManager.containerURLForSecurityApplicationGroupIdentifier(APP_GROUP)?.path,
         depth,
         largest,
     ),

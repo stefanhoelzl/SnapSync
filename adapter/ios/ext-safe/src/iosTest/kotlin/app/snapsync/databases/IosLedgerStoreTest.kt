@@ -1,4 +1,4 @@
-package app.snapsync.engine
+package app.snapsync.databases
 
 import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
@@ -6,7 +6,6 @@ import app.snapsync.data.store.StoreWrite
 import app.snapsync.data.upload.OwnUploadRows
 import app.snapsync.data.upload.RowRead
 import app.snapsync.data.upload.UploadRowsReset
-import app.snapsync.databases.IosDatabases
 import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.upload.MintsStoredBytes
 import app.snapsync.domain.upload.StoredBytes

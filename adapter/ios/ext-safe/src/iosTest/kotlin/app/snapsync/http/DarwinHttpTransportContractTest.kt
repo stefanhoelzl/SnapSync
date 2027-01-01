@@ -1,4 +1,4 @@
-package app.snapsync.membership
+package app.snapsync.http
 
 import app.snapsync.contracts.Binding
 import app.snapsync.contracts.BindingKind
@@ -10,7 +10,6 @@ import app.snapsync.contracts.HttpTransportState
 import app.snapsync.contracts.TransportUnderTest
 import app.snapsync.contracts.proxy.recorded
 import app.snapsync.contracts.verify
-import app.snapsync.http.KtorHttpTransport
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.toKString
 import platform.posix.getenv
