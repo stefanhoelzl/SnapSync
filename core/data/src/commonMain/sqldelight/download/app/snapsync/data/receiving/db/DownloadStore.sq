@@ -164,8 +164,8 @@ WHERE sourceDeviceId = :sourceDeviceId
 -- resource content and consumed the staged file, so there is nothing left to retry with and every later
 -- trigger would spend a photo-library transaction rediscovering that.
 --
--- GUARDED on the row still being non-terminal, for the same reason its two siblings are: the completion
--- callback that reaches this runs on the platform's own queue and takes no lock, so a row adjudication
+-- GUARDED on the row still being non-terminal, as its two siblings are: a completion callback runs on
+-- the platform's own queue and takes no lock, so a row that callback or an adjudication
 -- has already settled must not be overwritten. NOT guarded on the marker, because this write's precondition
 -- is that no asset was created — the marker is already cleared by the failure completion, and requiring it
 -- would match nothing.
@@ -189,7 +189,7 @@ WHERE sourceDeviceId = :sourceDeviceId
 -- its verdict, while `recordCreatedLocalId` matching nothing means the row was DELETED and the asset it is
 -- about to create will have no suppression handle at all.
 --
--- It replaces a marker-scoped read the caller used to take before writing. That pair was never atomic
+-- A marker-scoped read before the write would not answer it: that pair is not atomic
 -- against the photo library's completion callback, which writes from the platform's own queue and takes no
 -- lock; asking the database what it just did, in the same transaction, is.
 changedRows:
@@ -234,15 +234,15 @@ SELECT a.createdLocalId FROM downloadAsset a
 JOIN eventRef e ON e.sourceDeviceId = a.sourceDeviceId AND e.sourceAssetId = a.sourceAssetId
 WHERE e.eventId = :eventId AND a.state = 'IMPORTED' AND a.createdLocalId IS NOT NULL;
 
--- The download projection's three counts in ONE statement, so they come from one snapshot of the
--- database rather than three reads taken at different instants (capability `receiving-photos`; the
+-- The download projection's counts in ONE statement, so they come from one snapshot of the
+-- database rather than several reads taken at different instants (capability `receiving-photos`; the
 -- `sync-status` group requires each of its members to be internally consistent). SQLite evaluates the
--- whole SELECT in a single implicit transaction, so the three subqueries cannot disagree with each other.
--- The same three counts, scoped to ONE event's rows — plus the photos whose every file is staged and that are not yet
--- settled in the library (`importing`: bytes here, the import still to run or running), every foreign row of the
--- event (`known`) and what the others declared to it (`othersDeclared`), what the received total counts: the joined
--- screen's received count and download arrow
--- (capability `sync-status`, "The joined screen counts the photos shared and received").
+-- whole SELECT in a single implicit transaction, so the subqueries cannot disagree with each other.
+-- Scoped to ONE event's rows: imported, still arriving, in flight, the photos whose every file is staged and that
+-- are not yet settled in the library (`importing`: bytes here, the import still to run or running), every foreign
+-- row of the event (`known`) and what the others declared to it (`othersDeclared`), what the received total counts:
+-- the joined screen's received count and download arrow (capability `sync-status`, "The joined screen counts the
+-- photos shared and received").
 projectionCountsForEvent:
 SELECT
   (SELECT COUNT(*) FROM downloadAsset a JOIN eventRef e USING (sourceDeviceId, sourceAssetId)
@@ -271,7 +271,7 @@ SELECT
      WHERE e.eventId = :eventId) AS known,
   (SELECT othersDeclared FROM unionCursor WHERE eventId = :eventId) AS othersDeclared;
 
--- The same counts over EVERY event this device has held — the diagnostics' and the reset's census, never
+-- The same counts over EVERY event this device has held — the bug report's census, never
 -- the screen's.
 projectionCounts:
 SELECT
@@ -296,7 +296,7 @@ SELECT
 -- `UNIMPORTABLE` is prunable, and that follows the invariant stated above rather than breaking it: such a
 -- row carries no marker, so it is holding no asset out of the upload universe and there is nothing to
 -- destroy by deleting it. A rejoin re-plans the ref, re-downloads it, fails once more and settles again —
--- one transaction per membership, not one per trigger, which is the bound this change is buying.
+-- one transaction per membership, not one per trigger.
 selectPrunableAssets:
 SELECT sourceDeviceId, sourceAssetId FROM downloadAsset
 WHERE state != 'IMPORTED' AND createdLocalId IS NULL;
@@ -351,7 +351,7 @@ WHERE NOT EXISTS (
 
 -- Insert a new pending resource, or — on a re-plan of an existing one — refresh its `url` and `eventId` ONLY while
 -- it is not yet staged (stagedPath IS NULL), so the address the latest read named supersedes an older one for work
--- still pending (a url is the backend's stable address now; a plan made under a presigned one is replaced, and a
+-- still pending (a url is the backend's stable address, which replaces a presigned one an older plan holds, and a
 -- plan another event's read made is re-pointed at this event's bytes). A staged row is left untouched (no
 -- re-download); the other fields are immutable per resourceKey.
 upsertResource:
@@ -446,11 +446,11 @@ WHERE a.state = 'IMPORTED' AND r.stagedPath IS NOT NULL;
 selectResourcePaths:
 SELECT sourceDeviceId, sourceAssetId, resourceKey, eventId, stagedPath FROM downloadResource;
 
--- The staged files of ONE asset, for the prune to return as it drops that asset's row. There is no
--- "paths of every prunable row" read any more: it was taken before the delete, at a different instant, over
+-- Why the prune reads the stranded paths after its deletes, in the same transaction: a read of the
+-- prunable rows' paths before the delete would be taken at a different instant, over
 -- a store the platform's change and completion blocks mutate without taking any lock — so a marker cleared
--- in that gap turned a row the read had protected into a row the prune deleted, leaving its files on disk
--- with nothing referencing them, unfindable and surviving relaunch. The prune now reads and deletes inside
+-- in that gap would turn a row the read protected into a row the prune deletes, leaving its files on disk
+-- with nothing referencing them, unfindable and surviving relaunch. The prune reads and deletes inside
 -- one transaction and returns what it stranded.
 -- The staged files of resource rows whose ASSET row is already gone — read after the prune's deletes, so
 -- it names exactly the files those deletes stranded rather than the ones a pre-delete snapshot predicted.

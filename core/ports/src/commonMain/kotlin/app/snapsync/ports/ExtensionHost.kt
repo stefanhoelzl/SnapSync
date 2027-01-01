@@ -11,7 +11,7 @@ import app.snapsync.inbound.Inbound
  *
  * One external system, deciding nothing: what an invocation runs is the composition's handler, and the adapter only
  * hands its answer back to the platform in the platform's own form. An event port, registered once by the extension's
- * composition — the extension has no host zone — before the operating system first invokes it.
+ * composition — the extension shows no screen — before the operating system first invokes it.
  */
 interface ExtensionHost : EventPort<ExtensionHandlers>
 

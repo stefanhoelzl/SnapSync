@@ -53,9 +53,8 @@ interface DeviceIdentity {
             DeviceId.parse(text)?.let { DeviceIdRead.Ok(it, via) } ?: DeviceIdRead.Unavailable(otherwise)
 
         /**
-         * Each process logs the id it resolved — the two processes are supposed to print the same id, and when they did
-         * not,
-         * for nine hours in July, only this line would have said so.
+         * Each process logs the id it resolved — the two processes are supposed to print the same id, and when they
+         * do not, only this line says so.
          */
         internal fun logged(read: DeviceIdRead) = when (read) {
             is DeviceIdRead.Ok -> LOG.unlabelled.i("device identity", "id" of read.value, "via" of read.via)

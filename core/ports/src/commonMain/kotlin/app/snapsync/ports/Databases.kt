@@ -15,9 +15,8 @@ import app.snapsync.inbound.Inbound
  * so the app and the upload extension open the same file. The adapter owns that placement and the file
  * protection; the name is the only address that crosses this seam.
  *
- * **Opening is I/O and can fail**, so it is never done at composition: a service opens on first use and caches
- * only an [DbOpen.Opened] (a locked device's failure is retried on the next use rather than fixed for the
- * process).
+ * **Opening is I/O and can fail**, so it is never done at composition: the data layer opens on first use and caches
+ * only an [DbOpen.Opened] (a locked device's failure is retried on the next use rather than fixed for the process).
  *
  * [DbOpen] separates four answers, and conflating two of them is how an unreadable database would be mistaken
  * for an empty one (`docs/architecture.md`, "Errors and containment"):

@@ -4,10 +4,10 @@ import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.ResourceRole
 
 /**
- * One resource's identity, in the upload ledger and in the byte store: the asset it belongs to, its role there, and the
- * extension its bytes are named with. Two resources of one photo (a Live Photo's still and motion) share the asset and
- * differ by role. Its text — `<assetId>-<role>.<ext>` — is the format's (`UploadKeyText`), written once, so the key a
- * row is stored under and the object name the bytes land under cannot drift.
+ * One resource's identity, in the upload ledger and with its transfer: the asset it belongs to, its role there, and
+ * the extension its bytes are named with. Two resources of one photo (a Live Photo's still and motion) share the
+ * asset and differ by role. Its text — `<assetId>-<role>.<ext>` — is the format's (`UploadKeyText`), written once, so
+ * the key a row is stored under and the tag its transfer carries cannot drift.
  */
 @ConsistentCopyVisibility
 data class UploadKey private constructor(val asset: AssetId, val role: ResourceRole, val extension: String) {

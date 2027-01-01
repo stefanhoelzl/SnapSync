@@ -4,9 +4,9 @@ import app.snapsync.domain.time.Timestamp
 import kotlin.jvm.JvmInline
 
 // The EVENT's dates: one role type per date, each holding a [Timestamp], so a date can never be passed as a date it
-// is not. Confusing two of them is a compile error, which is the point: `add-event-date-range` once dropped the
-// ceiling at two of four consumers because `Contribution.Since -> c.cutoff` compiled as readily as the right
-// destructure, and passing an event's start where a membership's floor is wanted silently LOWERS the floor.
+// is not. Confusing two of them is a compile error, which is the point: with one type for all, reading a range's
+// floor and forgetting its ceiling compiles, and passing an event's start where a membership's floor is wanted
+// silently LOWERS the floor.
 
 /**
  * The event's start — host-chosen at creation, immutable, shared by every member. The default a member's

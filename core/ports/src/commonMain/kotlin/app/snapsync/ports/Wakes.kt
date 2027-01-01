@@ -70,6 +70,6 @@ sealed interface ScheduleResult {
     /** The operating system refused it; [detail] is its reason, for the diagnostic line. */
     data class Refused(val detail: String) : ScheduleResult
 
-    /** This platform has no such wake. Not a failure: the services arm every wake on every platform. */
+    /** This platform has no such wake. Not a failure: the app arms every wake on every platform. */
     data object Unsupported : ScheduleResult
 }

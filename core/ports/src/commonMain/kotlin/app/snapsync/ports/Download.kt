@@ -7,7 +7,7 @@ import app.snapsync.inbound.Inbound
 /**
  * **The platform's background downloads**: on iOS a background `URLSession`, which
  * keeps downloading while the app is suspended and relaunches it when a transfer ends. One external system, deciding
- * nothing: whether a finished body may be staged, where it goes and what it means are the download feature's.
+ * nothing: whether a finished body may be staged, where it goes and what it means are decided above it.
  *
  * An event port. What the operating system reports arrives through the [DownloadHandlers] a composition registers
  * once — including for transfers a **previous process** started, which a relaunched process is handed with no memory

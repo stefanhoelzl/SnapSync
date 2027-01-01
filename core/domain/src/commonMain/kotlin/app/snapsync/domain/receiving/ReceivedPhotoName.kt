@@ -7,12 +7,11 @@ package app.snapsync.domain.receiving
  *
  * **Why a name at all.** The platform picks one whether or not we do. `PHAssetCreationRequest`'s
  * `addResource(with:fileURL:options:)` derives the resource's `originalFilename` from the **file URL's last path
- * component** when `options` is `nil` — and the file we hand it is staged under its storage object name,
- * `"<assetId>-<role>.<ext>"` (see `uploadKey`). So a downloaded photo used to land in the library named
- * `03C741F2-…_L0_001-primary.heic`: an internal key shown to the user as the photo's name. (Forcing proof:
- * PhotoKit's documented default for a `nil` options argument; expires only if that default changes.) The
- * sender's name rides the whole way from the uploader's manifest through the union into the download store, so the
- * import supplies it explicitly.
+ * component** when `options` is `nil` — and the file we hand it is staged under its upload key,
+ * `"<assetId>-<role>.<ext>"` (`UploadKeyText`). Left to that default, a received photo lands in the library named
+ * `03C741F2-…_L0_001-primary.heic`: an internal key shown to the user as the photo's name. (Forcing proof: PhotoKit's
+ * documented default for a `nil` options argument; expires only if that default changes.) The sender's name rides the
+ * whole way from the sender's upload through the union into the download store, so the import supplies it explicitly.
  *
  * **Why the mark.** The download store is the only record of which library photos came from SnapSync, and it is
  * deleted with the app. The photo library is not: a reinstalled app joining an event reads the marks of the photos

@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
-/** The transfer ports' own values, as the upload services read them: a case, and the facts it carries. */
+/** The transfer ports' own values, as the data layer reads them: a case, and the facts it carries. */
 class TransferVocabularyTest {
 
     @Test

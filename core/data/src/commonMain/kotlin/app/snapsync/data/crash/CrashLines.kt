@@ -20,7 +20,7 @@ internal class CrashLines(private val channel: CrashChannel, private val label: 
         ),
     )
 
-    /** A line's level as the channel distinguishes it: four levels, `Assert` an error. */
+    /** A line's level as the channel distinguishes it: four levels. */
     private fun level(level: LogLevel): CrashLevel = when (level) {
         LogLevel.DEBUG -> CrashLevel.DEBUG
         LogLevel.INFO -> CrashLevel.INFO

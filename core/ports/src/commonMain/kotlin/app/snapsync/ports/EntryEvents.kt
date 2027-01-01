@@ -29,8 +29,7 @@ sealed interface EntryEvent {
     data class Answered(override val entry: String, override val run: Long, val after: Duration) : EntryEvent
 
     /**
-     * The delivery's work AND every run it started without awaiting have ended, [after] it began — or, for work started
-     * inside the process for no delivery (a membership transition's arm), that work and what it started.
+     * The delivery's work AND every run it started without awaiting have ended, [after] it began.
      */
     data class Done(
         override val entry: String,

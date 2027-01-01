@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.getAndUpdate
 /**
  * Whether the backend is refusing this build as too old, and the version it named — a read-model cell, written by the
  * one place every backend answer passes through ([observe], called by the exchange for every route, the `/attest/…`
- * issuers included), so no service has to remember to report a refusal.
+ * issuers included), so no caller has to remember to report a refusal.
  *
  * A coordination primitive, not authority: nothing durable is written, deliberately — the answer is the backend's
  * current opinion of this build, and the next request re-establishes it. Persisting it could only leave a device stuck

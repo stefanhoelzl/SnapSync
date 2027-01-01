@@ -62,9 +62,9 @@ sealed interface GateRead {
 }
 
 /**
- * **The entry of an upload pass** — before the walk, every hook and any write. Five outcomes, and the difference
- * between two of them is the difference between a settled join and a false leave: an [Unreadable] membership touches
- * nothing, where [NotJoined] is definite.
+ * **The entry of an upload pass** — before the walk, any job and any write. Five outcomes, and the difference between
+ * two of them is the difference between a settled join and a false leave: an [Unreadable] membership touches nothing,
+ * where [NotJoined] is definite.
  */
 sealed interface UploadGate {
     /** The pass stops at the gate: it reads, settles, walks, creates and publishes nothing — and answers [pass]. */

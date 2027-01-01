@@ -7,7 +7,7 @@ import app.snapsync.inbound.Inbound
 /**
  * The app's background transfer session — a background `URLSession`, Android's in-process uploads — which sends a
  * file (or, where [takesResources], a library resource) to a destination and tells the app when each transfer ended.
- * Thin: what an end means for the ledger, and what is staged for it, are the upload services'.
+ * Thin: what an end means for the ledger, and what is staged for it, are decided above it.
  */
 interface TransferSession : Port, EventPort<TransferHandlers> {
     /** Whether [create] also takes a library resource directly; otherwise it sends files only. */

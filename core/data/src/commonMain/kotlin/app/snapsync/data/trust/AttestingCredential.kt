@@ -71,9 +71,9 @@ class AttestingCredential @AppProcessOnly constructor(
     }
 
     /**
-     * Refresh the token if it is due, and publish what that says. Called at every wake (the wake's own use case).
-     * The clear on entry is load-bearing: it comes before the turn, so a caller queued behind a slow refresh clears
-     * the stale verdict when it arrives, not when its turn comes.
+     * Refresh the token if it is due, and publish what that says. Called at every wake (`RefreshAttestation`). The
+     * clear on entry is load-bearing: it comes before the turn, so a caller queued behind a slow refresh clears the
+     * stale verdict when it arrives, not when its turn comes.
      */
     suspend fun refresh(): RefreshRead {
         val ticket = status.attempting()

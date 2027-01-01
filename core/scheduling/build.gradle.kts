@@ -26,5 +26,5 @@ kotlin {
 // (`EntryPointTest`).
 coverage {
     unit()
-    integration() // at the goal since phase 45: time running out in every way a wake can meet it
+    integration() // time running out in every way a wake can meet it
 }

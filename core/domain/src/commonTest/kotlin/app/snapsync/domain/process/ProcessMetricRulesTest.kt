@@ -137,7 +137,7 @@ class ProcessMetricRulesTest {
 
     @Test
     fun `a hang and an exit in one report land in different issues`() {
-        // The first shape titled a hang as an exit (SNAPSYNC-38).
+        // One title for both would file a hang as an exit (SNAPSYNC-38).
         val crossed = crossings(
             report(exit("foregroundExitData", "cumulativeAppWatchdogExitCount", 1), *hangBucket(0, 1, "1689 ms")),
         )

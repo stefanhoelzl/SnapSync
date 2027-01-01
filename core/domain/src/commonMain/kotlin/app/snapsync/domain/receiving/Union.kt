@@ -114,7 +114,7 @@ enum class UnionTrigger(val whole: Boolean) {
     /** A background wake with no push behind it. */
     WAKE(whole = false),
 
-    /** The app came to the foreground: the member is looking, and a whole read heals anything a delta missed. */
+    /** The app came to the foreground, or its network came back: a whole read heals anything a delta missed. */
     FOREGROUND(whole = true),
 
     /** Joining an event. */
@@ -123,7 +123,7 @@ enum class UnionTrigger(val whole: Boolean) {
     /** Photo access became usable: the received photos already in the library are recognised against all of it. */
     GRANT(whole = true),
 
-    /** A settings change began receiving, with no position for a membership that never received. */
+    /** Saved settings, which may begin receiving with no position yet, or a changed mobile-data choice. */
     RECONFIGURE(whole = true),
 
     /** Whether a leaving member had everything — a doubt is a no. */

@@ -73,7 +73,7 @@ class CaptureRangeTest {
 
     @Test
     fun `a whole camera roll is never a range`() {
-        // The promise the old floor kept, now kept by the length: years of photos cannot be one membership's range.
+        // The length keeps this promise: years of photos cannot be one membership's range.
         assertEquals(CaptureRangeVerdict.TooLong, verdict("2001-01-01T00:00:00Z", "2026-07-21T18:00:00Z"))
     }
 

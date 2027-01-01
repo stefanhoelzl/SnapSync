@@ -14,8 +14,8 @@ value class CaptureCutoff(val at: Timestamp)
 
 /**
  * A membership's capture-date **upper** bound (the ceiling): the latest capture date this device contributes, as the
- * member chose it ([CaptureRange]) — it MAY lie after the event's end. The bound `add-event-date-range` dropped at two
- * of four consumers; it reaches every consumer now because they all read the one admitted set.
+ * member chose it ([CaptureRange]) — it MAY lie after the event's end. It reaches every consumer because they all
+ * read the one admitted set: a consumer that applied the bounds itself could drop this one unnoticed.
  */
 @JvmInline
 value class CaptureCeiling(val at: Timestamp)

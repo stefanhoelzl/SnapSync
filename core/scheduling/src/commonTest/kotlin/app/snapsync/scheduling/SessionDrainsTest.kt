@@ -10,9 +10,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * A session's drain reports, counted (capability `sync-status`, "OS completion handlers are released only after their
- * work completes"): a relaunch waits for the first report after the ones it arrived after — however the relaunch's run
- * and the report race to the core.
+ * A session's drain reports, counted: a relaunch waits for the first report after the ones it arrived after — however
+ * the relaunch's run and the report race to the core.
  */
 class SessionDrainsTest {
 

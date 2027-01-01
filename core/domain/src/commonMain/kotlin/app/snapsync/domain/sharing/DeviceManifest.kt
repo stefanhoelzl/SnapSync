@@ -23,7 +23,7 @@ value class ManifestVersion(val value: Long)
  * [version] it was projected under and what it says of the share ([declaration]).
  *
  * Intent, not completion: the backend serves a photo only once every role it declares has landed, which is how it
- * tells "this photo is coming" from "this photo does not exist" — listing only landed resources once offered a
+ * tells "this photo is coming" from "this photo does not exist" — listing only landed resources would offer a
  * half-uploaded Live Photo as a complete still. Deletion needs no second structure: a walk that no longer finds an
  * in-range photo deletes its rows, so it leaves the projection.
  *

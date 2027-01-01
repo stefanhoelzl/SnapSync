@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Whether SnapSync's service is failing this process, as the joined screen's status line tells it while photos
  * wait — a read-model cell written by the one place every
- * backend answer passes through ([observe]), so no feature reports a failure of its own and no two surfaces can
+ * backend answer passes through ([observe]), so no use case reports a failure of its own and no two surfaces can
  * disagree about one outage (decision record `changes/tell-service-faults`, D4).
  *
  * [fault] is the condition the latest answer told of: a failing answer sets it, any answer from a working service —

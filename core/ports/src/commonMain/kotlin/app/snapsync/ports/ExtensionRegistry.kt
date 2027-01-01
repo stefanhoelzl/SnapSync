@@ -7,8 +7,7 @@ package app.snapsync.ports
  *
  * **Always present.** A platform without the mechanism — iOS below 26.1, whose selector would trap; the JVM; Android —
  * answers [RegistrationAnswer.Unsupported] and [RegistrationState.UNSUPPORTED] and asks the operating system nothing.
- * The version check lives inside the iOS adapter, so no root holds an `if` to leave the port unconstructed (phase
- * 11f).
+ * The version check lives inside the iOS adapter, so no root holds an `if` to leave the port unconstructed.
  *
  * What an answer MEANS — the disable→enable ritual, which refusals are routine and which terminal — is the domain's
  * `RegistrationVerdict`, taken by data's `ExtensionRegistrar`.

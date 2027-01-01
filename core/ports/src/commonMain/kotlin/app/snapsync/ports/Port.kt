@@ -2,8 +2,8 @@ package app.snapsync.ports
 
 /**
  * **A port** — a seam an adapter answers for the core (`docs/architecture.md`, "Ports"). Every port interface in this
- * zone extends it, and the composition bundles (`AppPorts`, `ExtensionPorts`, `ProcessPorts`, the device bundles)
- * hold nothing else: a service, a constant, a lambda or a dispatcher handed to a composition is something the
+ * module extends it, and the composition bundles (`AppPorts`, `ExtensionPorts`, `ProcessPorts`, the device bundles)
+ * hold nothing else: a repository, a constant, a lambda or a dispatcher handed to a composition is something the
  * composition could have built itself, or something a port should declare.
  *
  * A marker, deliberately empty. What it buys is a checkable boundary: `PortBundleTest` (`:test:architecture`) fails

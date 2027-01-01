@@ -10,13 +10,13 @@ import kotlin.math.floor
  */
 object PushPayloadText {
     /**
-     * The event the push names — `null` when the payload carries no usable `eventId`: the push then reaches no arm and
-     * the OS completion is still released (a malformed push must never strand the handler).
+     * The event the push names — `null` when the payload carries no usable `eventId`: the push then starts no work
+     * and the OS completion is still released (a malformed push must never strand the handler).
      *
      * An absent `eventId` key and a present-but-not-a-`String` one are both "this push names no event", and both lead
-     * to the identical outcome — no fan-out, handler released (`docs/architecture.md`, "Errors and containment").
-     * There is no third cause: the payload is an already-materialised dictionary, so reading it cannot fail. Nor is the
-     * outcome silent — the entry point logs it before returning.
+     * to the identical outcome — no work, handler released (`docs/architecture.md`, "Errors and containment"). There
+     * is no third cause: the payload is an already-materialised dictionary, so reading it cannot fail. Nor is the
+     * outcome silent — `PushTailLookup`, which the entry point asks, logs the verdict.
      */
     fun eventId(userInfo: Map<Any?, *>): EventId? = (userInfo["eventId"] as? String)?.let(EventId::parse)
 

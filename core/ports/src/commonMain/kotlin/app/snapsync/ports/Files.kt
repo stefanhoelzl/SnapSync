@@ -11,8 +11,8 @@ package app.snapsync.ports
  *
  * Every answer is a [FileResult] that keeps "not there" and "could not look" apart. [FileResult.NotFound] is a
  * definite absence and nothing else: an unreadable file is [FileResult.Denied] or [FileResult.Failed], never
- * absent — a config file read as absent is a leave. A member for which absence is no outcome answers the narrower
- * [FileAccess] (or [FileLocation]), so it cannot say [FileResult.NotFound] at all.
+ * absent — an older build's membership file read as absent would be a leave. A member for which absence is no outcome
+ * answers the narrower [FileAccess] (or [FileLocation]), so it cannot say [FileResult.NotFound] at all.
  *
  * Writes create missing parent directories, replace atomically, and leave the file readable while the device is
  * locked after its first unlock (the upload extension runs there).

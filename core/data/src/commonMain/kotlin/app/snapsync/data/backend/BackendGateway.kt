@@ -7,9 +7,9 @@ import app.snapsync.wire.api.GatedRequest
 import app.snapsync.wire.api.Reply
 
 /**
- * The backend as every need-shaped service reaches it: [BackendExchange] with the device's [credential] attached to
- * every gated request, and the backend's verdict on it answered — only a rejected credential is invalidated, and only
- * that one:
+ * The backend as every repository reaches it: [BackendExchange] with the device's [credential] attached to every
+ * gated request, and the backend's verdict on it answered — only a rejected credential is invalidated, and only that
+ * one:
  *
  * - **The token** is read from [credential] per request, never held: a renewal in the background is picked up by the
  *   next one. One that cannot be read sends nothing: the request is answered as no answer, which every caller retries.
@@ -40,7 +40,7 @@ class BackendGateway(private val exchange: BackendExchange, private val credenti
         is TokenRead.Unavailable -> request.unreachable("the credential could not be read: ${read.detail}")
     }
 
-    /** The open half, for a service that needs both. */
+    /** The open half, for a class that needs both. */
     val open: BackendExchange get() = exchange
 
     /** [request] sent once with [token], answered in its own reply type. */

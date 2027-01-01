@@ -8,8 +8,8 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * How urgently the heartbeat — the timed background wake that keeps the process tail running while the app is closed —
- * is wanted (decision record `changes/timely-background-receiving`, D1–D2).
+ * How urgently the heartbeat — the timed background wake that runs the wake's work while the app is closed — is
+ * wanted (decision record `changes/timely-background-receiving`, D1–D2).
  */
 enum class HeartbeatCadence {
     /** Work remains, or a new photo can only be noticed by looking: wake again soon. */
