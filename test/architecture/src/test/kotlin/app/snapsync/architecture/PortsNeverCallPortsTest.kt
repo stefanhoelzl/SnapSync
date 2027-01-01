@@ -54,14 +54,14 @@ class PortsNeverCallPortsTest {
         // A type of the standard library (`kotlin.time.Clock`), written out or imported, is not the port of the same
         // simple name.
         val standard = STANDARD_IMPORT.findAll(src.text).map { it.groupValues[1] }.toSet()
-        KotlinDecls.constructorParams(ZoneGates.stripComments(src.text))
+        KotlinDecls.constructorParams(LayerGates.stripComments(src.text))
             .filter { !it.type.startsWith("kotlin.") && it.type.removeSuffix("?") !in standard }
             .filter { it.type.removeSuffix("?").substringAfterLast('.').substringBefore('<') in ports }
             .map { "${it.owner}.${it.name}" to "${src.path}:${it.line} (${it.type})" }
     }.toMap()
 
     @Test
-    fun `no adapter holds a port beyond the ones the later phases remove`() {
+    fun `no adapter holds a port beyond the listed ones`() {
         val found = holdings()
         val added = found.keys - remaining.keys
         assertTrue(

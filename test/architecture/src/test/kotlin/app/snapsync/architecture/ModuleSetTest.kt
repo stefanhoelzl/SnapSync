@@ -33,7 +33,7 @@ import kotlin.test.fail
  *
  * The core's split into layers (`:core:*`) is the one place withholding is satisfied by an internal boundary: a
  * module boundary enumerates nothing and cannot be renamed into passivity, unlike a text gate. [`the core declares
- * only permitted zone edges`] pins the precondition for that.
+ * only permitted edges`] pins the precondition for that.
  */
 class ModuleSetTest {
 
@@ -111,7 +111,7 @@ class ModuleSetTest {
     }
 
     @Test
-    fun `the core declares only permitted zone edges`() {
+    fun `the core declares only permitted edges`() {
         // KEPT DELIBERATELY, and not as belt-and-braces. The platform-free guarantee is a COMPILE error
         // ("a core layer cannot name a platform API"), but only because of a precondition the compiler does not
         // check: that no core module declares a project dependency reaching OUT of the core. Adding
@@ -183,9 +183,9 @@ class ModuleSetTest {
         val ruled = permitted.keys.map { ":core:" + it.replace("/", ":") }.toSet()
         val core = includes.filter { it.startsWith(":core:") }.toSet()
         assertEquals(core, ruled, "every core module states the edges its law permits — add the newcomer's above")
-        val problems = permitted.flatMap { (zone, allowed) ->
-            val module = ":core:" + zone.replace("/", ":")
-            val text = ZoneGates.stripComments(read("core/$zone/build.gradle.kts"))
+        val problems = permitted.flatMap { (layer, allowed) ->
+            val module = ":core:" + layer.replace("/", ":")
+            val text = LayerGates.stripComments(read("core/$layer/build.gradle.kts"))
             val tests = testBlocks(text)
             Regex("""(\w+)\(project\(\s*"([^"]+)"\s*\)\)""").findAll(text).mapNotNull { m ->
                 val (configuration, target) = m.destructured
@@ -206,7 +206,7 @@ class ModuleSetTest {
                 }
             }
         }
-        assertTrue(problems.isEmpty(), "core zone dependency violations:\n  " + problems.joinToString("\n  "))
+        assertTrue(problems.isEmpty(), "core layer dependency violations:\n  " + problems.joinToString("\n  "))
     }
 
     @Test
@@ -221,7 +221,7 @@ class ModuleSetTest {
         val ui = includes.filter { it.startsWith(":ui:") }.toSet()
         assertEquals(ui, permitted.keys, "every UI module states the edges its law permits — add the newcomer's above")
         val problems = permitted.flatMap { (module, allowed) ->
-            val text = ZoneGates.stripComments(read(module.removePrefix(":").replace(':', '/') + "/build.gradle.kts"))
+            val text = LayerGates.stripComments(read(module.removePrefix(":").replace(':', '/') + "/build.gradle.kts"))
             val tests = testBlocks(text)
             Regex("""project\(\s*"([^"]+)"\s*\)""").findAll(text)
                 .filterNot { m -> tests.any { m.range.first in it } }

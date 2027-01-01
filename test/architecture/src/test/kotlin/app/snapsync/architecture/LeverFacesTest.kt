@@ -56,7 +56,7 @@ class LeverFacesTest {
         }
     }.toMap()
 
-    private fun migratedTo(face: KClass<*>): List<KClass<*>> =
+    private fun servedAs(face: KClass<*>): List<KClass<*>> =
         face.allSupertypes.mapNotNull { it.classifier as? KClass<*> }.filter { it.qualifiedName in serviceInterfaces }
 
     @Test
@@ -67,18 +67,16 @@ class LeverFacesTest {
     }
 
     @Test
-    fun `every public member of a migrated face is a method of its interface or stood in for`() {
-        val problems = faces.values.filter { migratedTo(it).isNotEmpty() }.flatMap { face ->
-            val methods = migratedTo(face).flatMap { service -> service.members.map { it.name } }.toSet()
+    fun `every public member of a served face is a method of its interface or stood in for`() {
+        val problems = faces.values.filter { servedAs(it).isNotEmpty() }.flatMap { face ->
+            val methods = servedAs(face).flatMap { service -> service.members.map { it.name } }.toSet()
             face.members
                 .filter { it.visibility == KVisibility.PUBLIC && it.name !in ANY_MEMBERS }
                 .map { it.name }
                 .distinct()
                 .filter { it !in methods && "${face.simpleName}.$it" !in standIns }
                 .map {
-                    "${face.simpleName}.$it is neither a method of ${migratedTo(
-                        face,
-                    ).map { s -> s.simpleName }} nor stood in for"
+                    "${face.simpleName}.$it is neither a method of ${servedAs(face).map { s -> s.simpleName }} nor stood in for"
                 }
         }
         assertEquals(
@@ -91,9 +89,9 @@ class LeverFacesTest {
     }
 
     @Test
-    fun `every stand-in names a member of a migrated face`() {
+    fun `every stand-in names a member of a served face`() {
         val members = faces.values.filter {
-            migratedTo(it).isNotEmpty()
+            servedAs(it).isNotEmpty()
         }.flatMap { face -> face.members.map { "${face.simpleName}.${it.name}" } }.toSet()
         assertEquals(
             emptyList(),
@@ -105,7 +103,7 @@ class LeverFacesTest {
 
     @Test
     fun `every face is a typed service`() {
-        val unserved = faces.filterValues { migratedTo(it).isEmpty() }.keys
+        val unserved = faces.filterValues { servedAs(it).isEmpty() }.keys
         assertEquals(emptyList(), unserved.sorted(), "declare a service whose interface the face implements")
     }
 

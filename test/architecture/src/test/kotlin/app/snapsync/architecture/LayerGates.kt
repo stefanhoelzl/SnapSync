@@ -8,10 +8,10 @@ import kotlin.test.assertTrue
  * sources, and Kotlin source with its comments blanked. A layer whose directory moved fails every gate that scans it
  * ([SourceScan.tree]).
  */
-internal object ZoneGates {
+internal object LayerGates {
 
     /** The core's layers, each its own Gradle module under `core/`. */
-    private val zoneTokens = listOf(
+    private val layers = listOf(
         "domain", "wire", "inbound", "ports", "scheduling", "entrypoints", "presentation", "data", "application", "format",
         "query", "composition/process", "composition/extension", "composition/app",
     )
@@ -22,10 +22,10 @@ internal object ZoneGates {
      * The edges between layers are not read here: each layer is a Gradle module declaring only the edges its law
      * permits (`ModuleSetTest`), so a forbidden reference does not resolve.
      */
-    fun zoneFiles(zone: String): List<File> = SourceScan.tree("core/$zone/src/commonMain/kotlin/app/snapsync/$zone")
+    fun layerFiles(layer: String): List<File> = SourceScan.tree("core/$layer/src/commonMain/kotlin/app/snapsync/$layer")
 
     /** Every layer's production sources, for the gates that scan the core as a whole. */
-    fun domainMainFiles(): List<File> = zoneTokens.flatMap(::zoneFiles)
+    fun coreMainFiles(): List<File> = layers.flatMap(::layerFiles)
 
     /**
      * Kotlin source with comments blanked out, newlines preserved so line numbers survive — for a gate that must read

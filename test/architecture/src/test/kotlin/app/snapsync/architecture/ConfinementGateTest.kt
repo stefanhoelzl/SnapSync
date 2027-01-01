@@ -50,7 +50,7 @@ class ConfinementGateTest {
 
     /** The unconfined mutable fields of class [name] in [raw], or `null` when the class is not declared there. */
     internal fun unconfined(raw: String, name: String): List<String>? {
-        val code = ZoneGates.stripComments(raw)
+        val code = LayerGates.stripComments(raw)
         val decl = Regex("""(?m)^([ \t]*)(?:[\w@()"]+[ \t]+)*class\s+$name\b""").find(code) ?: return null
         val indent = decl.groupValues[1].length + 4
         val open = bodyOpen(code, decl.range.last) ?: return emptyList()
@@ -104,7 +104,7 @@ class ConfinementGateTest {
         val delegates = SourceScan.kotlinFiles()
             .filter { "/src/iosMain/" in it.path }
             .flatMap { f ->
-                Regex("""\bclass\s+(\w+)[^{]*?:\s*NSObject\(\)""").findAll(ZoneGates.stripComments(f.text))
+                Regex("""\bclass\s+(\w+)[^{]*?:\s*NSObject\(\)""").findAll(LayerGates.stripComments(f.text))
                     .flatMap { unconfined(f.text, it.groupValues[1]).orEmpty() }
                     .map { "${f.path} $it" }
             }

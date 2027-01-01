@@ -21,7 +21,7 @@ class PortVocabularyTest {
     fun `no port names a domain type but the named ones`() {
         val files = SourceScan.kotlinFiles().filter { it.path.startsWith("/core/ports/src/commonMain/") }
         assertTrue(files.size >= 40, "scanned only ${files.size} port files — the ports moved")
-        val found = files.filter { "app.snapsync.domain." in ZoneGates.stripComments(it.text) }
+        val found = files.filter { "app.snapsync.domain." in LayerGates.stripComments(it.text) }
             .map { it.path.substringAfterLast('/') }.toSet()
         assertEquals(named.keys, found, "a port takes and answers its own types; the data layer translates them")
     }

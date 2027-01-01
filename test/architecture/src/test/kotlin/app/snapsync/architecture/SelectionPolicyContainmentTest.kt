@@ -58,7 +58,7 @@ class SelectionPolicyContainmentTest {
 
     @Test
     fun `no consumer compares a capture date outside the single admission`() {
-        val sources = ZoneGates.domainMainFiles()
+        val sources = LayerGates.coreMainFiles()
         assertTrue(sources.isNotEmpty(), "no :core source found — has the core moved?")
 
         val violations = sources
@@ -76,7 +76,7 @@ class SelectionPolicyContainmentTest {
                         "`photo-sharing`)."
                 }
             }
-        ZoneGates.assertNoViolations("selection-policy-containment", violations)
+        LayerGates.assertNoViolations("selection-policy-containment", violations)
     }
 
     /** A KDoc / block-comment continuation line. Crude, and sufficient for this codebase's style. */

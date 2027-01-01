@@ -88,7 +88,7 @@ class CatchGateTest {
         )
         val found = files.flatMap { f ->
             val allowlisted = allowed.keys.any { f.path.endsWith(it) }
-            offenders(ZoneGates.stripComments(f.text), mayKeepCancellation = allowlisted).map { "  ${f.path} $it" }
+            offenders(LayerGates.stripComments(f.text), mayKeepCancellation = allowlisted).map { "  ${f.path} $it" }
         }
         assertTrue(
             found.isEmpty(),

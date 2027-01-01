@@ -34,7 +34,7 @@ class TestsWaitOnEventsTest {
 
     @Test
     fun `integration sources name no wall clock and no thread of their own`() {
-        val waiting = integration.filter { source -> WALL_CLOCK.containsMatchIn(ZoneGates.stripComments(source.text)) }
+        val waiting = integration.filter { source -> WALL_CLOCK.containsMatchIn(LayerGates.stripComments(source.text)) }
             .map { it.file.nameWithoutExtension }.toSet()
         assertEquals(
             emptySet(),
@@ -52,7 +52,7 @@ class TestsWaitOnEventsTest {
      */
     @Test
     fun `integration sources do not poll`() {
-        val polling = integration.filter { source -> POLL.containsMatchIn(ZoneGates.stripComments(source.text)) }
+        val polling = integration.filter { source -> POLL.containsMatchIn(LayerGates.stripComments(source.text)) }
             .map { it.file.nameWithoutExtension }.toSet()
         assertEquals(
             emptySet(),
@@ -82,12 +82,12 @@ class TestsWaitOnEventsTest {
         )
         assertEquals(
             emptyList(),
-            breaking { POLL.containsMatchIn(ZoneGates.stripComments(it)) },
+            breaking { POLL.containsMatchIn(LayerGates.stripComments(it)) },
             "a journey waits on the screen's events (`awaitScreen`), then reads the real system once — it never polls",
         )
         assertEquals(
             emptyList(),
-            breaking { LOG_READ.containsMatchIn(ZoneGates.stripComments(it)) },
+            breaking { LOG_READ.containsMatchIn(LayerGates.stripComments(it)) },
             "a journey observes the screen and what a system outside the app records — never the app's log",
         )
     }
@@ -98,7 +98,7 @@ class TestsWaitOnEventsTest {
      */
     @Test
     fun `integration sources read no log text`() {
-        val reading = integration.filter { source -> LOG_READ.containsMatchIn(ZoneGates.stripComments(source.text)) }
+        val reading = integration.filter { source -> LOG_READ.containsMatchIn(LayerGates.stripComments(source.text)) }
             .map { it.file.nameWithoutExtension }.toSet()
         assertEquals(
             emptySet(),
@@ -111,7 +111,7 @@ class TestsWaitOnEventsTest {
     fun `the app code the JVM host runs names no dispatcher or thread`() {
         val scanned = SourceScan.kotlinFiles().filter { source -> APP_CODE.any { it.matches(source.path) } }
         assertTrue(scanned.size > 100, "the app's sources moved: only ${scanned.size} files scanned")
-        val found = scanned.filter { THREADS.containsMatchIn(ZoneGates.stripComments(it.text)) }.map { it.path }.toSet()
+        val found = scanned.filter { THREADS.containsMatchIn(LayerGates.stripComments(it.text)) }.map { it.path }.toSet()
         assertEquals(
             emptySet(),
             found,

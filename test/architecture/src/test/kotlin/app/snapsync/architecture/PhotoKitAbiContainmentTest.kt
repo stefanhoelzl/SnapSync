@@ -34,7 +34,7 @@ class PhotoKitAbiContainmentTest {
 
     @Test
     fun `domain source names no PhotoKit media ABI`() {
-        val sources = ZoneGates.domainMainFiles()
+        val sources = LayerGates.coreMainFiles()
         assertTrue(sources.isNotEmpty(), "no :core source found — has the core moved?")
 
         val violations = sources.asSequence()
@@ -50,7 +50,7 @@ class PhotoKitAbiContainmentTest {
                 }
             }
             .toList()
-        ZoneGates.assertNoViolations("photokit-abi-containment", violations)
+        LayerGates.assertNoViolations("photokit-abi-containment", violations)
     }
 
     /** Vacuity check: the interpretation must actually exist where the guard says it does. */

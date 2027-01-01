@@ -6,7 +6,7 @@ package app.snapsync.architecture
  * matcher every gate that reads a block or an argument list uses ([closing]).
  *
  * Text, not a resolved model, for [SourceScan]'s reasons — it must reach `iosMain`, which has no JVM bytecode.
- * Every caller strips comments first ([ZoneGates.stripComments]), so KDoc that names a field a change deleted
+ * Every caller strips comments first ([LayerGates.stripComments]), so KDoc that names a field a change deleted
  * is never read as live.
  *
  * The one subtlety every function here shares: `->` is consumed as ONE token, so its `>` never reads as a

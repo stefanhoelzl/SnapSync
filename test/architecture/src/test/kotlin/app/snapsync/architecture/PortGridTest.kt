@@ -34,9 +34,8 @@ import kotlin.test.assertTrue
  * there, filtered to those extending [Port] — so a new port is in the grid by construction.
  *
  * Writes `build/reports/port-grid/port-grid.txt` (sorted, one cell per line — the denominator) and
- * `port-grid-estimate.txt` (each cell marked `~` where a PORT contract's source mentions its member and variant —
- * a size estimate of the missing clauses, NOT coverage). Contracts whose subject is a service are left out of the
- * estimate and listed at its foot: they are not port contracts.
+ * `port-grid-estimate.txt` (each cell marked `~` where a port contract's source mentions its member and variant —
+ * a size estimate of the missing clauses, NOT coverage).
  */
 class PortGridTest {
 
@@ -48,9 +47,7 @@ class PortGridTest {
         val out = File("build/reports/port-grid").apply { mkdirs() }
         File(out, "port-grid.txt").writeText(cells.joinToString("\n", postfix = "\n") { it.text })
 
-        val contracts = contractSources()
-        val (service, port) = contracts.partition { it.second }
-        val portText = port.joinToString("\n") { it.first.text }
+        val portText = SourceScan.tree(CONTRACTS_DIR).joinToString("\n") { SourceScan.Source(it).text }
         val looked = cells.associateWith { looksCovered(it, portText) }
         val byPort = cells.groupBy { it.port }.toSortedMap()
         val summary = byPort.map { (p, cs) ->
@@ -69,9 +66,6 @@ class PortGridTest {
                 summary.forEach { appendLine("# $it") }
                 appendLine()
                 cells.forEach { appendLine((if (looked.getValue(it)) "~ " else "  ") + it.text) }
-                appendLine()
-                appendLine("# Service-subject contracts, outside the estimate (not port contracts):")
-                service.map { it.first.path }.sorted().forEach { appendLine("#   $it") }
             },
         )
         println("port grid: ${cells.size} cells over ${byPort.size} ports → ${out.absolutePath}")
@@ -136,17 +130,7 @@ class PortGridTest {
         }
     }
 
-    /** Every contract source, paired with whether its subject is a service (`Contract<S, X>`/`ClauseList<S, X>`, X from services). */
-    private fun contractSources(): List<Pair<SourceScan.Source, Boolean>> =
-        SourceScan.tree(CONTRACTS_DIR).map(SourceScan::Source).map { src ->
-            val subjects = SUBJECT.findAll(src.text).map { it.groupValues[1] }.toList()
-            val services = SERVICE_IMPORT.findAll(src.text).map { it.groupValues[1] }.toSet()
-            src to (subjects.isNotEmpty() && subjects.all { it in services })
-        }
-
     private companion object {
         const val CONTRACTS_DIR = "test/contracts/src/commonMain/kotlin/app/snapsync/contracts"
-        val SUBJECT = Regex("""(?:Contract|ClauseList)<\w+,\s*(\w+)""")
-        val SERVICE_IMPORT = Regex("""^import app\.snapsync\.services\.[\w.]*\.(\w+)$""", RegexOption.MULTILINE)
     }
 }

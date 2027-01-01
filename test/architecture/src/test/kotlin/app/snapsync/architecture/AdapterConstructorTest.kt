@@ -65,7 +65,7 @@ class AdapterConstructorTest {
         ).matches(this)
 
     private fun functionParameters(): Map<String, String> = adapterSources.flatMap { src ->
-        val code = ZoneGates.stripComments(src.text)
+        val code = LayerGates.stripComments(src.text)
         val implementations = portImplementations(code)
         KotlinDecls.constructorParams(code)
             .filter { it.owner in implementations && "->" in it.type }
@@ -92,7 +92,7 @@ class AdapterConstructorTest {
 
     @Test
     fun `the scan is real (non-vacuity floor)`() {
-        val implementations = adapterSources.sumOf { portImplementations(ZoneGates.stripComments(it.text)).size }
+        val implementations = adapterSources.sumOf { portImplementations(LayerGates.stripComments(it.text)).size }
         assertTrue(
             implementations >= 40,
             "found only $implementations port implementations in the adapters — the scan is broken",
