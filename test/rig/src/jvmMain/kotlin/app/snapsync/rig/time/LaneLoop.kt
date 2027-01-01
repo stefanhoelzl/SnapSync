@@ -139,16 +139,6 @@ class LaneLoop(
         reportIfQuiet()
     }
 
-    /** [outside], for a caller that is not a coroutine. */
-    fun <T> outsideBlocking(what: String, block: () -> T): T {
-        val token = enter(what)
-        try {
-            return block()
-        } finally {
-            exit(token)
-        }
-    }
-
     /** Whether the calling thread is one of the loop's lanes. */
     fun onLoop(): Boolean = CURRENT.get()?.loop === this
 

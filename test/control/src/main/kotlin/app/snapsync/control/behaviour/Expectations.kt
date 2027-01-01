@@ -2,8 +2,6 @@ package app.snapsync.control.behaviour
 
 import app.snapsync.levers.WorldEvent
 import app.snapsync.ui.state.Layer
-import kotlin.time.Duration
-import kotlin.time.Instant
 
 /**
  * What a `then` expects of the events since its act (`docs/testing.md`, "How a test waits"). Typed matchers, never
@@ -82,9 +80,6 @@ class Seen<T> @PublishedApi internal constructor() {
         matched = value
     }
 }
-
-/** How long after the settle the app's next timer is due — `null` when none is pending. */
-val WorldEvent.Settled.timerIn: Duration? get() = nextTimer?.let { Instant.parse(it) - Instant.parse(now) }
 
 /** One expectation of a `then`. */
 sealed interface Expectation {

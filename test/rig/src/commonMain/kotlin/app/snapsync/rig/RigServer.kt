@@ -10,7 +10,6 @@ import app.snapsync.inbound.Log
 import app.snapsync.levers.DeviceAdvertisement
 import app.snapsync.levers.LeverService
 import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -223,12 +222,9 @@ class RigServer(
         log.unlabelled.i("→ <request.uri>", "request.uri" of request.uri)
         val mark = TimeSource.Monotonic.markNow()
         try {
-            // A request that moves the device is an act; one that reads it is not (`docs/testing.md`, "How a test waits").
-            if (request.httpMethod == HttpMethod.Post) {
-                hooks.world.acts.act(request.uri) { block() }
-            } else {
-                hooks.world.acts.read { block() }
-            }
+            // A plain request only reads the device; what moves it is a typed service's (`docs/testing.md`, "How a test
+            // waits").
+            hooks.world.acts.read { block() }
         } catch (t: Throwable) {
             log.unlabelled.w("request failed: <request.uri>", "request.uri" of request.uri, cause = t)
             respondText("rig error: ${t.message ?: t}\n", status = HttpStatusCode.InternalServerError)

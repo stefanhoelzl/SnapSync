@@ -73,9 +73,10 @@ import platform.Foundation.writeToFile
  * `public` — and it means this directory is in the shell gate's scanned roots (`appShellSources`), so this file may
  * hold **no decisions**. Every default, cast, fallback and rendering lives in `:test:rig`, where it is ordinary code.
  *
- * ## Nothing is forced here This is called while `SnapSyncRoot` initializes — before its process services exist — so it
- * builds only the launch and leaves the channel's server to start once the root is up ([startWhenReady]);
- * `SnapSyncRoot.app` is passed as a **thunk**, and the first request that needs the graph finds it composed.
+ * ## Nothing is forced here
+ *
+ * This is called while `SnapSyncRoot` initializes — before its process services exist — so it builds only the launch
+ * and leaves the channel's server to start once the root is up ([startWhenReady]); `SnapSyncRoot.app` is passed as a **thunk**, and the first request that needs the graph finds it composed.
  */
 internal fun platformAdapters(real: AppDevicePorts, metrics: ProcessMetrics): PlatformAdapters {
     // Before the composition's first relaunch is routed: a contract run spanning launches picks up where it was.
