@@ -3,7 +3,7 @@
 # A CLAIM, not debt. Every other tier file records where a scope stood when it was measured, a ceiling that may only
 # fall. These numbers were written before the code (`docs/patterns.md`, "Entry points"): an entry point orders steps
 # and decides nothing, so its functions stay a short straight list — what a `when` over a fact selects at most. A
-# function that needs more is a decision, and a decision is a feature's.
+# function that needs more is a decision, and a decision is a use case's.
 complexity:
   CyclomaticComplexMethod:
     threshold: 4
