@@ -1,7 +1,10 @@
 package app.snapsync.integration
 
 import app.snapsync.format.EncryptedFileFormat
+import app.snapsync.format.FileHead
 import app.snapsync.format.HeadRead
+import app.snapsync.format.Hmac
+import app.snapsync.format.SealedMetaFormat
 import app.snapsync.levers.WorldEvent
 import java.io.ByteArrayOutputStream
 import javax.crypto.AEADBadTagException
@@ -108,4 +111,58 @@ fun bindingOf(url: String): Binding {
     val event = url.substringAfter("/events/").substringBefore('/')
     val (device, asset, role) = url.substringAfter("/files/devices/").substringBefore('?').split('/')
     return Binding(event, device, asset, role)
+}
+
+/** [key]'s id, as an encrypted event's row and every file sealed under it name it: 16 lowercase hex digits. */
+fun keyIdOf(key: ByteArray): String =
+    EncryptedFileFormat.keyIdOf(key, JdkHmac).joinToString("") { "%02x".format(it) }
+
+/** The format's HMAC over the JDK. */
+private object JdkHmac : Hmac {
+    override fun mac(key: ByteArray, message: ByteArray): ByteArray = hmac(key, message)
+}
+
+private fun sealed(key: ByteArray, nonce: ByteArray, plaintext: ByteArray): ByteArray =
+    Cipher.getInstance("AES/GCM/NoPadding").run {
+        init(
+            Cipher.ENCRYPT_MODE,
+            SecretKeySpec(key, "AES"),
+            GCMParameterSpec(EncryptedFileFormat.TAG_LENGTH * Byte.SIZE_BITS, nonce),
+        )
+        doFinal(plaintext)
+    }
+
+/**
+ * [plaintext] sealed as an encrypted event's own metadata record under [eventKey] — whatever it spells, so a record
+ * that opens and still names nothing can be made, as a build with a fault would.
+ */
+fun sealedRecord(eventKey: ByteArray, plaintext: String): String {
+    val key = SealedMetaFormat.metaKeyOf(eventKey, JdkHmac)
+    val nonce = ByteArray(SealedMetaFormat.NONCE_LENGTH) { it.toByte() }
+    return SealedMetaFormat.encode(nonce, sealed(key, nonce, plaintext.encodeToByteArray()))
+}
+
+/** [plaintext] sealed under [eventKey] as the stored file [binding] names — what a member's app uploads. */
+fun sealedFile(eventKey: ByteArray, binding: Binding, plaintext: ByteArray): ByteArray {
+    val salt = ByteArray(EncryptedFileFormat.SALT_LENGTH) { 7 }
+    val head = checkNotNull(
+        FileHead.of(
+            EncryptedFileFormat.keyIdOf(eventKey, JdkHmac),
+            salt,
+            ByteArray(EncryptedFileFormat.NONCE_PREFIX_LENGTH),
+        ),
+    )
+    val key = hkdf32(eventKey, salt, binding.associatedData)
+    val file = ByteArrayOutputStream().apply { write(EncryptedFileFormat.encodeHead(head)) }
+    var at = 0
+    var segment = 0
+    do {
+        val end = minOf(plaintext.size, at + EncryptedFileFormat.plaintextSegmentLength(segment))
+        val last = end == plaintext.size
+        val nonce = EncryptedFileFormat.segmentNonce(head.noncePrefix, segment, last)
+        file.write(sealed(key, nonce, plaintext.copyOfRange(at, end)))
+        at = end
+        segment++
+    } while (!last)
+    return file.toByteArray()
 }
