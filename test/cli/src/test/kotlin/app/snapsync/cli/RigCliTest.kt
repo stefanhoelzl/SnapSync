@@ -70,7 +70,7 @@ class RigCliTest {
 
     @Test
     fun a_name_is_spelled_as_a_command() {
-        assertEquals("fail-listing", commandSpelling("failListing"))
+        assertEquals("fail-union", commandSpelling("failUnion"))
         assertEquals("server-error", commandSpelling("SERVER_ERROR"))
         assertEquals("device-modified", commandSpelling("device-modified"))
         assertEquals("offline", commandSpelling("offline"))
@@ -164,7 +164,7 @@ class RigCliTest {
         assertMentions(service.err, "services: rig, world, backend, public-backend")
         val method = rig("--url", "http://127.0.0.1:1", "backend", "offlin")
         assertEquals(EXIT_USAGE, method.code)
-        assertMentions(method.err, "methods: offline, fail-listing")
+        assertMentions(method.err, "methods: offline, fail-union")
         assertEquals(EXIT_USAGE, rig("backend", "offline", "--on").code, "a call names its host")
     }
 

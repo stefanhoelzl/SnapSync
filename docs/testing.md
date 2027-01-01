@@ -908,7 +908,9 @@ reply: `Unit` for a lever, the value for a read. Nothing is echoed back. The bac
 the photo library next:
 
 - `backend` (`BackendLevers`) — the backend operator's levers and reads, implemented by `BackendOperator`. It needs the
-  backend mocked, so over the real `api/` every method is refused, with the reason.
+  backend mocked, so over the real `api/` every method is refused, with the reason. An operation fails in one of the
+  ways a service fails (`fail`), or answers exactly what a test spells out (`answer`): a body that decodes and still
+  says nothing the app can use — an id that is no id, a name no key opens — which no row the backend would store makes.
 - `public-backend` (`PublicBackendLevers`) — the backend's public surface as another member or the operator's seeding
   reaches it: the union, the event, a device's objects, a fellow member joining, leaving, reporting what it received.
   It needs only the backend reachable, so it holds against the real `api/` too. Each method names the operator members
@@ -928,11 +930,15 @@ The operating system's background transfers follow, each needing its system mock
 host honours one only where its adapter choice mocks that system:
 
 - `upload-queue` (`UploadQueueLevers`) — the OS's upload-job queue: the cap, a create that fails, a job performed or
-  failed, and the queue as a read.
-- `upload-session` (`UploadSessionLevers`) — the app uploader's background session: a transfer landed, and the session
-  as a read.
+  failed, a retry or an acknowledgement the queue refuses, a job presented under an address the app never gave it, and
+  the queue as a read.
+- `upload-session` (`UploadSessionLevers`) — the app uploader's background session: a transfer landed, one cut off on
+  the way, and the session as a read. What the service keeps of a cut upload follows from what its request declared,
+  as the real route keeps it; a test only says how many bytes arrived.
 - `download-session` (`DownloadSessionLevers`) — the background download session: a transfer finished (healthy, an
-  error answer, a short body, or bytes the operator chooses), the drain report, and the session as a read.
+  error answer, a short body, or bytes the operator chooses), the drain report, and the session as a read. The bytes
+  are what the member uploaded (`base64Bytes`, sealed here in an encrypted event) or what the storage holds
+  (`base64Stored`, as they are — a damaged file, one sealed under another key).
 
 The operating system's relaunch for a session's events hands the app a live completion, which does not cross a wire: it
 stays the played OS's (the `os` service, `MockEntryDriver`), on the mock rather than its face.
@@ -977,7 +983,8 @@ too):
   process's driver; the inspector's own reads (`DatabasesMock.inspectorPort()`) go around it.
 - `files` (`FilesLevers`), `keychain` (`KeychainLevers`), `preferences` (`PreferencesLevers`) and `older-install`
   (`OlderInstallLevers`) — implemented by the rig, which sees the app's services and so maps a device log to its file,
-  the staging directory and the diagnostics to theirs (`files`: text a process's device log carries, and the reads
+  the staging directory and the diagnostics to theirs (`files`: text a process's device log carries, the memory trail a
+  report reads back, and the reads
   `stagedFiles()` and `appStorageBytes()`), a Keychain item or a preference, named by what it is, to its address, and
   writes what an older build left over the device's own stores. Their faults follow `databases.fail` — `fail(item,
   kind, times?)`, a `StoreFault` READ or WRITE, each refusal a world event — addressed by a named item rather than the

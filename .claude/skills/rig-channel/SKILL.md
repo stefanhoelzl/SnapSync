@@ -575,6 +575,7 @@ The app root's entries are the **`os` typed service** (`OsLevers`; `rig os <meth
 $R --url $B os foreground                 # also: background, push-token --token <hex>, push-token-failure --description …
 $R --url $B os continue-link --url <link>
 $R --url $B os silent-push --event <id> --await-release            # → {"heldMs": …, "atRelease": {"stagedFiles": …, "uploadSessionHandbacks": …}}
+$R --url $B os push-carrying --payload '{"eventId":42}'               # a push whose payload is exactly this JSON object
 $R --url $B os silent-push --event <id> --announced <n>             # the push names union position <n>, as a deployed backend's does
 $R --url $B os background-task --identifier app.snapsync.upload.heartbeat --await-release
 $R --url $B os background-transfers --identifier app.snapsync.upload.session --await-release
@@ -737,7 +738,7 @@ $R --url $B run steps.txt                 # one command per line ('#' comments; 
 - **Exit codes:** `0` answered · `1` failed (the host's message as it arrived — from an iOS host, kRPC's stand-in
   exception's) · `2` usage (an unknown service, method or flag, or a value its type cannot take; the message names
   what there is) · `3` refused by this host (`refused: <service>.<method> is refused here: <reason>`).
-- **Flags:** a method or flag by its command spelling (`fail-listing`) or its Kotlin name (`failListing`); an enum
+- **Flags:** a method or flag by its command spelling (`fail-union`) or its Kotlin name (`failUnion`); an enum
   value in any case (`maintenance`, `server-error`, `MOTION_PHOTO`); a list by a repeated flag or comma-separated
   (`--assets A1,A2`); a bare `Boolean` flag is `true` (`--on`; `--on false` to switch it off); a structure as its
   JSON (`--intent '{"type":"LeaveEvent"}'`; a list of structures one flag each, or as a JSON array).
@@ -759,12 +760,13 @@ throws `LeverRefused`; an omitted `event` is the joined one, an omitted `device`
 `null` (a `Boolean` is never implied: pass `on = true`, or `--on` from `rig`).
 
 - `backend` (`BackendLevers`) — the backend mock's operator; refused over the real `api/` ("unavailable on this
-  backend"): levers `offline(on)`, `failListing(on)`, `failUnion(on)`, `minAppVersion(minimum?)`
+  backend"): levers `offline(on)`, `failUnion(on)`, `minAppVersion(minimum?)`
   (none: the gate is off), `nextEventId(id)` (the next create mints this id, once), `hold(call)` / `release(call)`
   (`BackendCall.EVENT|CREATE|JOIN|LEAVE|PUBLISH|UNION|RECEIVED|RENEW`: the call waits unanswered until released — the only way to catch a screen
   the app shows while it waits), `fail(operation, fault, times?)` (the next `times` — once by default — requests to that
   `api/openapi.yaml` operationId answer `BackendFault.SERVER_ERROR|MAINTENANCE|UNREACHABLE|MALFORMED|ENDED_FOR_GOOD|CLOSED`;
-  an operation the API does not declare throws), `recover(operation?)` (lifts what `fail` set — for every operation when
+  an operation the API does not declare throws), `answer(operation, status, body, headers?)` (the next request to it is
+  answered exactly so — JSON unless a header says otherwise), `recover(operation?)` (lifts what `fail` and `answer` set — for every operation when
   omitted: the service works again), `sweep(event?)`, `complete(event?)`, `wipeBytes(device?)`,
   `refuseNextCredential()`, `refuseAttestation(reason?, detail?)` (no reason: the phone is genuine again); reads
   `switches()` (every lever's state, the held calls), `membership(event?, device?)` (departed, publishes, the manifest),
@@ -773,7 +775,8 @@ throws `LeverRefused`; an omitted `event` is the joined one, an omitted `device`
 - `public-backend` (`PublicBackendLevers`) — the backend's public surface, so honoured over the real `api/` too:
   `union(event?)`, `event(event?)` (registered, name, closedAt), `objects(device?, event?)`,
   `foreignDevice(device, assets, event?, kind?, filename?, final?, uploading?)` (a fellow member with complete photos —
-  `PhotoKind.MOTION_PHOTO`: each a real Google motion photo; answers the event), `foreignDeviceLeave(device, event?)`,
+  `PhotoKind.MOTION_PHOTO`: each a real Google motion photo; `LIVE_PHOTO`, `VIDEO` and `UNKNOWN_TYPE` say what else a
+  member can share; answers the event), `foreignDeviceLeave(device, event?)`,
   `foreignDeviceRename(device, name, event?)`, `foreignDeviceReceived(device, event?)`.
 
 Gone with the move: every `backend/…` and `foreign-device[/…]` curl verb; `backend/deposit` (an own photo's bytes land
@@ -788,15 +791,17 @@ Nothing lands until you land it:
 - `upload-queue` (`UploadQueueLevers`) — the OS's upload-job queue, which the extension creates jobs on, each named
   `<assetId>/<role>` (what its destination names, the one fact the OS keeps): levers `jobLimit(limit?)` (the in-flight
   cap; none: no cap), `failCreate(on)`, `completeJob(job?)` (the OS performs a job's request — every live one when
-  omitted — so its bytes cross to the backend's byte route), `failJob(job, error)` (`network`, `http:503`, …); read
+  omitted — so its bytes cross to the backend's byte route), `failJob(job, error)` (`network`, `http:503`, …),
+  `refuse(change, times?)` (`QueueChange.RETRY|ACKNOWLEDGE`), `misaddressed(job, url?)` (presented under that address, or none); read
   `queue()` (live jobs, every created one, the cap).
 - `upload-session` (`UploadSessionLevers`) — the app uploader's background session: `complete(key?)` (lands a
   transfer — every live one when omitted — each end reported to the app; a transfer sends its file as it was when it
-  was created); `inProcess(on)` (Android's: a process that ends takes its live transfers, and the next process hears
+  was created); `cutOff(key, arrived?)` (its connection drops once that many bytes arrived — omitted, all of them, and
+  only the answer is lost); `inProcess(on)` (Android's: a process that ends takes its live transfers, and the next process hears
   each one failed); read `session()` (live keys, every created one, hand-backs).
 - `download-session` (`DownloadSessionLevers`) — the background download session: `finish(description?, status?,
-  expected?, received?, base64Bytes?)` (every in-flight transfer when omitted, nothing while this launch has not
-  brought the session up; no status/length is a healthy `200`; `base64Bytes` is what each brought — a real motion
+  expected?, received?, base64Bytes?, base64Stored?)` (every in-flight transfer when omitted, nothing while this launch has not
+  brought the session up; no status/length is a healthy `200`; `base64Stored` is what the storage holds, sealed or not; `base64Bytes` is what each brought — a real motion
   photo, say — and a fixed 16×16 JPEG otherwise), `reportEventsDrained()`; read `downloads()` (up, started, in flight).
 
 ```bash
@@ -816,7 +821,8 @@ $R --url $B download-session report-events-drained
   `requestAnswer(grant)` (`PhotoGrant.NOT_DETERMINED|DENIED|LIMITED|GRANTED` — the grant in Settings, and the answer to
   the one permission dialog), `changeSelection(assets)` (the partial selection as the picker delivers it; fails while
   no selection observer is open), `failNextEnumeration()`, `holdEnumeration(on)` (every walk waits — the status screen
-  before anything is counted), `byIdReadable(on)`, `failNextImport(afterCreating?)`, `suspendNextImport(afterCommit?)`
+  before anything is counted), `byIdReadable(on)` (off: every look-up by id answers that it
+  cannot see the library, while a walk still does), `failNextImport(afterCreating?)`, `suspendNextImport(afterCommit?)`
   (parked before the commit lands, or after it — the shape a process death leaves), `resumeImport(succeeded?)`,
   `attemptCap(cap)`, `placeIn(title, asset)` (another app's album — `WhatsApp`), `holdAdds(on)`, `albumKind(kind)`
   (`AlbumKind.COLLECTION|FOLDER`: read as the app starts — relaunch after it), `deleteAlbum(album)`,
@@ -884,8 +890,9 @@ it — and refused, naming the real system, everywhere else:
   blocked); read `switches()` (the faults not yet spent), read `opened()` (every database any process opened, by
   name, in order).
 - `files` (`FilesLevers`) — `appendLog(process, text)` (`LogProcess.APP|EXTENSION`: text a process's device log
-  carries, what a diagnostic dump reads back), `fail(place, op, times?)` (`FilePlace.UPLOAD_STAGING|DOWNLOAD_STAGING|
-  LEGACY_RECORDS`, `FileOp.READ|WRITE|DELETE|LIST|EXISTS|MOVE`: the next `times` — once by default — such operations
+  carries, what a diagnostic dump reads back), `memoryTrail(text)` (the trail a crash report reads back), `fail(place, op, times?, after?)` (`FilePlace.UPLOAD_STAGING|DOWNLOAD_STAGING|
+  LEGACY_RECORDS|APP_LOG|EXTENSION_LOG`, `FileOp.READ|WRITE|DELETE|LIST|EXISTS|MOVE`: the next `times` — once by default — such operations,
+  once `after` more have passed,
   on that place fail with an I/O error, everything else reachable; each told as `FilesFaulted`); reads `stagedFiles()`
   (the download staging directory's files) and `appStorageBytes()`.
 - `keychain` (`KeychainLevers`) — `forget(item)` (`KeychainItem.EVENT_KEY`: the joined event's key gone, the membership

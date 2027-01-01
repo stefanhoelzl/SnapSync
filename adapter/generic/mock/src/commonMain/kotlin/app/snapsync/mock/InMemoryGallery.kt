@@ -177,21 +177,14 @@ internal class InMemoryGallery(private val state: LibraryState) : Gallery {
     }
 
     override suspend fun assetsById(ids: Set<PlatformAssetId>): GalleryRead<List<GalleryAsset>> =
-        if (!state.byIdReadable) {
-            GalleryRead.NotReadable
-        } else {
-            readable {
-                state.library.value.map { it.facts() }.filter { it.id in ids }
-            }
-        }
+        readableById { state.library.value.map { it.facts() }.filter { it.id in ids } }
 
-    override suspend fun resources(ids: Set<PlatformAssetId>): GalleryRead<List<GalleryAssetResources>> = readable {
-        state.library.value.filter { it.id in ids }
-    }
+    override suspend fun resources(ids: Set<PlatformAssetId>): GalleryRead<List<GalleryAssetResources>> =
+        readableById { state.library.value.filter { it.id in ids } }
 
     override suspend fun albums(): GalleryRead<List<GalleryAlbum>> = readable { allAlbums().map { it.first } }
 
-    override suspend fun albumsById(ids: Set<PlatformAlbumId>): GalleryRead<List<GalleryAlbum>> = readable {
+    override suspend fun albumsById(ids: Set<PlatformAlbumId>): GalleryRead<List<GalleryAlbum>> = readableById {
         val deleted = state.locked { state.deletedAlbums.toSet() }
         allAlbums().map { it.first }.filter { it.id in ids && it.id.value !in deleted }
     }
@@ -313,6 +306,10 @@ internal class InMemoryGallery(private val state: LibraryState) : Gallery {
 
     private inline fun <T> readable(read: () -> T): GalleryRead<T> =
         if (state.access.value in READABLE) GalleryRead.Read(read()) else GalleryRead.NotReadable
+
+    /** A read by identifier: none sees anything while the library does not answer them. */
+    private inline fun <T> readableById(read: () -> T): GalleryRead<T> =
+        if (state.byIdReadable) readable(read) else GalleryRead.NotReadable
 
     private fun createdAsset(id: PlatformAssetId, request: GalleryImportRequest) = GalleryAssetResources(
         GalleryAsset(

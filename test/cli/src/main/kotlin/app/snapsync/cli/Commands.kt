@@ -27,7 +27,7 @@ internal class ServiceCommands(val service: LeverService<*>) {
      */
     val methods: List<MethodCommand> = service.descriptor.callables.values.map { MethodCommand(service, it) }
 
-    /** A method by its declared name (`failListing`) or its spelling as a command (`fail-listing`). */
+    /** A method by its declared name (`failUnion`) or its spelling as a command (`fail-union`). */
     fun method(name: String): MethodCommand? = methods.firstOrNull { it.name == name || it.declared == name }
 }
 
@@ -87,7 +87,7 @@ internal val SERVICE_COMMANDS: List<ServiceCommands> by lazy { LEVER_SERVICES.ma
 
 internal fun serviceCommands(name: String): ServiceCommands? = SERVICE_COMMANDS.firstOrNull { it.name == name }
 
-/** A Kotlin name as a command spells it: `failListing` → `fail-listing`, `SERVER_ERROR` → `server-error`. */
+/** A Kotlin name as a command spells it: `failUnion` → `fail-union`, `SERVER_ERROR` → `server-error`. */
 internal fun commandSpelling(name: String): String =
     if (name.all { it.isUpperCase() || it == '_' || it.isDigit() }) {
         name.lowercase().replace('_', '-')

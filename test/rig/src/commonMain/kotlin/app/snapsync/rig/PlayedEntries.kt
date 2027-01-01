@@ -37,6 +37,9 @@ class PlayedEntries(
     override suspend fun silentPush(event: String?, announced: Long?, awaitRelease: Boolean?): Released? =
         receipted(awaitRelease) { done -> driver.silentPush(event, announced, done) }
 
+    override suspend fun pushCarrying(payload: String, awaitRelease: Boolean?): Released? =
+        receipted(awaitRelease) { done -> driver.pushCarrying(PlayedPushPayload.parsed(payload), done) }
+
     override suspend fun backgroundTask(identifier: String, awaitRelease: Boolean?): Released? =
         receipted(awaitRelease) { done -> driver.backgroundTask(identifier, done) }
 

@@ -29,3 +29,6 @@ suspend fun Acts.recovers() = backend.recover()
 
 /** More requests than any behaviour sends: an outage that lasts until it is lifted. */
 private const val OUTAGE_LENGTH = 10_000
+
+/** More requests than a behaviour makes: a fault that lasts until the service recovers. */
+const val UNTIL_RECOVERED = 10_000

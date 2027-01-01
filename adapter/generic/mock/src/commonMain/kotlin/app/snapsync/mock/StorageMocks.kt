@@ -57,11 +57,12 @@ class FileSystemMock {
     )
 
     /**
-     * The next [times] calls of [kind] on the files under [root] in [area] fail with an I/O error — the inspector's
-     * hand behind the channel's `FilesLevers.fail`, which names the place and the [told] event.
+     * The next [times] calls of [kind] on the files under [root] in [area] fail with an I/O error, once [after] more
+     * have passed — the inspector's hand behind the channel's `FilesLevers.fail`, which names the place and the [told]
+     * event.
      */
-    fun fail(area: FileArea, root: String, kind: FileOp, times: Int = 1, told: WorldEvent? = null) =
-        faults.arm(area to root, kind, times, told)
+    fun fail(area: FileArea, root: String, kind: FileOp, times: Int = 1, told: WorldEvent? = null, after: Int = 0) =
+        faults.arm(area to root, kind, times, told, after)
 
     /** Told each failure an armed fault names, as the app's call spends it. */
     fun watch(listener: StoreWatcher) {

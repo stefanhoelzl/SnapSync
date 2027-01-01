@@ -4,6 +4,7 @@ import app.snapsync.control.Choices
 import app.snapsync.control.Verifies
 import app.snapsync.control.behaviour.behaviour
 import app.snapsync.domain.sharing.Direction
+import app.snapsync.levers.BackendFault
 import app.snapsync.levers.PhotoGrant
 import app.snapsync.levers.WorldEvent
 import app.snapsync.ui.state.Layer
@@ -215,7 +216,9 @@ class SettlingIntegrationTest {
                     settled { true }
                 })
                 left()
-                step("the listing failing", act = { backend.failListing(true) }, until = {})
+                step("the listing failing", act = {
+                    backend.fail("deviceFiles", BackendFault.SERVER_ERROR, UNTIL_RECOVERED)
+                }, until = {})
                 gateOpenOn(it)
             }
         }

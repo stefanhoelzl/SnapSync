@@ -16,8 +16,8 @@ import kotlinx.serialization.Serializable
  * same name receives, and Android's counterpart. Every host serves it: each delivery goes through the system that makes
  * it — its mock where the host's app runs over one, the platform's own adapter where the system is real.
  *
- * A delivery the operating system hands a completion handler ([silentPush], [backgroundTask], [backgroundTransfers])
- * answers once it is delivered; the app's release of the handler is the world's [WorldEvent.CompletionReleased]. A
+ * A delivery the operating system hands a completion handler ([silentPush], [pushCarrying], [backgroundTask],
+ * [backgroundTransfers]) answers once it is delivered; the app's release of the handler is the world's [WorldEvent.CompletionReleased]. A
  * caller on a host with no event stream — a device — passes `awaitRelease` `true`, and the call answers once the app
  * released it, with how long it held it.
  */
@@ -43,6 +43,12 @@ interface OsLevers {
      * omitted, the position the host's mocked backend last announced for it, or none where the backend is real.
      */
     suspend fun silentPush(event: String? = null, announced: Long? = null, awaitRelease: Boolean? = null): Released?
+
+    /**
+     * A silent push arrived carrying [payload], a JSON object, in place of what the backend sends: each value as the
+     * platform hands it over — a text, a number — so one naming no event, or a position that is none, can be played.
+     */
+    suspend fun pushCarrying(payload: String, awaitRelease: Boolean? = null): Released?
 
     /** The operating system launched the scheduled background task [identifier] (the platform's own task identifier). */
     suspend fun backgroundTask(identifier: String, awaitRelease: Boolean? = null): Released?

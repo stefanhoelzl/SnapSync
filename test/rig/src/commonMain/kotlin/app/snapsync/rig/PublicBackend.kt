@@ -1,6 +1,7 @@
 package app.snapsync.rig
 
 import app.snapsync.contracts.PhotoLibrary
+import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.device.DeviceId
 import app.snapsync.levers.EventRecord
 import app.snapsync.levers.PhotoKind
@@ -8,6 +9,7 @@ import app.snapsync.levers.PublicBackendLevers
 import app.snapsync.levers.UnionEntry
 import app.snapsync.mock.MockManifest
 import app.snapsync.mock.MockManifestAsset
+import app.snapsync.mock.MockManifestResource
 
 /**
  * [PublicBackendLevers] over [reach] — the backend's public surface, as another member or the operator's seeding reaches
@@ -41,15 +43,7 @@ internal class PublicBackend(private val world: MockWorld, private val reach: Ba
         val who = deviceId(device)
         require(assets.isNotEmpty()) { "assets must name at least one asset" }
         val motion = kind == PhotoKind.MOTION_PHOTO
-        // The capturing device's own file name for every asset — what an import names its photo after.
-        val name = filename ?: if (motion) MOTION_FILENAME else null
-        val manifest = assets.map {
-            when {
-                motion -> foreignAsset(it, name!!, contentType = "image/jpeg")
-                name != null -> foreignAsset(it, name)
-                else -> foreignAsset(it)
-            }
-        }
+        val manifest = assets.map { foreignAsset(it, resourcesOf(kind ?: PhotoKind.PHOTO, filename)) }
         val bytes = if (motion) PhotoLibrary.motionPhoto else null
         return addForeignDevice(
             who,
@@ -61,6 +55,21 @@ internal class PublicBackend(private val world: MockWorld, private val reach: Ba
             sealedFilename,
         )
     }
+
+    /** What a photo of [kind] is made of, its file named [name] — omitted, as a phone's camera names such a file. */
+    private fun resourcesOf(kind: PhotoKind, name: String?): List<MockManifestResource> = when (kind) {
+        PhotoKind.PHOTO -> listOf(primary("image/heic", name ?: "IMG.HEIC"))
+        PhotoKind.MOTION_PHOTO -> listOf(primary("image/jpeg", name ?: MOTION_FILENAME))
+        PhotoKind.LIVE_PHOTO -> listOf(
+            primary("image/heic", name ?: "IMG.HEIC"),
+            MockManifestResource(ResourceRole.LIVE, "video/quicktime", "IMG.MOV"),
+        )
+        PhotoKind.VIDEO -> listOf(primary("video/quicktime", name ?: "IMG.MOV"))
+        PhotoKind.UNKNOWN_TYPE -> listOf(primary("application/octet-stream", name ?: "IMG.BIN"))
+    }
+
+    private fun primary(contentType: String, name: String) =
+        MockManifestResource(ResourceRole.PRIMARY, contentType, name)
 
     override suspend fun foreignDeviceLeave(device: String, event: String?) {
         reach.leave(named(event), deviceId(device).value)

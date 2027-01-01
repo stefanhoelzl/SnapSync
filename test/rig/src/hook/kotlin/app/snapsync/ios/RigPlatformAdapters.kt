@@ -210,7 +210,10 @@ private object IosEntryDriver : EntryDriver {
     override fun pushTokenFailure(description: String) = SnapSyncRoot.pushNotifications.deliverTokenFailure(description)
 
     override fun silentPush(eventId: String?, announced: Long?, done: () -> Unit) =
-        SnapSyncRoot.pushNotifications.deliverMessage(PlayedPushPayload.of(eventId, announced), done)
+        pushCarrying(PlayedPushPayload.of(eventId, announced), done)
+
+    override fun pushCarrying(payload: Map<Any?, Any?>, done: () -> Unit) =
+        SnapSyncRoot.pushNotifications.deliverMessage(payload, done)
 
     override fun continueLink(url: String) =
         SnapSyncRoot.links.deliverUserActivity("onSceneContinueActivity", browsingWebActivity(url))

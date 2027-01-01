@@ -98,10 +98,20 @@ class BackendMock internal constructor(internal val state: BackendState) {
      * — or the event-less `<base>/files/devices/<device>/…` an earlier build's job still carries. Answers the HTTP status
      * the backend would, or stores the object and answers `201`. What a device's upload network delivers to.
      */
-    val byteRoute: UploadNetwork = UploadNetwork { url, headers, bytes ->
-        // A request the service received, like any other: its headers as they arrived; its body is what it stores.
-        state.watcher.told(WorldEvent.BackendReceived(Routes.UploadResource.ID, headers, url = url))
-        state.locked { state.receive(url, headers, bytes) }
+    val byteRoute: UploadNetwork = object : UploadNetwork {
+        override suspend fun put(url: String, headers: Map<String, String>, bytes: ByteArray): Int {
+            told(url, headers)
+            return state.locked { state.receive(url, headers, bytes) }
+        }
+
+        override suspend fun cut(url: String, headers: Map<String, String>, arrived: Long) {
+            told(url, headers)
+            state.locked { state.receiveCut(url, headers, arrived) }
+        }
+
+        /** A request the service received, like any other: its headers as they arrived; its body is what it stores. */
+        private fun told(url: String, headers: Map<String, String>) =
+            state.watcher.told(WorldEvent.BackendReceived(Routes.UploadResource.ID, headers, url = url))
     }
 
     /**
@@ -160,10 +170,6 @@ class BackendOperator internal constructor(private val state: BackendState) : Ba
         state.offline = on
     }
 
-    override suspend fun failListing(on: Boolean) {
-        state.failDeviceListing = on
-    }
-
     override suspend fun failUnion(on: Boolean) {
         state.failUnion = on
     }
@@ -185,16 +191,18 @@ class BackendOperator internal constructor(private val state: BackendState) : Ba
     }
 
     override suspend fun fail(operation: String, fault: BackendFault, times: Int?, after: Int?) {
-        require(operation in OPERATIONS) {
-            "operation must be one of the device API's operationIds (${OPERATIONS.sorted().joinToString(
-                "|",
-            )}), was '$operation'"
-        }
+        declared(operation)
         val count = times ?: 1
         val skipped = after ?: 0
         require(count > 0) { "times must be positive, was $count" }
         require(skipped >= 0) { "after must not be negative, was $skipped" }
-        state.locked { state.faults[operation] = OperationFault(fault, count, skipped) }
+        state.locked { state.faults[operation] = OperationFault(fault.answer(), count, skipped) }
+    }
+
+    override suspend fun answer(operation: String, status: Int, body: String, headers: Map<String, String>?) {
+        declared(operation)
+        val answer = HttpResult.Response(status, mapOf("Content-Type" to "application/json") + headers.orEmpty(), body)
+        state.locked { state.faults[operation] = OperationFault(answer, left = 1, skipped = 0) }
     }
 
     override suspend fun recover(operation: String?) {
@@ -237,7 +245,6 @@ class BackendOperator internal constructor(private val state: BackendState) : Ba
     override suspend fun switches(): BackendSwitches = state.locked {
         BackendSwitches(
             offline = state.offline,
-            failListing = state.failDeviceListing,
             failUnion = state.failUnion,
             minAppVersion = state.minAppVersion,
             refusingAttestation = state.refuseAttestation?.let { AttestationRefusal.valueOf(it.name) },
@@ -318,11 +325,6 @@ class BackendOperator internal constructor(private val state: BackendState) : Ba
             val event = eventId ?: state.presentEventOf(deviceId) ?: return@locked
             state.deposit(event, deviceId, DeviceFile(assetId, role, filename))
         }
-    }
-
-    private companion object {
-        /** The device API's operations — the `operationId`s a fault may name. */
-        val OPERATIONS: Set<String> = BackendRouter.OPERATION_IDS
     }
 }
 
@@ -429,8 +431,6 @@ internal class BackendState(
 
     @Volatile var offline = false
 
-    @Volatile var failDeviceListing = false
-
     @Volatile var failUnion = false
 
     @Volatile var refuseNextCredential = false
@@ -443,8 +443,8 @@ internal class BackendState(
     /** The fault each operation answers with, and for which of its next requests. */
     val faults = mutableMapOf<String, OperationFault>()
 
-    /** The fault an operator set for [operationId]'s next request, taken — or `null`. */
-    fun takeFault(operationId: String): BackendFault? {
+    /** What an operator set [operationId]'s next request to be answered with, taken — or `null`. */
+    fun takeFault(operationId: String): HttpResult? {
         val set = faults[operationId] ?: return null
         val next = when {
             set.skipped > 0 -> set.copy(skipped = set.skipped - 1)
@@ -452,7 +452,7 @@ internal class BackendState(
             else -> null
         }
         if (next == null) faults.remove(operationId) else faults[operationId] = next
-        return set.fault.takeIf { set.skipped == 0 }
+        return set.answer.takeIf { set.skipped == 0 }
     }
 
     /** A read of the event's details reached the backend — counted before an operator's hold answers it. */
@@ -882,8 +882,30 @@ fun interface BackendWatcher {
 internal fun BackendState.authorizes(token: String): Boolean =
     token in minted && (token.split('.').getOrNull(1)?.toLongOrNull() ?: 0) >= now().epochSeconds
 
-/** An operator's [fault] for one operation: answered to its next [left] requests, once [skipped] more have passed. */
-internal data class OperationFault(val fault: BackendFault, val left: Int, val skipped: Int)
+/** Refuses an [operation] the device API does not declare. */
+private fun declared(operation: String) = require(operation in BackendRouter.OPERATION_IDS) {
+    val known = BackendRouter.OPERATION_IDS.sorted().joinToString("|")
+    "operation must be one of the device API's operationIds ($known), was '$operation'"
+}
+
+/**
+ * An OS transfer's `PUT` whose connection dropped once [arrived] bytes of its body had: what arrived is kept for an
+ * upload that declared its file's SHA-256, counted from the byte it was resumed at, as the real route keeps it
+ * (`api/src/routes/resumable-upload.ts`). One without a digest cannot resume, and keeps nothing.
+ */
+internal fun BackendState.receiveCut(url: String, headers: Map<String, String>, arrived: Long) {
+    fun header(name: String) = headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
+    val sha256 = header(Routes.UploadResource.HEADER_X_SNAPSYNC_SHA256) ?: return
+    val from = header(Routes.UploadResource.HEADER_CONTENT_RANGE)
+        ?.removePrefix("bytes ")?.substringBefore('-')?.toLongOrNull() ?: 0
+    val (device, asset, role) = url.substringAfter("/files/devices/").substringBefore('?').split('/')
+    val event = url.substringBefore("/files/devices/").substringAfter("/events/")
+    if (!mayUpload(event, device)) return
+    partial["$event/$device/$asset/$role"] = sha256 to from + arrived
+}
+
+/** An operator's [answer] for one operation: given to its next [left] requests, once [skipped] more have passed. */
+internal data class OperationFault(val answer: HttpResult, val left: Int, val skipped: Int)
 
 /** An event's present members, how many of them settled, and how many are still sharing — as the mock counts them. */
 class MemberTally(val active: Int, val settled: Int, val waitingFor: Int)
