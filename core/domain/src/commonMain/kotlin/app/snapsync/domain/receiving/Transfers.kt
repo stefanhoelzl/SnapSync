@@ -30,6 +30,9 @@ sealed interface StagingFolder {
     data object Legacy : StagingFolder
 }
 
+/** What the platform said of a finished transfer: its HTTP status (`null`: none), the bytes it promised and sent. */
+class TransferFacts(val status: Int?, val expectedBytes: Long, val receivedBytes: Long)
+
 /**
  * Whether a finished transfer's body may be staged.
  *
@@ -39,9 +42,6 @@ sealed interface StagingFolder {
  * transfer is retried, and a retry only helps if the condition can change: an unknown length, an over-length and an
  * unknown status all pass.
  */
-/** What the platform said of a finished transfer: its HTTP status (`null`: none), the bytes it promised and sent. */
-class TransferFacts(val status: Int?, val expectedBytes: Long, val receivedBytes: Long)
-
 sealed interface TransferVerdict {
     data object Stage : TransferVerdict
 

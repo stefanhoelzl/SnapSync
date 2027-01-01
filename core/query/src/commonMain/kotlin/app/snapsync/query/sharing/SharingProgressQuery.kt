@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
 import kotlin.time.TimeSource
 
+private val log = Log("SharingProgressQuery")
+
 /**
  * **How far the member's own photos are shared**, as the joined screen shows it: the upload rows re-read each time the
  * shared database changes — this process's commit or the upload extension's — and set against the admitted total.
@@ -31,8 +33,6 @@ import kotlin.time.TimeSource
  * reads nothing, and nothing is read before a screen asks. A read the store refuses keeps the last one. The composition
  * shares it as state (`SharedState`), [SharingProgressRead.NotYetRead] until its first value.
  */
-private val log = Log("SharingProgressQuery")
-
 class SharingProgressQuery(
     foreground: AppForeground,
     private val changes: StoreChanges,
