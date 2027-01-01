@@ -458,7 +458,8 @@ Decision records: `changes/archive/2026-07-21-nightly-cleanup`,
 ## 4. CI
 
 `.github/workflows/ci.yml` holds **every merge gate**. Triggers: push to any branch (tags excluded, and **no path
-filter**, so docs-only merges build and deliver too), plus `workflow_dispatch` on any ref. Newer pushes cancel older
+filter**, so docs-only merges build and deliver too; `/ship`'s `ship-gate/**` branches excluded), `workflow_dispatch` on
+any ref, and `workflow_call`, by which `/ship` runs the Linux gates alone before a PR exists (`docs/agents.md` §2). Newer pushes cancel older
 runs on the same ref and event, `main` included. `~/.gradle` and `~/.konan` are cached; signing material is **never**
 cached.
 
@@ -481,7 +482,7 @@ min against ~10).
 | Job | Runner | What it does |
 |---|---|---|
 | `build` | ubuntu | `./gradlew build` (every target compiled, every JVM test, every architecture gate, every generated committed file written; needs Deno), then ONE check: the build left the tree clean (`git status --porcelain`, untracked files included), failing with the fix — run `./gradlew build` and commit what it wrote (`docs/architecture.md`, "Generated files are written by the build"). |
-| `metadata` | ubuntu | `openspec validate --specs --strict` (pinned 1.13.2), the resolver's suite (§1), and the App Store listing's offline validation (§6). |
+| `metadata` | ubuntu | `openspec validate --specs --strict` (pinned 1.13.2), that no OpenSpec change is un-archived (not on a dispatch), the resolver's suite (§1), and the App Store listing's offline validation (§6). |
 | `api-test`, `migration-rehearsal` | ubuntu | §2, "Gates". |
 | `site-build` | ubuntu | The site's build and `npm run check`. |
 | `ios-build` | xcode-27 | Signed `xcodebuild` archive of the device (`iosArm64`) app: the app's only device compile. **Release** on a delivering run (a push to `main`, or any dispatch), **Debug** otherwise (about 2.4 min faster; a Release-only failure shows up on `main`). It exports no IPA and uploads nothing to Apple. It verifies the baked deployment and the weak links (below), runs `./gradlew iosPlatformTest` — every module's `iosTest` on the simulator (host `IOS_SIM_KEXE`) — and on a delivering run tars the archive (artifacts lose symlinks and exec bits) and uploads it for `ios-deliver` (1-day retention). |

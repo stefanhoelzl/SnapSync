@@ -28,10 +28,15 @@ class lives. Do not grow a new inventory: it drifts, and nothing gates it.
 `/ship` is a **global** skill (`~/.claude/skills/ship/`), not a file in this repo. Everything that varies per repo
 lives in `.ship/`:
 
-- `gates.md`: the local half of what gates a merge;
+- `gates.md`: the checks only an agent can judge (none today; never a command);
 - `pr-title.md`: the App Store title policy;
 - `post-merge.md`: the Bugsink resolve;
 - `config.json`: only for non-default settings (none today).
+
+**No build runs locally for a ship.** While it waits in the queue, `/ship` pushes the branch to `ship-gate/<branch>` and
+calls `ci.yml` there with `light: true`: the Linux gates (`build`, `metadata`, `api-test`, `migration-rehearsal`,
+`site-build`) without the platform ones, which carry `if: ${{ !inputs.light }}`. A new gate that needs a Mac or an
+emulator carries it too. The PR's own CI is always the full one.
 
 The hook contract is `~/.claude/skills/ship/hooks.md`. Read it before editing any of them, and do not add another
 file expecting ship to read it.

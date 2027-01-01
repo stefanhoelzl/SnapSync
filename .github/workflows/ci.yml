@@ -54,7 +54,8 @@ name: ci
 on:
   push:
     # BRANCHES only. A `vX.Y` tag is a release RECEIPT created by promote.yml; it triggers nothing.
-    branches: ["**"]
+    # Not `/ship`'s gate branches: the gate calls this workflow itself.
+    branches: ["**", "!ship-gate/**"]
   # A DELIBERATE BRANCH DELIVERY (`docs/deployment.md`): dispatch this workflow on any ref and it runs every gate,
   # archives RELEASE and DELIVERS to internal TestFlight, exactly as a push to main does — the one route to a tester's
   # phone reachable only through the stores. On Play it goes out as an INTERNAL APP SHARING link in the run's summary,
@@ -68,6 +69,14 @@ on:
         description: "TestFlight 'What to Test', also shown beside the Play sharing link (blank → <branch> (<short sha>))"
         required: false
         type: string
+  # `/ship`'s CI gate: these same jobs before the PR exists, minus the platform ones (`docs/agents.md` §2). Ship
+  # generates the calling workflow; on every other trigger `inputs.light` is empty and every gate runs.
+  workflow_call:
+    inputs:
+      light:
+        description: Only the checks without a platform build or device, for /ship
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -152,6 +161,14 @@ jobs:
       # Structure, not truth: green means well-formed.
       - name: Validate the specs
         run: npx --yes @fission-ai/openspec@1.13.2 validate --specs --strict
+      # Nothing merges with an un-archived change. `list` prints them and exits 0, so the assertion is explicit. Not on
+      # a dispatch: delivering a branch to testers while its change is still open is legitimate.
+      - name: No un-archived OpenSpec changes
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          npx --yes @fission-ai/openspec@1.13.2 list --json | jq -e '
+            if (.changes | length) == 0 then true
+            else error("un-archived OpenSpec changes: " + ([.changes[].name] | join(", "))) end' > /dev/null
       # The deployment resolver's own suite (`docs/deployment.md`), and the only place it runs. It once ran only in the
       # api deploy, on main, where it could only fail after a merge — and did: two required inventory keys broke 20 of
       # its tests, the PR merged clean, and production kept serving the previous bundle.
@@ -357,6 +374,7 @@ jobs:
   # scaffolding lives in .github/actions/ios-archive (a composite action keeps this job's name; a reusable workflow
   # would prefix it).
   ios-build:
+    if: ${{ !inputs.light }}
     # `actions: write`: the `-device-` ~/.konan save reclaims the entries it supersedes.
     permissions:
       contents: read
@@ -518,6 +536,7 @@ jobs:
           if-no-files-found: error
 
   android-build:
+    if: ${{ !inputs.light }}
     runs-on: ubuntu-26.04
     # Gradle's cache: `build`'s entries, read only. The two jobs resolve nearly the same dependencies on the same OS, and
     # `build` already compiles every Android library and the release app, so its build cache serves this job's compiles
@@ -632,6 +651,7 @@ jobs:
   # built before it boots: a second fresh simulator's first-boot work swamped the 3-vCPU runner
   # (`changes/archive/2026-09-25-one-simulator-journeys`).
   journeys:
+    if: ${{ !inputs.light }}
     name: journeys (${{ matrix.platform }})
     strategy:
       fail-fast: false
@@ -832,7 +852,7 @@ jobs:
   # `always()` a red gate would SKIP this job, and a skipped required check counts as passing.
   ci:
     needs: [build, metadata, api-test, migration-rehearsal, site-build, ios-build, android-build, journeys]
-    if: always()
+    if: ${{ always() && !inputs.light }}
     runs-on: ubuntu-26.04
     steps:
       - name: Every gate succeeded
