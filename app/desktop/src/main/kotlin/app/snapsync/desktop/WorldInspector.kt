@@ -296,17 +296,10 @@ private fun TwoUp(left: @Composable () -> Unit, right: @Composable () -> Unit) {
 }
 
 /**
- * Event windows for the inspector's Create controls and presets (`docs/testing.md`), as the create form takes them:
- * local date-times.
- *
- * [PAST_START]..[PAST_END] is a 30-day window around `LibraryAssets.DEFAULT_DATE`, so a default-dated photo is in scope
- * and uploads. [FUTURE_START] is far enough out that it stays in the future for the life of the project — the event
- * that has not begun, which shares no photo yet.
- */
-/**
- * The membership's Leave, and the event's life past its range: the phone's clock (and the backend's, which reads the same one) set past "started"'s
- * range — that event has ended, and a new one with the same range is created after its end, the back-dated create —
- * and the nightly sweep deleting the joined event's photos, which the phone learns on its next event read.
+ * The membership's Leave, and the event's life past its range: the phone's clock (and the backend's, which reads
+ * the same one) set past "started"'s range — that event has ended, and a new one with the same range is created after
+ * its end, the back-dated create — and the nightly sweep deleting the joined event's photos, which the phone learns on
+ * its next event read.
  */
 @Composable
 private fun LifeLevers(controller: WorldInspectorController, joinedEventId: String?) {
@@ -321,6 +314,14 @@ private fun LifeLevers(controller: WorldInspectorController, joinedEventId: Stri
     }) { Text("Sweep: delete photos") }
 }
 
+/**
+ * Event windows for the inspector's Create controls and presets (`docs/testing.md`), as the create form takes them:
+ * local date-times.
+ *
+ * [PAST_START]..[PAST_END] is a 30-day window around `LibraryAssets.DEFAULT_DATE`, so a default-dated photo is in scope
+ * and uploads. [FUTURE_START] is far enough out that it stays in the future for the life of the project — the event
+ * that has not begun, which shares no photo yet.
+ */
 internal const val PAST_START = "2026-05-15T00:00:00"
 internal const val PAST_END = "2026-06-14T00:00:00"
 internal const val AFTER_PAST_END = "2026-06-20T12:00:00Z"
