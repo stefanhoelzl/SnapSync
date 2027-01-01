@@ -4,6 +4,7 @@ import app.snapsync.data.crypto.UploadSealing.Companion.held
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.event.IdentifiedKey
 import app.snapsync.domain.event.KeyRead
+import app.snapsync.domain.event.KeySlotTurn
 import app.snapsync.domain.event.KeyToKeep
 import app.snapsync.domain.membership.ConfirmedNotJoined
 import app.snapsync.domain.membership.KeptKey
@@ -93,14 +94,9 @@ class EventKeyStore(private val store: SecureStore, private val ids: EventKeyIds
         /**
          * A slot that turns to something that is no key is said once, when it does — naming nothing of what it holds.
          */
-        private fun reported(previous: KeyRead, next: KeyRead) = when (next) {
-            KeyRead.Invalid -> when (previous) {
-                KeyRead.Invalid -> Unit
-                is KeyRead.Kept, KeyRead.Absent, KeyRead.Unreadable -> log.unlabelled.w(
-                    "the stored event key is no key",
-                )
-            }
-            is KeyRead.Kept, KeyRead.Absent, KeyRead.Unreadable -> Unit
+        private fun reported(previous: KeyRead, next: KeyRead) = when (KeySlotTurn.of(previous, next)) {
+            KeySlotTurn.TO_NO_KEY -> log.unlabelled.w("the stored event key is no key")
+            KeySlotTurn.UNREMARKABLE -> Unit
         }
     }
 }
