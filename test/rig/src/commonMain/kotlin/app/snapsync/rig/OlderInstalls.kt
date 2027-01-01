@@ -274,13 +274,16 @@ internal class OlderInstalls(private val world: MockWorld) {
             }
             // 0.4's: 4.sqm tagged a received photo with the event whose union last served it
             // (v0.4:domain/services/src/commonMain/sqldelight/download/app/snapsync/services/downloads/db/DownloadStore.sq:49).
-            ZERO_FOUR_DOWNLOADS -> now.downloads.of("eventRef").forEach {
-                db.write(
-                    "UPDATE downloadAsset SET eventId = ? WHERE sourceDeviceId = ? AND sourceAssetId = ?",
-                    it["eventId"],
-                    it["sourceDeviceId"],
-                    it["sourceAssetId"],
-                )
+            ZERO_FOUR_DOWNLOADS -> {
+                now.downloads.of("eventRef").forEach {
+                    db.write(
+                        "UPDATE downloadAsset SET eventId = ? WHERE sourceDeviceId = ? AND sourceAssetId = ?",
+                        it["eventId"],
+                        it["sourceDeviceId"],
+                        it["sourceAssetId"],
+                    )
+                }
+                resourcesOfAnUnknownRole(db, now)
             }
             // 5.sqm: where each event's union was last read to.
             ZERO_FOUR_DOWNLOADS + 1 -> now.downloads.of(
@@ -294,6 +297,19 @@ internal class OlderInstalls(private val world: MockWorld) {
                 db.write("UPDATE unionCursor SET declared = ? WHERE eventId = ?", it["othersDeclared"], it["eventId"])
             }
             else -> Unit
+        }
+    }
+
+    /**
+     * Beside every resource still to download, one of a role no build names: 0.4 planned whatever role text the union
+     * served (v0.4:domain/services/src/commonMain/kotlin/app/snapsync/services/downloads/DownloadService.kt:99).
+     */
+    private fun resourcesOfAnUnknownRole(db: Tables, now: Held) {
+        now.downloads.of("downloadResource").filter { it["stagedPath"] == null }.forEach { row ->
+            db.insert(
+                "downloadResource",
+                row - "eventId" + mapOf("resourceKey" to "${row["resourceKey"]}-$UNKNOWN_ROLE", "role" to UNKNOWN_ROLE),
+            )
         }
     }
 
@@ -410,6 +426,9 @@ internal class OlderInstalls(private val world: MockWorld) {
 
         /** 4.sqm: 0.4's downloads.db. */
         const val ZERO_FOUR_DOWNLOADS = 5L
+
+        /** A role no build of the app ever wrote or took. */
+        const val UNKNOWN_ROLE = "thumbnail"
 
         /** The shared area's own path, which 0.3 stored in front of a staged file's. */
         const val CONTAINER = "/private/var/mobile/Containers/Shared/AppGroup/0"

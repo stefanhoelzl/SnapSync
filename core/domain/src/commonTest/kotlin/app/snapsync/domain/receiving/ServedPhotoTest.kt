@@ -1,6 +1,7 @@
 package app.snapsync.domain.receiving
 
 import app.snapsync.domain.asset.CaptureDate
+import app.snapsync.domain.asset.ResourceRole
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -12,7 +13,13 @@ import kotlin.test.assertIs
  */
 class ServedPhotoTest {
     private val named = ServedResource.Named(
-        UnionResource("A-primary.heic", "u/A", "primary", "image/heic", SenderFilename.parse("IMG_1.HEIC")!!),
+        UnionResource(
+            "A-primary.heic",
+            "u/A",
+            ResourceRole.PRIMARY,
+            "image/heic",
+            SenderFilename.parse("IMG_1.HEIC")!!,
+        ),
     )
 
     @Test

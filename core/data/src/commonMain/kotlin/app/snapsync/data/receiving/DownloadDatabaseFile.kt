@@ -15,6 +15,7 @@ import app.snapsync.data.store.AssetIdColumnAdapter
 import app.snapsync.data.store.DeviceIdColumnAdapter
 import app.snapsync.data.store.EventIdColumnAdapter
 import app.snapsync.data.store.OwnedDatabase
+import app.snapsync.data.store.ResourceRoleColumnAdapter
 import app.snapsync.data.store.Stored
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.device.DeviceId
@@ -52,6 +53,7 @@ class DownloadDatabaseFile @AppProcessOnly constructor(databases: Databases) :
             DownloadResource.Adapter(
                 sourceDeviceIdAdapter = DeviceIdColumnAdapter,
                 sourceAssetIdAdapter = AssetIdColumnAdapter,
+                roleAdapter = ResourceRoleColumnAdapter,
             ),
             EventRef.Adapter(
                 eventIdAdapter = EventIdColumnAdapter,

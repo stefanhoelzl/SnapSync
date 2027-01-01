@@ -5,6 +5,7 @@ import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.album.AlbumFill
 import app.snapsync.domain.album.EventAlbumId
 import app.snapsync.domain.asset.AssetId
+import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.device.DeviceId
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
@@ -15,6 +16,7 @@ import app.snapsync.domain.program.InvalidProgramState
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.time.Timestamp
+import app.snapsync.format.ResourceRoleText
 import app.snapsync.format.TimestampText
 
 // The domain's values as the text columns that hold them (`docs/patterns.md`, "Formats live at the boundary"): the one
@@ -190,4 +192,15 @@ object AlbumFillColumnAdapter : ColumnAdapter<AlbumFill, Long> {
         AlbumFill.Filled -> 1L
         AlbumFill.NotYetFilled -> 0L
     }
+}
+
+/**
+ * A received resource's role: its token ([ResourceRoleText]). Every build stored what the union served, and
+ * downloads.db's `14.sqm` dropped the rows whose role no build names, so any other text is an [InvalidProgramState].
+ */
+object ResourceRoleColumnAdapter : ColumnAdapter<ResourceRole, String> {
+    override fun decode(databaseValue: String): ResourceRole =
+        ResourceRoleText.parse(databaseValue) ?: throw InvalidProgramState("a role column holds a role")
+
+    override fun encode(value: ResourceRole): String = ResourceRoleText.of(value)
 }

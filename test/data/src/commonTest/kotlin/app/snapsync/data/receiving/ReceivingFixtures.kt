@@ -5,6 +5,7 @@ import app.snapsync.data.backend.ScriptedTransport
 import app.snapsync.data.backend.exchangeOver
 import app.snapsync.data.receiving.db.DownloadDatabase
 import app.snapsync.domain.asset.CaptureDate
+import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.receiving.AssetRef
 import app.snapsync.domain.receiving.SenderFilename
 import app.snapsync.domain.receiving.TransferTag
@@ -55,7 +56,7 @@ internal fun captured(text: String = DURING): CaptureDate = TimestampText.captur
 /** A resource of a union photo: its still, unless told otherwise. */
 internal fun resource(
     key: String,
-    role: String = "primary",
+    role: ResourceRole = ResourceRole.PRIMARY,
     contentType: String = "image/heic",
     filename: String = "IMG_1.HEIC",
     url: String = "https://backend.test/bytes/$key",

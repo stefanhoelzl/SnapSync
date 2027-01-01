@@ -1,0 +1,61 @@
+import app.snapsync.data.store.Stored;
+import app.snapsync.domain.asset.AssetId;
+import app.snapsync.domain.asset.ResourceRole;
+import app.snapsync.domain.device.DeviceId;
+
+-- v14 -> v15: a planned resource's role is read as the domain's `ResourceRole`. An earlier build stored whatever role
+-- text the event's union served, and the backend once served any a device had declared, so a device may hold a row whose
+-- role no build names (`PENDING_CLEANUPS.md`, "Received resources of a role no build names").
+--
+-- Such a row is dropped: the library takes nothing of that role, so it was downloaded and then left out of the import.
+-- A photo with no other resource has nothing to import, and was judged unimportable once its bytes were here: it is
+-- judged so now, or it would wait for a file forever. One that held no resource row before is left as it is, and so
+-- is one whose marker says an asset was created for it. A dropped row's staged file is named by no row any more, and the
+-- staging sweep deletes it.
+--
+-- A column's Kotlin type lives in the `CREATE TABLE` of a migration that may never be edited (`MigrationPinTest`), so the
+-- table is re-created, the way 10.sqm re-created it, every other row and column copied as it is. DOWNGRADE: the table an
+-- earlier build reads is the same table.
+
+UPDATE downloadAsset
+SET state = 'UNIMPORTABLE'
+WHERE state NOT IN ('IMPORTED', 'UNIMPORTABLE')
+  AND createdLocalId IS NULL
+  AND EXISTS (
+      SELECT 1 FROM downloadResource r
+      WHERE r.sourceDeviceId = downloadAsset.sourceDeviceId AND r.sourceAssetId = downloadAsset.sourceAssetId
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM downloadResource r
+      WHERE r.sourceDeviceId = downloadAsset.sourceDeviceId AND r.sourceAssetId = downloadAsset.sourceAssetId
+        AND r.role IN ('primary', 'live')
+  );
+
+CREATE TABLE downloadResource_v14 AS SELECT * FROM downloadResource WHERE role IN ('primary', 'live');
+
+DROP TABLE downloadResource;
+
+CREATE TABLE downloadResource (
+    sourceDeviceId TEXT AS Stored<DeviceId> NOT NULL,
+    sourceAssetId  TEXT AS Stored<AssetId> NOT NULL,
+    resourceKey    TEXT NOT NULL,
+    url            TEXT NOT NULL,
+    role           TEXT AS ResourceRole NOT NULL,
+    contentType    TEXT NOT NULL,
+    originalFilename TEXT NOT NULL,
+    stagedPath     TEXT,
+    -- 1 once this resource's download has been SENT to the OS (a background URLSession task exists).
+    -- Combined with `stagedPath IS NULL` it means "in flight" — the download analogue of the upload
+    -- ledger's REQUESTED. Superseded implicitly once `stagedPath` becomes non-null.
+    enqueued       INTEGER NOT NULL DEFAULT 0,
+    eventId        TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (sourceDeviceId, sourceAssetId, resourceKey)
+);
+
+INSERT INTO downloadResource (
+    sourceDeviceId, sourceAssetId, resourceKey, url, role, contentType, originalFilename, stagedPath, enqueued, eventId
+)
+SELECT sourceDeviceId, sourceAssetId, resourceKey, url, role, contentType, originalFilename, stagedPath, enqueued, eventId
+FROM downloadResource_v14;
+
+DROP TABLE downloadResource_v14;

@@ -404,7 +404,7 @@ WHERE sourceDeviceId = :sourceDeviceId AND sourceAssetId = :sourceAssetId;
 
 -- Resources not yet staged across all non-imported assets — the download work queue.
 selectPendingResources:
-SELECT r.sourceDeviceId, r.sourceAssetId, r.resourceKey, r.url, r.role, r.contentType, r.originalFilename, r.eventId
+SELECT r.sourceDeviceId, r.sourceAssetId, r.resourceKey, r.url, r.contentType, r.originalFilename, r.eventId
 FROM downloadResource r
 JOIN downloadAsset a
   ON a.sourceDeviceId = r.sourceDeviceId AND a.sourceAssetId = r.sourceAssetId

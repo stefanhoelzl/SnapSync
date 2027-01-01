@@ -24,6 +24,7 @@ import app.snapsync.data.store.EventEndColumnAdapter
 import app.snapsync.data.store.EventIdColumnAdapter
 import app.snapsync.data.store.EventStartColumnAdapter
 import app.snapsync.data.store.OpenUntilColumnAdapter
+import app.snapsync.data.store.ResourceRoleColumnAdapter
 import app.snapsync.data.store.db.AssetMark
 import app.snapsync.data.store.db.EventAlbum
 import app.snapsync.data.store.db.EventCheck
@@ -134,7 +135,11 @@ private val DOWNLOADS = ProductionSchema(
                 stateAdapter = EnumColumnAdapter(),
                 createdLocalIdAdapter = AssetIdText,
             ),
-            DownloadResource.Adapter(sourceDeviceIdAdapter = DeviceIdText, sourceAssetIdAdapter = AssetIdText),
+            DownloadResource.Adapter(
+                sourceDeviceIdAdapter = DeviceIdText,
+                sourceAssetIdAdapter = AssetIdText,
+                roleAdapter = ResourceRoleColumnAdapter,
+            ),
             EventRef.Adapter(
                 eventIdAdapter = EventIdText,
                 sourceDeviceIdAdapter = DeviceIdText,

@@ -1,5 +1,6 @@
 package app.snapsync.data.receiving
 
+import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.domain.receiving.StagingFolder
 import app.snapsync.domain.receiving.TransferSlots
@@ -42,7 +43,12 @@ class ImportQueueTest {
 
     @Test
     fun `the next fully staged photo is claimed once, with what its import needs`() = runTest {
-        val a = photo(ref("A"), captured(), resource("a-primary.heic"), resource("a-live.mov", role = "live"))
+        val a = photo(
+            ref("A"),
+            captured(),
+            resource("a-primary.heic"),
+            resource("a-live.mov", role = ResourceRole.LIVE),
+        )
         val b = photo(ref("B"))
         val unstaged = photo(ref("C"))
         device.planned(page(a, b, unstaged))
@@ -71,7 +77,7 @@ class ImportQueueTest {
             // `a-received-photo-always-has-a-sender-filename`): with no name to arrive under, it is never imported.
             val a = photo(
                 ref("A"),
-                resources = arrayOf(resource("A-primary.heic"), resource("A-live.mov", role = "live")),
+                resources = arrayOf(resource("A-primary.heic"), resource("A-live.mov", role = ResourceRole.LIVE)),
             )
             val b = photo(ref("B"))
             device.planned(page(a, b))

@@ -63,6 +63,9 @@ class MigrationPinTest {
         // Not merged yet: a received photo keeps its delivery facts until reported (change `delivery-record`).
         "download/app/snapsync/data/receiving/db/13.sqm" to
             "5a53cdea66de2fa74a907584bb9264a54caf177fe804416a78308272cd001df0",
+        // Not merged yet: a planned resource's role is the domain's, and a row whose role no build names is dropped.
+        "download/app/snapsync/data/receiving/db/14.sqm" to
+            "7cba56d336a822e4f522d9b76b62dfff84f2e27d502ac7e00565c81cecb13c50",
         // Re-pinned after it shipped: it failed over the table a phone older than v12 still holds; it now drops it first
         // and leaves the same schema (the file says why).
         "ledger/app/snapsync/data/store/db/11.sqm" to

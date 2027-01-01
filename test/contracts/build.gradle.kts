@@ -34,6 +34,7 @@ val generateSchemaStatements = tasks.register<SchemaStatementsTask>("generateSch
         mapOf(
             "String" to "\"f\"",
             "Long" to "1L",
+            "ResourceRole" to "ResourceRole.entries.first()",
             "AssetId" to "AssetId.parse(\"f\")!!",
             "EventId" to "EventId.parse(\"00000000-0000-4000-8000-000000000001\")!!",
             "DeviceId" to "DeviceId.parse(\"00000000-0000-4000-8000-000000000002\")!!",

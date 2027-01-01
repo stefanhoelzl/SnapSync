@@ -1,5 +1,6 @@
 package app.snapsync.data.receiving
 
+import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.receiving.StagingFolder
 import app.snapsync.domain.receiving.TransferTag
 import app.snapsync.domain.receiving.UnionReadPlan
@@ -24,7 +25,13 @@ class ReceivingPlansTest {
     fun `a first plan records the open foreign photos, tags every foreign one and starts their transfers`() = runTest {
         val own = photo(ref("MINE", ME))
         val a = photo(ref("A"))
-        val b = photo(ref("B", BEN), captured(), resource("b-primary.heic"), resource("b-live.mov", role = "live"))
+        val b =
+            photo(
+                ref("B", BEN),
+                captured(),
+                resource("b-primary.heic"),
+                resource("b-live.mov", role = ResourceRole.LIVE),
+            )
         assertNull(device.plans.position(EVENT).ok().position, "no read yet")
 
         val planned = device.planned(page(own, a, b, position = 7, othersDeclared = 3))

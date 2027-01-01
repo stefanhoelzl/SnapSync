@@ -37,7 +37,7 @@ annotation class MintsImportedAsset
 /** One staged resource of a photo: where its bytes are, and what the library needs to know of them. */
 class StagedResource(
     val resourceKey: String,
-    val role: String,
+    val role: ResourceRole,
     val contentType: String,
     val originalFilename: SenderFilename,
     val stagedPath: StagedPath,
@@ -80,7 +80,7 @@ enum class ReceivedMedia {
     VIDEO,
     PAIRED_VIDEO,
 
-    /** Nothing the library takes — an unknown type, or a role no build names. */
+    /** Nothing the library takes: a primary resource that is neither an image nor a video. */
     NONE,
     ;
 
