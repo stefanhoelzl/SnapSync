@@ -89,6 +89,36 @@ class LimitedSelectionIntegrationTest {
         then { event<WorldEvent.SessionTransferCreated> { it.key == primaryKey("SMALL") } }
     }
 
+    @Test
+    @Verifies(
+        spec = "photo-sharing",
+        requirement = "Under limited access the member's selection decides what a photo is",
+    )
+    fun a_photo_selected_while_the_received_photos_record_cannot_be_read_leaves_once_it_can() = behaviour {
+        given {
+            limitedMember()
+            photos("A")
+            step(
+                "the received photos' record unreadable",
+                act = { databases.unreadable(DOWNLOADS_DB, on = true) },
+                until = {},
+            )
+        }
+
+        // Which photos were received cannot be told, so nothing may leave on that doubt.
+        whenever { library.changeSelection(listOf("A")) }
+        then {
+            never<WorldEvent.SessionTransferCreated>()
+            settled { true }
+        }
+
+        whenever {
+            databases.unreadable(DOWNLOADS_DB, on = false)
+            os.foreground()
+        }
+        then { event<WorldEvent.SessionTransferCreated> { it.key == primaryKey("A") } }
+    }
+
     // ---- the range still decides when -------------------------------------------------------------------------------
 
     @Test
@@ -273,6 +303,8 @@ class LimitedSelectionIntegrationTest {
     private fun Layer.Joined.sharedTotal(): Int? = (counts?.shared as? DirectionCount.Progress)?.total
 
     private companion object {
+        const val DOWNLOADS_DB = "downloads.db"
+
         /** A capture time before the default event's range (`Defaults.WINDOW_START`). */
         const val BEFORE_THE_RANGE = "2026-05-01T10:00:00Z"
 

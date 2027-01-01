@@ -123,9 +123,9 @@ class WalkAndPublish(
 
 /**
  * **This device's share settled at the end of a wake**: once the member's own range has ended and no settled share
- * was sent, the walk → publish runs — its look, taken now, is what settles it. Under a partial grant a wake walks
- * nothing of its own, so this is what makes sure every device eventually says it has settled; a selection not read yet
- * is no look, and the next wake tries again. Nothing while not joined, or once the event's photos are deleted.
+ * was sent, the walk → publish runs — its look, taken now, is what settles it. It makes sure every device eventually
+ * says it has settled, one whose uploads were cut or that gives no photo access included; a selection not read yet is
+ * no look, and the next wake tries again. Nothing while not joined, or once the event's photos are deleted.
  */
 class SettleShare(
     private val membership: MembershipBranch,
@@ -148,8 +148,10 @@ class SettleShare(
 /**
  * **This device's own photos, as a wake uploads them**: the uploads whose transfer is gone returned to needing a job,
  * so they are sent again with the rest; then top up, so the photos already known move before a walk the operating
- * system may cut; then walk and publish, under a full grant only — under a partial grant the selection is
- * the scope, and a selection change walks it as its own work; then top up again for what the walk recorded.
+ * system may cut; then walk and publish, unless there is no access at all; then top up again for what the walk
+ * recorded. Under a partial grant the walk reads the selection in hand: a selection change walks it as its own work,
+ * and a wake walks it again, so a photo that change could not record — a store unreadable just then — is not left
+ * behind until the next one.
  */
 class UploadOwn(
     private val membership: MembershipQuery,
@@ -164,8 +166,9 @@ class UploadOwn(
         // A cut pass says nothing about whether work remains, so it does.
         val first = run(topUp).orIfCut(UploadPass.WORK_LEFT)
         val walked = when (grant.access()) {
-            PhotoAccess.FULL -> run(walkAndPublish).orIfCut(WalkPass(UploadPass.WORK_LEFT, added = RowsAdded.NONE))
-            PhotoAccess.LIMITED, PhotoAccess.NONE -> null
+            PhotoAccess.FULL, PhotoAccess.LIMITED ->
+                run(walkAndPublish).orIfCut(WalkPass(UploadPass.WORK_LEFT, added = RowsAdded.NONE))
+            PhotoAccess.NONE -> null
         }
         val again = when (SecondTopUp.of(walked?.added)) {
             SecondTopUp.DUE -> run(topUp).orIfCut(UploadPass.WORK_LEFT)
