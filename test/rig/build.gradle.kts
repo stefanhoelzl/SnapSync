@@ -86,19 +86,14 @@ kotlin {
             // `BackendReach` speaks the device API as `api/openapi.yaml` declares it: the generated routes and DTOs.
             implementation(project(":core:wire"))
             implementation(project(":core:composition:app"))
-            // What the rig drives through the app's graph — the uploader pin's follow — is an entry point's.
-            implementation(project(":core:entrypoints"))
             implementation(project(":core:composition:process"))
             implementation(project(":core:composition:extension"))
             // The device-log writer the rig re-points at the extension's log for an invoked cycle.
             implementation(project(":core:data"))
-            // The download progress `host.state()` reports, read where the screen reads it.
+            // The download progress and the membership `host.state()` reports, read where the screen reads them.
             implementation(project(":core:query"))
-            implementation(project(":core:presentation"))
             // The screen state `host.state()` reports, and the intents `screen.tap` dispatches.
             api(project(":ui:state"))
-            // `StatusContainerHost` is an Orbit `ContainerHost`; presentation does not export Orbit.
-            implementation(libs.orbit.core)
             implementation(libs.kotlinx.datetime)
             implementation(libs.ktor.server.core)
             implementation(libs.ktor.server.cio)
