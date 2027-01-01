@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlSchema
 import app.snapsync.data.store.LegacySource
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.SharedRecordsReadiness
 import app.snapsync.data.store.Stored
@@ -119,7 +120,7 @@ class LegacyFailuresTest {
 
     @Test
     fun `the extension, which never copies, opens the database as it is`() {
-        assertEquals(SharedRecordsReadiness.LegacyPending, SharedDatabase(databases.port(), legacy = null).readiness())
+        assertEquals(SharedRecordsReadiness.LegacyPending, SharedDatabase(databases.port(), NoLegacyCopy).readiness())
     }
 
     @Test
@@ -181,7 +182,7 @@ class LegacyFailuresTest {
 
     @Test
     fun `check times wait while the membership row names no event - and nothing is forgotten for it`() {
-        val first = SharedDatabase(databases.port(), legacy = null)
+        val first = SharedDatabase(databases.port(), NoLegacyCopy)
         first.execute { db ->
             db.membershipQueries.saveMembership(
                 eventId = Stored.Empty,

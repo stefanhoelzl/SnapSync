@@ -25,7 +25,7 @@ class OptInPinsTest {
 
     /** Production file → marker → how many `@OptIn(…)` of it the file holds, and why. */
     private val pins: Map<String, Map<String, Pin>> = mapOf(
-        "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/ComposedApp.kt" to mapOf(
+        "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/AppComposition.kt" to mapOf(
             "CompositionOnly" to Pin(1, "the app's one composing function: its subscriptions and every event port's registration"),
         ),
         "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/AppGraph.kt" to mapOf(

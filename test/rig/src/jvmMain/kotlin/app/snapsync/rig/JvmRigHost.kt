@@ -302,7 +302,6 @@ internal class JvmRig(
      * is collected. Done at start, and again after every relaunch, whose new app no screen has been built for.
      */
     fun showScreen() {
-        app.composed.host
         mocks.screen.live()
     }
 }

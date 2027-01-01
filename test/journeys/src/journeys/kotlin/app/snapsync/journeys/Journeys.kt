@@ -187,7 +187,7 @@ class Journeys {
      * arrive in A's library through the real download and PhotoKit import.
      */
     private suspend fun receive(a: RigClient, member: Member) {
-        val invite = (a.state().ui.layer as? Layer.Joined)?.inviteUrl?.raw ?: fail("A's joined screen carries no invite link")
+        val invite = (a.state().screen.layer as? Layer.Joined)?.inviteUrl?.raw ?: fail("A's joined screen carries no invite link")
         val link = when (val read = InviteLinkText.parse(invite)) {
             is InviteLinkVerdict.Invite -> read.link
             is InviteLinkVerdict.KeyUnreadable, InviteLinkVerdict.NotAnInvite ->
@@ -201,7 +201,7 @@ class Journeys {
         val shared = member.share(event, count = MEMBER_PHOTOS, creationDate = "${today}T12:00:00Z")
 
         val before = a.levers(GalleryLevers).read(cutoff = WHOLE_LIBRARY).census.total
-        val receivedBefore = receivedCount(a.state().ui).done
+        val receivedBefore = receivedCount(a.state().screen).done
         a.levers(OsLevers).foreground()
         a.awaitScreen(DOWNLOAD, "the member's ${shared.size} photos received") {
             receivedCount(it).reached(receivedBefore + shared.size)
@@ -219,11 +219,11 @@ class Journeys {
      * the SE2's stuck motion photo with sound — fails here.
      */
     private suspend fun receiveMovingPhotos(a: RigClient, member: Member) {
-        val event = joinedTo(a.state().ui) ?: fail("A is not joined")
+        val event = joinedTo(a.state().screen) ?: fail("A is not joined")
         val photos = listOf(LIVE_PHOTO.map(::part)) + MOTION_PHOTOS.map { listOf(part(it)) }
         val before = a.levers(GalleryLevers).read(cutoff = WHOLE_LIBRARY).census
         val movingBefore = before.moving ?: fail("this host does not count moving photos: ${a.levers(RigLevers).advertise().host}")
-        val receivedBefore = receivedCount(a.state().ui).done
+        val receivedBefore = receivedCount(a.state().screen).done
         val today = Clock.System.todayIn(TimeZone.UTC)
         member.share(event, photos, creationDate = "${today}T12:00:00Z")
 
@@ -251,7 +251,7 @@ class Journeys {
         }
         // An hour ahead, as the policy seed dates its photos: inside an event that started yesterday.
         val taken = (Clock.System.now() + 1.hours).toString()
-        val sharedBefore = sharedCount(a.state().ui).done
+        val sharedBefore = sharedCount(a.state().screen).done
         photos.forEach { files ->
             val body = MovingPhoto(taken, files.map { MovingFile(it.substringAfterLast('/'), base64(fixture(it))) })
             a.levers(GalleryLevers).addMoving(body)
@@ -263,7 +263,7 @@ class Journeys {
         }
         val own = union(http, event).filter { it["deviceId"]?.jsonPrimitive?.content != member.deviceId }
         // Each name read with the key A's invite carries: an encrypted event serves it only sealed for its photo.
-        val key = inviteKey(a.state().ui)
+        val key = inviteKey(a.state().screen)
         val shapes = own.map { namesOf(key, event, it) }
         val whole = photos.all { files ->
             shapes.any { it == files.map(::part).map { p -> ResourceRoleText.of(p.role) to p.filename }.toSet() }

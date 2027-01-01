@@ -3,6 +3,7 @@
 package app.snapsync.data.gallery
 
 import app.snapsync.domain.sharing.PhotoGrant
+import app.snapsync.domain.upload.UploaderChange
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.query.sharing.PhotoGrantQuery
 import kotlinx.coroutines.async
@@ -53,5 +54,28 @@ class PhotoGrantsTest {
         runCurrent()
         source.value = LibraryGrant.DENIED
         assertEquals(listOf(PhotoGrant.REFUSED), seen.await())
+    }
+
+    @Test
+    fun `the uploaders follow the launch once, then each real change`() = runTest {
+        val source = MutableStateFlow(LibraryGrant.GRANTED)
+        val changes = PhotoGrantQuery(PhotoGrants(source)).uploaderChanges()
+        val seen = async { changes.take(3).toList() }
+        runCurrent()
+        source.value = LibraryGrant.LIMITED
+        runCurrent()
+        source.value = LibraryGrant.GRANTED
+        assertEquals(
+            listOf(UploaderChange.LAUNCH, UploaderChange.GRANT_CHANGED, UploaderChange.GRANT_CHANGED),
+            seen.await(),
+        )
+    }
+
+    @Test
+    fun `a change landing while the uploaders take the launch is still told, after it`() = runTest {
+        val source = MutableStateFlow(LibraryGrant.NOT_DETERMINED)
+        val changes = PhotoGrantQuery(PhotoGrants(source)).uploaderChanges()
+        source.value = LibraryGrant.GRANTED
+        assertEquals(listOf(UploaderChange.LAUNCH, UploaderChange.GRANT_CHANGED), changes.take(2).toList())
     }
 }

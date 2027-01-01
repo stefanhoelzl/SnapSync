@@ -77,7 +77,7 @@ class UiIntentSerializationTest {
         UiIntent.RetryMembershipRead,
         UiIntent.CancelJoin,
         UiIntent.CancelSwitch,
-        UiIntent.SendDiagnostics("x", "x"),
+        UiIntent.SendDiagnostics("x"),
     )
 
     @Test

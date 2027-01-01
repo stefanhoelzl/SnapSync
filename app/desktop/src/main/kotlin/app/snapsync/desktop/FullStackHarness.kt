@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
+import app.snapsync.dates.JvmDateFormatting
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.inbound.Log
 import app.snapsync.inbound.LogLine
@@ -87,6 +88,7 @@ fun WorldHarnessRoot() {
         Unit
     }
 
+    val dateFormatting = remember { JvmDateFormatting() }
     MaterialTheme {
         Surface {
             Row(modifier = Modifier.padding(16.dp)) {
@@ -95,7 +97,7 @@ fun WorldHarnessRoot() {
                 key(controller.generation) {
                     ScreenPane(
                         shown = controller.shown,
-                        dateFormatting = controller.app.composed.dateFormatting,
+                        dateFormatting = dateFormatting,
                         onIntent = controller::tap,
                         darkThemeOverride = dark,
                     )

@@ -82,15 +82,15 @@ fun MirrorHarnessRoot(url: String) {
         Surface {
             Row(modifier = Modifier.padding(16.dp)) {
                 PhoneFrame {
-                    val shown = state
+                    val shown = state?.ui
                     if (shown != null) {
                         StatusScreen(
-                            state = shown.ui,
+                            state = shown,
                             dateFormats = { tag -> DateFormatter(DateLocales.forScreen(dates, tag)::format) },
                             actions = actions,
                         )
                     } else {
-                        Text("waiting for $url …")
+                        Text("waiting for a screen from $url …")
                     }
                 }
                 Column(

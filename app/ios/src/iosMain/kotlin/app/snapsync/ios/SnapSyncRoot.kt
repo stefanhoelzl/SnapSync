@@ -7,8 +7,6 @@ import app.snapsync.background.IosWake
 import app.snapsync.composition.app.AppDevicePorts
 import app.snapsync.composition.app.AppGraph
 import app.snapsync.composition.app.AppPorts
-import app.snapsync.composition.app.ComposedApp
-import app.snapsync.composition.app.ScreenClockGraph
 import app.snapsync.composition.app.composeApp
 import app.snapsync.composition.process.ProcessPorts
 import app.snapsync.config.IosBuildInfo
@@ -25,7 +23,6 @@ import app.snapsync.gallery.IosGalleryReader
 import app.snapsync.http.KtorHttpTransport
 import app.snapsync.identity.NoPlatformDeviceId
 import app.snapsync.inbound.Field.Companion.of
-import app.snapsync.inbound.Inbound
 import app.snapsync.inbound.Log
 import app.snapsync.ios.qos.newUserInitiatedLane
 import app.snapsync.ios.urlsession.BackgroundSessions
@@ -43,10 +40,7 @@ import app.snapsync.metrics.MetricKitProcessMetrics
 import app.snapsync.network.IosNetworkMonitor
 import app.snapsync.permission.PhotoLibraryPermission
 import app.snapsync.ports.ExtensionRegistry
-import app.snapsync.ports.ProcessMetricPayload
 import app.snapsync.preferences.IosPreferences
-import app.snapsync.presentation.CutoffFormatter
-import app.snapsync.presentation.StatusContainerHost
 import app.snapsync.protection.IosProcessInfo
 import app.snapsync.push.IosPushNotifications
 import app.snapsync.scene.IosLifecycle
@@ -73,10 +67,10 @@ import app.snapsync.ios.registry.extensionRegistry as platformExtensionRegistry
  * scope recreation (multi-window, reset/logout) is ever needed.
  *
  * Assembly is lazy so it runs once on first view creation, and it goes through the SHARED
- * composition (`snapSyncApp`, `docs/architecture.md` "The composition layer"): this root
+ * composition (`composeApp`, `docs/architecture.md` "The composition layer"): this root
  * constructs the platform adapters and hands them as [AppPorts]; the feature graph — status
- * sources, attestation, join/leave/create, downloads, the upload arm — is composed in `:core`'s
- * `compose/` zone as [app]. `permission` and `config` are each passed as both their ports (one
+ * sources, attestation, join/leave/create, downloads, the upload arm — is composed in
+ * `:core:composition:app` as [app]. `permission` and `config` are each passed as both their ports (one
  * adapter implements both).
  *
  * **Upload lifecycle lives elsewhere.** This root constructs the mechanisms this OS can carry (the PhotoKit
@@ -91,8 +85,8 @@ import app.snapsync.ios.registry.extensionRegistry as platformExtensionRegistry
  * one line — `Lifecycle`, `Links`, `PushNotifications`, `Ui` (`docs/architecture.md`, "Events arrive through
  * `listen`") — and what a delivery runs is the composition's handler, registered as the graph is composed. So which
  * own work an entry runs, how its completion is held and when the tail runs are written once, in `compose/`, and
- * pinned by the world's entry tests. What stays here is what only a root can do: build the adapters, the ONE cutoff
- * formatter, and the build's adapter set (`platformAdapters()`), and compose at launch (`onLaunch`).
+ * pinned by the world's entry tests. What stays here is what only a root can do: build the adapters
+ * and the build's adapter set (`platformAdapters()`), and compose at launch (`onLaunch`).
  */
 object SnapSyncRoot {
 
@@ -116,10 +110,10 @@ object SnapSyncRoot {
      *     once. Listening without a live handler therefore DISCARDS a report the OS was holding safely — worse
      *     than not listening at all. `startProcess` builds the handler before it listens.
      *
-     * Read by nobody but the composition on purpose: **the field IS the retention.** The adapter holds the OS
-     * subscriber, and MetricKit is not documented to keep a strong reference to it — so a collected adapter would
-     * take the subscriber with it, and this would fail silently, and only on the devices that had something to
-     * report.
+     * Handed to the build's adapter set, which the composition listens through, and read by nobody else on purpose:
+     * **the field IS the retention.** The adapter holds the OS subscriber, and MetricKit is not documented to keep a
+     * strong reference to it — so a collected adapter would take the subscriber with it, and this would fail
+     * silently, and only on the devices that had something to report.
      */
     private val processMetrics: MetricKitProcessMetrics = MetricKitProcessMetrics()
 
@@ -147,21 +141,11 @@ object SnapSyncRoot {
 
     // The photo-library permission adapter, hoisted so the grant collector and a (re)provision share one
     // instance (both enable the extension; a provision must re-enable a producer a prior leave disabled).
-    // `internal`, not `private`, for the same single reason as [app] and [host]: the rig's contributed hook
+    // `internal`, not `private`, for the same single reason as [app]: the rig's contributed hook
     // needs the photo-access port to drive the gallery wipe, which must ask for access before fetching or
     // its empty result is indistinguishable from an empty library. Module-wide, not exported to the ObjC
     // header, and absent from any build without `-Psnapsync.rig=true`.
     internal val permission: PhotoLibraryPermission by lazy { PhotoLibraryPermission() }
-
-    /**
-     * The process's ONE cutoff formatter: the device zone read once, here, from the
-     * process's one clock — a formatter whose zone moved under a running screen would render one capture date two
-     * ways. The status host reduces with it and the screen renders with it: the same instance. Its "now" is the same
-     * clock's: the system's own on every production build, and an adapter choice's mocked clock wherever one fixes it.
-     */
-    private val cutoffFormatter: CutoffFormatter by lazy {
-        ScreenClockGraph(ports.clock.value, ports.clock.value.timeZone()).formatter
-    }
 
     /** The process's date formatting as the screen renders through it — over the `DateFormatting` port. */
     private val screenDates: ScreenDates by lazy {
@@ -270,7 +254,7 @@ object SnapSyncRoot {
      * (`docs/architecture.md`, "A build-time-only module is contained by compilation"). No flag is read here. Built
      * before the process's ports, because the clock, the files and the crash reporter the process starts with are its.
      */
-    private val adapters: PlatformAdapters = platformAdapters(real)
+    private val adapters: PlatformAdapters = platformAdapters(real, processMetrics)
 
     /**
      * What this launch composes over. `internal` for the rig's contributed hook, which reads the registration and the
@@ -286,7 +270,7 @@ object SnapSyncRoot {
     private val processPorts: ProcessPorts by lazy {
         ProcessPorts(
             crashReporter = ports.crashReporter.value,
-            processMetrics = processMetrics,
+            processMetrics = adapters.processMetrics,
             // A public NSLog sink AND a file sink. NSLog is redacted as `<private>` on current iOS (dynamic format
             // strings are private), so the file (Documents/debug.log, pulled via `pymobiledevice3 apps pull`) is the
             // reliable channel. The app's log stays in its OWN Documents — it can read it without help, so relocating
@@ -301,14 +285,6 @@ object SnapSyncRoot {
         )
     }
 
-    /**
-     * What a delivered process-metric report does. `internal`, not `private`, for one reader: the rig's contributed
-     * hook drives a synthetic process-metric report through THIS instance —
-     * exercising a copy would prove only that the copy works. `internal` is module-wide and is not exported to the
-     * `SnapSyncKit` ObjC header.
-     */
-    internal val onMetricReport: Inbound<ProcessMetricPayload, Unit> get() = composed.onMetricReport
-
     // The app-scope error boundary. Without a handler, an uncaught throwable from any `scope.launch`
     // hits Kotlin/Native's default terminate → SIGABRT — a background failure (a platform-API call, an
     // App-Group read, a deprecated PhotoKit selector on a newer iOS) takes the whole app down at launch.
@@ -320,42 +296,26 @@ object SnapSyncRoot {
     private val scope = CoroutineScope(SupervisorJob() + compositionLane + RootScopeFailures())
 
     /**
-     * The composed app graph (`docs/architecture.md`, "The composition layer"): this root
-     * constructs the platform adapters and coordination lambdas as [AppPorts]; `snapSyncApp`
-     * composes the features. Every [AppGraph] property is `by lazy`, so first-touch construction
-     * timing matches the lazy web that used to live here — nothing resolves the device identity or
-     * opens a protected store earlier than before (the locked-background-launch property).
+     * The composed app graph (`docs/architecture.md`, "The composition layer"): this root supplies ports and nothing
+     * else. Composing builds no store's contents and opens none (the locked-background-launch property), and the status
+     * host is not on it: only a foreground, a live screen or a tap assembles one.
      */
     // `internal`, not `private`, solely so the rig's contributed hook — compiled INTO this module under
     // `-Psnapsync.rig=true` — can pass it as a thunk without anything being widened to `public`.
     // `internal` is module-wide and is NOT exported to the `SnapSyncKit` ObjC header, so no framework
     // surface changes and no production build can reach it from outside this module.
-    internal val app: AppGraph get() = composed.core
-
-    /**
-     * The core AND the status host over it, from the shared host composition (`docs/architecture.md`, "The
-     * composition layer"): this root supplies ports and nothing else. `by lazy`, and cheap to force — every
-     * [AppGraph] property is itself `by lazy`, and host assembly happens only when [host] is first touched.
-     */
-    private val composed: ComposedApp by lazy {
+    internal val app: AppGraph by lazy {
         composeApp(
             scope = scope,
             lane = compositionLane,
             // The CPU lane: presentation reduces on the platform's pool, off the composition lane.
             reduction = Dispatchers.Default,
-            cutoffFormatter = cutoffFormatter,
             ports = ports.appPorts(processPorts, adapters.ui.value),
         ).also { adapters.bootLines.forEach { line -> log.unlabelled.i("boot", "line" of line) } }
     }
 
     // A silent push's own work (the download arm) and the wake's work after it are both composed in the app graph
     // (`OnSilentPush`); this root supplies no arm of its own.
-
-    /**
-     * The status host, assembled by the shared host composition on first touch: a minted event routes into its join
-     * gate, and the control channel reads it. A cold background wake that merely touches [app] assembles none.
-     */
-    internal val host: StatusContainerHost get() = composed.host
 
     /**
      * Realize this object and **compose the graph** — called by the Swift `AppDelegate` from
@@ -368,7 +328,7 @@ object SnapSyncRoot {
      */
     @PlatformEntry
     fun onLaunch() {
-        adapters.launch { composed }
+        adapters.launch { app }
         log.unlabelled.i("onLaunch")
     }
 
@@ -573,7 +533,7 @@ object SnapSyncRoot {
      * Composes the graph first, so the sessions' handlers are registered before the session they bring up delivers.
      */
     private val backgroundSessions: BackgroundSessions by lazy {
-        adapters.launch { composed }
+        adapters.launch { app }
         BackgroundSessions(uploadAdapter, downloadAdapter)
     }
 }

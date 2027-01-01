@@ -18,7 +18,8 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 data class RigState(
-    val ui: UiState,
+    /** What the app last showed; `null` while no screen was built — a cold background wake shows none. */
+    val ui: UiState?,
     val ready: Readiness,
     val download: DownloadView,
     /**
@@ -29,7 +30,11 @@ data class RigState(
     val build: Map<String, String>,
     /** What the OS says about the upload-job extension. See [OsExtensionView]. */
     val osExtension: OsExtensionView,
-)
+) {
+    /** What the screen shows, for a caller that needs one. */
+    val screen: UiState
+        get() = checkNotNull(ui) { "no screen yet: the app was started in the background — bring it to the foreground" }
+}
 
 /**
  * The OS's own answer to "is the upload-job extension registered" — reported as **what the OS reports**,

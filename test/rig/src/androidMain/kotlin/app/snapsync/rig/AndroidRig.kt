@@ -24,7 +24,6 @@ import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileResult
 import app.snapsync.ports.Files
 import app.snapsync.ports.NewEvents
-import app.snapsync.presentation.StatusContainerHost
 import app.snapsync.rig.gallery.addMotionPhoto
 import app.snapsync.rig.gallery.androidGalleryReader
 import app.snapsync.rig.gallery.seedMediaStore
@@ -154,19 +153,17 @@ private fun adapterVerbs(launch: AndroidRigLaunch): AdapterVerbs =
  */
 fun AndroidRigLaunch.start(
     core: () -> AppGraph,
-    host: () -> StatusContainerHost,
     lifecycle: AndroidLifecycle,
     links: AndroidLinks,
     context: Context,
 ) {
     CoroutineScope(Dispatchers.Main).launch {
-        RigServer(hooks = hooks(core, host, lifecycle, links, context)).start()
+        RigServer(hooks = hooks(core, lifecycle, links, context)).start()
     }
 }
 
 private fun AndroidRigLaunch.hooks(
     core: () -> AppGraph,
-    host: () -> StatusContainerHost,
     lifecycle: AndroidLifecycle,
     links: AndroidLinks,
     context: Context,
@@ -179,7 +176,7 @@ private fun AndroidRigLaunch.hooks(
     osExtensionEnabled = { null },
     servicesOf = { hooks ->
         world.servedServices(androidHostServices(world, lifecycle, links), hooks.world.acts) +
-            world.servedHostServices(hostServices(hooks, core, host, context), hooks.world.acts)
+            world.servedHostServices(hostServices(hooks, core, context), hooks.world.acts)
     },
     publishBoundPort = { bound ->
         rigPortFilePath(
@@ -250,14 +247,13 @@ private fun androidRefusals(world: MockWorld, host: HostServices): Map<String, S
 private fun AndroidRigLaunch.hostServices(
     hooks: RigHooks,
     core: () -> AppGraph,
-    host: () -> StatusContainerHost,
     context: Context,
 ): List<HostService<*>> = listOf(
-    world.screenService(Dispatchers.Main, ui, shown = { host().screen.value }),
+    world.screenService(Dispatchers.Main, ui, shown = ui::current),
     hostService(
         hooks,
         core,
-        host,
+        screen = ui::current,
         relaunch = refusing(
             "process death is the app's exit followed by a launch (`adb shell am force-stop`, then start it); the channel " +
                 "cannot relaunch the process it runs in",

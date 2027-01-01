@@ -3,7 +3,7 @@ package app.snapsync.inbound
 /**
  * Implementing one of the inbound kinds ([Inbound], [Background], [Granted], [Answered]). Only the entry-point bases in
  * `scheduling` opt in — and the host zone at its pinned sites, the screen's intents and its live state
- * (`ComposedApp`) — so every delivery the platform makes reaches the core through a base that labels, traces and
+ * (`HostEntryPoints.kt`) — so every delivery the platform makes reaches the core through a base that labels, traces and
  * contains it (`docs/patterns.md`, "Entry points"). Test equipment that plays the core opts in freely.
  */
 @RequiresOptIn(

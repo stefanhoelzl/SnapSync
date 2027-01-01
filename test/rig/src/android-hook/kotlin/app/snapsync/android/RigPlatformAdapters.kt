@@ -13,11 +13,8 @@ import app.snapsync.rig.start
  * channel's `/user` verbs reach the core as taps do; how the build creates events is
  * the launch's choice. Compiled INTO `:app:android` and scanned by the shell gate, so it holds no decisions — they live
  * in `:test:rig`.
- *
- * Called while `SnapSyncRoot` initializes: the root's members are reached only through the thunks, after it has
- * composed.
  */
-internal fun platformAdapters(root: SnapSyncRoot, real: AppDevicePorts): PlatformAdapters {
+internal fun platformAdapters(real: AppDevicePorts): PlatformAdapters {
     val launch = androidRigLaunch(real, uploadBase = BuildConfig.UPLOAD_BASE)
     return PlatformAdapters(
         newEvents = launch.newEvents,
@@ -25,16 +22,13 @@ internal fun platformAdapters(root: SnapSyncRoot, real: AppDevicePorts): Platfor
         ports = launch.ports,
         entryEvents = launch.entryEvents,
         bootLines = launch.bootLines,
-        afterLaunch = {
+        afterLaunch = { root ->
             launch.start(
                 core = { root.app },
-                host = { root.host },
                 lifecycle = root.lifecycle,
                 links = root.links,
                 context = root.application,
             )
         },
-        // Play never installed a rig build, and its links may be mocked: an invite reaches it through the `os` service instead.
-        installReferrer = {},
     )
 }

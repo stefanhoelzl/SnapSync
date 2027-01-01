@@ -9,6 +9,7 @@ import app.snapsync.data.membership.PendingLeavesRead
 import app.snapsync.data.sharing.ManifestRecord
 import app.snapsync.data.sharing.RecordRead
 import app.snapsync.data.store.LegacySource
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.SharedRecordsReadiness
 import app.snapsync.domain.album.AlbumChoice
@@ -69,7 +70,7 @@ class LegacyRecordsTest {
         )
 
     /** The shared database as the EXTENSION opens it: it never copies. */
-    private fun extension(): SharedDatabase = SharedDatabase(databases.port(), legacy = null)
+    private fun extension(): SharedDatabase = SharedDatabase(databases.port(), NoLegacyCopy)
 
     private fun membershipOf(db: SharedDatabase) = MembershipRepository(db)
 

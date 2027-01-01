@@ -62,7 +62,7 @@ class DamagedDiagnosticsIntegrationTest {
         whenever {
             files.fail(FilePlace.APP_LOG, FileOp.READ)
             files.fail(FilePlace.EXTENSION_LOG, FileOp.READ)
-            tap(UiIntent.SendDiagnostics("photos stopped arriving", "Joined"))
+            tap(UiIntent.SendDiagnostics("photos stopped arriving"))
         }
         then { received = event<WorldEvent.DumpReceived>() }
 

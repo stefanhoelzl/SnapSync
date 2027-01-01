@@ -19,19 +19,20 @@ internal class ReportFlow(
 
     /**
      * Send the diagnostic dump with the operator's account of the problem — already trimmed and length-bounded by the
-     * sheet that collected it — an opaque label for the surface it was sent from (the screen, which only the screen
-     * itself can name), and the counts that surface showed, taken from the state the container last reduced
-     * ([shownCounts]). On a build that reports nowhere the report is kept on the device instead
-     * (`UiState.reportDestination` says which). Once it has been handed off, the app briefly says what became of it
-     * (`Overlays.reportNotice`, in the [NoticeSlot]) — sent, saved, or neither — and makes no delivery claim (the
-     * channel may queue and retransmit).
+     * sheet that collected it — with the surface it was sent from ([ReportedScreen]) and the counts that surface
+     * showed ([shownCounts]), both taken from the state the container last reduced. On a build that reports
+     * nowhere the report is kept on the device instead (`UiState.reportDestination` says which). Once it has been
+     * handed off, the app briefly says what became of it (`Overlays.reportNotice`, in the [NoticeSlot]) — sent, saved,
+     * or neither — and makes no delivery claim (the channel may queue and retransmit).
      */
-    fun send(note: String, screen: String) = cells.runner.intent {
+    fun send(note: String) = cells.runner.intent {
         // Read and spent here: the sheet is dismissed before it sends, so the report remembers how it was opened.
         val origin = local.getAndUpdate { it.copy(reportOrigin = ReportOrigin.MENU) }.reportOrigin
         val id = cells.ids.next()
-        val shown = shownCounts(cells.runner.current().ui)
-        commands.sendDiagnostics.fire(ReportRequest(id, note, ReportContext(screen, shown, origin)))
+        val ui = cells.runner.current().ui
+        commands.sendDiagnostics.fire(
+            ReportRequest(id, note, ReportContext(ReportedScreen.of(ui), shownCounts(ui), origin)),
+        )
         val outcome = requests.report.answerTo(id)
         // Shown, then cleared after a moment; a later word replaces an earlier one.
         notices.show(NoticeSlot.Notice.Report(outcome.shown))

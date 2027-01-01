@@ -20,7 +20,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent(content = root.ui.content())
         root.links.deliverCreated(intent, restored = savedInstanceState != null)
-        root.onScreenCreated()
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -8,6 +8,12 @@ import app.snapsync.data.wake.WakeArming
 /** The wake's layers (`docs/patterns.md`): the wakes the app asks for, and the re-arm every wake ends with. */
 class WakeGraph(ports: AppPorts, services: ServicesGraph, grant: GrantRead, osUploader: OsUploader) {
     val arming: WakeArming = WakeArming(ports.wake)
-    val rearm: RearmHeartbeat =
-        RearmHeartbeat(arming, services.membership, services.wallClock, grant, osUploader, services.mobileData)
+    val rearm: RearmHeartbeat = RearmHeartbeat(
+        arming,
+        services.shared.membership,
+        services.shared.clock,
+        grant,
+        osUploader,
+        services.shared.mobileData,
+    )
 }

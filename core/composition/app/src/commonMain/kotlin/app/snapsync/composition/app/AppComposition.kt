@@ -16,19 +16,14 @@ import app.snapsync.entrypoints.OnSessionDrained
 import app.snapsync.entrypoints.OnUploadFinished
 import app.snapsync.entrypoints.OnUploadSessionEvents
 import app.snapsync.inbound.CompositionOnly
-import app.snapsync.inbound.Inbound
 import app.snapsync.ports.DatabaseHandlers
-import app.snapsync.ports.DateFormatting
 import app.snapsync.ports.DownloadHandlers
 import app.snapsync.ports.GalleryHandlers
 import app.snapsync.ports.LifecycleHandlers
 import app.snapsync.ports.LinkHandlers
-import app.snapsync.ports.ProcessMetricPayload
 import app.snapsync.ports.TransferHandlers
 import app.snapsync.ports.UiHandlers
 import app.snapsync.ports.WakeHandlers
-import app.snapsync.presentation.CutoffFormatter
-import app.snapsync.presentation.StatusContainerHost
 import app.snapsync.scheduling.Runtime
 import app.snapsync.scheduling.RuntimePorts
 import kotlinx.coroutines.CoroutineDispatcher
@@ -36,35 +31,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 
 /**
- * The composed app — its graph, and the status host over it (`docs/architecture.md`, "The composition layer"). [host]
- * is the host assembly's: touching it assembles the host first if no trigger has, which is the iOS shell's timing and
- * is load-bearing — a cold background wake that only reaches [core] installs no permission collector and runs no
- * launch reconcile.
- */
-class ComposedApp(
-    val core: AppGraph,
-    private val graph: HostGraph,
-    /** The one cutoff formatter the status host and the screen rendering it share. */
-    val cutoffFormatter: CutoffFormatter,
-    /** The platform's date formatting the screen renders through ([AppPorts.dateFormatting]). */
-    val dateFormatting: DateFormatting,
-) {
-    /**
-     * What a delivered process-metric report does — the handler the process's first act registered. Exposed for the
-     * control channel, which drives a synthetic report through THIS instance.
-     */
-    val onMetricReport: Inbound<ProcessMetricPayload, Unit> = core.process.onMetricReport
-
-    /** The one status host, assembled first if no trigger has. */
-    val host: StatusContainerHost get() = graph.assembly.host
-}
-
-/**
  * **The ONE app composition** (`docs/architecture.md`, "The composition layer"): every root — the phone's, the JVM's,
  * the rig's — calls this, so a wiring difference between binaries is impossible rather than undetected. Straight-line:
  * the process first (crash reporting before anything else in the graph can fail), the graph, the subscriptions every
  * start installs (a background one included), then every event port's one delivery each, now that the graph they
- * deliver into is built. Host assembly is not here: a person's start runs it (`AssembleHost`).
+ * deliver into is built. It answers the graph; the status host is nowhere on it, so nothing can assemble one by
+ * reading it: only the foreground, a live screen or a tap does (`AssembleHost`) — a cold background wake installs no
+ * permission subscription and runs no launch reconcile.
  *
  * The push registration and the selection observer install on composition rather than at host assembly: a process
  * composes on every cold start, foreground or background, so a rotated token or a renewed credential learned in a
@@ -78,9 +51,7 @@ fun composeApp(
     /** The CPU lane presentation reduces on — the root's to name, as it names [lane]. */
     reduction: CoroutineDispatcher,
     ports: AppPorts,
-    /** The one cutoff formatter of this process — built by the root, which read the device zone once. */
-    cutoffFormatter: CutoffFormatter,
-): ComposedApp {
+): AppGraph {
     val runtime = Runtime(
         scope.coroutineContext[Job],
         lane,
@@ -88,7 +59,7 @@ fun composeApp(
     )
     val process = ProcessGraph(ports.process, runtime)
     val app = AppGraph(ports, runtime, process, startProcess(ports.process, process), lane)
-    val host = HostGraph(app, ports, app.commands, cutoffFormatter, scope, reduction)
+    val host = HostGraph(app, ports, app.commands, scope, reduction)
     app.startSubscriptions.install()
     ports.gallery.inbound(
         GalleryHandlers(
@@ -135,5 +106,5 @@ fun composeApp(
     ports.ui.inbound(UiHandlers(host.intents, host.screen))
     // Asked at every launch, a background one included: asking is how a rotated token is learned.
     ports.pushNotifications.register()
-    return ComposedApp(app, host, cutoffFormatter, ports.dateFormatting)
+    return app
 }

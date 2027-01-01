@@ -204,7 +204,7 @@ class EntryMockContractBindingsTest {
             UiIntent.RangePreset(RangeChoice.entries.first()),
             UiIntent.RetryLoad, UiIntent.ConfirmJoin, UiIntent.ConfirmSwitch, UiIntent.RetryJoin, UiIntent.RetryMembershipRead,
             UiIntent.CancelJoin,
-            UiIntent.CancelSwitch, UiIntent.SendDiagnostics("note", "screen"), UiIntent.KeepOpenFor(1),
+            UiIntent.CancelSwitch, UiIntent.SendDiagnostics("note"), UiIntent.KeepOpenFor(1),
             UiIntent.KeepOpenDismiss, UiIntent.KeepOpenChoose(7),
         )
     }

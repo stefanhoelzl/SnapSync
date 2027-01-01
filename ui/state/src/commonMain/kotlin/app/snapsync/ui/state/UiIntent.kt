@@ -262,8 +262,8 @@ sealed interface UiIntent {
     @SerialName("CancelSwitch")
     data object CancelSwitch : UiIntent
 
-    /** The diagnostic dump, with the operator's [note] and the opaque label of the [screen] it was sent from. */
+    /** The diagnostic dump, with the member's [note]. */
     @Serializable
     @SerialName("SendDiagnostics")
-    data class SendDiagnostics(val note: String, val screen: String) : UiIntent
+    data class SendDiagnostics(val note: String) : UiIntent
 }

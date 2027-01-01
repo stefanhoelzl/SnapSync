@@ -1,19 +1,15 @@
-@file:OptIn(CompositionOnly::class, RendersInvite::class)
+@file:OptIn(RendersInvite::class)
 
 package app.snapsync.android.link
 
 import android.content.Context
 import android.content.SharedPreferences
 import app.snapsync.android.storage.context
-import app.snapsync.contracts.inboundOf
 import app.snapsync.control.Verifies
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.invite.RendersInvite
 import app.snapsync.format.InviteLinkText
-import app.snapsync.inbound.CompositionOnly
 import app.snapsync.inbound.Log
-import app.snapsync.ports.LinkDelivery
-import app.snapsync.ports.LinkHandlers
 import app.snapsync.testids.testEventId
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -29,10 +25,7 @@ import kotlin.test.assertTrue
 class AndroidInstallReferrerTest {
     private val invite =
         InviteLinkText.format(InviteLink(testEventId("11111111-1111-4111-8111-111111111111"), null)).raw
-    private val delivered = mutableListOf<LinkDelivery>()
-    private val links = AndroidLinks(
-        Log("test"),
-    ).apply { inbound(LinkHandlers(onLink = inboundOf { delivered += it })) }
+    private val delivered = mutableListOf<String>()
     private lateinit var record: SharedPreferences
 
     @BeforeTest
@@ -51,10 +44,7 @@ class AndroidInstallReferrerTest {
         AndroidInstallReferrer(record, {
             asks += Unit
             it(answer)
-        }, links, Log("test")).deliverOnce()
-
-    /** The referrers delivered, raw — whether one carries an invite is the core's. */
-    private fun referrers() = delivered.map { (it as LinkDelivery.InstallReferrer).referrer }
+        }, Log("test")).deliverOnce { delivered += it }
 
     // This reader's part: the referrer Play carried from the page's Google Play button reaches the core; that it opens
     // the join screen is the core's (`InstallReferrerIntegrationTest`).
@@ -73,7 +63,7 @@ class AndroidInstallReferrerTest {
     fun `a referrer is delivered raw once`() {
         val referrer = invite.substringAfter('#')
         start(ReferrerAnswer.Referrer(referrer))
-        assertEquals(listOf(referrer), referrers())
+        assertEquals(listOf(referrer), delivered)
 
         val asks = mutableListOf<Unit>()
         start(ReferrerAnswer.Referrer(referrer), asks)
@@ -89,7 +79,7 @@ class AndroidInstallReferrerTest {
     fun `an organic install referrer is delivered too and recorded`() {
         val organic = "utm_source=google-play&utm_medium=organic"
         start(ReferrerAnswer.Referrer(organic))
-        assertEquals(listOf(organic), referrers(), "telling it from an invite is the core's")
+        assertEquals(listOf(organic), delivered, "telling it from an invite is the core's")
         val asks = mutableListOf<Unit>()
         start(ReferrerAnswer.Referrer(invite.substringAfter('#')), asks)
         assertTrue(asks.isEmpty() && delivered.size == 1, "the installation's referrer was handled")
@@ -108,6 +98,6 @@ class AndroidInstallReferrerTest {
         start(ReferrerAnswer.TryLater)
         assertTrue(delivered.isEmpty())
         start(ReferrerAnswer.Referrer(invite.substringAfter('#')))
-        assertEquals(listOf(invite.substringAfter('#')), referrers())
+        assertEquals(listOf(invite.substringAfter('#')), delivered)
     }
 }

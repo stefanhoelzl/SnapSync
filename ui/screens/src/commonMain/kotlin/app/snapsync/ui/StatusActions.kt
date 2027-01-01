@@ -89,9 +89,9 @@ class CreateActions(
  */
 class MenuActions(
     // The diagnostic dump: fired by the report sheet — opened from the menu's
-    // "Report a problem" or the hidden double-tap on the app-name label — carrying what the user wrote and the
-    // surface they wrote it from. Here because the menu is the report's way in; the gesture is the second one.
-    val onSendDiagnostics: (note: String, screen: String) -> Unit,
+    // "Report a problem" or the hidden double-tap on the app-name label — carrying what the user
+    // wrote. Here because the menu is the report's way in; the gesture is the second one.
+    val onSendDiagnostics: (note: String) -> Unit,
     val onMenuOpen: () -> Unit,
     val onMenuDismiss: () -> Unit,
     /** "Report a problem": the menu gives way to the report sheet. */

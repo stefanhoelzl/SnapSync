@@ -1,8 +1,7 @@
 package app.snapsync.jvm
 
 import app.snapsync.composition.app.AppDevicePorts
-import app.snapsync.composition.app.ComposedApp
-import app.snapsync.composition.app.ScreenClockGraph
+import app.snapsync.composition.app.AppGraph
 import app.snapsync.composition.app.composeApp
 import app.snapsync.composition.extension.ExtensionDevicePorts
 import app.snapsync.composition.extension.composeExtension
@@ -16,7 +15,6 @@ import app.snapsync.ports.Files
 import app.snapsync.ports.LogSink
 import app.snapsync.ports.ProcessMetrics
 import app.snapsync.ports.ThreadLabel
-import app.snapsync.presentation.CutoffFormatter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -31,7 +29,7 @@ import kotlinx.coroutines.cancelAndJoin
  * [durable] is whatever survives a process: the caller's choice, usually [JvmMocks]. [relaunch] is process death and a
  * cold launch — every collector and in-flight launch of the running app ends, and a new app is composed over a fresh
  * set of adapters over the same [durable]. Nothing is forced at construction that the phone does not force at process
- * start: the core, its status host and the cycle are built on first use.
+ * start: the status host is assembled on first use.
  *
  * What differs from the phone, stated:
  * - **One JVM, two processes.** The app and the upload extension are both composed here, each over its own process
@@ -57,11 +55,8 @@ class JvmApp<D>(
 
     private var launch: Launch = Launch(ports)
 
-    /**
-     * The running app — its core, and its status host, assembled on first touch of [ComposedApp.host] as a foreground
-     * launch assembles it.
-     */
-    val composed: ComposedApp get() = launch.composed
+    /** The running app's graph. Its status host is assembled as on the phone: by a foreground, a live screen or a tap. */
+    val core: AppGraph get() = launch.core
 
     /**
      * Process death and a cold launch: a new app over a fresh set of adapters over the same [durable]. Answers once the
@@ -133,7 +128,7 @@ class JvmApp<D>(
             deviceConditions = lazyOf(ports.device.deviceConditions),
         )
 
-        val composed: ComposedApp = composeApp(
+        val core: AppGraph = composeApp(
             appScope,
             lanes.composition,
             lanes.reduction,
@@ -148,7 +143,6 @@ class JvmApp<D>(
                 ),
                 app.ui.value,
             ),
-            cutoffFormatter(),
         )
 
         // The extension registers on the OS's extension host at its process's start, as its root does.
@@ -189,10 +183,6 @@ class JvmApp<D>(
             entryEvents = ports.entries.entryEvents,
             build = ports.build.port(),
         )
-
-        /** Both from the launch's clock, as a phone's root builds it: the zone read once, "now" on every ask. */
-        private fun cutoffFormatter(): CutoffFormatter =
-            ScreenClockGraph(ports.device.clock, ports.device.clock.timeZone()).formatter
     }
 }
 

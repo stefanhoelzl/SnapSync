@@ -223,7 +223,7 @@ by its key across the process:
 
 ## 5. Containment
 
-A run's failure is caught in exactly three places, each logging an `Error` line (which reaches the crash channel),
+A failure is caught in exactly four places, each logging an `Error` line (which reaches the crash channel),
 and each rethrowing a `CancellationException` — a cancellation is the caller's scope ending, never a failure — and
 passing on an `InvalidProgramState`, which ends the process (§15):
 
@@ -232,10 +232,13 @@ passing on an `InvalidProgramState`, which ends the process (§15):
    aborts the process across, so there nothing escapes, cancellation included, and an `InvalidProgramState` ends the
    process there, on the delivering thread, with its report (`endProcess`);
 2. `isolated` (and each `concurrently` child);
-3. the process scope's `CoroutineExceptionHandler`, for work nobody awaits (`unawaited work failed`).
+3. the process scope's `CoroutineExceptionHandler`, for work nobody awaits (`unawaited work failed`) — and its parent's,
+   the root's own scope (`RootScopeFailures`);
+4. the screen container's, for a reduction (`intent failed`): Orbit ends the whole container on a throw no handler
+   takes, which would leave a screen that shows its last state and answers nothing.
 
 `SingleFlight` turns a pass's end into a value for its waiters — answer, failure or cancellation (a cut) — and is
-the fourth `catch` in the layer. `CatchSitesTest` licenses exactly these files; outside them the core catches nothing
+one more `catch` in the scheduling layer. `CatchSitesTest` licenses exactly these files; outside them the core catches nothing
 but a typed third-party failure, in the layers that translate a library (`data`, `format`, `wire`). An adapter turns
 its platform's throw into a value: with a typed catch where the platform documents what it throws, else at a named
 `PlatformCalls.attempt` site (`:adapter:generic:app`) that keeps cancellation — each site a row of `CatchSitesTest`,
@@ -550,9 +553,9 @@ The composition layer (`:core:composition:process`, `:core:composition:extension
 `docs/architecture.md`, "Composition and shells") says which instance goes where, and nothing else:
 
 - **A graph class holds only `val`s, each built by a constructor call** — `ProcessGraph`, `UploadGraph`,
-  `ExtensionGraph`, and the app's `AppGraph` with its concept graphs (`ServicesGraph`, `BackendGraph`,
-  `MembershipGraph`, `ReceivingGraph`, `UploaderGraph`, `AlbumGraph`, `StatusGraph`, `WakeGraph`, `WorkGraph`,
-  `CommandsGraph`, `HostGraph`). A companion factory (`UploadHost.of`), a collection builder (`listOfNotNull`) and a
+  `SharedStores` (the stores the app and the extension build alike), `ExtensionGraph`, and the app's `AppGraph` with
+  its concept graphs (`ServicesGraph`, `BackendGraph`, `MembershipGraph`, `ReceivingGraph`, `UploaderGraph`,
+  `AlbumGraph`, `StatusGraph`, `WakeGraph`, `WorkGraph`, `CommandsGraph`, `HostGraph`). A companion factory (`UploadHost.of`), a collection builder (`listOfNotNull`) and a
   property read are wiring too: none branches. No `if`, `when`, loop, `try`, `?:`, `lazy`, lambda or member function.
 - **The graph is eager, and a constructor never touches a port** (`ConstructorsTouchNoPort`, §17). A store opens on
   first use (`OwnedDatabase`), an identity resolves on its first read, a query reads when it is first collected — so

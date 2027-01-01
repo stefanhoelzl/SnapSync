@@ -30,7 +30,7 @@ class RigClientConnectionTest {
         RigClient("http://127.0.0.1:$port").use { client ->
             val host = client.levers(HostLevers)
             JvmRigHost.start("mock", port).use { host.state() }
-            JvmRigHost.start("mock", port).use { assertTrue(host.state().ui.layer is Layer.CreateEvent) }
+            JvmRigHost.start("mock", port).use { assertTrue(host.state().screen.layer is Layer.CreateEvent) }
         }
     }
 
@@ -40,7 +40,7 @@ class RigClientConnectionTest {
         RigClient("http://127.0.0.1:$port").use { client ->
             val answer = async { client.levers(HostLevers).state() }
             delay(1.seconds)
-            JvmRigHost.start("mock", port).use { assertTrue(answer.await().ui.layer is Layer.CreateEvent) }
+            JvmRigHost.start("mock", port).use { assertTrue(answer.await().ui?.layer is Layer.CreateEvent) }
         }
     }
 

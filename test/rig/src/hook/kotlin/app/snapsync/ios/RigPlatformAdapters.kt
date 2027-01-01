@@ -27,6 +27,7 @@ import app.snapsync.ios.upload.UploadExtensionRoot
 import app.snapsync.ios.urlsession.transferSessionBinding
 import app.snapsync.keychain.contract.deviceContracts
 import app.snapsync.logging.documentsDirectory
+import app.snapsync.ports.ProcessMetrics
 import app.snapsync.rig.PlayedPushPayload
 import app.snapsync.rig.RigHooks
 import app.snapsync.rig.RigLaunch
@@ -63,7 +64,7 @@ import platform.Foundation.writeToFile
  *
  * The set differs from production in the launch-time adapters (`docs/testing.md`, "Launch-time adapters"): the ports
  * the app composes over are [real] with every system the adapters file mocks swapped for its mock ([rigLaunch], which
- * reads it), and an adapter choice the process refuses composes nothing. Besides, the UI is decorated ([RigUi] — the
+ * reads it), and an adapter choice the process refuses composes nothing. Besides, the UI and the process metrics are decorated ([RigUi] — the
  * channel's `screen.tap` reach the core as the intents a tap produces, through the same handlers) and how the
  * build creates events is the launch's choice. The `os` service
  * delivers through the platform's own adapters ([IosEntryDriver]) — or a mocked system's operator face.
@@ -74,18 +75,18 @@ import platform.Foundation.writeToFile
  *
  * ## Nothing is forced here This is called while `SnapSyncRoot` initializes — before its process services exist — so it
  * builds only the launch and leaves the channel's server to start once the root is up ([startWhenReady]);
- * `SnapSyncRoot.app` and `.host` are passed as **thunks**, and the first request that needs the graph finds it
- * composed.
+ * `SnapSyncRoot.app` is passed as a **thunk**, and the first request that needs the graph finds it composed.
  */
-internal fun platformAdapters(real: AppDevicePorts): PlatformAdapters {
+internal fun platformAdapters(real: AppDevicePorts, metrics: ProcessMetrics): PlatformAdapters {
     // Before the composition's first relaunch is routed: a contract run spanning launches picks up where it was.
     resumeContractRuns()
-    val launch = rigLaunch(real)
+    val launch = rigLaunch(real, metrics)
     startWhenReady { startRig(launch) }
     return PlatformAdapters(
         newEvents = launch.launch.newEvents,
         ui = lazyOf(launch.ui),
         ports = launch.ports,
+        processMetrics = launch.metrics,
         entryEvents = launch.entryEvents,
         launch = launch::launch,
         bootLines = launch.bootLines,
@@ -126,15 +127,13 @@ private fun iosHooks(launch: RigLaunch) = RigHooks(
     servicesOf = rigServices(
         launch,
         core = { SnapSyncRoot.app },
-        host = { SnapSyncRoot.host },
         photoAccess = SnapSyncRoot.permission,
-        handleReport = SnapSyncRoot.onMetricReport::deliver,
         // A thunk, never a method reference: see `hostServices` below.
         processExtension = { UploadExtensionRoot.processRawValue() },
         osServices = hostServices(launch),
-        contracts = deviceContracts() + appDeviceContracts(refusal = noMembershipRefusal { SnapSyncRoot.host }) +
+        contracts = deviceContracts() + appDeviceContracts(refusal = noMembershipRefusal(launch)) +
             extensionContractEntries(
-                membershipRefusal = noMembershipRefusal { SnapSyncRoot.host },
+                membershipRefusal = noMembershipRefusal(launch),
                 registry = { SnapSyncRoot.extensionRegistry },
             ) +
             simulatorAppContracts(
@@ -170,7 +169,7 @@ private fun iosHooks(launch: RigLaunch) = RigHooks(
  * `::processRawValue` the extension's boot banner appeared at hook-construction time and `SnapSyncRoot`'s own
  * `onLaunch` lines then landed in `ext-debug.log`, because the app's log destination had already been replaced before
  * `SnapSyncRoot` initialised. A lambda body is not evaluated until it is called, so the root is forced by the first
- * request that needs it — the same rule this file follows for `SnapSyncRoot.app` and `.host`.
+ * request that needs it — the same rule this file follows for `SnapSyncRoot.app`.
  */
 private fun hostServices(launch: RigLaunch) = iosHostServices(
     launch,

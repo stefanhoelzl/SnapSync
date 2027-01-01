@@ -107,19 +107,19 @@ class DiagnosticsGraph(
     selection: SelectionSnapshots,
 ) {
     val assemble: AssembleBugReport = AssembleBugReport(
-        ids = ReportedIdsRead(services.membership, services.deviceIdentity, ports.process.build),
+        ids = ReportedIdsRead(services.shared.membership, services.deviceIdentity, ports.process.build),
         state = ReportState(
             environment = BuildEnvironment(ports.process.build, ports.extensionRegistry),
-            membership = services.membership,
+            membership = services.shared.membership,
             grant = grant,
             osUploader = osUploader,
             appAdmission = uploader.admission,
             refusal = backend.attestationStatus,
         ),
-        ledger = ReportLedger(uploader.progress, receiving.counts, services.membership),
+        ledger = ReportLedger(uploader.progress, receiving.counts, services.shared.membership),
         device = DeviceFacts(
             network = NetworkReadings(ports.network),
-            mobileData = services.mobileData,
+            mobileData = services.shared.mobileData,
             conditions = DeviceConditionsRead(
                 ports.deviceConditions,
                 ports.process.clock,

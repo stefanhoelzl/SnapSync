@@ -124,12 +124,12 @@ class NoticeTimersTest {
     fun `a second report's word replaces the first's and stays its own four seconds`() = onTimers { timers ->
         val outcomes = ArrayDeque(listOf(ReportAnswer.SENT, ReportAnswer.SAVED))
         val host = host(timers.scope, report = { outcomes.removeFirst() })
-        host.onSendDiagnostics("photos are missing", "create")
+        host.onSendDiagnostics("photos are missing")
         host.screen.first { it.overlays.reportNotice == ReportNotice.SENT }
         timers.armed(window)
 
         timers.advanceBy(3.seconds)
-        host.onSendDiagnostics("still missing", "create")
+        host.onSendDiagnostics("still missing")
         host.screen.first { it.overlays.reportNotice == ReportNotice.SAVED }
         timers.armed(window)
         timers.advanceBy(2.seconds)
@@ -175,7 +175,7 @@ class NoticeTimersTest {
     @Test
     fun `a page's word replaces a report's, and stays its own four seconds`() = onTimers { timers ->
         val host = host(timers.scope, link = LinkAnswer.NOT_OPENED)
-        host.onSendDiagnostics("photos are missing", "create")
+        host.onSendDiagnostics("photos are missing")
         host.screen.first { it.overlays.reportNotice == ReportNotice.SENT }
         timers.armed(window)
 

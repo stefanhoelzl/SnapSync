@@ -143,7 +143,7 @@ class CompositionIsWiringTest {
             "a `lazy`" to Regex("""\blazy\b"""),
         )
 
-        val GRAPH = Regex("""\bclass\s+(\w+Graph)\s*\(""")
+        val GRAPH = Regex("""\bclass\s+(\w+Graph|SharedStores)\s*\(""")
         val CLASS = Regex("""\bclass\s+(\w+)\s*\(""")
         val FUNCTION = Regex("""\bfun\s+(?:[\w.<>]+\.)?(\w+)\s*\(""")
     }

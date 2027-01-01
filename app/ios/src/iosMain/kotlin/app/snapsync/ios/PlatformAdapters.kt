@@ -3,6 +3,7 @@ package app.snapsync.ios
 import app.snapsync.composition.app.AppDevicePorts
 import app.snapsync.ports.EntryEvents
 import app.snapsync.ports.NewEvents
+import app.snapsync.ports.ProcessMetrics
 import app.snapsync.ports.Ui
 import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
@@ -24,6 +25,8 @@ internal class PlatformAdapters(
     val ui: Lazy<Ui<UiState, UiIntent>>,
     /** The ports this launch composes over: the root's real adapters in production. */
     val ports: AppDevicePorts,
+    /** The platform's reports about this process: the root's real adapter in production, decorated on a rig build. */
+    val processMetrics: ProcessMetrics,
     /** Compose the graph at launch — [compose] itself in production; nothing on a rig launch whose adapter choice was refused. */
     val launch: (compose: () -> Unit) -> Unit,
     /**

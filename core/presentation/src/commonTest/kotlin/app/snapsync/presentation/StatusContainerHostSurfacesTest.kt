@@ -952,13 +952,13 @@ class StatusContainerHostSurfacesTest {
                 ReportAnswer.SENT
             },
         ) { host ->
-            host.onSendDiagnostics("photos are not arriving", "joined")
+            host.onSendDiagnostics("photos are not arriving")
             withTimeout(5.seconds) {
                 while (spy.diagnostics.isEmpty()) kotlinx.coroutines.yield()
             }
             // The host's default membership is in sync with nothing to count: the counts line it shows rides along.
             val shown = mapOf(DiagnosticKeys.SHOWN_SHARED to "0/0", DiagnosticKeys.SHOWN_RECEIVED to "0/0")
-            assertEquals(listOf("photos are not arriving" to ReportContext("joined", shown)), spy.diagnostics)
+            assertEquals(listOf("photos are not arriving" to ReportContext("Joined", shown)), spy.diagnostics)
         }
     }
 }

@@ -13,9 +13,7 @@ import app.snapsync.mock.MockedSystem
 import app.snapsync.mock.metricPayloadOf
 import app.snapsync.permission.PhotoLibraryPermission
 import app.snapsync.ports.ExtensionRegistry
-import app.snapsync.ports.ProcessMetricPayload
 import app.snapsync.ports.RegistrationState
-import app.snapsync.presentation.StatusContainerHost
 import app.snapsync.rig.gallery.GalleryReport
 import app.snapsync.rig.gallery.addLivePhoto
 import app.snapsync.rig.gallery.photoKitCensus
@@ -43,10 +41,7 @@ private val log = Log("rig")
 fun rigServices(
     launch: RigLaunch,
     core: () -> AppGraph,
-    host: () -> StatusContainerHost,
     photoAccess: PhotoLibraryPermission,
-    /** The app's OWN process-metric handler, so a synthetic report drives the path the OS drives. */
-    handleReport: (ProcessMetricPayload) -> Unit,
     /** The upload extension root's `process()`, as a thunk: touching the root forces it (see the hook). */
     processExtension: () -> Int,
     /** What this host delivers of the operating system itself (`os`, `extension-host`). */
@@ -57,11 +52,11 @@ fun rigServices(
     world.servedServices(osServices, hooks.world.acts) +
         world.servedHostServices(
             listOf(
-                world.screenService(Dispatchers.Main, launch.ui, shown = { host().screen.value }),
+                world.screenService(Dispatchers.Main, launch.ui, shown = launch.ui::current),
                 hostService(
                     hooks,
                     core,
-                    host,
+                    screen = launch.ui::current,
                     relaunch = refusing(
                         "process death on a device is the app's exit (adapters.choose does one) followed by a launch; the " +
                             "channel cannot relaunch the process it runs in",
@@ -83,7 +78,7 @@ fun rigServices(
                     // synthetic one needs no MetricKit types: it feeds the same rule and the same channels the OS
                     // feeds.
                     processMetrics = honoured { fields ->
-                        handleReport(metricPayloadOf(fields))
+                        launch.metrics.deliver(metricPayloadOf(fields))
                         MetricReport(fields.size, ProcessMetricRules.account(ProcessMetricReport(fields)).crossings.map { it.key })
                     },
                 ),
@@ -168,8 +163,8 @@ fun osExtensionEnabled(registry: () -> ExtensionRegistry): () -> Boolean? = {
  * destroy a real membership on a shared phone, so the run is refused while the screen shows one, naming the
  * reset the operator runs deliberately. `null` means proceed.
  */
-fun noMembershipRefusal(host: () -> StatusContainerHost): () -> String? = {
-    (host().screen.value.layer as? Layer.Joined)?.let { joined ->
+fun noMembershipRefusal(launch: RigLaunch): () -> String? = {
+    (launch.ui.current?.layer as? Layer.Joined)?.let { joined ->
         "this device is a member of event ${joined.membership.eventId}, and the run re-registers the extension, " +
             "which wipes its in-flight upload jobs. Reset deliberately first, then re-run."
     }

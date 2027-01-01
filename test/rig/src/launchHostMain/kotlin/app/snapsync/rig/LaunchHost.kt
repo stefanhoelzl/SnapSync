@@ -3,6 +3,7 @@ package app.snapsync.rig
 import app.snapsync.composition.app.AppDevicePorts
 import app.snapsync.contracts.attest.InMemoryKeyAttestation
 import app.snapsync.data.membership.MembershipRepository
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.inbound.Log
@@ -75,7 +76,7 @@ internal fun launchWorld(
     os = PlayedOs(device) { it in mocked },
     ownDeviceId = { (ports.secureStore.value.read(TrustSlots.DEVICE_ID) as? SecureStoreRead.Found)?.value.orEmpty() },
     joinedEventId = {
-        val membership = MembershipRepository(SharedDatabase(ports.databases.value, legacy = null))
+        val membership = MembershipRepository(SharedDatabase(ports.databases.value, NoLegacyCopy))
         (membership.read() as? MembershipRead.Joined)?.membership?.event?.id?.value
     },
 )

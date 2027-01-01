@@ -9,7 +9,6 @@ import app.snapsync.entrypoints.HostScreen
 import app.snapsync.entrypoints.NetworkSubscriptions
 import app.snapsync.entrypoints.OnNetworkReturned
 import app.snapsync.entrypoints.PermissionSubscriptions
-import app.snapsync.presentation.CutoffFormatter
 import app.snapsync.presentation.DeviceVerification
 import app.snapsync.presentation.EventKeyView
 import app.snapsync.presentation.PlatformCommands
@@ -31,7 +30,6 @@ class HostGraph(
     app: AppGraph,
     ports: AppPorts,
     commands: CommandsGraph,
-    cutoffFormatter: CutoffFormatter,
     scope: CoroutineScope,
     reduction: CoroutineDispatcher,
 ) {
@@ -103,7 +101,15 @@ class HostGraph(
             app.network.status,
             OnNetworkReturned(app.runtime, app.work.foregroundWork, app.work.wakeWork),
         ),
-        parts = HostParts(queries, app.shareableCount, app.joinDetails, door, cutoffFormatter, scope, reduction),
+        parts = HostParts(
+            queries,
+            app.shareableCount,
+            app.joinDetails,
+            door,
+            app.services.shared.clock,
+            scope,
+            reduction,
+        ),
         facts = HostFacts(BuildRead(ports.process.build), app.started.crash, app.album.filing),
         display = ScreenDisplay(app.runtime, ports.ui),
     )

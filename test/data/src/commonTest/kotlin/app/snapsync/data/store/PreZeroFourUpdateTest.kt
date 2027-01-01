@@ -95,7 +95,7 @@ class PreZeroFourUpdateTest {
             "INSERT INTO ledgerRow (key, assetId, state, attempt, eventId) VALUES ('k', 'a', 'UPLOADED', 1, '$EVENT')",
         )
 
-        val shared = SharedDatabase(databases.port(), legacy = null)
+        val shared = SharedDatabase(databases.port(), NoLegacyCopy)
 
         assertEquals(
             emptyList(),

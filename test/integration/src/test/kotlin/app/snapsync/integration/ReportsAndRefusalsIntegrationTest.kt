@@ -125,7 +125,7 @@ class ReportsAndRefusalsIntegrationTest {
         }
 
         lateinit var received: Seen<WorldEvent.DumpReceived>
-        whenever { tap(UiIntent.SendDiagnostics(NOTE, "Joined")) }
+        whenever { tap(UiIntent.SendDiagnostics(NOTE)) }
         then { received = event<WorldEvent.DumpReceived>() }
 
         val state = received.value.dump.state
@@ -152,7 +152,7 @@ class ReportsAndRefusalsIntegrationTest {
         }
 
         lateinit var received: Seen<WorldEvent.DumpReceived>
-        whenever { tap(UiIntent.SendDiagnostics(NOTE, "Joined")) }
+        whenever { tap(UiIntent.SendDiagnostics(NOTE)) }
         then { received = event<WorldEvent.DumpReceived>() }
 
         assertEquals("12", received.value.dump.state[DiagnosticKeys.SELECTION_PHOTOS])

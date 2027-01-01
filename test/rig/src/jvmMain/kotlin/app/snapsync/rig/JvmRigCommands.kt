@@ -1,6 +1,7 @@
 package app.snapsync.rig
 
 import app.snapsync.data.membership.MembershipRepository
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.invite.InviteLink
@@ -41,20 +42,15 @@ internal fun jvmWorld(rig: JvmRig, os: PlayedOs): MockWorld = MockWorld(
 )
 
 /**
- * The joined event: the one the screen's host currently holds, or — where no screen was built — the one the
- * membership file on the device's disk names. `null` when neither does. A screen that was shown anything proves its
- * host assembled, so asking assembles no screen a background launch never built.
- *
- * The host's state, never what the screen was last shown: the screen is handed each state by a collector the host
- * launches, so it can lag the state `host.state()` reports — and a test that has just made the databases
- * unreadable would then find no joined event at all.
+ * The joined event: the one the screen last showed, or — where no screen was built — the one the membership file on the
+ * device's disk names. `null` when neither does. It is the very state `host.state()` reports, so a caller that read a
+ * joined screen there finds the event here, whatever the test did to the databases since.
  */
 internal fun joinedEventId(rig: JvmRig): String? {
-    val screenBuilt = rig.mocks.screen.shown.value != null
-    val shown = if (screenBuilt) rig.app.composed.host.screen.value.layer as? Layer.Joined else null
+    val shown = rig.mocks.screen.shown.value?.layer as? Layer.Joined
     return shown?.membership?.eventId
         ?: (
-            MembershipRepository(SharedDatabase(rig.mocks.databases.inspectorPort(), legacy = null)).read()
+            MembershipRepository(SharedDatabase(rig.mocks.databases.inspectorPort(), NoLegacyCopy)).read()
                 as? MembershipRead.Joined
             )?.membership?.event?.id?.value
 }
@@ -75,8 +71,8 @@ internal fun jvmHostServices(rig: JvmRig, hooks: RigHooks): List<HostService<*>>
     rig.world.screenService(rig.lane, ui = null, shown = { rig.mocks.screen.shown.value }),
     hostService(
         hooks,
-        core = { rig.app.composed.core },
-        host = { rig.app.composed.host },
+        core = { rig.app.core },
+        screen = { rig.mocks.screen.shown.value },
         // Process death and a cold foreground launch: the new app's host is assembled — its subscriptions installed, the
         // startup sweep among them — and shown, as a phone brings a scene up. A cold BACKGROUND launch builds no screen.
         relaunch = honoured { scene ->

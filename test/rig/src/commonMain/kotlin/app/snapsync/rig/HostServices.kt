@@ -30,7 +30,7 @@ import app.snapsync.levers.SeedOutcome
 import app.snapsync.levers.UploadJobLevers
 import app.snapsync.levers.WipeOutcome
 import app.snapsync.levers.WipeScope
-import app.snapsync.presentation.StatusContainerHost
+import app.snapsync.ui.state.UiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -76,7 +76,8 @@ private fun <T : Any> uncomposedRefusals(service: LeverService<T>, uncomposed: S
 fun hostService(
     hooks: RigHooks,
     core: () -> AppGraph,
-    host: () -> StatusContainerHost,
+    /** What the app last showed, or `null` while no screen was built. */
+    screen: () -> UiState?,
     relaunch: Verb<suspend (scene: Boolean) -> Unit>,
     reinstall: Verb<suspend () -> Unit>,
     invite: Verb<suspend (event: String) -> String>,
@@ -85,7 +86,7 @@ fun hostService(
 ): HostService<HostLevers> = HostService(
     HostLevers,
     object : HostLevers {
-        override suspend fun state(): RigState = readState(core(), host(), hooks)
+        override suspend fun state(): RigState = readState(core(), screen(), hooks)
 
         override suspend fun logs(process: DeviceLog?, bytes: Int?): String {
             val which = process ?: DeviceLog.APP

@@ -7,6 +7,7 @@ import app.snapsync.data.membership.EVENT
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.membership.active
 import app.snapsync.data.membership.enrolled
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.event.Encryption
@@ -89,7 +90,7 @@ class UploadSealingTest {
             assertIs<UploadSeal.Withheld>(sealing.sealFor(contributor, asset, ResourceRole.PRIMARY)).because,
         )
         keys.keep(KeyToKeep.Key(key), event)
-        val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), legacy = null))
+        val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), NoLegacyCopy))
         assertEquals(
             SealVerdict.Withheld.Because.NOT_JOINED,
             assertIs<UploadSeal.Withheld>(

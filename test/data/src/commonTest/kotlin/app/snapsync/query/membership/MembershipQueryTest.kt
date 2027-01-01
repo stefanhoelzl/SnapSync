@@ -4,6 +4,7 @@ import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.membership.active
 import app.snapsync.data.membership.enrolled
 import app.snapsync.data.membership.sharedOver
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.Stored
 import app.snapsync.data.store.StoredDate
@@ -51,7 +52,7 @@ class MembershipQueryTest {
 
     @Test
     fun `a membership that cannot be read is told as unreadable, holding none`() {
-        val legacy = MembershipQuery(MembershipRepository(SharedDatabase(device.port(), legacy = null)))
+        val legacy = MembershipQuery(MembershipRepository(SharedDatabase(device.port(), NoLegacyCopy)))
         assertEquals(MembershipShown.Unreadable, legacy.shown.value)
         assertNull(legacy.shown.value.held)
     }

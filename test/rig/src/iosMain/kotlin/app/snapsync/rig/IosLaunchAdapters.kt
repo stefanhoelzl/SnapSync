@@ -22,6 +22,7 @@ import app.snapsync.mock.MockedSystem
 import app.snapsync.ports.EntryEvents
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileResult
+import app.snapsync.ports.ProcessMetrics
 import app.snapsync.ports.WakeHandlers
 import app.snapsync.ports.WakeId
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -48,6 +49,8 @@ class RigLaunch internal constructor(
     /** What the app composes over: the real adapters, with the adapter choice's mocked systems swapped in. */
     val ports: AppDevicePorts,
     val ui: RigUi,
+    /** The platform's reports about this process, which the channel can play one through. */
+    val metrics: RigProcessMetrics,
     /** What the operator levers move: the mocked device — an idle one, for a launch that mocks nothing. */
     val world: MockWorld,
     /** What the world service serves of this launch: its mocked systems' events and its screen's. */
@@ -100,7 +103,7 @@ class RigLaunch internal constructor(
  * operating system stops waking a run whose wakes the channel plays.
  */
 @OptIn(CompositionOnly::class)
-fun rigLaunch(platform: AppDevicePorts): RigLaunch {
+fun rigLaunch(platform: AppDevicePorts, metrics: ProcessMetrics): RigLaunch {
     val real = attestable(platform)
     val launch = LaunchAdapters.load(
         real.files.value,
@@ -118,7 +121,15 @@ fun rigLaunch(platform: AppDevicePorts): RigLaunch {
     val device = chosen?.device ?: MockDevice()
     val world = launchWorld(device, mocked, ports, mockBase = bakedUploadBase(), realBackend = REAL_BACKEND)
     val events = deviceEvents(world)
-    return RigLaunch(launch, ports, RigUi(ports.ui, screenShown(events)), world, events, real.files.value)
+    return RigLaunch(
+        launch,
+        ports,
+        RigUi(ports.ui, screenShown(events)),
+        RigProcessMetrics(metrics),
+        world,
+        events,
+        real.files.value,
+    )
 }
 
 /**

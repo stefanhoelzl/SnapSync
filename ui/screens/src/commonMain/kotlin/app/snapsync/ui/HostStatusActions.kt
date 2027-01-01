@@ -95,7 +95,7 @@ private fun statusActions(dispatch: (UiIntent) -> Unit, range: RangeGestures) = 
 
 /** The app menu's taps, and the brief words that answer two of them. */
 private fun menuActions(dispatch: (UiIntent) -> Unit) = MenuActions(
-    onSendDiagnostics = { note, screen -> dispatch(UiIntent.SendDiagnostics(note, screen)) },
+    onSendDiagnostics = { note -> dispatch(UiIntent.SendDiagnostics(note)) },
     onMenuOpen = { dispatch(UiIntent.MenuOpen) },
     onMenuDismiss = { dispatch(UiIntent.MenuDismiss) },
     onReportBug = { dispatch(UiIntent.MenuReportBug) },
