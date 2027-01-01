@@ -48,7 +48,7 @@
 # dispatch-driven store promotion (promote.yml).
 #
 # Deployers stay in their own files: deploy.yml (api, site, listing text — main only), promote.yml,
-# screenshots.yml, nightly-cleanup.yml, ssh-runner-macos.yml.
+# screenshots.yml, nightly-cleanup.yml, ssh-runner-{macos,linux}.yml.
 name: ci
 
 on:

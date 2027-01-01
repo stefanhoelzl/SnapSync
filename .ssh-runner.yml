@@ -86,3 +86,55 @@ steps:
         konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}-device-
         konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}-
         konan-${{ runner.os }}-
+---
+# linux — the same box CI's Linux gates run on (`start --profile linux`). For what this machine cannot
+# answer: a clean image, a CI-only failure, or more cores than are free here. Its steps mirror ci.yml's
+# `build` job, so `./gradlew build` runs in a session as it does there; keep the two in step.
+#
+# The layout constraint above holds here too. `sync.exclude` repeats the macos list literally, because
+# profiles share nothing across `---`: change both together.
+name: linux
+runs-on: ubuntu-26.04
+os: linux
+
+# `build`'s Gradle cache entries, read only (as `android-build` and the journeys take them): the key
+# carries the job's id, so without this a session would find none of them and start cold.
+env:
+  GRADLE_BUILD_ACTION_CACHE_KEY_JOB: build
+
+sync:
+  exclude:
+    - .git
+    - build
+    - .gradle
+    - .kotlin
+    - artifacts
+    - ios-device-out
+    - api/.localstore
+    - api/.localdev
+    - .idea
+    - __pycache__
+    - iosApp/Configuration/Deployment.xcconfig
+    - iosApp/Configuration/Deployment.plist
+    - api/src/deployment.ts
+    - site/src/deployment.json
+
+steps:
+  - uses: actions/setup-java@v6
+    with:
+      distribution: temurin
+      java-version: 25
+  - uses: gradle/actions/setup-gradle@v5
+    with:
+      cache-read-only: true
+  # `./gradlew build` launches the real backend; without Deno those tests fail naming it.
+  - uses: denoland/setup-deno@v2
+    with:
+      deno-version: v2.x
+  # An ssh command gets sshd's bare environment, not the steps': no deno, the image's default JDK, no
+  # Android SDK. Ubuntu's ~/.bashrc returns early in a non-interactive shell, so this is sourced from
+  # its FIRST line. It must stay silent: any output breaks rsync.
+  - name: Give the ssh shells the job's toolchain
+    run: |
+      printf 'export %s=%q\n' PATH "$PATH" JAVA_HOME "$JAVA_HOME" ANDROID_HOME "$ANDROID_HOME" > "$HOME/.ssh-runner-env"
+      sed -i '1i . "$HOME/.ssh-runner-env"' "$HOME/.bashrc"
