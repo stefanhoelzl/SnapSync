@@ -138,6 +138,7 @@ val guardedSources = listOf(
     "test/contracts/**",
     // The migration chains (`MigrationPinTest`).
     "core/data/src/commonMain/sqldelight/**/*.sqm",
+    "core/data/src/commonMain/sqldelight/**/*.sq",
     "config/detekt/*.yml",
     "gradle.properties",
     // The Kotlin version fixes Apple's declared enum set too, which ships in the Kotlin/Native distribution.

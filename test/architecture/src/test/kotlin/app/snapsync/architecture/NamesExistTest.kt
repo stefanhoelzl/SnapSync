@@ -38,6 +38,7 @@ class NamesExistTest {
             addAll(words(it.text))
             add(fileName(it.path))
         }
+        SourceScan.files(setOf("sq")).forEach { add(fileName(it.path)) }
         EXEMPT.forEach { add(fileName(it)) }
     }
 
