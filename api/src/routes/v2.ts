@@ -506,7 +506,7 @@ export function v2Handlers(
       const won = await applyPublish(event, deviceId, assets, version, final, changes);
       if (!won) {
         c.var.log.field("refused", "older-version");
-        c.var.log.field("version", version ?? "-");
+        c.var.log.field("version", version);
       } else {
         // The delivery record of a publish that took: how many photos the device declares, whether it declared its
         // share settled, and which servable photos it withdrew.

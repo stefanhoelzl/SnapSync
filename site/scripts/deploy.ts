@@ -44,7 +44,6 @@ async function walkLocal(dir: URL): Promise<string[]> {
 /** Every object key under `site/` in storage, recursively (bunny LIST is one level; recurse on dirs). */
 async function walkRemote(dirPath: string, out: string[] = []): Promise<string[]> {
   const entries = await listDir(fetch, config, dirPath);
-  if (!entries) return out; // nothing there yet
   for (const e of entries) {
     const key = `${dirPath}${e.ObjectName}`;
     if (e.IsDirectory) await walkRemote(`${key}/`, out);

@@ -46,7 +46,6 @@ export const CONFIG = {
   attestTokenTtlSeconds: 30 * 24 * 60 * 60,
   attestAppId: "E9Z8BADH58.app.snapsync",
   linkDomain: "snapsync.stho.net",
-  appStoreUrl: "https://apps.apple.com/app/id6781692480",
   eventWindowMaxSeconds: 30 * 24 * 60 * 60,
   eventLifetimeSeconds: 30 * 24 * 60 * 60,
   eventStorageMaxSeconds: 60 * 24 * 60 * 60,

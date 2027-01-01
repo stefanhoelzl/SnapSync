@@ -51,25 +51,11 @@ export function eventDir(eventId: string): string {
 }
 
 // A single entry from bunny's native Storage "List Files" response. We read only these fields;
-// everything else (Guid, ServerId, …) is ignored. `LastChanged` is the object's server-set last-modified
-// time.
+// everything else (Guid, Length, LastChanged, …) is ignored.
 export type BunnyEntry = {
   ObjectName: string;
-  Length: number;
   IsDirectory: boolean;
-  LastChanged: string;
 };
-
-// The stored object name is `encodeURIComponent(filename)` (see the upload handler), so decode it
-// back to the filename the client uploaded. Malformed escapes (never produced by our own encoder)
-// fall back to the raw name rather than throw.
-export function decodeObjectName(objectName: string): string {
-  try {
-    return decodeURIComponent(objectName);
-  } catch {
-    return objectName;
-  }
-}
 
 /**
  * List one bunny native Storage directory (trailing slash required). Returns the parsed entries — an EMPTY
