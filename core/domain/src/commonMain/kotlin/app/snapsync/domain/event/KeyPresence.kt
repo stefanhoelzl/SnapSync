@@ -17,6 +17,22 @@ sealed interface KeyRead {
     data object Unreadable : KeyRead
 }
 
+/** Whether the key slot just turned to something that is no key: said once, when it does. */
+enum class KeySlotTurn {
+    /** It holds something that is no key, and did not at the last read. */
+    TO_NO_KEY,
+
+    /** Anything else: nothing to say. */
+    UNREMARKABLE,
+    ;
+
+    companion object {
+        /** The slot read [previous] before, and reads [next] now. */
+        fun of(previous: KeyRead, next: KeyRead): KeySlotTurn =
+            if (next == KeyRead.Invalid && previous != KeyRead.Invalid) TO_NO_KEY else UNREMARKABLE
+    }
+}
+
 /** Whether this device holds the key of its membership's event. Only [Lost] stops anything. */
 sealed interface KeyPresence {
     /** No membership, or a plain event's. */

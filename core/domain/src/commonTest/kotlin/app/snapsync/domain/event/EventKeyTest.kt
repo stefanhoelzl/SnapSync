@@ -91,6 +91,16 @@ class EventKeyTest {
     }
 
     @Test
+    fun `a slot turning to something that is no key is told apart from one that stays so`() {
+        listOf(KeyRead.Kept(own), KeyRead.Absent, KeyRead.Unreadable).forEach { other ->
+            assertEquals(KeySlotTurn.TO_NO_KEY, KeySlotTurn.of(other, KeyRead.Invalid))
+            assertEquals(KeySlotTurn.UNREMARKABLE, KeySlotTurn.of(KeyRead.Invalid, other))
+            assertEquals(KeySlotTurn.UNREMARKABLE, KeySlotTurn.of(KeyRead.Absent, other))
+        }
+        assertEquals(KeySlotTurn.UNREMARKABLE, KeySlotTurn.of(KeyRead.Invalid, KeyRead.Invalid), "said once")
+    }
+
+    @Test
     fun `a reopened invite restores only a lost key, and only with the event's own`() {
         val restored = assertIs<RestoreVerdict.Restore>(RestoreVerdict.of(encrypted, KeyPresence.Lost, own))
         assertSame(own, restored.keep.key)
