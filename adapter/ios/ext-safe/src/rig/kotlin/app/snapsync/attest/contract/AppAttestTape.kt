@@ -112,8 +112,6 @@ internal class RecordingAppAttestApi(private val real: AppAttestApi, private val
     /** Records every call App Attest has not answered as [NO_ANSWER] — the binding's act, when the clause ends. */
     fun recordUnanswered() = pending.value.forEach { it.answer { NO_ANSWER } }
 
-    override fun isSupported(): Boolean = real.isSupported().also { recorder.record("isSupported()", "$it") }
-
     override fun generateKey(completion: (String?, NSError?) -> Unit) {
         val made = made("generateKey()")
         real.generateKey { keyId, error ->
@@ -142,8 +140,6 @@ internal class RecordingAppAttestApi(private val real: AppAttestApi, private val
 /** Answers every call from one clause's recorded block, exactly and in order. */
 internal class ReplayingAppAttestApi(private val replayer: Replayer) : AppAttestApi {
     private val keys = MintedKeys()
-
-    override fun isSupported(): Boolean = replayer.answer("isSupported()").toBooleanStrict()
 
     override fun generateKey(completion: (String?, NSError?) -> Unit) {
         val answer = replayer.answer("generateKey()")

@@ -2,12 +2,11 @@ package app.snapsync.android.attest
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import app.snapsync.annotations.Never
-import app.snapsync.annotations.NeverAnswers
+import app.snapsync.ports.AttestResult
 import app.snapsync.ports.DeviceIntegrity
 import app.snapsync.ports.Proof
-import app.snapsync.ports.ProofFormat
-import app.snapsync.ports.ProveResult
+import app.snapsync.ports.ProofRefused
+import app.snapsync.ports.RenewResult
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyPairGenerator
@@ -25,7 +24,7 @@ import java.util.UUID
  *
  * - **A fresh proof** creates an EC P-256 signing key in the Keystore whose attestation challenge is the SHA-256 of the
  *   server's challenge — the port's challenge crosses as a string and this adapter hashes it, as the iOS one does — and
- *   answers the key's certificate chain, leaf first, as concatenated DER ([ProofFormat.ANDROID_KEY]). The handle is
+ *   answers the key's certificate chain, leaf first ([Proof.AndroidKey]). The handle is
  *   the key's Keystore alias, new per attestation: the backend reads nothing from it.
  * - **A fresh proof also carries a summary of that chain** ([summarise]) for the operator — never sent to the backend.
  * - **A renewal** signs the challenge's UTF-8 bytes with that key (SHA256withECDSA, DER) — local work, no network.
@@ -36,29 +35,34 @@ import java.util.UUID
  * superseded by a re-attestation, stays in the Keystore: nothing names it again, and the count is bounded by how often
  * the device attests.
  *
- * Every refusal is a value (the port's contract): a handle under which the Keystore holds no private key is
- * [ProveResult.Refused.UnknownKey]; a Keystore that cannot generate, attest or sign — the platform's
- * `GeneralSecurityException`, or its `ProviderException` from a generation the hardware refused — is
- * [ProveResult.Refused.Failed]. Key attestation exists on every Android this app runs on (minSdk 30), so it never
- * answers [ProveResult.Refused.NotAvailable].
+ * Every refusal is a value (the port's contract), a [ProofRefused] naming what the Keystore said: a handle under which it
+ * holds no private key, and a Keystore that is not there or cannot generate, attest or sign — the platform's
+ * `GeneralSecurityException`, or its `ProviderException` from a generation the hardware refused.
  */
-@NeverAnswers(Never(member = "prove", answer = "ProveResult.Refused.NotAvailable"))
 class AndroidDeviceIntegrity : DeviceIntegrity {
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 
-    override suspend fun prove(challenge: String, handle: String?): ProveResult = try {
-        if (handle == null) attest(challenge) else sign(handle, challenge)
+    override suspend fun attest(challenge: String): AttestResult = orRefused({ it }) { attested(challenge) }
+
+    override suspend fun renew(challenge: String, handle: String): RenewResult =
+        orRefused({ it }) { signed(handle, challenge) }
+
+    /** [prove]'s answer, or the refusal a Keystore failure amounts to. */
+    private inline fun <R> orRefused(refused: (ProofRefused) -> R, prove: () -> R): R = try {
+        prove()
     } catch (e: GeneralSecurityException) {
-        ProveResult.Refused.Failed("Keystore: ${e::class.simpleName}: ${e.message}")
+        refused(failed(e))
     } catch (e: ProviderException) {
-        ProveResult.Refused.Failed("Keystore: ${e::class.simpleName}: ${e.message}")
+        refused(failed(e))
     } catch (e: IOException) {
         // `KeyStore.load` declares it; the Keystore daemon unreachable.
-        ProveResult.Refused.Failed("Keystore: ${e::class.simpleName}: ${e.message}")
+        refused(failed(e))
     }
 
-    private fun attest(challenge: String): ProveResult {
+    private fun failed(e: Exception) = ProofRefused("Keystore: ${e::class.simpleName}: ${e.message}")
+
+    private fun attested(challenge: String): AttestResult {
         val alias = "$ALIAS_PREFIX${UUID.randomUUID()}"
         KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, KEYSTORE).apply {
             initialize(
@@ -71,24 +75,23 @@ class AndroidDeviceIntegrity : DeviceIntegrity {
         }.generateKeyPair()
         val chain = keyStore().getCertificateChain(alias)
         if (chain.isNullOrEmpty()) {
-            return ProveResult.Refused.Failed(
+            return ProofRefused(
                 "Keystore attested no certificate chain for $alias",
             )
         }
-        // The summary rides beside the bytes, for a report the user may send if the backend refuses them; the backend
+        // The summary rides beside the certificates, for a report the user may send if the backend refuses them; the backend
         // never sees it.
-        val der = chain.fold(ByteArray(0)) { all, cert -> all + cert.encoded }
-        return ProveResult.Ok(Proof(alias, ProofFormat.ANDROID_KEY, der, chain = summarise(chain)))
+        return AttestResult.Ok(Proof.AndroidKey(alias, chain.map { it.encoded }, summary = summarise(chain)))
     }
 
-    private fun sign(alias: String, challenge: String): ProveResult {
+    private fun signed(alias: String, challenge: String): RenewResult {
         val key = keyStore().getKey(alias, null) as? PrivateKey
-            ?: return ProveResult.Refused.UnknownKey("the Keystore holds no private key '$alias'")
+            ?: return ProofRefused("the Keystore holds no private key '$alias'")
         val signature = Signature.getInstance(SIGNATURE).apply {
             initSign(key)
             update(challenge.encodeToByteArray())
         }.sign()
-        return ProveResult.Ok(Proof(alias, ProofFormat.ANDROID_KEY, signature))
+        return RenewResult.Ok(Proof.Renewal(alias, signature))
     }
 
     private fun sha256(challenge: String): ByteArray = MessageDigest.getInstance(

@@ -1,7 +1,8 @@
 package app.snapsync.android.attest
 
 import app.snapsync.android.network.EmulatorNetwork
-import app.snapsync.ports.ProveResult
+import app.snapsync.ports.AttestResult
+import app.snapsync.ports.Proof
 import kotlinx.coroutines.test.runTest
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -25,8 +26,11 @@ class AttestationChainSummaryTest {
 
     @Test
     fun `a fresh proof summarises the certificates above the leaf and fingerprints the root key`() = runTest {
-        val proof = assertIs<ProveResult.Ok>(AndroidDeviceIntegrity().prove("summary-challenge")).proof
-        val summary = assertNotNull(proof.chain, "a fresh Android proof carries its chain summary")
+        val proof = assertIs<AttestResult.Ok>(AndroidDeviceIntegrity().attest("summary-challenge")).proof
+        val summary = assertNotNull(
+            assertIs<Proof.AndroidKey>(proof).summary,
+            "a fresh Android proof carries its chain summary",
+        )
         val chain = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.getCertificateChain(proof.handle)
             .map { it as X509Certificate }
 
@@ -47,7 +51,5 @@ class AttestationChainSummaryTest {
             chain.drop(1).map { it.issuerX500Principal.getName("RFC2253") },
             summary.certificates.map { it.issuer },
         )
-        val renewal = assertIs<ProveResult.Ok>(AndroidDeviceIntegrity().prove("renewal", proof.handle)).proof
-        assertEquals(null, renewal.chain, "a renewal carries none")
     }
 }

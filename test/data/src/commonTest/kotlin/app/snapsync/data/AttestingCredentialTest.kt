@@ -598,13 +598,6 @@ class AttestingCredentialTest {
     }
 
     @Test
-    fun `a chain that is not whole DER is never sent as fewer certificates`() = runTest {
-        val c = Subject(integrity = BrokenChainKey())
-        assertIs<RefreshRead.NotObtained>(c.credential.refresh())
-        assertEquals(0, c.client.mintCalls, "nothing reaches the mint")
-    }
-
-    @Test
     fun `a key id the store cannot keep refuses the minted token`() = runTest {
         val held = Held()
         val c = Subject(held = held, store = refusingKeyId(held.store))

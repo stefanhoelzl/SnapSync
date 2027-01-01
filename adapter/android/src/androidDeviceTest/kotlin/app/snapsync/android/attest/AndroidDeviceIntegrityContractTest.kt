@@ -14,22 +14,23 @@ import app.snapsync.contracts.Entered
 import app.snapsync.contracts.Host
 import app.snapsync.contracts.proxy.recorded
 import app.snapsync.contracts.verify
+import app.snapsync.ports.AttestResult
 import app.snapsync.ports.DeviceIntegrity
-import app.snapsync.ports.ProofFormat
-import app.snapsync.ports.ProveResult
+import app.snapsync.ports.Proof
+import app.snapsync.ports.RenewResult
 import kotlinx.coroutines.test.runTest
 import java.security.KeyPairGenerator
 import java.security.KeyStore
+import java.security.Security
 import java.security.spec.ECGenParameterSpec
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
  * [DeviceIntegrityContract] against the real [AndroidDeviceIntegrity] on the emulator's Keystore — which attests in
  * SOFTWARE, so this proves the adapter (a key is made, attested, named, and signs; an unknown one refuses), never the
- * hardware. [DeviceIntegrityState.UNAVAILABLE] cannot arise: key attestation exists in the one process Android has.
+ * hardware. [DeviceIntegrityState.UNAVAILABLE] is entered by taking the Keystore's provider out of the process.
  *
  * It also RECORDS the proof the api's tests replay (`api/test/fixtures/android-emulator-proof.ts`): an attestation over
  * [RECORDED_CHALLENGE] and a renewal signature over [RECORDED_RENEWAL], logged under the tag [RECORDING_TAG]. The
@@ -49,7 +50,11 @@ class AndroidDeviceIntegrityContractTest {
         override val host = Host.ANDROID_EMU
         override val kind = BindingKind.Live
         override val adapter = AndroidDeviceIntegrity::class
-        override val reaches = setOf(DeviceIntegrityState.AVAILABLE, DeviceIntegrityState.UNUSABLE_KEY)
+        override val reaches = setOf(
+            DeviceIntegrityState.UNAVAILABLE,
+            DeviceIntegrityState.AVAILABLE,
+            DeviceIntegrityState.UNUSABLE_KEY,
+        )
 
         override fun create(state: DeviceIntegrityState, clauseId: String, log: CallLog): Entered<DeviceIntegrity> =
             when (state) {
@@ -59,15 +64,25 @@ class AndroidDeviceIntegrityContractTest {
                     verifyOnlyKey(alias)
                     Entered.Ready(AndroidDeviceIntegrity().recorded(log)) { keyStore().deleteEntry(alias) }
                 }
-                DeviceIntegrityState.UNAVAILABLE ->
-                    Entered.Unreachable("key attestation exists in the one process Android has")
+                DeviceIntegrityState.UNAVAILABLE -> {
+                    val restore = withoutKeystore()
+                    Entered.Ready(AndroidDeviceIntegrity().recorded(log)) { restore() }
+                }
                 DeviceIntegrityState.VENDOR_UNREACHABLE ->
                     Entered.Unreachable("the Keystore attests a key itself: there is no vendor to reach")
             }
 
+        /** Takes the Keystore's provider out of this process, as on a phone without one; answers what puts it back. */
+        private fun withoutKeystore(): () -> Unit {
+            val position = Security.getProviders().indexOfFirst { it.name == KEYSTORE } + 1
+            val provider = Security.getProvider(KEYSTORE)
+            Security.removeProvider(KEYSTORE)
+            return { Security.insertProviderAt(provider, position) }
+        }
+
         /** An EC key under [alias] the Keystore holds but may only VERIFY with: present, and refused for signing. */
         private fun verifyOnlyKey(alias: String) {
-            KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").apply {
+            KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, KEYSTORE).apply {
                 initialize(
                     KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_VERIFY)
                         .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
@@ -77,7 +92,7 @@ class AndroidDeviceIntegrityContractTest {
             }.generateKeyPair()
         }
 
-        private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
     }
 
     @BeforeTest
@@ -90,14 +105,18 @@ class AndroidDeviceIntegrityContractTest {
     @Test
     fun `it records a proof for the api to replay`() = runTest {
         val integrity = AndroidDeviceIntegrity()
-        val fresh = assertIs<ProveResult.Ok>(integrity.prove(RECORDED_CHALLENGE)).proof
-        assertEquals(ProofFormat.ANDROID_KEY, fresh.format)
-        val renewal = assertIs<ProveResult.Ok>(integrity.prove(RECORDED_RENEWAL, fresh.handle)).proof
-        Log.i(RECORDING_TAG, "attestation=" + Base64.encodeToString(fresh.bytes, Base64.NO_WRAP))
-        Log.i(RECORDING_TAG, "renewal=" + Base64.encodeToString(renewal.bytes, Base64.NO_WRAP))
+        val fresh = assertIs<AttestResult.Ok>(integrity.attest(RECORDED_CHALLENGE)).proof
+        val chain = assertIs<Proof.AndroidKey>(fresh).certificates
+        val renewal = assertIs<RenewResult.Ok>(integrity.renew(RECORDED_RENEWAL, fresh.handle)).proof
+        // One line, as the fixture holds it: the certificates end to end, each naming its own length.
+        val joined = chain.fold(ByteArray(0)) { all, certificate -> all + certificate }
+        Log.i(RECORDING_TAG, "attestation=" + Base64.encodeToString(joined, Base64.NO_WRAP))
+        Log.i(RECORDING_TAG, "renewal=" + Base64.encodeToString(renewal.signature, Base64.NO_WRAP))
     }
 
     companion object {
+        private const val KEYSTORE = "AndroidKeyStore"
+
         /** The tag the recording is logged under. */
         const val RECORDING_TAG = "snapsync-recording"
 
