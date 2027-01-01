@@ -107,8 +107,8 @@ class AndroidWake(context: Context, private val log: Log = Log("wake")) : Wake {
     private val service = ComponentName(context, WakeJobService::class.java)
     private val running = ConcurrentHashMap.newKeySet<WakeId>()
 
-    /** The library-change job ids Android has started and not yet seen end. */
-    private val started = ConcurrentHashMap.newKeySet<Int>()
+    /** The library-change runs Android has started and not yet seen end. */
+    private val started = ConcurrentHashMap.newKeySet<LibraryRun>()
 
     /** One library-change delivery at a time: a job fired during another's run waits for it. */
     private val deliveries = Mutex()
@@ -182,7 +182,7 @@ class AndroidWake(context: Context, private val log: Log = Log("wake")) : Wake {
     /** Schedules the library-change job's next id; why the job scheduler refused it, or null. */
     private fun arm(trigger: WakeTrigger.LibraryChange): String? {
         forgetLegacyWatch()
-        val now = started.toSet()
+        val now = started.map { it.job }.toSet()
         val id = when (now.size) {
             0 -> LIBRARY_JOBS.first().also { jobs.cancel(LIBRARY_JOBS.last()) }
             1 -> LIBRARY_JOBS.first { it !in now }
@@ -240,18 +240,26 @@ class AndroidWake(context: Context, private val log: Log = Log("wake")) : Wake {
     }.also { log.unlabelled.i("wake.onTaskLaunched(id=<id>)", "id" of id) }
 
     /**
-     * The library-change job [job]'s run: started from now on, so a request from inside a run arms the other id, and
-     * delivered once no other library-change run is being delivered. [delivered] is set when it is.
+     * The library-change run [job], handing over [id]: started from now on, so a request from inside a run arms the
+     * other id, and delivered once no other library-change run is being delivered.
+     *
+     * It has ended before the next delivery begins: [finish] has told the system, and its job id is free again. A next
+     * run that found the id still taken would arm nothing, and leave no library-change wake.
      */
-    internal suspend fun runJob(job: Int, id: WakeId, delivered: AtomicBoolean) {
+    internal suspend fun runJob(job: LibraryRun, id: WakeId, finish: () -> Unit) {
         started += job
         try {
             deliveries.withLock {
-                delivered.set(true)
-                run(id)
+                job.delivered.set(true)
+                try {
+                    run(id)
+                } finally {
+                    finish()
+                    started -= job
+                }
             }
         } finally {
-            started -= job
+            started -= job // a run stopped while it waited for another's delivery
         }
     }
 
@@ -285,6 +293,15 @@ class AndroidWake(context: Context, private val log: Log = Log("wake")) : Wake {
     }
 }
 
+/**
+ * One run of the library-change job [job], from its start to its end. Compared by identity: the system may start [job]
+ * again before this run's last steps are over, and those must not end the new run.
+ */
+internal class LibraryRun(val job: Int) {
+    /** Whether the run has been handed to the core, rather than still waiting for another's delivery. */
+    val delivered = AtomicBoolean(false)
+}
+
 /** A wake's [Completion]: what the worker or job awaits before it ends. */
 private class WorkerCompletion(private val done: CompletableDeferred<Unit>) : Completion {
     override fun complete() {
@@ -308,30 +325,38 @@ class WakeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
  */
 class WakeJobService : JobService() {
 
-    private class Running(val job: Job, val delivered: AtomicBoolean)
+    private class Running(val run: LibraryRun, val coroutine: Job)
 
     private val runs = ConcurrentHashMap<Int, Running>()
 
     override fun onStartJob(params: JobParameters): Boolean {
         val id = AndroidWake.idOf(params.extras.getString(AndroidWake.ID)) ?: return false
-        val delivered = AtomicBoolean(false)
-        val job = scope.launch(start = CoroutineStart.LAZY) {
+        val run = LibraryRun(params.jobId)
+        val coroutine = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                AndroidWake.deliver { it.runJob(params.jobId, id, delivered) }
+                AndroidWake.deliver { it.runJob(run, id) { finish(params, run) } }
             } finally {
-                // Absent once `onStopJob` took it: the system has ended the job, and must not hear of it again.
-                if (runs.remove(params.jobId) != null) jobFinished(params, false)
+                finish(params, run) // a run no composition took, or one stopped before its delivery
             }
         }
-        runs[params.jobId] = Running(job, delivered)
-        job.start()
+        runs[params.jobId] = Running(run, coroutine)
+        coroutine.start()
         return true
     }
 
+    /**
+     * Tells the system [run] has ended, once. Not when `onStopJob` took it: the system has ended the job, and must not
+     * hear of it again.
+     */
+    private fun finish(params: JobParameters, run: LibraryRun) {
+        val held = runs[params.jobId]?.takeIf { it.run === run } ?: return
+        if (runs.remove(params.jobId, held)) jobFinished(params, false)
+    }
+
     override fun onStopJob(params: JobParameters): Boolean {
-        val run = runs.remove(params.jobId) ?: return false
-        run.job.cancel()
-        return !run.delivered.get()
+        val stopped = runs.remove(params.jobId) ?: return false
+        stopped.coroutine.cancel()
+        return !stopped.run.delivered.get()
     }
 
     private companion object {

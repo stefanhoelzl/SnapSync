@@ -4,6 +4,7 @@ package app.snapsync.android.work
 
 import android.annotation.SuppressLint
 import android.app.job.JobScheduler
+import android.database.ContentObserver
 import android.provider.MediaStore
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
@@ -14,6 +15,7 @@ import androidx.work.workDataOf
 import app.snapsync.android.gallery.MediaStoreSeeder
 import app.snapsync.android.storage.context
 import app.snapsync.contracts.grantedOf
+import app.snapsync.inbound.Completion
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.ports.PlatformAssetId
 import app.snapsync.ports.ScheduleResult
@@ -22,9 +24,13 @@ import app.snapsync.ports.WakeId
 import app.snapsync.ports.WakeNetwork
 import app.snapsync.ports.WakeTrigger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -48,9 +54,11 @@ class AndroidLibraryWakeTest {
 
     private val jobs get() = context.getSystemService(JobScheduler::class.java)
     private val seeded = mutableSetOf<PlatformAssetId>()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @AfterTest
     fun cleanUp() {
+        scope.cancel()
         AndroidWake(context).cancel(WakeId.LibraryChanged)
         MediaStoreSeeder.delete(seeded)
     }
@@ -70,59 +78,106 @@ class AndroidLibraryWakeTest {
      * restarts the process, and WorkManager's start misreads the swipe's exit as a force-stop and cancels and
      * reschedules its jobs before the woken job is bound. This plays that cancellation (`rescheduleEligibleWork`, the
      * very call `ForceStopRunnable` makes then) between the photo and the job's run: the job still runs.
+     *
+     * The run is held open until the pending jobs are read: on a slow device the job can start while the photo is still
+     * being saved, and a finished job is as absent from them as a cancelled one. The system lists a running job too.
      */
     @SuppressLint("RestrictedApi") // WorkManager's own force-stop handling, called as its start calls it.
     @Test
     fun `WorkManager’s force-stop handling leaves a woken library-change job to run`() {
-        val woken = CompletableDeferred<WakeId>()
+        val woken = CompletableDeferred<Pair<WakeId, Completion>>()
+        val expired = AtomicBoolean(false)
         val adapter = AndroidWake(context)
         adapter.inbound(
             WakeHandlers(
-                grantedOf { id, completion ->
-                    woken.complete(id)
-                    completion.complete()
-                },
+                grantedOf(expired = { expired.set(true) }) { id, completion -> woken.complete(id to completion) },
             ),
         )
         assertEquals(ScheduleResult.Scheduled, watch(adapter))
         newPhoto()
         WorkManagerImpl.getInstance(context).rescheduleEligibleWork()
         assertEquals(setOf(AndroidWake.LIBRARY_JOBS.first()), pendingJobs(), "the misread cancelled the woken job")
-        val id = runBlocking { withTimeoutOrNull(WAIT_MILLIS) { woken.await() } }
-        assertEquals(WakeId.LibraryChanged, assertNotNull(id, "the new photo woke the app within a minute"))
+        val run = runBlocking { withTimeoutOrNull(WAIT_MILLIS) { woken.await() } }
+        val (id, completion) = assertNotNull(run, "the new photo woke the app within a minute")
+        assertEquals(WakeId.LibraryChanged, id)
+        assertEquals(false, expired.get(), "the misread stopped the woken job's run")
+        completion.complete()
     }
 
     /**
      * The core re-arms the library-change wake from inside its run. JobScheduler stops a running job whose id is
      * scheduled again, so the re-arm takes the other id: the run finishes, the re-arm waits for the next photo, and
      * that photo wakes the app again.
+     *
+     * One photo may wake the app more than once. MediaStore reports it when it is inserted and again when it is
+     * published, and on a slow device the later reports come after the first has fired the job, so they fire its re-arm.
+     * So every run is held to the same rule, however many there are: at its end the system holds both ids, its own and
+     * its re-arm's. The second photo is added once the first one's reports and runs have ended, so that the run awaited
+     * after it is its own.
      */
     @Test
     fun `a library-change wake re-armed from inside its own run is not stopped by it and wakes the app again`() {
-        val runs = Channel<Unit>(Channel.UNLIMITED)
+        val heldAtEnd = Channel<Set<Int>>(Channel.UNLIMITED)
+        val activity = Channel<Unit>(Channel.UNLIMITED)
         val expired = AtomicBoolean(false)
         val adapter = AndroidWake(context)
         adapter.inbound(
             WakeHandlers(
+                // Answered off the delivery's own thread, as the core does: a run is only told of its expiry once its
+                // delivery has returned.
                 grantedOf(expired = { expired.set(true) }) { _, completion ->
-                    runBlocking { adapter.schedule(WakeId.LibraryChanged, NOW) }
-                    Thread.sleep(REPLACE_WINDOW_MILLIS) // long enough for a reschedule of its own id to have stopped it
-                    completion.complete()
-                    runs.trySend(Unit)
+                    scope.launch {
+                        adapter.schedule(WakeId.LibraryChanged, NOW)
+                        delay(REPLACE_WINDOW_MILLIS) // long enough for a reschedule of its own id to have stopped it
+                        heldAtEnd.send(pendingJobs())
+                        completion.complete()
+                        activity.send(Unit)
+                    }
                 },
             ),
         )
-        watch(adapter)
-        newPhoto()
-        assertNotNull(runBlocking { withTimeoutOrNull(WAIT_MILLIS) { runs.receive() } }, "a new photo woke the app")
-        runBlocking { delay(REPLACE_WINDOW_MILLIS) } // the stop a reschedule of its own id would have caused lands
-        assertEquals(false, expired.get(), "the running wake finished rather than being stopped by its own re-arm")
-        assertEquals(setOf(AndroidWake.LIBRARY_JOBS.last()), pendingJobs(), "its re-arm waits under the other id")
-        newPhoto()
-        assertNotNull(runBlocking { withTimeoutOrNull(WAIT_MILLIS) { runs.receive() } }, "the re-arm woke it again")
-        runBlocking { delay(REPLACE_WINDOW_MILLIS) }
-        assertEquals(false, expired.get(), "the second run was not stopped by its re-arm either")
-        assertEquals(setOf(AndroidWake.LIBRARY_JOBS.first()), pendingJobs(), "and its re-arm takes the first id back")
+        fun assertRun(held: Set<Int>) {
+            assertEquals(AndroidWake.LIBRARY_JOBS.toSet(), held, "the re-arm took the other id")
+            assertEquals(false, expired.get(), "the running wake finished rather than being stopped by its own re-arm")
+        }
+        fun assertWoken(message: String) =
+            assertRun(assertNotNull(runBlocking { withTimeoutOrNull(WAIT_MILLIS) { heldAtEnd.receive() } }, message))
+        observingPhotos(activity) {
+            watch(adapter)
+            newPhoto()
+            assertWoken("a new photo woke the app")
+            awaitQuiet(activity)
+            generateSequence { heldAtEnd.tryReceive().getOrNull() }.forEach(::assertRun)
+            val waiting = runBlocking {
+                withTimeoutOrNull(WAIT_MILLIS) { while (pendingJobs().size != 1) delay(POLL_MILLIS) }
+            }
+            assertNotNull(waiting, "the run has ended and its re-arm alone waits for the next photo")
+            newPhoto()
+            assertWoken("the re-arm woke it again")
+        }
+    }
+
+    /** Runs [block] while each of MediaStore's reports of a photo is sent to [reports]. */
+    private fun observingPhotos(reports: Channel<Unit>, block: () -> Unit) {
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                reports.trySend(Unit)
+            }
+        }
+        val photos = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        context.contentResolver.registerContentObserver(photos, true, observer)
+        try {
+            block()
+        } finally {
+            context.contentResolver.unregisterContentObserver(observer)
+        }
+    }
+
+    /** Waits until [activity] has been silent for longer than a report takes to fire a job and that job's run to end. */
+    private fun awaitQuiet(activity: Channel<Unit>) = runBlocking {
+        do {
+            val active = withTimeoutOrNull(QUIET_MILLIS) { activity.receive() }
+        } while (active != null)
     }
 
     /** A request from outside a run replaces whichever id is pending, and a cancel withdraws both. */
@@ -193,6 +248,9 @@ class AndroidLibraryWakeTest {
 
         /** Long enough for a reschedule of a running job's id to have stopped it, and for its re-arm to be recorded. */
         const val REPLACE_WINDOW_MILLIS = 1_000L
+
+        /** Longer than a library change's 1 s delay and the run it fires, [REPLACE_WINDOW_MILLIS] long, together. */
+        const val QUIET_MILLIS = 5_000L
 
         const val POLL_MILLIS = 100L
     }
