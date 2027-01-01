@@ -17,7 +17,6 @@ dependencies {
     api(project(":core:domain"))
     implementation(project(":core:format"))
     api(project(":core:ports"))
-    implementation(project(":core:presentation"))
     implementation(project(":ui:state"))
     implementation(project(":ui:screens"))
     // `ScreenPane` provides the design-system's test-only `LocalDarkThemeOverride` around the phone pane, so the
