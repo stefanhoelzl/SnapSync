@@ -1,7 +1,6 @@
 plugins {
     // A core layer (`snapsync.layer`): targets, the shared test dependencies.
     id("snapsync.layer")
-    alias(libs.plugins.kotlin.serialization)
 }
 
 // The core's `ports` layer (`docs/architecture.md`, "The module set: three groups"). The need-named I/O boundary.
@@ -25,7 +24,6 @@ kotlin {
             // Runtime interfaces only — no driver, no plugin, no generated code (those are `:core:data`'s and the
             // adapters').
             api(libs.sqldelight.runtime)
-            implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.datetime)
         }
     }
