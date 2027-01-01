@@ -195,19 +195,10 @@ WHERE sourceDeviceId = :sourceDeviceId
 changedRows:
 SELECT changes();
 
--- "This ref is done with, whichever way it ended" — the re-plan guard. BOTH terminal states answer yes:
--- an `UNIMPORTABLE` row re-planned would have its resource rows recreated, and the whole point of
--- settling it was that nothing about it can succeed.
-isSettled:
-SELECT EXISTS(
-    SELECT 1 FROM downloadAsset
-    WHERE sourceDeviceId = :sourceDeviceId AND sourceAssetId = :sourceAssetId
-      AND state IN ('IMPORTED', 'UNIMPORTABLE')
-);
-
--- Every settled ref, for a reconcile's one-read re-plan guard (`settledAmong`): the same predicate as
--- `isSettled`, over the whole table. The caller filters by the refs of the union it is planning — binding a
--- list of key PAIRS is awkward in this dialect, and the table holds only the unions this device has joined.
+-- Every settled ref, for a reconcile's one-read re-plan guard (`settledAmong`). BOTH terminal states are settled: an
+-- `UNIMPORTABLE` row re-planned would have its resource rows recreated, and nothing about it can succeed.
+-- The caller filters by the refs of the union it is planning — binding a list of key PAIRS is awkward in this dialect,
+-- and the table holds only the unions this device has joined.
 selectSettledRefs:
 SELECT sourceDeviceId, sourceAssetId FROM downloadAsset
 WHERE state IN ('IMPORTED', 'UNIMPORTABLE');
@@ -433,14 +424,6 @@ WHERE a.state NOT IN ('IMPORTED', 'UNIMPORTABLE')
 
 -- --- staged-byte lifetime ---
 
--- The staged files of assets whose import is CONFIRMED. Their bytes are redundant: the photo is in the
--- library, and nothing reads an imported row's resources. Feeds the release pass, which also drops the
--- rows below — so a second pass finds nothing and the pass is self-extinguishing.
-selectStagedPathsOfImportedAssets:
-SELECT r.stagedPath FROM downloadResource r
-JOIN downloadAsset a ON a.sourceDeviceId = r.sourceDeviceId AND a.sourceAssetId = r.sourceAssetId
-WHERE a.state = 'IMPORTED' AND r.stagedPath IS NOT NULL;
-
 -- Every resource row's identity and staged path — what the staging sweep keeps. A row not yet staged still
 -- protects the path its download will land at: the file is adopted there before the row records it.
 selectResourcePaths:
@@ -467,18 +450,6 @@ WHERE r.stagedPath IS NOT NULL
 deleteResourcesForAsset:
 DELETE FROM downloadResource
 WHERE sourceDeviceId = :sourceDeviceId AND sourceAssetId = :sourceAssetId;
-
--- The bulk half of the reclaim: drop the resource rows of every confirmed asset at once. Paired with
--- `selectStagedPathsOfImportedAssets`, this is what makes the reclaim self-extinguishing — the rows that
--- made the work findable are gone, so a second pass selects nothing.
-deleteResourcesOfImportedAssets:
-DELETE FROM downloadResource
-WHERE EXISTS (
-    SELECT 1 FROM downloadAsset a
-    WHERE a.sourceDeviceId = downloadResource.sourceDeviceId
-      AND a.sourceAssetId = downloadResource.sourceAssetId
-      AND a.state = 'IMPORTED'
-);
 
 -- Every imported photo whose staged bytes are still recorded, once each — what a release reclaims: the bytes of an
 -- import confirmed before bytes were ever released, or released by a pass a crash cut short.

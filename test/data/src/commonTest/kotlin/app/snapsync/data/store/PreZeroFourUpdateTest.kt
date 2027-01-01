@@ -99,7 +99,7 @@ class PreZeroFourUpdateTest {
 
         assertEquals(
             emptyList(),
-            shared.use { it.ledgerQueries.selectManifestRows(EVENT).executeAsList() },
+            shared.use { it.ledgerQueries.selectRows(EVENT).executeAsList() },
             "its rows are in states this build does not know: the next walk records the photos again",
         )
     }

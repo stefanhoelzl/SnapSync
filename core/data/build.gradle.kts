@@ -47,8 +47,8 @@ sqldelight {
             srcDirs.setFrom("src/commonMain/sqldelight/ledger")
             deriveSchemaFromMigrations.set(true)
             // The sqlite-3-25 dialect: the oldest SQLite a device runs is Android 11's 3.28 (minSdk 30), and the
-            // dialect is what makes SQLDelight refuse anything newer at compile time. Not lower: the record write's
-            // upsert-with-WHERE (Ledger.sq `recordUnlessSettled`) needs SQLite ≥ 3.24.
+            // dialect is what makes SQLDelight refuse anything newer at compile time. Not lower: an upsert
+            // (`ON CONFLICT … DO`, in both stores) needs SQLite ≥ 3.24.
             dialect(libs.sqldelight.dialect.sqlite)
         }
         // The download store, `downloads.db` (`docs/architecture.md`, "Data and cross-process"): receiving's record of

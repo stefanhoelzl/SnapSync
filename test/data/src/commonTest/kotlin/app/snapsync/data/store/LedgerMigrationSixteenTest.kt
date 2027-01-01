@@ -46,7 +46,7 @@ class LedgerMigrationSixteenTest {
         assertEquals("k1", membership.keyId)
         assertEquals(2, membership.membersWaiting)
         val states = shared.use { db ->
-            db.ledgerQueries.selectManifestRows(JOINED).executeAsList().map { it.state }
+            db.ledgerQueries.selectRows(JOINED).executeAsList().map { it.state }
         }
         assertEquals(listOf(LedgerState.COMPLETED), states)
         val owed = shared.use { it.pendingLeaveQueries.selectPendingLeaves().executeAsList() }
