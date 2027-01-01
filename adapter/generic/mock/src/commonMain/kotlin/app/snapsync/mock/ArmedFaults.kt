@@ -10,7 +10,14 @@ import kotlin.concurrent.Volatile
  * the operator arms from another, so every change is made under one lock.
  */
 internal class ArmedFaults<A, K> {
-    private class Armed<A, K>(val address: A, val kind: K, val remaining: Int, val told: WorldEvent?)
+    /** [skipped] calls of [kind] at [address] pass first, then [remaining] are refused. */
+    private class Armed<A, K>(
+        val address: A,
+        val kind: K,
+        val remaining: Int,
+        val skipped: Int,
+        val told: WorldEvent?,
+    )
 
     private val lock = mockLock()
     private val armed = mutableListOf<Armed<A, K>>()
@@ -19,10 +26,14 @@ internal class ArmedFaults<A, K> {
     @Volatile
     var watcher: StoreWatcher = StoreWatcher {}
 
-    /** The next [times] calls of [kind] at [address] refused; [told] is what the watcher hears each time, if anything. */
-    fun arm(address: A, kind: K, times: Int, told: WorldEvent?) = lock.locked {
+    /**
+     * The next [times] calls of [kind] at [address] refused, once [after] more have passed; [told] is what the watcher
+     * hears each time, if anything.
+     */
+    fun arm(address: A, kind: K, times: Int, told: WorldEvent?, after: Int = 0) = lock.locked {
         require(times >= 1) { "times must be at least one, was $times" }
-        armed += Armed(address, kind, times, told)
+        require(after >= 0) { "after must not be negative, was $after" }
+        armed += Armed(address, kind, times, after, told)
     }
 
     /** Whether a call of [kind] at [address] is refused — spending one armed fault when it is. */
@@ -31,8 +42,12 @@ internal class ArmedFaults<A, K> {
             val i = armed.indexOfFirst { it.address == address && it.kind == kind }
             if (i < 0) return@locked null
             val fault = armed[i]
+            if (fault.skipped > 0) {
+                armed[i] = Armed(fault.address, fault.kind, fault.remaining, fault.skipped - 1, fault.told)
+                return@locked null
+            }
             if (fault.remaining > 1) {
-                armed[i] = Armed(fault.address, fault.kind, fault.remaining - 1, fault.told)
+                armed[i] = Armed(fault.address, fault.kind, fault.remaining - 1, 0, fault.told)
             } else {
                 armed.removeAt(i)
             }

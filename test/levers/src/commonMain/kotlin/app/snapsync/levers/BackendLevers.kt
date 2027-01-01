@@ -21,9 +21,6 @@ interface BackendLevers {
     /** Listing, union, event details, rename, join, publish, leave and bytes answer `502` — or, [on] `false`, answer. */
     suspend fun offline(on: Boolean)
 
-    /** Only the per-device listing answers `502`. */
-    suspend fun failListing(on: Boolean)
-
     /** Only the event's union answers `502`: what a rejoin meets when the event cannot be read; the join goes through. */
     suspend fun failUnion(on: Boolean)
 
@@ -52,8 +49,16 @@ interface BackendLevers {
     suspend fun fail(operation: String, fault: BackendFault, times: Int? = null, after: Int? = null)
 
     /**
-     * The faults [fail] set for [operation] — for every operation when omitted — are lifted before they ran out: the
-     * service works again.
+     * The next request to [operation] — an `operationId` of `api/openapi.yaml` — is answered with exactly [status],
+     * [body] and [headers] (omitted: none beyond a JSON body's type) before the route runs: a service whose answer
+     * decodes and still says what the app cannot use — an id that is no id, a date that is no instant. What a well
+     * service answers is never staged here: the state it follows from is.
+     */
+    suspend fun answer(operation: String, status: Int, body: String, headers: Map<String, String>? = null)
+
+    /**
+     * The faults [fail] and [answer] set for [operation] — for every operation when omitted — are lifted before they
+     * ran out: the service works again.
      */
     suspend fun recover(operation: String? = null)
 
@@ -208,7 +213,6 @@ data class UnionFetch(
 @Serializable
 data class BackendSwitches(
     val offline: Boolean,
-    val failListing: Boolean,
     val failUnion: Boolean,
     /** The minimum app version every route demands, or `null` while the gate is off. */
     val minAppVersion: String?,

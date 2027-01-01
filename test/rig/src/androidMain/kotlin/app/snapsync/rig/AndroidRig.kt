@@ -212,6 +212,8 @@ private class AndroidEntryDriver(
 
     override fun silentPush(eventId: String?, announced: Long?, done: () -> Unit) = mocked("push")
 
+    override fun pushCarrying(payload: Map<Any?, Any?>, done: () -> Unit) = mocked("push")
+
     // An App Link as the platform hands it to a running activity: a VIEW intent carrying the URL, fragment and all.
     override fun continueLink(url: String) =
         links.deliverIntent("onNewIntent", Intent(Intent.ACTION_VIEW, Uri.parse(url)))

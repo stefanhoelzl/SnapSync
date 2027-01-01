@@ -83,7 +83,7 @@ internal class BackendRouter(private val state: BackendState) : HttpTransport {
     override suspend fun send(request: HttpRequest): HttpResult {
         val call = Call.of(request) ?: return text(NOT_FOUND, "not found")
         state.watcher.told(WorldEvent.BackendReceived(call.route.id, request.headers, request.body, request.url))
-        state.locked { state.takeFault(call.route.id) }?.let { return it.answer() }
+        state.locked { state.takeFault(call.route.id) }?.let { return it }
         state.locked { refusal(call) }?.let { return it }
         val hold = call.route.hold
         if (hold != null) {
@@ -347,7 +347,7 @@ internal class BackendRouter(private val state: BackendState) : HttpTransport {
     }
 
     private fun listing(call: Call): HttpResult {
-        if (state.offline || state.failDeviceListing) return offline()
+        if (state.offline) return offline()
         val files = state.storedFiles[call.param("eventId") to call.param("deviceId")].orEmpty()
         val items = files.map { StoredResource(it.assetId.value, it.role.onWire(), it.filename) }
         return json(OK, ListSerializer(StoredResource.serializer()), items)

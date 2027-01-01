@@ -27,6 +27,9 @@ interface EntryDriver {
      */
     fun silentPush(eventId: String?, announced: Long?, done: () -> Unit)
 
+    /** A silent push carrying exactly [payload] arrived. */
+    fun pushCarrying(payload: Map<Any?, Any?>, done: () -> Unit)
+
     /** A running app was handed [url] as a Universal Link. */
     fun continueLink(url: String)
 

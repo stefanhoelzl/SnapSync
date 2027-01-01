@@ -31,8 +31,8 @@ interface PublicBackendLevers {
     /**
      * A fellow member, [device], with complete photos [assets] (asset ids) in [event] — the joined one, or one the
      * backend mints when the device is joined to none; answers the event. [kind] [PhotoKind.MOTION_PHOTO] makes each a
-     * real Google motion photo, as an Android member's camera shares it (omitted: a placeholder photo); [filename] is
-     * the capturing device's own name for every asset. [final] `true` declares the member's share settled; [uploading]
+     * real Google motion photo, as an Android member's camera shares it; any other kind's bytes are a placeholder
+     * (omitted: a placeholder photo); [filename] is the capturing device's own name for every asset. [final] `true` declares the member's share settled; [uploading]
      * (a subset of [assets]) are declared but their bytes not sent — still on that member's phone; a later call without
      * them lands them. [sealedFilename] is every asset's name exactly as uploaded into an encrypted event — sealed by
      * whatever key that member holds, so a name the event's key does not open can be staged (decision record
@@ -96,4 +96,16 @@ enum class PhotoKind {
     /** A real Google motion photo. */
     @SerialName("motion-photo")
     MOTION_PHOTO,
+
+    /** A Live Photo, as an iPhone member shares it: a still and its movie. */
+    @SerialName("live-photo")
+    LIVE_PHOTO,
+
+    /** A video. */
+    @SerialName("video")
+    VIDEO,
+
+    /** A file whose type its sender's phone could not say — neither an image nor a video. */
+    @SerialName("unknown-type")
+    UNKNOWN_TYPE,
 }

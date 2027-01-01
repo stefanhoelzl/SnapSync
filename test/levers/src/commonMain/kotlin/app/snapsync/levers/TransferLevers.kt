@@ -3,6 +3,7 @@ package app.snapsync.levers
 import kotlinx.rpc.annotations.Rpc
 import kotlinx.rpc.descriptor.serviceDescriptorOf
 import kotlinx.rpc.internal.utils.ExperimentalRpcApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // The operating system's background transfers, as an operator plays them (`docs/testing.md`, "Typed services"): the
@@ -30,6 +31,19 @@ interface UploadQueueLevers {
     /** A pending [job] fails with [error] — what the OS says of it (`network`, `http:503`); nothing reads it but logs. */
     suspend fun failJob(job: String, error: String)
 
+    /**
+     * The next [times] (omitted: one) changes of [change] the app asks of the queue are refused, and change nothing —
+     * as PhotoKit answers a `performChanges` that failed, by an error and no exception. Which errors it gives for a job
+     * it did present was never measured: the contract holds it only to refusing one it never did.
+     */
+    suspend fun refuse(change: QueueChange, times: Int? = null)
+
+    /**
+     * The OS presents [job], from here on, under the destination [url] — a job no build that runs now created, so one
+     * whose address it cannot read as its own — or, omitted, under none at all, as PhotoKit's `destination` can be nil.
+     */
+    suspend fun misaddressed(job: String, url: String? = null)
+
     /** The queue as the operating system holds it now. */
     suspend fun queue(): UploadQueueView
 
@@ -40,6 +54,18 @@ interface UploadQueueLevers {
         setOf(LeverNeed.UPLOAD_QUEUE_MOCKED),
         { serviceDescriptorOf() },
     )
+}
+
+/** A change the app asks of the upload-job queue for a job it presented ([UploadQueueLevers.refuse]). */
+@Serializable
+enum class QueueChange {
+    /** Re-pointing an offered retry. */
+    @SerialName("retry")
+    RETRY,
+
+    /** Acknowledging a presented job. */
+    @SerialName("acknowledge")
+    ACKNOWLEDGE,
 }
 
 /** The upload-job queue: its [live] jobs (in flight, or ended and not yet acknowledged), and every one [created]. */
@@ -69,6 +95,13 @@ interface UploadSessionLevers {
      * transfer the device's network holds is not performed.
      */
     suspend fun complete(key: String? = null)
+
+    /**
+     * The live transfer tagged [key] loses its connection once [arrived] bytes of what it sends have reached the
+     * storage — omitted, all of them, and only the answer is lost — and its end, failed, is reported to the app. What
+     * the storage keeps of it is the backend's: the mocked one only.
+     */
+    suspend fun cutOff(key: String, arrived: Long? = null)
 
     /** The session as the operating system holds it now. */
     suspend fun session(): UploadSessionView
@@ -125,8 +158,9 @@ interface DownloadSessionLevers {
      * With no [status], [expected] or [received] it is a healthy `200`; otherwise it answered [status] (`null`: none),
      * declaring [expected] bytes (`null`: no length) and bringing [received] (`null`: none) — a rejected answer leaves
      * the resource un-staged. The file holds [base64Bytes], decoded, when given — the operator choosing what the
-     * transfer brought, a real motion photo, say — and a minimal JPEG otherwise. A transfer the device's network holds
-     * does not finish.
+     * transfer brought, a real motion photo, say — and a minimal JPEG otherwise; in an encrypted event they are what the
+     * member sealed. [base64Stored] is instead the very bytes the storage holds, sealed or not, so a stored file that is
+     * damaged, or sealed under another key, can be brought. A transfer the device's network holds does not finish.
      */
     suspend fun finish(
         description: String? = null,
@@ -134,6 +168,7 @@ interface DownloadSessionLevers {
         expected: Long? = null,
         received: Long? = null,
         base64Bytes: String? = null,
+        base64Stored: String? = null,
     )
 
     /** The session reports every event delivered (`urlSessionDidFinishEvents`). */

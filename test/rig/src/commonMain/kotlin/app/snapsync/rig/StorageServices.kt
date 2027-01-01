@@ -50,11 +50,21 @@ internal class DeviceFiles(private val disk: FileSystemMock) : FilesLevers {
 
     override suspend fun appStorageBytes(): Long = disk.appStorageBytes()
 
-    override suspend fun fail(place: FilePlace, op: FileOp, times: Int?) = rootsOf(place).forEach { root ->
-        disk.fail(FileArea.SHARED, root, op, times ?: 1, WorldEvent.FilesFaulted(place, op))
+    override suspend fun fail(place: FilePlace, op: FileOp, times: Int?, after: Int?) = rootsOf(place).forEach { root ->
+        disk.fail(areaOf(place), root, op, times ?: 1, WorldEvent.FilesFaulted(place, op), after ?: 0)
     }
 
-    /** The directories, or root files, a place's files lie under — all in the shared area. */
+    override suspend fun memoryTrail(text: String) =
+        disk.write(FileArea.PRIVATE, FootprintTrail.PATH, text.encodeToByteArray())
+
+    /** The app's own log is its private file; everything else a place names is shared with the extension. */
+    private fun areaOf(place: FilePlace): FileArea = when (place) {
+        FilePlace.APP_LOG -> FileArea.PRIVATE
+        FilePlace.UPLOAD_STAGING, FilePlace.DOWNLOAD_STAGING, FilePlace.LEGACY_RECORDS, FilePlace.EXTENSION_LOG,
+        -> FileArea.SHARED
+    }
+
+    /** The directories, or root files, a place's files lie under. */
     private fun rootsOf(place: FilePlace): List<String> = when (place) {
         FilePlace.UPLOAD_STAGING -> listOf(UPLOAD_STAGING_DIR)
         FilePlace.DOWNLOAD_STAGING -> listOf(StagedPathText.ROOT)
@@ -65,6 +75,8 @@ internal class DeviceFiles(private val disk: FileSystemMock) : FilesLevers {
             OlderInstalls.PENDING_LEAVES_FILE,
         )
             .map { it.substringBefore('/') }
+        FilePlace.APP_LOG -> listOf(DeviceLogText.APP_LOG)
+        FilePlace.EXTENSION_LOG -> listOf(DeviceLogText.EXTENSION_LOG)
     }
 }
 

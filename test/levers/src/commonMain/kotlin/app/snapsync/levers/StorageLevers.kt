@@ -86,10 +86,16 @@ interface FilesLevers {
     /**
      * The next [times] (omitted: one) calls of [op] on [place]'s files fail, as a full or failing disk answers: the
      * operation reports an I/O failure and changes nothing, while every other file stays reachable. A refusal a locked
-     * phone does not explain — the sustained one is [DeviceLevers.lock]. Each failure is told as
-     * [WorldEvent.FilesFaulted].
+     * phone does not explain — the sustained one is [DeviceLevers.lock]. With [after], that many calls pass first — how a
+     * disk fails midway through a file read or written in pieces. Each failure is told as [WorldEvent.FilesFaulted].
      */
-    suspend fun fail(place: FilePlace, op: FileOp, times: Int? = null)
+    suspend fun fail(place: FilePlace, op: FileOp, times: Int? = null, after: Int? = null)
+
+    /**
+     * The app's trail of its own memory readings now holds [text] — whatever a failing disk or a damaged backup left in
+     * it. The app writes it whole, so no build wrote what this plays.
+     */
+    suspend fun memoryTrail(text: String)
 
     @OptIn(ExperimentalRpcApi::class)
     companion object : LeverService<FilesLevers>(
@@ -114,6 +120,14 @@ enum class FilePlace {
     /** The records an older build kept in files of their own, which the app copies into its database once. */
     @SerialName("legacy-records")
     LEGACY_RECORDS,
+
+    /** The app's own device log, as a bug report reads it back. */
+    @SerialName("app-log")
+    APP_LOG,
+
+    /** The upload extension's device log, as a bug report reads it back. */
+    @SerialName("extension-log")
+    EXTENSION_LOG,
 }
 
 /** A file operation a [FilesLevers.fail] fault fails. */

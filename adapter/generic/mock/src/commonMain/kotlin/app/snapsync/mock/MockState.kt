@@ -502,7 +502,6 @@ private class StoredFileDto(
 @Serializable
 private class BackendLeversDto(
     val offline: Boolean,
-    val failDeviceListing: Boolean,
     val failUnion: Boolean = false,
     val refuseNextCredential: Boolean,
     val refuseAttestation: DeviceRefusal? = null,
@@ -511,7 +510,6 @@ private class BackendLeversDto(
 ) {
     fun into(state: BackendState) {
         state.offline = offline
-        state.failDeviceListing = failDeviceListing
         state.failUnion = failUnion
         state.refuseNextCredential = refuseNextCredential
         state.refuseAttestation = refuseAttestation
@@ -651,7 +649,6 @@ private class BackendDto(
             attest = AttestDto(state.challenges.toList(), state.minted.toList(), state.attestedKeys.toMap()),
             levers = BackendLeversDto(
                 offline = state.offline,
-                failDeviceListing = state.failDeviceListing,
                 failUnion = state.failUnion,
                 refuseNextCredential = state.refuseNextCredential,
                 refuseAttestation = state.refuseAttestation,

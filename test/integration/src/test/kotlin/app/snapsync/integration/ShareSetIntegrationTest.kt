@@ -4,6 +4,7 @@ import app.snapsync.control.Verifies
 import app.snapsync.control.behaviour.Acts
 import app.snapsync.control.behaviour.Given
 import app.snapsync.control.behaviour.behaviour
+import app.snapsync.levers.BackendFault
 import app.snapsync.levers.PhotoGrant
 import app.snapsync.levers.WorldEvent
 import app.snapsync.levers.WriteKind
@@ -213,7 +214,11 @@ class ShareSetIntegrationTest {
             photos("A")
             uploaded("A")
             left()
-            step("the listing failing", act = { backend.failListing(true) }, until = {})
+            step(
+                "the listing failing",
+                act = { backend.fail("deviceFiles", BackendFault.SERVER_ERROR, UNTIL_RECOVERED) },
+                until = {},
+            )
             createdEvent(name = "Next")
         }
 
@@ -227,7 +232,7 @@ class ShareSetIntegrationTest {
         // The ledger started empty rather than stale — and the cost of the failed load: the photo is uploaded
         // again, idempotently.
         whenever {
-            backend.failListing(false)
+            backend.recover("deviceFiles")
             cycle()
         }
         then {
@@ -252,7 +257,11 @@ class ShareSetIntegrationTest {
                     settled { true }
                 })
                 left() // the leave ends A's upload before its bytes are sent
-                step("the listing failing", act = { backend.failListing(true) }, until = {})
+                step(
+                    "the listing failing",
+                    act = { backend.fail("deviceFiles", BackendFault.SERVER_ERROR, UNTIL_RECOVERED) },
+                    until = {},
+                )
                 gateOpenOn(it)
             }
         }
@@ -266,7 +275,7 @@ class ShareSetIntegrationTest {
 
         // A was on its way when the leave stopped it: the next pass sends it, rather than waiting on an upload nothing runs.
         whenever {
-            backend.failListing(false)
+            backend.recover("deviceFiles")
             cycle()
         }
         then {
@@ -310,7 +319,11 @@ class ShareSetIntegrationTest {
     )
     fun a_join_whose_listing_fails_and_whose_share_set_cannot_be_written_still_joins() = behaviour {
         given {
-            step("the listing failing", act = { backend.failListing(true) }, until = {})
+            step(
+                "the listing failing",
+                act = { backend.fail("deviceFiles", BackendFault.SERVER_ERROR, UNTIL_RECOVERED) },
+                until = {},
+            )
             gateOpenOn(registeredEvent())
             shareSetUnwritable()
         }

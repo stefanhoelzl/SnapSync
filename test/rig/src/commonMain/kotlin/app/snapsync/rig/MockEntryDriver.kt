@@ -50,9 +50,12 @@ class MockEntryDriver(private val device: MockDevice, private val os: PlayedOs) 
      * union never grew.
      */
     override fun silentPush(eventId: String?, announced: Long?, done: () -> Unit) {
-        os.launching("silent push")
         val seq = announced ?: device.backend.pushesHandedOver().lastOrNull { it.eventId == eventId }?.seq
-        val payload = PlayedPushPayload.of(eventId, seq)
+        pushCarrying(PlayedPushPayload.of(eventId, seq), done)
+    }
+
+    override fun pushCarrying(payload: Map<Any?, Any?>, done: () -> Unit) {
+        os.launching("silent push")
         os.deliver(done) { device.pushService.deliverMessage(payload, it) }
     }
 
@@ -110,6 +113,9 @@ class ChosenEntryDriver(
 
     override fun silentPush(eventId: String?, announced: Long?, done: () -> Unit) =
         by(MockedSystem.PUSH).silentPush(eventId, announced, done)
+
+    override fun pushCarrying(payload: Map<Any?, Any?>, done: () -> Unit) =
+        by(MockedSystem.PUSH).pushCarrying(payload, done)
 
     override fun continueLink(url: String) = by(MockedSystem.LINKS).continueLink(url)
 

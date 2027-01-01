@@ -11,7 +11,6 @@ import app.snapsync.data.sharing.SelectionState
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
-import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.levers.CensusView
 import app.snapsync.levers.GalleryView
 import app.snapsync.levers.SeedKind
@@ -104,15 +103,14 @@ private suspend fun MockWorld.mockOwnPhotos(): OwnPhotos {
     )
 }
 
-/** A fellow member with a primary resource per asset, captured on [filename]. */
+/** A fellow member's photo [assetId], made of [resources]. */
 internal fun foreignAsset(
     assetId: String,
-    filename: String = "IMG.HEIC",
-    contentType: String = "image/heic",
+    resources: List<MockManifestResource>,
 ): MockManifestAsset = MockManifestAsset(
     assetId = AssetId.parse(assetId)!!,
     creationDate = LibraryAssets.DEFAULT_DATE,
-    resources = listOf(MockManifestResource(ResourceRole.PRIMARY, contentType, filename)),
+    resources = resources,
 )
 
 /** The app host's bulk-seed date: 2001-09-09, before any event can start. */

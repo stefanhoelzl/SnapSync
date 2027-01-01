@@ -8,6 +8,7 @@ import app.snapsync.inbound.CompositionOnly
 import app.snapsync.levers.CreatedJob
 import app.snapsync.levers.DownloadSessionLevers
 import app.snapsync.levers.DownloadSessionView
+import app.snapsync.levers.QueueChange
 import app.snapsync.levers.StartedDownload
 import app.snapsync.levers.TransferEnd
 import app.snapsync.levers.UploadQueueLevers
@@ -59,6 +60,10 @@ import kotlin.time.Instant
  */
 fun interface UploadNetwork {
     suspend fun put(url: String, headers: Map<String, String>, bytes: ByteArray): Int?
+
+    /** The same request, its connection dropped once [arrived] bytes of its body had arrived: no answer came back. */
+    suspend fun cut(url: String, headers: Map<String, String>, arrived: Long): Unit =
+        throw UnsupportedOperationException("this network carries whole requests only")
 }
 
 /** Told what a transfer system records: the work the app hands it, and how each transfer ended. */
@@ -110,6 +115,10 @@ class UploadQueueMock(
         var state: JobState = JobState.PENDING
         var failure: TransferFailure? = null
         var retriedOnce: Boolean = false
+
+        /** Whether the OS presents the job with its destination; PhotoKit has presented one with none. */
+        var addressed: Boolean = true
+        val destinationUrl: String? get() = target.url.takeIf { addressed }
     }
 
     // The app creates and settles jobs from its thread while the operator plays the OS from another: the jobs, and
@@ -125,6 +134,18 @@ class UploadQueueMock(
 
     @Volatile internal var failCreate = false
 
+    /** How many more changes of each kind the queue refuses ([UploadQueueLevers.refuse]). */
+    private val refusals = mutableMapOf<QueueChange, Int>()
+
+    internal fun refuse(change: QueueChange, times: Int) = locked { refusals[change] = times }
+
+    /** The refusal an operator armed for [change], spent — or `null`. */
+    private fun refused(change: QueueChange): ChangeOutcome.Refused? = locked {
+        val left = refusals[change] ?: return@locked null
+        if (left > 1) refusals[change] = left - 1 else refusals -= change
+        ChangeOutcome.Refused(null, "refused by an operator's fault")
+    }
+
     /** Who is told each job the app creates — the control channel's event stream, or no one. */
     @Volatile private var watcher: TransferWatcher = TransferWatcher {}
 
@@ -139,13 +160,14 @@ class UploadQueueMock(
     internal inner class Face : OsUploadQueue {
         override suspend fun retryOffered(): List<OfferedUploadJob> = locked {
             jobs.filter { it.state == JobState.FAILED && !it.retriedOnce }
-                .map { OfferedUploadJob(it, it.target.url, it.contentType) }
+                .map { OfferedUploadJob(it, it.destinationUrl, it.contentType) }
         }
 
         override suspend fun terminals(): List<EndedUploadJob> = locked { jobs.mapNotNull { it.ended() } }
 
         override suspend fun retry(job: OfferedUploadJob, target: UploadTarget): ChangeOutcome {
             val j = job.handle as? Job ?: return ChangeOutcome.Refused(null, "not this queue's job")
+            refused(QueueChange.RETRY)?.let { return it }
             locked {
                 j.retriedOnce = true
                 j.target = target
@@ -157,6 +179,7 @@ class UploadQueueMock(
 
         /** Only a job this queue presented is owed an acknowledgement; another is refused, as PhotoKit refuses it. */
         override suspend fun acknowledge(job: OsUploadJob): ChangeOutcome {
+            refused(QueueChange.ACKNOWLEDGE)?.let { return it }
             val ended = locked { (job.handle as? Job)?.takeIf { jobs.remove(it) } }
                 ?: return ChangeOutcome.Refused(null, "not this queue's job")
             watcher.told(WorldEvent.UploadJobEnded(ended.name, ended.end()))
@@ -205,8 +228,8 @@ class UploadQueueMock(
     /** This job as the OS presents it once it ended, or `null` while it has not: a first failure is offered, not ended. */
     private fun Job.ended(): EndedUploadJob? = when (state) {
         JobState.PENDING -> null
-        JobState.SUCCEEDED -> EndedUploadJob.Landed(this, target.url, contentType)
-        JobState.FAILED -> EndedUploadJob.NotLanded(this, target.url, contentType, resource).takeIf { retriedOnce }
+        JobState.SUCCEEDED -> EndedUploadJob.Landed(this, destinationUrl, contentType)
+        JobState.FAILED -> EndedUploadJob.NotLanded(this, destinationUrl, contentType, resource).takeIf { retriedOnce }
     }
 }
 
@@ -218,6 +241,20 @@ class UploadQueueOperator internal constructor(private val mock: UploadQueueMock
 
     override suspend fun failCreate(on: Boolean) {
         mock.failCreate = on
+    }
+
+    override suspend fun refuse(change: QueueChange, times: Int?) {
+        val count = times ?: 1
+        require(count > 0) { "times must be positive, was $count" }
+        mock.refuse(change, count)
+    }
+
+    override suspend fun misaddressed(job: String, url: String?) = mock.locked {
+        val held = requireNotNull(mock.jobs.firstOrNull { it.name == job }) { "the queue holds no job '$job'" }
+        when (url) {
+            null -> held.addressed = false
+            else -> held.target = UploadTarget(url, held.target.headers, held.target.network)
+        }
     }
 
     override suspend fun queue(): UploadQueueView = mock.view()
@@ -494,15 +531,28 @@ class UploadSessionOperator internal constructor(private val mock: UploadSession
      * end to the process that registered last — at once, as a running app's session delegate hears it.
      */
     override suspend fun complete(key: String?) {
-        (key?.let(::listOf) ?: mock.locked { mock.live.map { it.tag } }).forEach { land(it) }
+        (key?.let(::listOf) ?: mock.locked { mock.live.map { it.tag } }).forEach { key ->
+            performed(key) { target, bytes -> mock.network.put(target.url, target.headers, bytes) }
+        }
     }
 
-    private suspend fun land(key: String) {
+    /** Cut after its last byte, a request arrived whole: only its answer is lost. */
+    override suspend fun cutOff(key: String, arrived: Long?) = performed(key) { target, bytes ->
+        if (arrived == null || arrived >= bytes.size) {
+            mock.network.put(target.url, target.headers, bytes)
+        } else {
+            mock.network.cut(target.url, target.headers, arrived)
+        }
+        null
+    }
+
+    /** The live transfer tagged [key] performed by [request], which answers its status, and its end reported. */
+    private suspend fun performed(key: String, request: suspend (UploadTarget, ByteArray) -> Int?) {
         val transfer = mock.locked { mock.live.firstOrNull { it.tag == key } } ?: return
         if (mock.held(transfer.target.network)) return
         val bytes = transfer.bytes
             ?: TRANSFERRED_BYTES.copyOfRange(transfer.from.toInt().coerceIn(0, FILE_SIZE), FILE_SIZE)
-        val status = mock.network.put(transfer.target.url, transfer.target.headers, bytes)
+        val status = request(transfer.target, bytes)
         mock.locked { mock.live.remove(transfer) }
         val failure = when {
             status == null -> TransferFailure("network")
@@ -649,9 +699,11 @@ class DownloadSessionMock(
 
     val operator: DownloadSessionOperator = DownloadSessionOperator(this)
 
-    internal fun leaveTempFile(description: String, bytes: ByteArray? = null): String {
-        val brought = bytes ?: TEMP_BYTES
-        val left = stored(description, brought) ?: brought
+    /** What a member uploaded as [bytes], as the storage holds it: sealed in an encrypted event. */
+    internal fun storedOf(description: String, bytes: ByteArray?): ByteArray =
+        (bytes ?: TEMP_BYTES).let { stored(description, it) ?: it }
+
+    internal fun leaveTempFile(description: String, left: ByteArray): String {
         return temporaryFiles?.leave("download-tmp/${description.hashCode().toUInt()}", left) ?: "temp:/$description"
     }
 
@@ -728,6 +780,7 @@ class DownloadSessionOperator internal constructor(private val mock: DownloadSes
         expected: Long?,
         received: Long?,
         base64Bytes: String?,
+        base64Stored: String?,
     ) {
         val outcome = if (status == null && expected == null && received == null) {
             DownloadSessionMock.HEALTHY
@@ -735,22 +788,23 @@ class DownloadSessionOperator internal constructor(private val mock: DownloadSes
             TransferOutcome(statusCode = status, expectedBytes = expected ?: -1L, receivedBytes = received ?: 0L)
         }
         val bytes = base64Bytes?.let { Base64.decode(it) }
+        val stored = base64Stored?.let { Base64.decode(it) }
         val descriptions = description?.let(::listOf)
             ?: if (mock.current?.realized == true) mock.locked { mock.inFlight().map { it.description } } else emptyList()
-        descriptions.forEach { finish(it, outcome, bytes) }
+        descriptions.forEach { finish(it, outcome, stored ?: mock.storedOf(it, bytes)) }
     }
 
     /**
      * A finish for [description], as the real delegate delivers one: the facts and a temporary file, then the
-     * completion. A rejected [outcome] leaves the resource un-staged. The file holds [bytes] when given and a minimal
-     * JPEG otherwise. A transfer the device's network holds ([DownloadSessionMock.held]) does not finish: the OS would
-     * not run it. A transfer whose signed link has stopped opening ([DownloadSessionMock.linkExpired]) is refused by the
-     * storage, whatever the network would have brought: `403`.
+     * completion. A rejected [outcome] leaves the resource un-staged. The file holds [stored], what the storage held. A
+     * transfer the device's network holds ([DownloadSessionMock.held]) does not finish: the OS would not run it. A
+     * transfer whose signed link has stopped opening ([DownloadSessionMock.linkExpired]) is refused by the storage,
+     * whatever the network would have brought: `403`.
      */
     internal fun finish(
         description: String,
         delivered: TransferOutcome = DownloadSessionMock.HEALTHY,
-        bytes: ByteArray? = null,
+        stored: ByteArray = mock.storedOf(description, null),
     ) {
         val outcome = if (mock.linkExpired(description)) EXPIRED_LINK else delivered
         val runs = mock.locked {
@@ -765,7 +819,7 @@ class DownloadSessionOperator internal constructor(private val mock: DownloadSes
             if (status == null || status in 200..299) TransferEnd.DELIVERED else TransferEnd.failed("http:$status"),
         )
         mock.registered().onFinished.deliver(
-            FinishedDownload(description, outcome, mock.leaveTempFile(description, bytes)),
+            FinishedDownload(description, outcome, mock.leaveTempFile(description, stored)),
         )
         mock.registered().onCompleted.deliver(CompletedDownload(description, null))
     }
