@@ -150,7 +150,6 @@ flowchart LR
   app_desktop --> core_domain
   app_desktop --> core_format
   app_desktop --> core_ports
-  app_desktop --> core_presentation
   app_desktop --> core_query
   app_desktop --> test_control
   app_desktop --> ui_components
@@ -245,7 +244,6 @@ flowchart LR
   core_scheduling --> core_domain
   core_scheduling --> core_inbound
   core_scheduling --> core_ports
-  test_architecture --> adapter_generic_app
   test_architecture --> adapter_generic_mock
   test_architecture --> core_application
   test_architecture --> core_composition_app
@@ -304,7 +302,6 @@ flowchart LR
   test_feature --> core_format
   test_feature --> core_inbound
   test_feature --> core_ports
-  test_feature --> core_scheduling
   test_harness_driver --> app_desktop
   test_integration --> core_domain
   test_integration --> core_format
@@ -350,11 +347,9 @@ flowchart LR
   test_rig --> core_composition_process
   test_rig --> core_data
   test_rig --> core_domain
-  test_rig --> core_entrypoints
   test_rig --> core_format
   test_rig --> core_inbound
   test_rig --> core_ports
-  test_rig --> core_presentation
   test_rig --> core_query
   test_rig --> core_wire
   test_rig --> test_contracts
