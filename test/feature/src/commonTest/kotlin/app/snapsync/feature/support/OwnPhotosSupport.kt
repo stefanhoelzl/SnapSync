@@ -8,7 +8,6 @@ import app.snapsync.data.sharing.EchoSuppression
 import app.snapsync.data.sharing.GalleryWalk
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.sharing.SelectionSnapshots
-import app.snapsync.data.sharing.SelectionState
 import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.time.WallClock
@@ -49,7 +48,7 @@ fun captureRange(from: String, until: String? = null): CaptureRange {
 
 /**
  * A library photo whose platform id is [id], captured at [date] (a text that does not parse is undated), with one
- * primary resource named `IMG.<ext>` — so its upload key is `<id>-primary.<ext>` ([keyOf]). The other facts are an
+ * primary resource named `IMG.<ext>` — so its upload key is `<id>-primary.<ext>`. The other facts are an
  * ordinary 12 MP camera photo's unless stated.
  */
 fun photo(
@@ -77,9 +76,6 @@ fun photo(
     pixelHeight = height,
     isEdited = isEdited,
 )
-
-/** The upload key of the photo [id]'s primary resource, as [photo] names it. */
-fun keyOf(id: String, ext: String = "heic"): String = "$id-primary.$ext"
 
 /**
  * The gallery port, observed: every walk's filter and every asset whose resources were read. [unreadable] makes a walk
@@ -136,14 +132,6 @@ class OwnLibrary(
         )
 
     fun add(vararg assets: GalleryAssetResources) = assets.forEach(mock::add)
-
-    /** The member's partial selection becomes [assets], read as the selection observer reads it. */
-    suspend fun select(assets: List<GalleryAssetResources>) {
-        selection.publish(SelectionState.Read(assets))
-    }
-
-    /** [id] is filed in another app's album titled [title]. */
-    suspend fun inAlbum(title: String, id: String) = mock.operator.placeIn(title, id)
 
     /** What a membership of [direction] sharing [range] contributes, [received] its echo set from now on. */
     suspend fun contribution(
