@@ -62,8 +62,8 @@ complexity:
     active: true
     # Derived by binary search, like the two rules below: detekt's finding message truncates, and counting its commas
     # undercounts.
-    functionThreshold: 24
-    constructorThreshold: 24
+    functionThreshold: 9
+    constructorThreshold: 16
   ComplexCondition:
     active: true
     threshold: 6

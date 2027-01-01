@@ -15,10 +15,10 @@ complexity:
     threshold: 5
   LongMethod:
     active: true
-    threshold: 83
+    threshold: 63
   LongParameterList:
     active: true
-    functionThreshold: 15
+    functionThreshold: 9
     constructorThreshold: 15
   ComplexCondition:
     active: true
