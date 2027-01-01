@@ -18,8 +18,7 @@ class TransferTag(val ref: AssetRef, val resourceKey: String, val folder: Stagin
 
 /**
  * The event a transfer fetches bytes for, and so the folder they are staged under. [Legacy] is a transfer — or a
- * resource planned — before transfers named their event (change `event-scoped-local-state`): its bytes stage where
- * they always did.
+ * resource planned — before transfers named their event: its bytes stage where they always did.
  */
 sealed interface StagingFolder {
     class Event(val id: EventId) : StagingFolder

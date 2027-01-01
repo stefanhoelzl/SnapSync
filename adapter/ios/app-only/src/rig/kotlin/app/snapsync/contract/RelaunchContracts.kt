@@ -373,8 +373,8 @@ internal fun relaunchContracts(): List<InAppContract> = listOf(
             "collect" -> collect(TransferSessionContract.name)
             else ->
                 CONTRACT_REFUSED +
-                    "the relaunch is recorded in two steps: ?step=arm (the app exits; iOS relaunches it in the background " +
-                    "about a minute later), then ?step=collect once the app is open again.\n"
+                    "the relaunch is recorded in two steps: --params {\"step\":\"arm\"} (the app exits; iOS relaunches it in " +
+                    "the background about a minute later), then --params {\"step\":\"collect\"} once the app is open again.\n"
         }
     },
     InAppContract(SharePresenterContract.name, Host.IOS_DEVICE_APP) { collect(SharePresenterContract.name) },

@@ -7,8 +7,8 @@ import app.snapsync.domain.receiving.TransferTag
 
 /**
  * A [TransferTag] as the platform keeps it with a download: its fields joined by newlines, which occur in neither a
- * device id, a sanitized key nor an event id. A tag names its event as a fourth field; one a build before
- * `event-scoped-local-state` started has three.
+ * device id, a sanitized key nor an event id. A tag names its event as a fourth field; one
+ * started by a build before transfers named their event has three.
  */
 object TransferTagText {
     private const val SEP = "\n"

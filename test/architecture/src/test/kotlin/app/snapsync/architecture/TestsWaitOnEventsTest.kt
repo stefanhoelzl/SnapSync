@@ -111,7 +111,8 @@ class TestsWaitOnEventsTest {
     fun `the app code the JVM host runs names no dispatcher or thread`() {
         val scanned = SourceScan.kotlinFiles().filter { source -> APP_CODE.any { it.matches(source.path) } }
         assertTrue(scanned.size > 100, "the app's sources moved: only ${scanned.size} files scanned")
-        val found = scanned.filter { THREADS.containsMatchIn(LayerGates.stripComments(it.text)) }.map { it.path }.toSet()
+        val found = scanned.filter { THREADS.containsMatchIn(LayerGates.stripComments(it.text)) }
+            .map { it.path }.toSet()
         assertEquals(
             emptySet(),
             found,

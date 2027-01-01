@@ -34,11 +34,11 @@ class LogTest {
 
     @Test
     fun `a line carries the trigger of the work that wrote it`() = runTest {
-        withContext(Trigger.of("OnHeartbeat") + Trigger.of("OnSilentPush")) {
+        withContext(Trigger.of("OnScheduledWake") + Trigger.of("OnSilentPush")) {
             log.i("tail ran", "units" of 3)
         }
         val line = lines.single()
-        assertEquals("OnHeartbeat+OnSilentPush", line.trigger)
+        assertEquals("OnScheduledWake+OnSilentPush", line.trigger)
         assertEquals(line.trigger, line.labelOr("another"))
         assertEquals(LogLevel.INFO, line.level)
         assertEquals("Tag", line.tag)
@@ -55,7 +55,7 @@ class LogTest {
         log.e("failed without a cause")
         assertEquals(listOf(LogLevel.WARN, LogLevel.ERROR, LogLevel.WARN, LogLevel.ERROR), lines.map { it.level })
         assertNull(lines[0].trigger)
-        assertEquals("OnHeartbeat", lines[0].labelOr("OnHeartbeat"), "filed under what its thread carries")
+        assertEquals("OnScheduledWake", lines[0].labelOr("OnScheduledWake"), "filed under what its thread carries")
         assertSame(cause, lines[1].cause)
     }
 

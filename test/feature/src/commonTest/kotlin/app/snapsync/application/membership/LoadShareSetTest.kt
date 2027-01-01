@@ -49,7 +49,7 @@ import kotlin.test.assertTrue
 /**
  * The join-time load (capability `photo-sharing`): the joined event's rows become exactly the device's stored
  * resources in it, and every other event's rows are purged; a failed listing purges the other events and keeps
- * what this device already knew of the joined one (change `event-scoped-local-state`).
+ * what this device already knew of the joined one.
  */
 @OptIn(EntryPointCall::class, CompositionOnly::class)
 class LoadShareSetTest {
