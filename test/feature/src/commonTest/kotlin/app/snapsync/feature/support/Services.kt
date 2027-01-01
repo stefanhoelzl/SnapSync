@@ -22,7 +22,6 @@ import app.snapsync.domain.upload.UploadRow
 import app.snapsync.format.LegacyMembership
 import app.snapsync.format.ResourceRoleText
 import app.snapsync.format.UploadKeyText
-import app.snapsync.levers.WriteKind
 import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.fixedClock
 import app.snapsync.mock.inMemoryDatabases
@@ -43,7 +42,6 @@ import app.snapsync.ports.OpenDatabase
 import app.snapsync.ports.PlatformDeviceId
 import app.snapsync.testids.testDeviceId
 import app.snapsync.testids.testEventId
-import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
 
 // What this module's suites run over: the REAL stores and repositories, over the ports' in-memory mocks
@@ -55,12 +53,6 @@ val TEST_NOW: Instant = Instant.parse("2026-06-15T12:00:00Z")
 
 /** A clock pinned at [now], in UTC. */
 fun testClock(now: Instant = TEST_NOW): Clock = fixedClock(now)
-
-/** A clock reading [now] at each call — a test that moves time. */
-fun clockOf(now: () -> Instant): Clock = object : Clock {
-    override fun now(): Instant = now()
-    override fun timeZone(): TimeZone = TimeZone.UTC
-}
 
 /**
  * [Files] over in-memory areas that records what was written and deleted, in order, and fails on demand — the
@@ -164,15 +156,6 @@ class SharedStore(val databases: DatabasesMock = DatabasesMock()) {
         }
         databases.lock(locked)
     }
-
-    /** Lever: the next membership save fails at the store, as a write SQLite cannot make does. */
-    fun failSaves() = databases.fail(LEDGER_DB_NAME, "membership", WriteKind.INSERT)
-
-    /** Lever: the next clear of the membership fails at the store, so the device stays joined. */
-    fun failClears() = databases.fail(LEDGER_DB_NAME, "membership", WriteKind.DELETE)
-
-    /** Lever: every database is unreadable — a device locked since boot. */
-    fun membershipUnreadable() = databases.lock()
 }
 
 /** The shared database over [databases], its legacy homes empty — every record lives in the database from the start. */

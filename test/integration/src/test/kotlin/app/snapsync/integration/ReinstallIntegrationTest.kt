@@ -11,7 +11,6 @@ import app.snapsync.levers.BackendFault
 import app.snapsync.levers.NetworkState
 import app.snapsync.levers.PhotoGrant
 import app.snapsync.levers.WorldEvent
-import app.snapsync.ui.state.JoinPhase
 import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.SyncHealth
 import kotlin.test.Test
@@ -476,14 +475,6 @@ class ReinstallIntegrationTest {
 
     /** [OTHER] shares [assets], and each arrives in the library. */
     private suspend fun Given.received(vararg assets: String) = receivedFrom(OTHER, *assets)
-
-    /** The join gate open on [event], through its invite, ready to join. */
-    private suspend fun Given.gateOpenOn(event: String) {
-        val link = inviteFor(event)
-        step("its join gate open", act = { openLink(link) }, until = {
-            screen<Layer.JoiningEvent> { it.eventId == event && it.phase is JoinPhase.Detailed }
-        })
-    }
 
     /**
      * Open the event's link and confirm its gate with [choices], as a member rejoining after a reinstall does: the

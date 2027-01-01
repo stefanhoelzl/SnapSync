@@ -31,8 +31,6 @@ kotlin {
             implementation(project(":core:data"))
             // The status total's use case, which the cross-consumer ceiling fixture asks like every other consumer.
             implementation(project(":core:application"))
-            // The runtime over a test's scheduler (`support/Runtime.kt`).
-            implementation(project(":core:scheduling"))
             implementation(project(":core:inbound"))
             implementation(project(":adapter:generic:mock"))
             implementation(kotlin("test"))

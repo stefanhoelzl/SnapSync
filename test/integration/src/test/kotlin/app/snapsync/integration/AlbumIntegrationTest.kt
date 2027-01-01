@@ -1083,19 +1083,6 @@ class AlbumIntegrationTest {
         }
     }
 
-    /** This device leaves its event. */
-    private suspend fun Given.left() = step("left", act = { tap(UiIntent.LeaveEvent) }, until = { settled { true } })
-
-    /** The join gate open on [event], through its invite, ready to join. */
-    private suspend fun Given.gateOpenOn(event: String) {
-        val link = inviteFor(event)
-        step(
-            "its join gate open",
-            act = { openLink(link) },
-            until = { screen<Layer.JoiningEvent> { it.eventId == event && it.phase is JoinPhase.Detailed } },
-        )
-    }
-
     /**
      * [device] shares [asset], the app in front starts its download, and the photo arrives in the library — and [into]
      * holds of where it arrived.
