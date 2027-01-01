@@ -1,8 +1,12 @@
 package app.snapsync.journeys.device
 
 import java.io.File
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
+import kotlin.time.measureTimedValue
 
 /** What a command answered: its exit code and what it printed. */
 data class Answer(val exit: Int, val out: String, val err: String) {
@@ -37,6 +41,32 @@ class CommandFailed(command: List<String>, answer: Answer) :
     Exception(
         "`${command.joinToString(" ")}` exited ${answer.exit}: ${(answer.err + answer.out).trim().take(MAX_SHOWN)}",
     )
+
+/**
+ * [shell], with a line in [log] per command: when it started, how long it took, how it exited, and the command — then
+ * what it complained of, if it failed. A command whose failure its caller tolerates is otherwise lost, and a run's
+ * minutes cannot be told apart.
+ */
+class RecordedShell(private val shell: Shell, private val log: File) : Shell {
+    override fun run(command: List<String>, within: Duration, env: Map<String, String>): Answer =
+        recorded(command) { shell.run(command, within, env) }
+
+    override fun runInto(command: List<String>, into: File, within: Duration): Answer =
+        recorded(command) { shell.runInto(command, into, within) }
+
+    private fun recorded(command: List<String>, run: () -> Answer): Answer {
+        val at = LocalTime.now(ZoneOffset.UTC).format(CLOCK)
+        val (answer, took) = measureTimedValue(run)
+        val complaint = if (answer.ok) "" else " — ${answer.err.trim().replace('\n', ' ').take(MAX_SHOWN)}"
+        val outcome = "${took.inWholeMilliseconds} ms, exit ${answer.exit}"
+        log.appendText("[$at] $outcome: ${command.joinToString(" ")}$complaint\n")
+        return answer
+    }
+
+    private companion object {
+        val CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
+    }
+}
 
 /** The machine's own processes. */
 object ProcessShell : Shell {
