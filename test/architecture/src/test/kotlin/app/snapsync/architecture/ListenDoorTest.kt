@@ -6,8 +6,8 @@ import kotlin.test.assertTrue
 
 /**
  * **Events arrive through `inbound`, and every delivery is an entry point** (`docs/architecture.md`, "Inbound and
- * entry"). An event port's handlers are built in ONE zone and registered from it, so what the platform tells the core
- * is always one of the composition's entry points — never a callback some root or adapter wired up for itself:
+ * entry"). An event port's handlers are built in ONE layer and registered from it, so what the platform tells the
+ * core is always one of the composition's entry points — never a callback some root or adapter wired up for itself:
  *
  *  - a `*Handlers` bundle is constructed only in the composition layer (production source), whose handlers are the
  *    entry points;
@@ -16,8 +16,8 @@ import kotlin.test.assertTrue
  *    anything, and `composeExtension` for the upload extension's `ExtensionHost`.
  *
  * Both are pinned exact-in-set and non-vacuous: a gate that finds no construction site or no registration would be
- * passing on nothing. Test equipment (contract bindings, the rig, the world) is not production and registers its
- * own handlers freely.
+ * passing on nothing. Test equipment (contract bindings, the rig) is not production and registers its own handlers
+ * freely.
  */
 class ListenDoorTest {
 
@@ -58,7 +58,7 @@ class ListenDoorTest {
                 "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/AppComposition.kt",
                 // The per-process event ports: set up by every root before any composition (the extension has no host).
                 "/core/composition/process/src/commonMain/kotlin/app/snapsync/composition/process/ProcessGraph.kt",
-                // The upload extension's one entry port, registered by its own composition — it has no host zone.
+                // The upload extension's one entry port, registered by its own composition.
                 "/core/composition/extension/src/commonMain/kotlin/app/snapsync/composition/extension/" +
                     "ExtensionComposition.kt",
             ),

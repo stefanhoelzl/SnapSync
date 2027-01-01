@@ -6,9 +6,8 @@ import java.nio.file.FileSystems
 /**
  * **Every detekt rule's path glob matches a file** (`docs/architecture.md`, "Complexity ceilings (fall only)"). A rule
  * reads only the files its `includes` names, so a glob there that matches nothing switches the rule off without a word
- * — the failure mode of a moved or renamed module (the core moved from `domain/` to `core/` in phase 5). One in
- * `excludes` that matches nothing excuses a file that is gone, and the next file at that path unseen. Checked by the
- * `detektGlobsMatch` task on every `check`.
+ * — the failure mode of a moved or renamed module. One in `excludes` that matches nothing excuses a file that is
+ * gone, and the next file at that path unseen. Checked by the `detektGlobsMatch` task on every `check`.
  */
 object DetektGlobs {
     /** The `includes` and `excludes` globs of [config], a detekt YAML file's text, in order. */

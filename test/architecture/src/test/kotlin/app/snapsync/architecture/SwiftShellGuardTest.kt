@@ -6,8 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **Swift is a transcriber — its decisions are pinned, exactly** (`docs/architecture.md`;
- * law: `docs/architecture.md` "Composition and shells"; decision record: `establish-target-architecture`).
+ * **Swift is a transcriber — its decisions are pinned, exactly** (`docs/architecture.md`, "Composition and shells";
+ * decision record: `establish-target-architecture`).
  *
  * The zero-conditional shell law is enforced on Kotlin by tooling that reads Kotlin; nothing in this
  * repo parses Swift — and the Swift shells are where a silent shipping failure already lived (the
@@ -16,36 +16,34 @@ import kotlin.test.assertTrue
  * or argue a Swift-only API into a pin), and a removed one fails too (the pin table must shrink in
  * the same commit, so the table never overstates the debt).
  *
- * Since migration step 12 the shells are transcribers: every OS callback forwards its raw,
- * ObjC-visible input whole (`userInfo` dictionaries, the `NSUserActivity`, the scene lifecycle via
- * `NSNotificationCenter` observed from Kotlin), so `if`/`guard`/`switch` are all pinned at ZERO.
+ * The shells are transcribers: every OS callback forwards its raw, ObjC-visible input whole (`userInfo` dictionaries,
+ * the `NSUserActivity`, the scene lifecycle via `NSNotificationCenter` observed from Kotlin), so
+ * `if`/`guard`/`switch` are all pinned at ZERO.
  *
- * ONE pin remains, and it is irreducible (settled forcing proof ① of migration step 12):
+ * ONE pin remains, and it is irreducible:
  *  - BackgroundUploadExtension.swift `??` ×1 — `PHBackgroundResourceUploadProcessingResult` is
  *    **Swift-only** (declared in the SDK's swiftinterface, no ObjC header), so Kotlin cannot
  *    construct it; the shell builds it via `init?(rawValue:)` from the raw Int the tested Kotlin
  *    mapping decided, and the `?? .failure` nil fallback keeps an untaught raw value a visible,
- *    retried failure (the posture the previous `switch`'s compiler-mandated `default:` carried).
- *    Re-evaluate at iOS 27 GM (~Sept 2026) with the async extension protocol.
+ *    retried failure. Re-evaluate at iOS 27 GM (~Sept 2026) with the async extension protocol.
  *
- * `??` joined the counted keywords with that pin (the `docs/architecture.md` spec always named it):
- * a nil-coalesce is a decision by another name, and counting only `if`/`guard`/`switch` would let
- * the table read zero while fallbacks accumulate.
+ * `??` is a counted keyword: a nil-coalesce is a decision by another name, and counting only `if`/`guard`/`switch`
+ * would let the table read zero while fallbacks accumulate.
  */
 class SwiftShellGuardTest {
 
     /**
      * Every decision form, with the pattern that recognises it.
      *
-     * The list was `if`/`guard`/`switch`/`??` and missed Swift's ternary entirely: measured 2026-08-28,
-     * `let v = flag ? 1 : 2` in an all-zero-pinned shell passed GREEN. A remembered denylist is wrong by default;
-     * these are the forms a transcriber shell could plausibly grow.
+     * A list without Swift's ternary lets `let v = flag ? 1 : 2` pass GREEN in an all-zero-pinned shell (measured
+     * 2026-08-28). A remembered denylist is wrong by default; these are the forms a transcriber shell could plausibly
+     * grow.
      *
      * Patterns, not bare words, because Swift's syntax overloads its punctuation:
      *  · the ternary is `\s?\s` — a bare `?` is an optional type (`String?`), optional chaining (`a?.b`),
      *    `try?` or `as?`, none of which is a ternary, and `??` has no space between its marks;
-     *  · `for` must be a LOOP — `\bfor\b` alone matches Swift's argument labels, and duly did:
-     *    `publisher(for:)` in `ContentView.swift` is not a decision.
+     *  · `for` must be a LOOP — `\bfor\b` alone matches Swift's argument labels: `publisher(for:)` in
+     *    `ContentView.swift` is not a decision.
      */
     private val decisionForms: Map<String, Regex> = mapOf(
         "if" to Regex("""\bif\b"""),
@@ -115,11 +113,10 @@ class SwiftShellGuardTest {
      *
      * A shell function that reaches no Kotlin is invisible by construction: this layer is
      * wiring-only and untested by project rule, and os_log redacts an interpolated `NSLog`
-     * wholesale, so a Swift-side log line reaches neither `idevicesyslog` nor `debug.log`. Two such
-     * holes existed when this rule was written, and both were platform events nobody could see:
-     * `notifyTermination()` — the OS announcing it is KILLING the upload cycle — did nothing at all,
-     * and `didFailToRegisterForRemoteNotificationsWithError` only `NSLog`ged, so a device that
-     * silently never receives a push said so nowhere.
+     * wholesale, so a Swift-side log line reaches neither `idevicesyslog` nor `debug.log`. Both are platform events
+     * nobody would see: `notifyTermination()` — the OS announcing it is KILLING the upload cycle — and
+     * `didFailToRegisterForRemoteNotificationsWithError`, without which a device that never receives a push says so
+     * nowhere.
      *
      * "Does nothing" is not an exemption. A no-op may be the right BEHAVIOR — `notifyTermination`
      * genuinely has nothing to persist — but it is never the right RECORD.

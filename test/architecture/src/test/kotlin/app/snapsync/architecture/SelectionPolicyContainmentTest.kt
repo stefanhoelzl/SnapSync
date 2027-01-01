@@ -10,15 +10,12 @@ import kotlin.test.assertTrue
  * This guard exists because of a shipped bug, and it is aimed precisely at how that bug happened rather
  * than at how it looked.
  *
- * `photo-sharing` has always said "one policy, applied at one place". Four consumers needed the
- * answer — the byte upload, the device manifest, the own-device status total `N`, and the join-time
- * shareable-count preview — and each assembled the rules by hand. When `add-event-date-range` added the
- * capture-date **ceiling**, it reached the byte filter and the preview and missed the other two. Nothing
- * caught it: `Contribution.Since -> contribution.cutoff` (silently dropping `until`) compiles exactly as
- * readily as the correct destructure, and every fixture in the suite used `until = null`, so no test
- * could tell the difference. It took a closed-window event with a post-ceiling photo on a real device to
- * surface it — as a status screen pegged below 100% forever, and a `device.json` offering other members
- * bytes that were never uploaded.
+ * `photo-sharing` says one policy, applied at one place. Four consumers need the answer — the byte upload, the device
+ * manifest, the own-device status total `N`, and the join-time shareable-count preview — and while each assembled the
+ * rules by hand, the capture-date **ceiling** (`add-event-date-range`) reached the byte filter and the preview and
+ * missed the other two. Nothing caught it: dropping `until` compiles as readily as applying it, and every fixture
+ * used `until = null`. It took a closed-window event with a post-ceiling photo on a real device to surface it — as a
+ * status screen pegged below 100% forever, and a `device.json` offering other members bytes that were never uploaded.
  *
  * So the rule is not "apply both bounds"; a consumer that re-applies the policy correctly today is still
  * the *shape* that drifts tomorrow. The rule is that a consumer may not compare a capture date **at
@@ -26,9 +23,9 @@ import kotlin.test.assertTrue
  * is therefore a violation wherever it appears outside the capture range itself (`CaptureRange.kt`), however correct the
  * comparison happens to be.
  *
- * **Textual and blunt on purpose**, like the other zone gates: it reads source rather than types, so it
- * catches a comparison written against a metadata string, a raw asset field, or a ledger row alike —
- * none of which a compiler check on the value classes would see.
+ * **Textual and blunt on purpose**, like the other text gates: it reads source rather than types, so it catches a
+ * comparison written against a metadata string, a raw asset field, or a ledger row alike — none of which a compiler
+ * check on the value classes would see.
  */
 class SelectionPolicyContainmentTest {
 
@@ -62,7 +59,7 @@ class SelectionPolicyContainmentTest {
     @Test
     fun `no consumer compares a capture date outside the single admission`() {
         val sources = ZoneGates.domainMainFiles()
-        assertTrue(sources.isNotEmpty(), "no :domain source found — has the core moved?")
+        assertTrue(sources.isNotEmpty(), "no :core source found — has the core moved?")
 
         val violations = sources
             .filter { it.name != admissionSite && it.name !in carriers }

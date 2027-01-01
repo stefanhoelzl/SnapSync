@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render an App Store version's release notes from the labelled pull requests in a commit range.
 
-Capability `docs/deployment.md`. The unit is the PULL REQUEST, never the commit: `/ship` labels every
+`docs/deployment.md`. The unit is the PULL REQUEST, never the commit: `/ship` labels every
 PR `enhancement` / `bug` / `internal`, so the label already answers the only question the store text
 cares about — does a user of the app experience this? — which a `feat:`/`fix:` prefix does not
 encode. (Measured on `v0.1..`build 542: 66 commits, 38 of them prefixed `feat:`/`fix:`, of which the
@@ -21,8 +21,7 @@ describes, and every build App Store Connect holds stays promotable.
 Merges here are rebase-only, so there is no merge commit to read a PR number out of and the range's
 commits carry identities the PR's own branch never held. GitHub's GraphQL `associatedPullRequests`
 resolves those anyway (measured: 66/66 commits over `v0.1..f936b9fc`, to 29 distinct PRs, none
-ambiguous) — it is the one part of the old approach worth keeping, and it is available without
-letting GitHub decide the grouping.
+ambiguous) — available without letting GitHub decide the grouping.
 
 Output travels on two channels, deliberately: the customer-facing changelog goes to `--changelog`
 (plain text for Apple's `whatsNew`: no markdown, no links, no PR numbers, no authors), while the
@@ -79,9 +78,8 @@ FALLBACK = "Under-the-hood improvements and fixes."
 # missing label.
 #
 # This lives beside the derivation rather than in a configuration file so that it is loaded from the
-# same place the derivation is. A file at `.github/release.yml` is exactly what made the changelog
-# depend on the released commit; a file anywhere else would still be a second artifact for a
-# two-entry mapping with one reader.
+# same place the derivation is. A file at `.github/release.yml` would make the changelog depend on the released
+# commit; a file anywhere else would still be a second artifact for a two-entry mapping with one reader.
 EXCLUDE = frozenset({"internal"})
 CATEGORIES: tuple[tuple[str, frozenset[str]], ...] = (
     ("New", frozenset({"enhancement"})),

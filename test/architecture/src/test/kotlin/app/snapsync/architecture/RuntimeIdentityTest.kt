@@ -13,11 +13,8 @@ private const val SHARED_ACCESS_GROUP = "E9Z8BADH58.app.snapsync.shared"
 
 /**
  * The agreed inventory of runtime identity — every value the OS or the installed base holds on its
- * side, current or retired. Formerly the backticked values of the `architecture-guards` spec's
- * "Runtime identity is pinned" requirement (as last stated on `main`, including the retired
- * `app.snapsync.download.backstop` BGTask id); held here since that spec was retired, because a
- * guard whose inventory is parsed out of prose breaks the moment the prose moves. See
- * `every pinned identity is documented in the inventory`.
+ * side, current or retired. It is held in code because a guard whose inventory is parsed out of prose breaks the
+ * moment the prose moves. See `every pinned identity is documented in the inventory`.
  */
 private val DOCUMENTED_INVENTORY: Set<String> = setOf(
     // App Group container, NSUserDefaults keys, file names.
@@ -58,7 +55,7 @@ private val DOCUMENTED_INVENTORY: Set<String> = setOf(
     "albummap",
 )
 
-/** The wake adapter, whose `listen` registers the `BGTask` launch handlers (phase 11f). */
+/** The wake adapter, whose `listen` registers the `BGTask` launch handlers. */
 private const val WAKE_ADAPTER = "adapter/ios/app-only/src/iosMain/kotlin/app/snapsync/background/IosWake.kt"
 
 /** The app bundle's plist — the one that MUST declare the BGTask listing. */
@@ -73,16 +70,15 @@ private const val APP_PLIST = "iosApp/iosApp/Info.plist"
  * device-manifest layout, OS-registered BGTask/URLSession identifiers, framework `baseName`s.
  * Changing one strands or corrupts state on devices already in the field; the worst case (the
  * device-id pair) mints a new device identity and corrupts the event union for every member of an
- * event, remotely unfixably. The migration moves every file these literals live in, and nothing
- * else asserts them (they are `iosMain` defaults, invisible to the JVM loop).
+ * event, remotely unfixably. Nothing else asserts them (they are `iosMain` defaults, invisible to the JVM loop).
  *
  * Each pin asserts **exactly one** occurrence in production Kotlin with the exact value — so any
  * move that drops, duplicates, or re-values a literal fails this build, and future drift stays
  * single-sited. Non-Kotlin surfaces (entitlements, `Info.plist`, `build.gradle.kts`) carry their
  * own pinned counts; the BGTask ids are pinned in BOTH Kotlin and `Info.plist`, because drift
  * between the two silently kills that background tier (the OS rejects an unpermitted submit and
- * nothing raises) — and the plist's listing must be EXACTLY the pinned set, each registered by the
- * Swift shell, so a retired id left behind fails too.
+ * nothing raises) — and the plist's listing must be EXACTLY the pinned set, each registered by the wake adapter, so a
+ * retired id left behind fails too.
  *
  * The agreed pin inventory is [DOCUMENTED_INVENTORY]: adding, removing, or re-valuing a pin is a
  * deliberate two-place edit (a pin list AND the inventory), never a casual one.
@@ -92,8 +88,8 @@ class RuntimeIdentityTest {
     /**
      * Production Kotlin: every `.kt` under a main source set (`src/<x>Main/` or `src/main/`),
      * excluding the test-only `test/` tree and build output. The walk derives from the repository
-     * structure — no hand-maintained module list — so code born in a new top-level root (e.g.
-     * `adapter/` at migration step 4) is in scope with zero edits here.
+     * structure — no hand-maintained module list — so code born in a new top-level root is in scope with zero edits
+     * here.
      */
     private fun productionKotlin(): List<File> = SourceScan.kotlinFiles()
         .filterNot { it.path.startsWith("/test/") }
@@ -114,8 +110,8 @@ class RuntimeIdentityTest {
     /** Quoted Kotlin string literals: exactly one production occurrence each. */
     private val kotlinLiterals = listOf(
         "group.app.snapsync",
-        // NB `discovery.changeToken` was pinned here until the discovery cursor was removed: every walk is a full enumeration now, so the key appears in production
-        // Kotlin nowhere and an exactly-once pin would fail forever. A stale value in the App Group is inert.
+        // `discovery.changeToken` is not pinned: every walk is a full enumeration, so production Kotlin names no such
+        // key. A stale value in the App Group is inert.
         "app.snapsync.album.map",
         // The folder album's filled marks (`android-event-album` D4): a drifted key reads every album unfilled, so an
         // emptied Android album would silently keep being filled instead of reading as deleted.
@@ -130,10 +126,9 @@ class RuntimeIdentityTest {
         "downloads.db",
         "eventconfig.json",
         "device-manifest",
-        // NB `accumulator.json` was pinned here until the device manifest became a projection of the
-        // upload ledger (capability `photo-sharing`). The file is gone, so pinning it would fail the
-        // "nowhere — a move dropped or re-valued it" arm forever; `DeletionLedgerTest` keeps the
-        // accumulator itself from growing back.
+        // `accumulator.json` is not pinned: the device manifest is a projection of the upload ledger (capability
+        // `photo-sharing`), so no such file is written; `DeletionLedgerTest` keeps the accumulator itself from
+        // growing back.
         "last-uploaded.json",
         "app.snapsync.upload.heartbeat",
         "app.snapsync.heartbeat.idle",
@@ -159,7 +154,7 @@ class RuntimeIdentityTest {
      * The set is exact in both directions, so a new **unscoped** seat — the config's
      * (`app.snapsync.config`/`eventconfig`) brought back, say — fails this gate. Stated blind spot: reconstructing it
      * **scoped** would not — scoped sites are only checked for the device-id seat's presence, never pinned as a set —
-     * which is narrow, since a scoped read cannot find the unscoped items pre-11a builds wrote, the only thing such a
+     * which is narrow, since a scoped read cannot find the unscoped items older builds wrote, the only thing such a
      * seat could be after.
      *
      * Adding, removing, or re-scoping an entry here is a deliberate change to this set and to
@@ -168,8 +163,6 @@ class RuntimeIdentityTest {
     private val unscopedKeychainSeats = setOf(
         "app.snapsync.attest" to "token",
         "app.snapsync.attest" to "keyid",
-        // NB the pre-App-Group album map (app.snapsync.album, albummap) was a seat here until its one-shot
-        // migration was retired: every device has run a build that migrated and deleted it.
     )
 
     /**
@@ -178,16 +171,12 @@ class RuntimeIdentityTest {
      */
     private val keychainPairs = listOf(
         "app.snapsync.deviceid" to "deviceid",
-        // NB the config pair (app.snapsync.config, eventconfig) was pinned here until the Stage-2
-        // change deleted the read-only legacy fallback (KeychainConfigReader), which was its one
-        // seat. It now appears in production Kotlin NOWHERE, which an exactly-once pin cannot
-        // express — pinning it would fail the "nowhere" arm for ever. The config's runtime identity
-        // is carried by the "eventconfig.json" literal above; a reconstructed unscoped seat is
-        // caught by the unscoped inventory (capability `photo-sharing`).
+        // The config pair (app.snapsync.config, eventconfig) is not pinned: production Kotlin names it NOWHERE, which
+        // an exactly-once pin cannot express. The config's runtime identity is the "eventconfig.json" literal above;
+        // a reconstructed unscoped seat is caught by the unscoped inventory (capability `photo-sharing`).
         "app.snapsync.attest" to "token",
         "app.snapsync.attest" to "keyid",
-        // NB the legacy album-map pair (app.snapsync.album, albummap) was pinned here until its one-shot
-        // migration was retired; like the config pair it now appears in production Kotlin nowhere.
+        // The legacy album-map pair (app.snapsync.album, albummap) is not pinned for the same reason.
     )
 
     private val bgTaskIds = listOf("app.snapsync.upload.heartbeat", "app.snapsync.heartbeat.idle")
@@ -241,13 +230,11 @@ class RuntimeIdentityTest {
     /**
      * **Every pinned identity is in the agreed inventory, [DOCUMENTED_INVENTORY].**
      *
-     * This used to parse the backticked values out of the `architecture-guards` spec's "Runtime
-     * identity is pinned" requirement. That spec is gone, so the inventory it carried is now held in
-     * code, separately from the pin lists above, and on purpose: the drift worth catching is a pin
-     * that exists in one place and not the other. A pin with a WRONG value already fails loudly (it is
-     * asserted against production Kotlin); a pin ADDED to a list above without also being entered in
-     * the inventory fails here. That second, deliberate edit is the point — changing runtime identity
-     * later must read as the field-breaking change it is, not as a casual test edit.
+     * The inventory is held separately from the pin lists above, and on purpose: the drift worth catching is a pin
+     * that exists in one place and not the other. A pin with a WRONG value already fails loudly (it is asserted
+     * against production Kotlin); a pin ADDED to a list above without also being entered in the inventory fails here.
+     * That second, deliberate edit is the point — changing runtime identity later must read as the field-breaking
+     * change it is, not as a casual test edit.
      *
      * ⚠️ The reverse half — an inventory entry the guard does not assert — is NOT closed: the
      * inventory also records retired identities (kept so a revert or a reuse is recognisable), which
@@ -272,9 +259,9 @@ class RuntimeIdentityTest {
             }
         }
         // The shared Keychain access group is documented as a concept but not as a value, and
-        // deliberately: the value composes the Apple TEAM_ID, which is declared in `Config.xcconfig`.
-        // Its agreement across Kotlin, TEAM_ID and both entitlements is asserted by its own test
-        // below, which is the stronger check anyway.
+        // deliberately: the value composes the Apple TEAM_ID, which the resolver renders into `Deployment.xcconfig`.
+        // Its agreement across Kotlin, TEAM_ID and both entitlements is asserted by its own test below, which is the
+        // stronger check anyway.
         val documentedElsewhere = setOf(SHARED_ACCESS_GROUP)
         val undocumented = (pinned - documented - documentedElsewhere).sorted()
         assertTrue(
@@ -317,9 +304,8 @@ class RuntimeIdentityTest {
      */
     @Test
     fun `the shared Keychain access group agrees across Kotlin, TEAM_ID and both entitlements`() {
-        // TEAM_ID moved into the GENERATED Deployment.xcconfig (capability
-        // `docs/deployment.md`): it is Apple identity, resolved from the deployment alongside the
-        // bundle id, so the backend's copy and this one can no longer disagree.
+        // TEAM_ID is in the GENERATED Deployment.xcconfig (`docs/deployment.md`): it is Apple identity, resolved from
+        // the deployment alongside the bundle id, so the backend's copy and this one cannot disagree.
         val xcconfig = SourceScan.file("iosApp/Configuration/Deployment.xcconfig")
         assertTrue(
             xcconfig.isFile,
@@ -371,7 +357,7 @@ class RuntimeIdentityTest {
         assertTrue(sources.isNotEmpty(), "production Kotlin scan resolved zero files — the walk is broken")
 
         // Slot constructions only — not the `data class SecureSlot(` declaration itself. Every Keychain item is
-        // addressed by a `SecureSlot` since the storage-ports re-cut; `shared = true` names the access group.
+        // addressed by a `SecureSlot`; `shared = true` names the access group.
         val site = Regex("""(?<!class )SecureSlot\(([^)]*)\)""")
         val unscoped = mutableSetOf<Pair<String, String>>()
         val scoped = mutableSetOf<Pair<String, String>>()
@@ -505,9 +491,9 @@ class RuntimeIdentityTest {
 
     /**
      * **Every pinned BGTask id is registered by the wake adapter, and nothing else registers one.** Apple requires
-     * `BGTaskScheduler.register(forTaskWithIdentifier:)` before launch finishes; since phase 11f it is the Kotlin wake
-     * adapter's `listen` ([WAKE_ADAPTER]), which the root reaches by composing its graph from `onLaunch`, and the Swift
-     * shell registers none — a second registration of one identifier raises. A listed id nothing registers is the same
+     * `BGTaskScheduler.register(forTaskWithIdentifier:)` before launch finishes; it is the Kotlin wake adapter's
+     * `listen` ([WAKE_ADAPTER]), which the root reaches by composing its graph from `onLaunch`, and the Swift shell
+     * registers none — a second registration of one identifier raises. A listed id nothing registers is the same
      * silent operating-system error as a registered id nothing lists.
      */
     @Test

@@ -106,8 +106,8 @@ class QualityPlugin : Plugin<Project> {
         root.registerTier("detektShellTier", "shell", srcDirs("shell")) { exclude(excludeTests) }
         root.registerTier("detektUiTier", "ui", srcDirs("ui")) { exclude(excludeTests) }
         root.registerTier("detektCoreTier", "core", srcDirs("core")) { exclude(excludeTests) }
-        // The layers whose numbers are a CLAIM, not debt (`config/detekt/ports.yml`, `entrypoints.yml`,
-        // `scheduling.yml`, `domain.yml`).
+        // The layers whose numbers are a CLAIM, not debt (each says so at the head of its file under
+        // `config/detekt/`).
         root.registerTier("detektPortsTier", "ports", srcDirs("ports")) { exclude(excludeTests) }
         root.registerTier("detektEntryPointsTier", "entrypoints", srcDirs("entrypoints")) { exclude(excludeTests) }
         root.registerTier("detektSchedulingTier", "scheduling", srcDirs("scheduling")) { exclude(excludeTests) }
@@ -158,7 +158,7 @@ class QualityPlugin : Plugin<Project> {
             task.exclude("**/build/**")
             // The shared baseline first, then this tier's own file overriding it. The tier file is OPTIONAL: its
             // absence means the scope sits at the baseline, so the set of files under `config/detekt/` is the list
-            // of scopes still carrying debt — or, for `entrypoints` and `scheduling`, stating a claim.
+            // of scopes still carrying debt — or, for the core's layers, stating a claim.
             val tierConfig = file("config/detekt/$tier.yml")
             task.config.setFrom(
                 files("config/detekt/_base.yml") + if (tierConfig.exists()) files(tierConfig) else files(),
@@ -223,7 +223,7 @@ class QualityPlugin : Plugin<Project> {
         /**
          * The shell roots, NAMED rather than derived from `:app:*` (`docs/architecture.md`, "Composition and shells").
          * `:app:desktop` is an `:app:*` module this gate must not scan — it hosts the harness applications and is
-         * measured as `harness`. `KotlinShellGuardTest.shellSourceRoots` mirrors this list and must move with it.
+         * measured as `harness`. `KotlinShellGuardTest` reads its roots out of this list.
          */
         val APP_SHELL_SOURCES = listOf(
             "app/ios/src",

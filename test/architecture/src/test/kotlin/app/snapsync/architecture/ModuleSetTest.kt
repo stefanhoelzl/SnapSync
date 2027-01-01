@@ -12,19 +12,17 @@ import kotlin.test.fail
  * belong to exactly one of the three. A group names the law that justifies its members' existence; a
  * module justified by no law is a package with a derived text gate instead.
  *
- * The expected set used to be parsed at test runtime out of the `docs/architecture.md` spec's
- * "The module set: three groups" requirement. That spec is gone, so the enumeration now
- * lives HERE, and this KDoc carries the rationale the spec used to:
+ * The enumeration lives HERE, and this KDoc carries its rationale:
  *
  * - **Why a guard at all.** A module cannot be added by accident — it takes a directory, a build file
  *   and an `include` line — so the point is not to catch a stray module but to force the newcomer to
  *   name the law that justifies it. Adding a module therefore means editing `settings.gradle.kts` AND
  *   placing the module in exactly one group below, with the group's argument in the commit.
  * - **Withholding** — each exists because it withholds a dependency from its consumers by compile
- *   error: usually a third-party or platform one, or another zone of the core, where a module boundary
- *   is the only construction that makes the zone edge unresolvable rather than merely forbidden.
- *   `:ui:components` is the only module that may depend on Material 3; `:ui:state`, the screen's vocabulary,
- *   references nothing project-internal, so the screens built on it cannot name a domain type.
+ *   error: usually a third-party or platform one, or another layer of the core, where a module boundary is the only
+ *   construction that makes the edge unresolvable rather than merely forbidden. `:ui:components` is the only module
+ *   that may depend on Material 3; `:ui:state`, the screen's vocabulary, references nothing project-internal, so the
+ *   screens built on it cannot name a domain type.
  * - **Contained** — each exists so that something is ABSENT from a production build, linked only under
  *   a build property (a build-time-only module is contained by compilation, not by a runtime check):
  *   `:test:rig`, `:test:contracts` and `:test:launch-adapters` under `-Psnapsync.rig`
@@ -33,9 +31,9 @@ import kotlin.test.fail
  * - **Support** — never linked into any shipped-format binary, and exempt from the production-module
  *   laws.
  *
- * The core's zone split (`:core:*`) is the one place withholding is satisfied by an internal
- * boundary: a module boundary enumerates nothing and cannot be renamed into passivity, unlike the text
- * gates it replaced. [`the core declares only permitted zone edges`] pins the precondition for that.
+ * The core's split into layers (`:core:*`) is the one place withholding is satisfied by an internal boundary: a
+ * module boundary enumerates nothing and cannot be renamed into passivity, unlike a text gate. [`the core declares
+ * only permitted zone edges`] pins the precondition for that.
  */
 class ModuleSetTest {
 
@@ -115,17 +113,16 @@ class ModuleSetTest {
     @Test
     fun `the core declares only permitted zone edges`() {
         // KEPT DELIBERATELY, and not as belt-and-braces. The platform-free guarantee is a COMPILE error
-        // ("a core zone cannot name a platform API"), but only because of a precondition the compiler
-        // does not check: that no core module declares a project dependency reaching OUT of the core.
-        // Adding `project(":adapter:ios:ext-safe")` to a zone build file compiles perfectly happily and
-        // silently hands the core a platform. Nothing but this assertion stands between that edit and a
-        // green build.
+        // ("a core layer cannot name a platform API"), but only because of a precondition the compiler does not
+        // check: that no core module declares a project dependency reaching OUT of the core. Adding
+        // `project(":adapter:ios:ext-safe")` to a layer's build file compiles perfectly happily and silently hands
+        // the core a platform. Nothing but this assertion stands between that edit and a green build.
         //
-        // Since the split it asserts two further things the module graph cannot state about itself: that
-        // each zone declares only the edge its law permits (so `ports` cannot reach `data`), and that
-        // it declares it with `implementation()` — an `api()` edge would republish the zone to every
-        // downstream consumer, dissolving the boundary the split exists to create. The one edge outside a zone's law is
-        // its tests' `:test:verifies`, inside a test source set's `dependencies`: an annotation that depends on nothing.
+        // It asserts two further things the module graph cannot state about itself: that each layer declares only the
+        // edge its law permits (so `ports` cannot reach `data`), and that it declares it with `implementation()` — an
+        // `api()` edge would republish the layer to every downstream consumer, dissolving the boundary the split
+        // exists to create. The one edge outside a layer's law is its tests' `:test:verifies`, inside a test source
+        // set's `dependencies`: an annotation that depends on nothing.
         val permitted = mapOf(
             // The domain layer: values and pure policy, depending on nothing.
             "domain" to emptySet<String>(),
@@ -160,7 +157,7 @@ class ModuleSetTest {
                 ":core:data", ":core:query", ":core:presentation", ":ui:state",
             ),
             // The composition layer (`docs/architecture.md`, "Composition and shells"), wiring only. Its shared half:
-            // what every process wires — every layer below presentation, and no old zone.
+            // what every process wires — every layer below presentation.
             "composition/process" to setOf(
                 ":core:domain", ":core:inbound", ":core:ports", ":core:scheduling", ":core:data",
                 ":core:application", ":core:entrypoints",
@@ -171,8 +168,8 @@ class ModuleSetTest {
                 ":core:composition:process", ":core:domain", ":core:inbound", ":core:ports",
                 ":core:scheduling", ":core:data", ":core:application", ":core:entrypoints",
             ),
-            // The app's half: the shared half, every layer, presentation and the screen's vocabulary its `Ui` port is bound
-            // to — and no old zone.
+            // The app's half: the shared half, every layer, presentation and the screen's vocabulary its `Ui` port is
+            // bound to.
             "composition/app" to setOf(
                 ":core:composition:process", ":core:domain", ":core:inbound", ":core:ports",
                 ":core:scheduling", ":core:data", ":core:application", ":core:query", ":core:entrypoints",
@@ -193,17 +190,17 @@ class ModuleSetTest {
             Regex("""(\w+)\(project\(\s*"([^"]+)"\s*\)\)""").findAll(text).mapNotNull { m ->
                 val (configuration, target) = m.destructured
                 when {
-                    // A test claims the scenario its zone decides (`@Verifies`). `:test:verifies` depends on nothing,
-                    // so it hands the zone no platform, and only the zone's tests see it.
+                    // A test claims the scenario its layer decides (`@Verifies`). `:test:verifies` depends on
+                    // nothing, so it hands the layer no platform, and only the layer's tests see it.
                     target == VERIFIES && tests.any { m.range.first in it } && configuration == "implementation" -> null
                     target !in allowed ->
-                        "$module declares project(\"$target\"), which is not a permitted zone edge. " +
+                        "$module declares project(\"$target\"), which is not a permitted edge. " +
                             "A core module may depend only on ${allowed.ifEmpty { "nothing" }} — an edge out " +
                             "of the core hands it a platform, and the platform-free compile error " +
                             "silently stops holding."
                     configuration != "implementation" ->
-                        "$module declares $configuration(project(\"$target\")) — zone edges SHALL use " +
-                            "implementation(), or the zone is republished to every downstream consumer and " +
+                        "$module declares $configuration(project(\"$target\")) — core edges SHALL use " +
+                            "implementation(), or the layer is republished to every downstream consumer and " +
                             "the boundary dissolves transitively."
                     else -> null
                 }
@@ -245,7 +242,7 @@ class ModuleSetTest {
                 from..checkNotNull(KotlinDecls.closing(build, from)) { "a test block that never closes" }
             }.toList()
 
-        /** Each withholds a dependency (third-party, platform, or another core zone) by compile error. */
+        /** Each withholds a dependency (third-party, platform, or another core layer) by compile error. */
         val WITHHOLDING = setOf(
             // The core's layers (`docs/architecture.md`, "The core and its layers").
             ":core:domain", ":core:format", ":core:wire", ":core:ports",

@@ -44,20 +44,18 @@ import kotlin.test.assertTrue
  * The upload transitions stop in-flight work only at a leave (`docs/architecture.md`, "Steps and scheduling"; decision
  * record `changes/both-uploaders-active`, D11).
  *
- * **Re-pointed, not retired.** This guard used to assert that no reachable state admitted two ledger writers.
- * Both uploaders now run by design — an overlap is a duplicate of the same object, never a loss — so that is no
- * longer the risk. The risk now is the one the redesign exists to remove: a transition that **orphans** work — a
- * write of the extension's registration that wipes its in-flight OS jobs — anywhere but at a leave. Nothing repairs an
- * orphaned `REQUESTED` row any more, so an orphan is a photo that silently never uploads. Neither the compiler nor any
- * single unit test sees every transition sequence at once; this guard does.
+ * Both uploaders run by design — an overlap is a duplicate of the same object, never a loss. The risk is a transition
+ * that **orphans** work — a write of the extension's registration that wipes its in-flight OS jobs — anywhere but at
+ * a leave. Nothing repairs an orphaned `REQUESTED` row, so an orphan is a photo that silently never uploads. Neither
+ * the compiler nor any single unit test sees every transition sequence at once; this guard does.
  *
  * It drives the REAL [ReconcileUploader] and [ExtensionRegistrar] — what each membership transition and the launch
  * run, as their entry points call them (which use case a trigger runs is the entry point's, read in one file and
- * covered by the integration suite) — over a fake registry port that behaves as the platform was measured to (every
- * write refused under `LIMITED` — 3311; the read untrustworthy without a full grant). Every script starts from each
- * leftover registration a previous process or installation can leave. Cancelling the app's own transfers is not
- * driven: only `StopUploads` does it, and only with the evidence a membership's uploads end (`EndsUploads`, an
- * opt-in marker pinned in `OptInPinsTest`).
+ * covered by the integration suite) — over a registry port of its own that behaves as the platform was measured to
+ * (every write refused under `LIMITED` — 3311; the read untrustworthy without a full grant). Every script starts from
+ * each leftover registration a previous process or installation can leave. Cancelling the app's own transfers is not
+ * driven: only `StopUploads` does it, and only with the evidence a membership's uploads end (`EndsUploads`, an opt-in
+ * marker pinned in `OptInPinsTest`).
  */
 @OptIn(EntryPointCall::class, MintsLeftMembership::class)
 class ProducerExclusivityTest {
@@ -207,7 +205,7 @@ class ProducerExclusivityTest {
     fun `no transition but a leave orphans in-flight work`() = runTest {
         var scripts = 0
         // One in-memory shared database for every script, its membership row cleared before each: opening and
-        // migrating a fresh one per script was most of this guard's runtime.
+        // migrating a fresh one per script would be most of this guard's runtime.
         val database = SharedDatabase(inMemoryDatabases(), LegacyRecords(inMemoryFiles(), inMemoryPreferences()))
         val reset = MembershipRepository(database)
         for (osSupported in listOf(true, false)) for (registered in listOf(false, true)) {

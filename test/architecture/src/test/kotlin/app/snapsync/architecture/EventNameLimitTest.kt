@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * **The client's name cap equals the backend's** (capability `event-creation`).
+ * **The client's name cap equals the backend's** (capability `create-event`).
  *
  * The backend owns the rule: `api/openapi.yaml` caps `EventName` (`maxLength`), and its generated validation
  * rejects a longer name with a `400`. The client mirrors it so the field caps typing and an over-long
@@ -17,9 +17,8 @@ import kotlin.test.assertEquals
  * would have taken, and a lowered one makes the client offer names the server will reject — and the only
  * symptom of either is a `400` a user cannot act on, at the one moment they are naming their event.
  *
- * The two values were three literals before this gate: a private constant in the create screen, a bare
- * `100` in the rename sheet, and the TypeScript export. Two of them could have drifted with nothing to
- * say so, which is exactly what this asserts is no longer possible.
+ * Each further literal of the cap — in a screen, in a sheet — is one more value that can drift with nothing to say
+ * so.
  */
 class EventNameLimitTest {
 
@@ -40,8 +39,7 @@ class EventNameLimitTest {
     @Test
     fun `no screen states the cap as a bare literal`() {
         // The point of the constant is that there is ONE of it. A literal beside a `maxLength` in the
-        // screens module is the shape this gate exists to keep out — it is how the rename sheet drifted
-        // out of sight of the create form's constant in the first place.
+        // screens module is the shape this gate exists to keep out.
         val offenders = SourceScan.tree("ui/screens/src")
             .flatMap { file ->
                 file.readLines().withIndex()

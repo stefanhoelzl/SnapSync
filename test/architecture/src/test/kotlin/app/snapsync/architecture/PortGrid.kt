@@ -39,7 +39,7 @@ internal object PortGrid {
     class Cell(val port: String, val text: String, val member: String, val variants: List<String>)
 
     /**
-     * Every port: each non-generic interface of the ports zone, and each generic one the app's composition binds
+     * Every port: each non-generic interface of `:core:ports`, and each generic one the app's composition binds
      * ([bound]). A generic port the composition does not bind is a base (`EventPort`), whose members its ports own.
      */
     val ports: List<KClass<*>> by lazy {
@@ -203,7 +203,7 @@ internal object PortGrid {
         (type.classifier as? KClass<*>)?.let { Function::class.isSuperclassOf(it) } == true
 
     /**
-     * A non-port, non-sealed interface of the ports zone that a port hands over: a handle, whose members are cells too
+     * A non-port, non-sealed interface of `:core:ports` that a port hands over: a handle, whose members are cells too
      * — handed as it is, or carried by a leaf of a sealed answer (`DbOpen.Opened`'s database).
      */
     private fun noteHandle(type: KType, handles: MutableSet<KClass<*>>) {
@@ -288,7 +288,7 @@ internal fun deliveryReturnsRunning(type: KType): Boolean = type.classifier == G
 /** [this] with a type parameter of [binding] replaced by what it is bound to, at the top level only. */
 private fun KType.boundBy(binding: Map<KTypeParameter, KType>): KType = binding[classifier] ?: this
 
-/** A non-port, non-sealed interface of the ports zone: what a port hands over as a handle. */
+/** A non-port, non-sealed interface of `:core:ports`: what a port hands over as a handle. */
 private fun isHandle(k: KClass<*>): Boolean = k.java.isInterface && k.java.packageName == PortGrid.PORTS_PACKAGE &&
     !Port::class.isSuperclassOf(k) && !k.isSealed
 

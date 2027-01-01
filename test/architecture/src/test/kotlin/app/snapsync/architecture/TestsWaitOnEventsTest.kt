@@ -12,8 +12,7 @@ import kotlin.test.assertTrue
  * host's loop moves. So its sources name no wall clock and no thread of their own, and the app code the host runs names
  * no dispatcher or thread the loop cannot see — or the loop's "settled" would lie and a negative would pass early.
  *
- * The waits hold with no exceptions: phase 3g-b removed the last poll and the polling helpers with it
- * (`DeletionLedgerTest`). A claim still has its list of classes not yet claiming, which may only shrink.
+ * The waits hold with no exceptions. A claim still has its list of classes not yet claiming, which may only shrink.
  */
 class TestsWaitOnEventsTest {
 
@@ -48,8 +47,8 @@ class TestsWaitOnEventsTest {
     /**
      * A poll is a wait no event backs: it reads until a condition holds or a bound runs out, so it passes early on a
      * state the app is only passing through, and fails late on one it never reaches. The rule above never sees one — a
-     * poll need name no clock — so this one names the polls the suite once had, should one return under its old name.
-     * Every call counts, the support files' own included.
+     * poll need name no clock — so this one names the polling helpers (`DeletionLedgerTest`), should one return under
+     * its old name. Every call counts, the support files' own included.
      */
     @Test
     fun `integration sources do not poll`() {
@@ -150,7 +149,7 @@ class TestsWaitOnEventsTest {
                 """\bThread\(|java\.util\.Timer\b""",
         )
 
-        /** What the JVM host runs of the app: the core's zones, and the generic adapters and mocks it composes over. */
+        /** What the JVM host runs of the app: the core, and the generic adapters and mocks it composes over. */
         val APP_CODE = listOf(
             Regex("""^/core/[^/]+/src/\w+Main/.*"""),
             Regex("""^/adapter/generic/app/src/\w+Main/.*"""),

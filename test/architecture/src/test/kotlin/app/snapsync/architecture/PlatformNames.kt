@@ -32,6 +32,6 @@ internal object PlatformNames {
         "DateTime", "DateTimeOriginal", "GCamera", "AuthorizationList", "RootOfTrust",
         "VerifiedBootState", "SelfSigned", "KeyAttestationCertPathValidator",
         // The services'.
-        "EntityTooSmall", "ListMultipartUploads", "OriginResponseTimeout", "DeploymentKey", "NotCapable",
+        "EntityTooSmall", "ListMultipartUploads", "OriginResponseTimeout", "NotCapable",
     )
 }

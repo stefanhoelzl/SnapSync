@@ -5,8 +5,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **Extension-linked Kotlin references only permitted platform frameworks** (capability
- * `docs/architecture.md`; decision record: `establish-target-architecture`).
+ * **Extension-linked Kotlin references only permitted platform frameworks** (`docs/architecture.md`, "Platform,
+ * runtime identity and containment"; decision record: `establish-target-architecture`).
  *
  * Forcing proof this gate exists at all: **Kotlin/Native does not model `NS_EXTENSION_UNAVAILABLE`**
  * — cinterop ignores ObjC availability attributes, so `platform.UIKit.UIApplication.sharedApplication`
@@ -17,9 +17,9 @@ import kotlin.test.assertTrue
  *
  * ## Why an ALLOWLIST, and why that is not merely a longer denylist
  *
- * This gate used to forbid two frameworks — `platform.UIKit` and `platform.BackgroundTasks` — out of
- * roughly two hundred. Every other app-only framework (`CarPlay`, `WidgetKit`, `UserNotificationsUI`, …)
- * passed. A denylist covers what somebody remembered, and is wrong by default.
+ * A denylist covers what somebody remembered: one naming `platform.UIKit` and `platform.BackgroundTasks` lets every
+ * other app-only framework of roughly two hundred through (`CarPlay`, `WidgetKit`, `UserNotificationsUI`, …). It is
+ * wrong by default.
  *
  * The obvious repair — enumerate what Apple marks `NS_EXTENSION_UNAVAILABLE` — is impossible, and that
  * was measured rather than assumed: `klib dump-metadata` of the `platform.UIKit` klib is 94,179 lines
@@ -29,17 +29,16 @@ import kotlin.test.assertTrue
  *
  * So the rule inverts. The extension links a small, bounded set of frameworks; everything else fails.
  * That covers all ~200 rather than 2, and **fails closed on novelty** — a framework nobody anticipated is
- * rejected without anyone having anticipated it. Note the allowlist is *coarser* than the attribute it
- * replaces: it forbids a whole framework where Apple marks only some members, which is the stricter
- * direction and the one a transcriber-shaped extension can afford.
+ * rejected without anyone having anticipated it. Note the allowlist is *coarser* than the attribute it stands in for:
+ * it forbids a whole framework where Apple marks only some members, which is the stricter direction and the one a
+ * transcriber-shaped extension can afford.
  *
  * **Imports and qualified references, never raw text.** `platform` is also an ordinary variable name in
  * this codebase (`platform.fetch(…)`), so a substring match reports member access on a local as a framework
  * reference.
  *
  * **The scope is DERIVED** from the extension binary's project-dependency closure, so a module newly
- * linked into the appex is covered with no gate edit. It previously claimed to be derived while being a
- * hand-written two-element list.
+ * linked into the appex is covered with no gate edit.
  *
  * Expiry trigger: Kotlin/Native gaining extension-availability checking, at which point the compiler
  * supersedes this gate.
@@ -119,9 +118,9 @@ class ExtensionSafetyTest {
     fun `extension-linked source references only permitted platform frameworks`() {
         // A framework reference is either an import, or a QUALIFIED use — `platform.Foundation.NSData`,
         // `platform.posix.errno` — which always carries a further dot. Member access on a local named
-        // `platform` (`platform.retryJob(…)`, `platform.createJob(…)` on the BackgroundTransfer seam)
-        // never does, and that collision is real in `iosMain` as well as in common source: matching the
-        // bare prefix reported twelve of the adapter's own seam calls as framework references.
+        // `platform` (`platform.inbound(…)`, `platform.create(…)` in the rig) never does, and that collision is real
+        // in `iosMain` as well as in common source: the bare prefix would report each such call as a framework
+        // reference.
         val importForm = Regex("""^\s*import\s+platform\.([A-Za-z][A-Za-z0-9_]*)""")
         val qualifiedForm = Regex("""\bplatform\.([A-Za-z][A-Za-z0-9_]*)\.""")
         val violations = scanned().flatMap { file ->

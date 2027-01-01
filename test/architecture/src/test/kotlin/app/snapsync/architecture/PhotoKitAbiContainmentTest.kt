@@ -4,19 +4,17 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **No PhotoKit media ABI in `:core`** (`docs/architecture.md`; law: `sync-status`,
- * *The domain reads neutral asset facts*).
+ * **No PhotoKit media ABI in `:core`** (`docs/architecture.md`, "Ports").
  *
  * `:core` is platform-free by module, but "platform-free" is enforced by the *dependency* graph, and a
  * bare `Long` bitmask carries no dependency. The `PHAssetMediaSubtype` bits and the `PHAssetMediaType`
- * integers used to sit in `model/` as plain constants, interpreted there — compiling everywhere,
- * meaning nothing off iOS, and verifiable nowhere: a `commonTest` asserting `1 shl 2` against a copy of
- * `1 shl 2` passes whether or not it matches the SDK. That is the drift `RuntimeIdentityTest` exists to
- * catch for OS-held literals, in a place it could not see.
+ * integers as plain constants in the core compile everywhere, mean nothing off iOS, and are verifiable nowhere: a
+ * `commonTest` asserting `1 shl 2` against a copy of `1 shl 2` passes whether or not it matches the SDK. That is the
+ * drift `RuntimeIdentityTest` exists to catch for OS-held literals, in a place it cannot see.
  *
- * The interpretation now lives in `:adapter:ios:ext-safe`, where `PhotoKitAssetFactsTest` asserts each
- * constant against the real SDK symbol on the simulator. This guard keeps it from drifting back: the
- * domain decides admission on neutral booleans and an area, and names no PhotoKit value.
+ * The interpretation lives in `:adapter:ios:ext-safe`, where `PhotoKitAssetFactsTest` asserts each constant against
+ * the real SDK symbol on the simulator. This guard keeps it there: the domain decides admission on neutral booleans
+ * and an area, and names no PhotoKit value.
  *
  * Prose is exempt — the policy's doc comments necessarily *explain* what the platform can and cannot
  * express, and forbidding that would push the reasoning out of the file it belongs in.
@@ -37,7 +35,7 @@ class PhotoKitAbiContainmentTest {
     @Test
     fun `domain source names no PhotoKit media ABI`() {
         val sources = ZoneGates.domainMainFiles()
-        assertTrue(sources.isNotEmpty(), "no :domain source found — has the core moved?")
+        assertTrue(sources.isNotEmpty(), "no :core source found — has the core moved?")
 
         val violations = sources.asSequence()
             .flatMap { file ->
@@ -48,7 +46,7 @@ class PhotoKitAbiContainmentTest {
                     "${file.name}:${i + 1} names `$hit` — the PhotoKit media model is interpreted in " +
                         "`:adapter:ios:ext-safe` (`PhotoKitAssetFacts.kt`), where its constants are pinned " +
                         "against the SDK and tested on the simulator. `:core` decides on neutral " +
-                        "`AssetFacts` (capability `sync-status`)."
+                        "`AssetFacts` (capability `photo-sharing`)."
                 }
             }
             .toList()

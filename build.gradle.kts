@@ -1,6 +1,6 @@
 buildscript {
-    // REQUIRED for `buildHealth` (`docs/architecture.md`). dependency-analysis 3.17.0 pins
-    // `kotlin-metadata-jvm` at a version whose reader rejects Kotlin 2.4 metadata outright:
+    // REQUIRED for `buildHealth` (`docs/architecture.md`). dependency-analysis pins `kotlin-metadata-jvm` at a
+    // version whose reader rejects Kotlin 2.4 metadata outright:
     //
     //     Provided Metadata instance has version 2.4.0, while maximum supported version is 2.3.0.
     //
@@ -9,9 +9,7 @@ buildscript {
     // is closed, but as a duplicate of those — closed is not fixed.)
     //
     // The reader is the only blocker, so forcing the metadata library to the Kotlin version this repo
-    // actually uses resolves it. Verified 2026-07-16 (arch-abandoned-v1): with the force, `buildHealth`
-    // analyses every multiplatform module and independently reports the dead
-    // `:core:status -> :capability:membership` edge. Drop this force once the plugin's pin catches up.
+    // actually uses resolves it. Drop this force once the plugin's pin catches up.
     configurations.classpath {
         resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:${libs.versions.kotlin.get()}")
     }

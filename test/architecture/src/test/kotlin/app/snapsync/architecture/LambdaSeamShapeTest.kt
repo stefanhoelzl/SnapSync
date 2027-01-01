@@ -5,8 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **The callback-slot and lambda-default gates** (`docs/architecture.md`; laws: `docs/architecture.md`,
- * "Composition and shells" and "Composition and shells").
+ * **The callback-slot and lambda-default gates** (`docs/architecture.md`, "Composition and shells").
  *
  * Both close a way for a seam to be silently unwired:
  *
@@ -14,10 +13,9 @@ import kotlin.test.assertTrue
  *    one session's events may never build what fills it, and then drops every delivery without a log line (measured:
  *    every staged photo). A callback is a constructor parameter; a callee built later is resolved when the callback
  *    runs.
- *  - **A defaulted function-typed constructor parameter** compiles green in a caller that forgot it. Three
- *    hosts copied the status screen's wiring table by hand over bundles whose every action defaulted to `{}`;
- *    one of them dropped "Choose more photos", and nothing said so. `mayCreate = { true }` and exclusion readers
- *    defaulting to nothing-excluded were the same shape on a safety gate.
+ *  - **A defaulted function-typed constructor parameter** compiles green in a caller that forgot it. A host that
+ *    copies a wiring table by hand over actions that default to `{}` drops one ("Choose more photos", once), and
+ *    nothing says so. A safety gate that defaults to "allowed" is the same shape.
  *
  * **Scope.** Production source: every Kotlin file under `core/`, `adapter/`, `app/` and `ui/` outside a test
  * source set. The `:test:*` modules are test equipment and may carry defaults, which is where the test
@@ -57,8 +55,8 @@ class LambdaSeamShapeTest {
         }
         assertTrue(
             slots.isEmpty(),
-            "a function-typed `var` is a callback slot someone must remember to fill (law \"Callbacks are bound " +
-                "at construction\"). Take the callback as a constructor parameter; if its callee is built later, " +
+            "a function-typed `var` is a callback slot someone must remember to fill (`docs/architecture.md`, " +
+                "\"Composition and shells\"). Take the callback as a constructor parameter; if its callee comes later, " +
                 "have the callback resolve it when invoked (read a `lazy`). A callback that may be absent is a " +
                 "nullable constructor parameter, stated at construction.\n" + slots.joinToString("\n"),
         )
@@ -98,8 +96,8 @@ class LambdaSeamShapeTest {
         }
         assertTrue(
             defaulted.isEmpty(),
-            "a defaulted function-typed constructor parameter lets a caller ship without wiring it (law " +
-                "\"Function-typed parameters have no defaults in production\"). Make it required; a production " +
+            "a defaulted function-typed constructor parameter lets a caller ship without wiring it (" +
+                "`docs/architecture.md`, \"Composition and shells\"). Make it required; a production " +
                 "binding a test replaces belongs in a secondary constructor, and a test's inert default belongs " +
                 "in a test builder.\n" + defaulted.joinToString("\n"),
         )

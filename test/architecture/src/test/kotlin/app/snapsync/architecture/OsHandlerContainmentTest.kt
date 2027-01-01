@@ -6,8 +6,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * **No OS completion handler is stored in a field** (`docs/patterns.md`, "Entry points"; spec `sync-status`, "OS
- * completion handlers are released only after their work completes").
+ * **No OS completion handler is stored in a field** (`docs/patterns.md`, "Entry points"; `docs/architecture.md`,
+ * "Steps and scheduling").
  *
  * iOS hands the app a completion block on every background wake, and calling it declares *"I am done"*.
  * Failing to call one costs the app its **future** background wakes — uploads and downloads silently stop
@@ -16,15 +16,14 @@ import kotlin.test.fail
  * system's expiry, never at a clock of the app's own — and a second handover must not **replace**
  * an outstanding handler rather than releasing it.
  *
- * Both are the runtime's now, by construction: an adapter wraps the block it was handed in an immutable
- * `Completion` and delivers it with the event that brought it, and the run that delivery starts answers it exactly
- * once — when its work ends, or after the expiry's grace. So nothing needs to keep a handler in a mutable field, and
- * nothing may: there is no licensed owner, and the rule is a plain ban.
+ * Both are the runtime's, by construction: an adapter wraps the block it was handed in an immutable `Completion` and
+ * delivers it with the event that brought it, and the run that delivery starts answers it exactly once — when its
+ * work ends, or after the expiry's grace. So nothing needs to keep a handler in a mutable field, and nothing may:
+ * there is no licensed owner, and the rule is a plain ban.
  *
- * **Why the type and not the name.** A previous attempt matched field *names* containing `ompletion` /
- * `nComplete`. `IosUrlSessionUploadPlatform` declared a nullable nullary-`Unit` function `var` named
- * `onBackgroundEventsFinished` — the exact forbidden type, in a directory that guard was scanning — and passed,
- * purely on its name. Matching the type over the whole project is what makes the rule mean anything.
+ * **Why the type and not the name.** A name proves nothing: a nullable nullary-`Unit` function `var` named
+ * `onBackgroundEventsFinished` is the exact forbidden type, and a match on `ompletion` / `nComplete` lets it pass.
+ * Matching the type over the whole project is what makes the rule mean anything.
  *
  * **Residue, stated rather than implied away.** This catches *storing*, not *releasing early*: an adapter that
  * invokes its raw handler inline stores nothing and passes here. Not matched either: a handler held in a collection
@@ -75,10 +74,10 @@ class OsHandlerContainmentTest {
      * The non-vacuity twin, in two halves — because "found no violations" and "looked at nothing" are
      * different answers and this gate must never confuse them.
      *
-     * The first half catches a moved or renamed source tree. The second catches the failure that actually
-     * happened last time: a rule that still runs, still scans, and no longer matches the thing it forbids.
-     * A regex cannot be trusted to police a shape unless it is shown, in the same run, still recognising
-     * that shape — and still ignoring the immutable one that must stay legal.
+     * The first half catches a moved or renamed source tree. The second catches the quieter failure: a rule that
+     * still runs, still scans, and no longer matches the thing it forbids. A regex cannot be trusted to police a
+     * shape unless it is shown, in the same run, still recognising that shape — and still ignoring the immutable one
+     * that must stay legal.
      */
     @Test
     fun `the gate scans real files and its rule still recognises the shape`() {

@@ -1,108 +1,59 @@
 # Tier `ui` — Compose (`:ui:components`, `:ui:screens`)
 #
 # THIS FILE HOLDS THE ONE RULE THIS SCOPE HAS NOT REACHED, AND NOTHING ELSE. Everything not written here
-# comes from `config/detekt/_base.yml` at detekt's own defaults — the tier arrived there on NINE of its
-# ten rules, and each of those left this file as it did.
+# comes from `config/detekt/_base.yml` at detekt's own defaults.
 #
 # The number below is a ceiling that MAY ONLY FALL. Lowering it is ordinary work; RAISING it requires a
 # stated forcing proof in the change that raises it. Nothing enforces that — it is a ratchet carried by
 # this paragraph and by review (`docs/architecture.md`).
 #
 # WHY THIS ONE REMAINS. `LongParameterList` is fixed by bundling, and a bundle is itself a constructor
-# whose fields detekt counts. This paragraph once concluded "the recursion has no base case", which was
-# false, and false in the direction that excused the debt: it recurses forever only if each bundle is
-# FLAT. A bundle of bundles has as many fields as it has GROUPS, so nesting terminates — and the proof is
-# `StatusActions` itself, which was created to fix this rule on `StatusScreen` (26 parameters down to 9),
-# then held eighteen callbacks of its own, and now holds SEVEN fields for those same eighteen: four
-# surface groups (join, joined, access, switch) plus the create callback, the count query and the
-# nullable diagnostics channel. A reader finds a callback by asking which surface owns it. Every field
-# still defaults, at both levels, which is the property that lets each host wire only what it needs.
+# whose fields detekt counts. A flat bundle only moves the number; a bundle of bundles has as many fields as it has
+# GROUPS, so nesting terminates. `StatusActions` is the proof: its fields are surface groups (join, joined, access,
+# switch, …), so a reader finds a callback by asking which surface owns it.
 #
-# What sets the number now is `RangeSelection` at 10, and it is left flat deliberately: its readability
-# IS its flatness — `selection.chosenFrom` beats `selection.chosen.from` — and it is a value object
-# nobody constructs by hand outside the two resolvers.
+# What sets the number is 9 parameters: `StatusActions`, `SurfaceActions`, `RangeGestures` and `SettlingTimeWheels`.
 #
-# THE NUMBER HAS NOT MOVED SINCE, AND THE TIER STILL IMPROVED. A pass over everything BUT `StatusActions`
-# took the site count 23 -> 18 and left the ceiling at 19, because `StatusActions` sets it alone. What it
-# removed was real: three dialogs each declaring the same four copy strings (`DialogCopy` — the two
-# confirms 6 -> 3, the prompt sheet 11 -> 8); two calendar grids each taking the same three bounds and
-# each spelling out the same inclusive-bounds comparison (`CalendarBounds` and its `allows`); a heading
-# passed as three parameters that are one concept (`ScreenHeading`, 8 -> 6); the join gate's five
-# callbacks interleaved with the two values it renders from (`JoinActions`, 9 -> 4); and a
-# `ParticipationSeed` that listed the four range picks separately when `RangeChoices` already named them
-# (7 -> 4). Read the LIST here too — the maximum says nothing about the eighteen sites beneath it.
+# Read the LIST of sites, not only the maximum: real structure hides beneath it. Examples of a bundle that is a
+# concept: `DialogCopy` (the words of a dialog), `CalendarBounds` (the bounds two grids share), `ScreenHeading`,
+# `JoinActions`.
 #
-# WHAT REMAINS, HONESTLY. Fourteen sites, and they are two populations:
+# WHAT REMAINS is two populations:
 #
-#   * FIVE with real structure left in them. `StatusScreen` (9) is the screen's public entry point, whose
-#     `membership`/`inviteUrl`/`eventName` are one event seen three ways; `StatusOverlays` (8) takes two
-#     booleans that both come off `StatusChrome`; `CurrentLayer` (8) is a dispatcher hub that needs what
-#     its four branches need. Bundling those was TRIED and reverted: it moved the ceiling by one point
-#     (10 -> 9), changed a public API across three shells and three test files, and required grouping a
-#     create-flow error with a rename lifecycle under one name because they happened to arrive together.
-#     Reducing `CurrentLayer` further needs a context object holding "everything the screen was handed",
-#     which is a grab-bag with a name. The point is not that these cannot fall — it is that the bundle
-#     has to be a concept somebody would name unprompted, and these were not.
+#   * Composites with structure left in them. A bundle there has to be a concept somebody would name unprompted;
+#     grouping what merely arrives together is a grab-bag with a name.
 #
-#   * NINE leaf sites at exactly 6-7. `ChoiceRow(tag, label, consequence, selected, enabled, onSelect)`,
-#     `AppSummaryToggle(label, checked, onCheckedChange, note, dimmed, divider)`, `AppTextField` — no two
-#     of their parameters belong together, and Material's own equivalents take as many or more. A bundle
-#     here would exist only to satisfy the rule.
+#   * Leaf design-system components (`WheelList`, `AppTextField`) whose parameters do not belong together; Material's
+#     own equivalents take as many or more. A bundle here would exist only to satisfy the rule.
 #
-# So detekt's default of 6 is not out of reach for lack of ideas; the threshold FAILS at 6, so every one
-# of the fourteen would have to reach five, and the last point on each would be bought by inventing a type
-# nobody wanted. An earlier draft of this paragraph said "not reachable" flatly, which was the same error
-# this file has made about `LongMethod` five times — asserting irreducibility instead of measuring it.
+# So detekt's default of 6 is not out of reach for lack of ideas: the last point on each leaf would be bought by
+# inventing a type nobody wanted.
 #
-# HOW THE OTHER TWO LEFT, AND WHY IT IS WRITTEN DOWN. `CyclomaticComplexMethod` sat at 19 against a
-# default of 15, and `LongMethod` at 169 against 60. Both are gone, and neither went by grinding.
+# WHY LENGTH AND BRANCHES SIT AT THE DEFAULT. A long composable is not self-evidently Compose being Compose.
 #
-# This file argued FIVE times that what remained was irreducible declarative layout — that a composable
-# is a long declarative expression and length is what Compose is. Every one of those times, the length
-# was a signal and the argument was wrong:
+# Its length is a signal. What it has meant in this tree:
 #
-#   * `JoiningEventScreen` ran TWO `when`s over one seven-case sealed type ninety lines apart, plus an
-#     early return handling an eighth case a third way. 163 statements.
-#   * `ReconfigureScreen` re-derived what the join gate already derived — the same ten values under
-#     different names. 142.
-#   * `StatusScreen` spelled `joined && !reconfigureActive` out three times.
-#   * The two date pickers were the same dialog written twice, sharing a popup card, heading, month
-#     header, weekday strip and button row verbatim. `StatusBody` was a six-branch dispatcher holding
-#     two more duplications.
-#   * The join gate and the reconfigure surface rendered the SAME participation surface, with nine string
-#     literals identical character for character — and then held the same seven `var`s and rebuilt the
-#     same two holders from them, about twenty lines each. That is a state holder with two copies.
+#   * two `when`s over one sealed type far apart, in one screen;
+#   * values derived again under other names, in a second screen;
+#   * one condition spelled out three times;
+#   * one dialog written twice;
+#   * one state holder with two copies.
 #
-# And where there was no duplication at all, there were independent COMPONENTS: four overlays belonging
-# to four capabilities in one function; a nav label carrying a hidden gesture beside a heading that must
-# be a control; scroll arithmetic interleaved with row rendering; one group per range handle; an app's
-# single navigation decision buried inside its chrome.
+# Where nothing is duplicated, look for independent COMPONENTS in one function.
 #
-# So the honest rule is: a long composable is not self-evidently Compose being Compose. Ask what is
-# duplicated, what is an independent component, and what has too many responsibilities — and only then,
-# if all three come back empty, conclude it is the language. This file reached that conclusion five times
-# too early.
+# So ask what is duplicated, what is an independent component, and what has too many responsibilities — and only when
+# all three come back empty, conclude it is the language.
 #
 complexity:
 
   LongParameterList:
-    # `StatusActions`, the screen-level callback bundle, at 18 fields. Down from 30, where `ReadyLayout`
-    # (29) had sat: that surface interleaved each value with its own callback, pair by pair, and now takes
-    # `(state, actions)` — the ordinary Compose shape it should have had. `AppRangePresetChoices` (13) fell
-    # out with it, onto the same `RangeChoices`/`RangeChoiceActions`/`RangeWindow` holders, so the design
-    # system and both screens now name that quartet once.
+    # The widest takes 9 (the header names them). A surface takes `(state, actions)`, the ordinary Compose shape,
+    # rather than each value beside its own callback.
     #
-    # WHICH CORRECTS THIS FILE. The note here used to say bundling "has no base case" — bundle 26
-    # parameters and you get a 26-field constructor, as `StatusActions` demonstrates. That is true only of
-    # FLAT bundling. A bundle of bundles has as many fields as it has GROUPS, so nesting terminates:
-    # `ReadyActions` carries seven fields for ten callbacks because four of them travel inside the design
-    # system's own holder. The claim was wrong, and it was wrong in the direction that excused the debt.
+    # A bundle counts its GROUPS: `ReadyActions` takes the design system's own holder whole.
     #
-    # What remains is genuinely two populations. `StatusActions` (18) is the recursion's real residue and
-    # would fall to about six by the same nesting — join, joined, access, switch, create, diagnostics — if
-    # the call-site noise (`actions.join.onRetryJoin`) is judged worth it. The other twenty-odd sites are
-    # leaf design-system components at 6-8 parameters, where Compose's own APIs routinely exceed six and a
-    # wrapper makes every call site worse. Six is not reachable; that tail is the reason.
+    # Leaf design-system components take 6-8 parameters, as Compose's own APIs do: a wrapper makes every call site
+    # worse.
     active: true
     functionThreshold: 10
     constructorThreshold: 10

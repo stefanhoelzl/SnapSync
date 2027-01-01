@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
  *
  * Read by REFLECTION over the compiled `:core:ports`, not by text: a regex over the source counts the generic
  * `Reply<T>` as having no subtypes at all. Ports are found as [PortBundleTest] finds them — every interface declared
- * in the zone, filtered to those extending [Port] — so a new port is in the grid by construction.
+ * there, filtered to those extending [Port] — so a new port is in the grid by construction.
  *
  * Writes `build/reports/port-grid/port-grid.txt` (sorted, one cell per line — the denominator) and
  * `port-grid-estimate.txt` (each cell marked `~` where a PORT contract's source mentions its member and variant —

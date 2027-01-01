@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
  *
  * A port implementation is one external system, translated. One that holds another port reaches a second external
  * system through the first, and the decision about how the two combine hides inside an adapter where no mock can see
- * it and no second platform inherits it. So: no adapter's constructor takes a port. Combining ports is a service's
+ * it and no second platform inherits it. So: no adapter's constructor takes a port. Combining ports is a repository's
  * job (`:core:data`), or a use case's.
  *
  * WHAT IT READS. Every constructor parameter of every class in the adapter modules' production source sets, typed as
@@ -20,16 +20,14 @@ import kotlin.test.assertTrue
  * WHAT IT DOES NOT SEE. A port reached any other way than through a constructor — a global, a parameter of a method.
  * None exists today; this reads a declaration, not a call graph.
  *
- * THE ALLOWLIST IS EXACT, AND SHRINKS. The law became true of the backend and the storage services in phases 11b and
- * 11c; the entries left are the port-to-port holdings the later phases remove, each named with the phase that owns
- * it. An entry that no longer matches fails too, so the phase that removes a holding removes its line here.
+ * THE ALLOWLIST IS EXACT, AND SHRINKS. Each entry says why it stands, and one that no longer matches fails too.
  */
 class PortsNeverCallPortsTest {
 
-    /** `Class.parameter` → the phase that removes it. */
+    /** `Class.parameter` → why it stands. */
     private val remaining = mapOf(
-        "SimulatorSecureStore.keychain" to "unowned: the simulator's secure store routing the device-id slot to a file",
-        "SimulatorSecureStore.files" to "unowned: the same",
+        "SimulatorSecureStore.keychain" to "the simulator's secure store routing the device-id slot to a file",
+        "SimulatorSecureStore.files" to "the same",
     )
 
     /**
@@ -68,7 +66,7 @@ class PortsNeverCallPortsTest {
         val added = found.keys - remaining.keys
         assertTrue(
             added.isEmpty(),
-            "an adapter takes a port in its constructor — ports never call ports; compose them in a service " +
+            "an adapter takes a port in its constructor — ports never call ports; compose them in a repository " +
                 "(`:core:data`) or a use case instead:\n" + added.joinToString("\n") { "  $it — ${found[it]}" },
         )
         val gone = remaining.keys - found.keys
@@ -81,7 +79,6 @@ class PortsNeverCallPortsTest {
 
     @Test
     fun `the scan is real (non-vacuity floor)`() {
-        // Lowered from 40 when the feature → ports cut took the store interfaces out (36 remain).
         assertTrue(ports.size >= 30, "parsed only ${ports.size} port interfaces from core/ports — the scan is broken")
         assertTrue(
             "HttpTransport" in ports && "DeviceIntegrity" in ports,

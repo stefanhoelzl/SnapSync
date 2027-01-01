@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **ObjC boundaries contain every throw** (`docs/architecture.md`, law "ObjC boundaries contain every
- * throw"; decision record `harden-seam-bug-classes`, D9).
+ * **ObjC boundaries contain every throw** (`docs/architecture.md`, "Errors and containment"; decision record
+ * `harden-seam-bug-classes`, D9).
  *
  * Two directions, one gate:
  *
@@ -215,7 +215,7 @@ class ObjCBoundaryGateTest {
         val found = files.flatMap { f -> offenders(f.text, isHelper = f.path == helperFile).map { "  ${f.path}:$it" } }
         assertTrue(
             found.isEmpty(),
-            "these Kotlin/ObjC crossings are unguarded (law \"ObjC boundaries contain every throw\"). A body ObjC " +
+            "these Kotlin/ObjC crossings are unguarded (`docs/architecture.md`). A body ObjC " +
                 "calls starts with `objcBoundary(log, name) { … }`, because a throw that unwinds into ObjC kills " +
                 "the process; a call reporting failure through `Boolean`/`NSError**` goes through " +
                 "`checkedObjC`/`checkedObjCValue`, and its failure is handled or visibly dropped.\n" +

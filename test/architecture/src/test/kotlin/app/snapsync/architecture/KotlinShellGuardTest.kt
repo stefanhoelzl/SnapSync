@@ -8,35 +8,25 @@ import kotlin.test.fail
 
 /**
  * **The Kotlin shells hold zero unpinned decisions — and the pins are inventoried, exactly**
- * (`docs/architecture.md`, "Composition and shells"; law: `docs/architecture.md` "Composition and shells"). Armed
- * permanently at the migration finale, when the shells reached zero.
+ * (`docs/architecture.md`, "Composition and shells").
  *
- * The gate itself is `detektAppShell` (root build): `CyclomaticComplexMethod` at threshold 2 over
- * the production `:app:*` iOS sources, `ignoreFailures = false`, wired into `check` — a new branch
- * fails the canonical build. detekt honors `@Suppress`, so a suppression is the pin mechanism —
- * and an ungated suppression would be a silent hole exactly as wide as the gate. This guard closes
- * it: the suppression inventory is pinned by COUNT, per file, exact in both directions (a new pin
- * fails until it is argued into this table with a forcing proof at the site; a removed one fails
- * until the table shrinks), and the non-vacuity floor pins the scanned source set itself, so the
- * gate can never pass by scanning nothing (the `APP_SHELL_SOURCES` list going stale after a module
- * rename is precisely how the flip would have passed vacuously).
+ * The gate itself is `detektAppShell` (`QualityPlugin`): `CyclomaticComplexMethod` at threshold 2 over the production
+ * sources of every shell (`APP_SHELL_SOURCES`), `ignoreFailures = false`, wired into `check` — a new branch fails the
+ * canonical build. detekt honors `@Suppress`, so a suppression is the pin mechanism — and an ungated suppression
+ * would be a silent hole exactly as wide as the gate. This guard closes it: the suppression inventory is pinned by
+ * COUNT, per file, exact in both directions (a new pin fails until it is argued into this table with a forcing proof
+ * at the site; a removed one fails until the table shrinks), and the non-vacuity floor pins the scanned source set
+ * itself, so the gate can never pass by scanning nothing (the `APP_SHELL_SOURCES` list going stale after a module
+ * rename would otherwise pass vacuously).
  *
- * No site is pinned. The last one — `MainViewController.kt`'s switch on the resolved `SceneMode` — left the shell
- * with the entry surface (11g1): the scene rule and its switch are the iOS UI adapter's (`:adapter:ios:ui`'s
- * `IosUi`), tested beside it, and the shell only forwards SwiftUI's pull to it.
+ * No site is pinned: a switch a shell seems to need belongs to an adapter, tested beside it (`:adapter:ios:ui`'s
+ * `IosUi` picks the scene).
  *
- * This table held **eight** entries until the launch-trigger retirement, and six of them were one thing:
- * dev equipment sitting in a production, wiring-only module, each justified as "inert in production". The
- * seeder (×3), the wiper (×2) and the policy probe (×1) now live in `:test:rig`, which a production build
- * does not contain — so the suppressions are gone because the gate no longer scans that code, not because
- * the branches went away. That distinction is worth keeping in view: the decisions still exist, they are
- * simply no longer in the shipped shell, and they are no longer tested by anything either (a cost recorded
- * deliberately in `test/rig/build.gradle.kts`).
+ * Dev equipment in a shell is no reason for a pin either: it lives in `:test:rig`, which a production build does not
+ * contain.
  *
- * `SnapSyncRoot.kt` held one more — the background-`URLSession` routing by session identifier — until the
- * shell became a driving adapter (`shell-as-driving-adapter`): the routing moved into the adapters' dispatcher
- * (`BackgroundSessions`), where `BackgroundSessionsTest` covers it. That pin
- * left because the decision left the shell, and unlike the rig's, it is now tested.
+ * The background-`URLSession` routing by session identifier is the adapters' dispatcher's (`BackgroundSessions`),
+ * where `BackgroundSessionsTest` covers it.
  */
 class KotlinShellGuardTest {
 
@@ -44,15 +34,11 @@ class KotlinShellGuardTest {
      * DERIVED from `APP_SHELL_SOURCES` in the detekt convention plugin (`QualityPlugin`) — the same list the
      * `detektAppShell` task scans — rather than a second copy of it.
      *
-     * It used to be a copy, and the duplication had already failed once: `build.gradle.kts` records that
-     * the (since deleted) forge shell's root was absent from BOTH this list and `APP_SHELL_SOURCES` until the
-     * complexity-budgets change measured the tree. Its own comment draws the conclusion — "a
-     * hand-maintained list of roots stops being true the moment a module is added, and nothing tells
-     * you" — so the fix is to stop maintaining a second one. `DetektTierCoverageTest` reads
-     * `TIER_OF` out of this same file for the same reason.
+     * A second hand-kept copy can agree with the first and be wrong with it: a shell's root was once absent from both
+     * until the tree was measured. `DetektTierCoverageTest` reads `TIER_OF` out of this same file for the same
+     * reason.
      *
-     * Parsed from the build script text because `:test:architecture` deliberately depends on no project
-     * modules and so has no access to the Gradle model.
+     * Parsed from the plugin's source text because a test has no access to the Gradle model.
      *
      * `test/rig/src/hook` lives in `:test:rig`'s tree but is compiled INTO `:app:ios` under
      * `-Psnapsync.rig=true`, so it is shell source and is gated as such rather than exempted
@@ -103,16 +89,15 @@ class KotlinShellGuardTest {
     }
 
     /**
-     * The floor deriving cannot provide: that `APP_SHELL_SOURCES` COVERS every iOS shell module.
+     * The floor deriving cannot provide: that `APP_SHELL_SOURCES` COVERS every shell module.
      *
      * Deriving this guard's roots from the build file removes drift between the two lists, but it cannot
      * notice that the one remaining list is incomplete — if a shell module is missing from
-     * `APP_SHELL_SOURCES`, the guard now agrees with it and both are silently wrong. That is precisely the
-     * failure on record: the (since deleted) forge shell's root was absent from both until the tree was measured.
+     * `APP_SHELL_SOURCES`, the guard agrees with it and both are silently wrong.
      *
      * So the expected set is derived from a THIRD place neither list controls — the build's own include
-     * set. Every `:app:ios*` module SHALL have its source root scanned. `:app:desktop` is excluded
-     * deliberately and by name: it is test equipment hosting two harness applications, measured as
+     * set. Every `:app:ios*` module, `:app:jvm` and `:app:android` SHALL have its source root scanned. `:app:desktop`
+     * is excluded deliberately and by name: it is test equipment hosting two harness applications, measured as
      * harness under `docs/architecture.md`, and has never been in this gate's scope.
      */
     @Test
@@ -137,15 +122,15 @@ class KotlinShellGuardTest {
             unscanned.isEmpty(),
             "shell modules the shell gate does not scan: $unscanned. Add each one's `src` to " +
                 "`APP_SHELL_SOURCES` in QualityPlugin. A shell absent from that list is never " +
-                "measured for decisions, and nothing else would tell you \u2014 which is exactly how " +
-                "the forge shell went unscanned until the tree was measured.",
+                "measured for decisions, and nothing else would tell you \u2014 " +
+                "a shell once went unscanned until the tree was measured.",
         )
     }
 
     @Test
     fun `the shell gate's source roots exist and are non-empty (non-vacuity floor)`() {
         // The detekt gate silently passes on an empty source set; a stale `APP_SHELL_SOURCES` list
-        // after a module rename is exactly how the flip would go vacuous. This floor fails first.
+        // after a module rename is exactly how the gate would go vacuous. This floor fails first.
         shellSourceRoots.forEach { root ->
             assertTrue(
                 SourceScan.exists(root),
@@ -167,7 +152,7 @@ class KotlinShellGuardTest {
             pins,
             found,
             "the shell pin inventory drifted. MORE suppressions than pinned: the decision moves to a " +
-                "tested zone (feature/flow/compose/adapter) unless a platform contract forces it — " +
+                "tested layer or an adapter unless a platform contract forces it — " +
                 "then pin it HERE with the forcing proof at the suppression site. FEWER: good — " +
                 "shrink this table in the same commit so it never overstates the debt.",
         )

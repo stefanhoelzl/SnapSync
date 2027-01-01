@@ -6,15 +6,11 @@ import kotlin.test.assertTrue
 /**
  * **The Swift shell keeps the event link's delivery seam** (`docs/architecture.md`).
  *
- * The first guard over Swift, and it exists because of what happened without one. On 2026-07-16 the
- * app shipped receiving event links via SwiftUI's `.onOpenURL` **as its only hook**, and that hook was
- * measured not to fire in that configuration — so every invite silently did nothing while every
- * automated check stayed green: the decoder
- * was tested on two targets, Apple's CDN had fetched and approved the AASA, the entitlement was verified
- * in the installed binary, and a guard held the link domain across four files. The one seam none of that
- * covers is `iosApp/`, which the project declares wiring-only and untested. `:test:architecture` read
- * Kotlin, entitlements, xcconfig, plists, even `api/src/config.ts` — and no Swift at all. The one
- * file that broke was the one file no guard inspected.
+ * It exists because of what happened without it. On 2026-07-16 the app shipped receiving event links via SwiftUI's
+ * `.onOpenURL` **as its only hook**, and that hook was measured not to fire in that configuration — so every invite
+ * silently did nothing while every automated check stayed green: the decoder was tested, Apple's CDN had approved the
+ * AASA, the entitlement was in the installed binary. The one seam no other check covers is `iosApp/`, which is
+ * wiring-only and has no tests.
  *
  * What iOS actually does (Apple, *Supporting universal links in your app*): a Universal Link arrives as
  * an `NSUserActivity`, and **because a SwiftUI `WindowGroup` is a scene**, it is delivered to the SCENE
@@ -46,8 +42,7 @@ class EventLinkDeliveryTest {
      * naming `scene(_:willConnectTo:options:)` and `.onOpenURL` is deliberately the most detailed in the
      * file, because it is what a future "simplification" must get past. A guard matching raw text is
      * therefore satisfied **by that very comment**: delete the whole delegate and a naive
-     * `contains("willConnectTo")` still passes, forever. That was not hypothetical — this guard was
-     * written that way first, and the drift check caught it.
+     * `contains("willConnectTo")` still passes, forever.
      *
      * Only whole-line comments are removed. Trailing `//` cannot be cut naively: the file contains URLs
      * (`https://…`), and splitting on `//` would truncate real code.
@@ -109,7 +104,7 @@ class EventLinkDeliveryTest {
 
     /**
      * The cold half records the connection even when it carries NOTHING (`docs/architecture.md`,
-     * "Platform, runtime identity and containment"; law "Absence is never silent").
+     * "Platform, runtime identity and containment"; an absence is logged, never silent).
      *
      * The forwarding rule below cannot express this: it asks whether a Kotlin call is *present* in the
      * function, and the cold hook's `onLaunchActivity` call is present while sitting inside a `forEach`
@@ -147,13 +142,12 @@ class EventLinkDeliveryTest {
      * (Bugsink `SNAPSYNC-39`/`-43`/`-44`, builds 681/683: `willContinueUserActivityWithType` announces
      * and nothing follows, from Notes, WhatsApp and Safari's smart banner alike).
      *
-     * This is the assertion most likely to be met by a reader who "knows" it is wrong, because this
-     * repo's own shell said so for six weeks — *"`.onOpenURL` never fires for a universal link, cold or
-     * warm. THIS SHIPPED, and every invite silently died."* Both measurements are real and WHY THEY
-     * DIFFER IS UNEXPLAINED: July's was taken with SwiftUI's own scene delegate in place, and the
-     * modifier fires now with a custom one installed. Do not delete this on the strength of the older
-     * line, and do not restore a mechanism story to justify either — every invite dies again if you are
-     * wrong, silently, on iOS 18, with CI green.
+     * This is the assertion most likely to be met by a reader who "knows" it is wrong, because the modifier was also
+     * measured NOT to fire for a universal link (2026-07-16, when every invite silently died). Both measurements are
+     * real and WHY THEY DIFFER IS UNEXPLAINED: July's was taken with SwiftUI's own scene delegate in place, and the
+     * modifier fires now with a custom one installed. Do not delete this on the strength of the older line, and do
+     * not restore a mechanism story to justify either — every invite dies again if you are wrong, silently, on iOS
+     * 18, with CI green.
      */
     @Test
     fun `the shell keeps SwiftUI's delivery path`() {
@@ -161,8 +155,8 @@ class EventLinkDeliveryTest {
             Regex("""\.onOpenURL\s*\{""").containsMatchIn(code),
             "$shellPath no longer declares `.onOpenURL` on the WindowGroup. That is the path a link takes " +
                 "when it is opened while the app is ALREADY RUNNING on iOS 18.7.9, where the scene " +
-                "delegate's continuation never fires. It reads like cruft — this file argued for six " +
-                "weeks that the modifier never fires for a universal link — and it is not.$whyItMatters",
+                "delegate's continuation never fires. It reads like cruft — it was once measured " +
+                "never to fire for a universal link — and it is not.$whyItMatters",
         )
         assertTrue(
             code.contains("SnapSyncRoot.shared.onSwiftUiOpenUrl"),
@@ -188,17 +182,14 @@ class EventLinkDeliveryTest {
             code.contains("UIWindowSceneDelegate"),
             "$shellPath declares no UIWindowSceneDelegate.$whyItMatters",
         )
-        // The hooks must be wired to Kotlin, not merely present. Since migration step 12 Swift is a
-        // TRANSCRIBER here: it forwards every delivered NSUserActivity WHOLE to
-        // SnapSyncRoot.onUserActivity — the browsing-web filter and the raw-absoluteString read
-        // (fragment included; the fragment IS the payload) are Kotlin's tested `model/` codec
-        // (`eventLinkFromUserActivity`), routed on to `onOpenUrl` in Kotlin. A Swift-side field read
-        // would be an unpinned decision (SwiftShellGuardTest).
-        // Each hook forwards under its OWN Kotlin entry name. That is not tidiness: it is the only
-        // way a device log can say WHICH hook the platform invoked, and it is what MEASURED the
-        // iOS-18 warm gap — on Bugsink SNAPSYNC-25/26 the cold entry fired and the warm one did not,
-        // in the same 80-second window on one device. Under the old shared name that pair would have
-        // read as "a link arrived once" and settled nothing.
+        // The hooks must be wired to Kotlin, not merely present. Swift is a TRANSCRIBER here: it forwards every
+        // delivered NSUserActivity WHOLE — the browsing-web filter and the raw-absoluteString read (fragment
+        // included; the fragment IS the payload) are Kotlin's (`IosLinks`, `isWebLinkActivity`). A Swift-side field
+        // read would be an unpinned decision (SwiftShellGuardTest). Each hook forwards under its OWN Kotlin entry
+        // name. That is not tidiness: it is the only way a device log can say WHICH hook the platform invoked, and it
+        // is what MEASURED the iOS-18 warm gap — on Bugsink SNAPSYNC-25/26 the cold entry fired and the warm one did
+        // not, in the same 80-second window on one device. Under one shared name that pair would read as "a link
+        // arrived once" and settle nothing.
         listOf("onLaunchActivity", "onSceneContinueActivity").forEach { entry ->
             assertTrue(
                 code.contains("SnapSyncRoot.shared.$entry"),

@@ -19,11 +19,10 @@ name: nightly-cleanup
 #
 # SECRETS. This job holds exactly the credentials the two halves of its work need: the storage
 # `AccessKey` (read and delete objects) and the relational store's URL + token (read the state it marks
-# from, and delete the rows it collects). It makes no request to the Edge Script, so it holds no
-# credential authorizing one — it no longer announces a deletion, because the notify channel could not
-# say what a deletion means and arrived after the deletes it described. It does NOT hold the bunny
-# ACCOUNT key (which owns config + DNS) — that prohibition (docs/deployment.md) is unchanged, and the
-# edge-only secrets (APNs, token signing) are never given to this job either.
+# from, and delete the rows it collects). It makes no request to the Edge Script, so it holds no credential
+# authorizing one, and it announces no deletion. It does NOT hold the bunny ACCOUNT key (which owns config + DNS) —
+# that prohibition (docs/deployment.md) is unchanged, and the edge-only secrets (APNs, token signing) are never given
+# to this job either.
 #
 # The scheduled run is a REAL delete. Validate first with the manual dry-run:
 #   gh workflow run nightly-cleanup.yml -f dry_run=true

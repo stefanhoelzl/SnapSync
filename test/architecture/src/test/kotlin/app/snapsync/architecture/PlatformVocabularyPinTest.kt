@@ -19,15 +19,13 @@ import kotlin.test.fail
  * that `PhotoKitAbiContainmentTest` and the adapters' simulator tests already form:
  *
  * ```
- *   PhotoKitAbiContainmentTest   the ABI stays OUT of :domain          (our source)
+ *   PhotoKitAbiContainmentTest   the ABI stays OUT of :core          (our source)
  *   PhotoKit*Test (simulator)    our constants match the SDK symbols   (our mapping)
  *   THIS GUARD                   the SDK's declared SET is unchanged   (Apple's vocabulary)
  * ```
  *
  * The first two cannot see an enumeration **growing**: a table naming four of five cases and a table
- * naming four of six are indistinguishable to both. That gap is what this closes, and it is the gap
- * "The platform-identifier gate" already confesses when it says a decoder over another system's values
- * "SHALL NOT be assumed caught".
+ * naming four of six are indistinguishable to both. That gap is what this closes.
  *
  * **Why a fallback arm is unavoidable, and therefore why this guard exists.** cinterop renders `NS_ENUM`
  * as a typealias over `NSInteger` plus loose `const val`s — never a Kotlin `enum class` — so a `when`
@@ -54,16 +52,16 @@ import kotlin.test.fail
 class PlatformVocabularyPinTest {
 
     /**
-     * The pinned inventory — the contract of record. Adding, removing or re-valuing an entry is a spec
-     * change to `docs/architecture.md`' "The platform-vocabulary pin" requirement, deliberately.
+     * The pinned inventory — the contract of record. Adding, removing or re-valuing an entry is a deliberate edit
+     * here, never a fix for a red run.
      *
      * Each entry is an enumeration some adapter decodes with a fallback arm, so a case Apple adds would
      * otherwise be silently absorbed.
      */
     private val pinned = listOf(
-        // Decoded by `photoKitJobState` (:adapter:ios:ext-safe, capability `background-upload`).
-        // Consequence of an untaught case: the terminal-job drain adjudicates it as a retry-spent
-        // failure — safe (idempotent PUT, at-least-once) but wrong.
+        // Decoded by `photoKitJobState` (:adapter:ios:ext-safe, capability `photo-sharing`). Consequence of an
+        // untaught case: the terminal-job drain adjudicates it as a retry-spent failure — safe (idempotent PUT,
+        // at-least-once) but wrong.
         PinnedEnum(
             framework = "Photos",
             prefix = "PHAssetResourceUploadJobState",
@@ -157,8 +155,8 @@ class PlatformVocabularyPinTest {
                 "this pin exists to prevent, so teach the decoder before updating the list.",
         )
         appendLine(
-            "Updating the pinned inventory is a spec change to `docs/architecture.md`' " +
-                "\"The platform-vocabulary pin\" requirement — do it deliberately, not to make this green.",
+            "Updating the pinned inventory is a deliberate edit (`docs/architecture.md`, " +
+                "\"Platform, runtime identity and containment\"), never one to make this green.",
         )
     }
 

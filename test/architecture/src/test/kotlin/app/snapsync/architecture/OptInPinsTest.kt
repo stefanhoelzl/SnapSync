@@ -88,8 +88,8 @@ class OptInPinsTest {
         "/core/entrypoints/src/commonMain/kotlin/app/snapsync/entrypoints/ReceivingEntryPoints.kt" to mapOf(
             "EntryPointCall" to Pin(
                 11,
-                "receiving's triggers, ordered as steps, call its use cases (4.5), and a usable grant counts the status " +
-                    "total once its recognition ran (4.9)",
+                "receiving's triggers, ordered as steps, call its use cases, and a usable grant counts the status " +
+                    "total once its recognition ran",
             ),
         ),
         "/core/domain/src/commonMain/kotlin/app/snapsync/domain/receiving/Receiving.kt" to mapOf(
@@ -201,7 +201,7 @@ class OptInPinsTest {
             ),
         ),
         "/core/presentation/src/commonMain/kotlin/app/snapsync/presentation/ScreenModel.kt" to mapOf(
-            "ExperimentalForInheritanceCoroutinesApi" to Pin(1, "a hand-written StateFlow over the screen model (4.9)"),
+            "ExperimentalForInheritanceCoroutinesApi" to Pin(1, "a hand-written StateFlow over the screen model"),
         ),
         "/core/data/src/commonMain/kotlin/app/snapsync/data/gallery/PhotoGrants.kt" to mapOf(
             "ExperimentalForInheritanceCoroutinesApi" to Pin(1, "the platform's grant read as the domain's `PhotoGrant`, one-to-one"),

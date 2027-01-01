@@ -4,9 +4,8 @@
 # callbacks. Constructing is not a decision; branching, ordering, and error-mapping are, and they belong
 # in `:core`, which is tested. This config is the executable half of that rule.
 #
-# Why detekt and not Konsist, which every other guard uses: Konsist exposes no AST — only raw `.text` —
-# and `text.contains("if")` also matches `verify`, `modifier`, `specific`, and `lifecycle`. Counting
-# decisions needs a real syntax tree.
+# Why detekt and not a text guard, as most guards are: `text.contains("if")` also matches `verify`, `modifier`,
+# `specific`, and `lifecycle`. Counting decisions needs a real syntax tree.
 #
 # Why this is not blocked by the type-resolution problem recorded in KeychainContainmentTest: that
 # objection is rule-SPECIFIC. `ForbiddenMethodCall` needs a resolved classpath and therefore cannot work

@@ -20,12 +20,12 @@ import kotlin.test.assertTrue
 /**
  * **Every operator face a test can move is a typed service** (`docs/testing.md`, "Typed services").
  *
- * A face is the `operator` of one of [MockDevice]'s mocks — derived here, never listed. A face that has MIGRATED
- * implements a declared service's interface (`LEVER_SERVICES`), and then every public member it has is either a method
- * of that interface — so the channel serves it, and a test reaches it — or is named by a public-route method's
- * [StandsInFor] as `<Face>.<member>`, which reaches the same state through a surface every host serves — the backend's
- * public routes, or the operating system's deliveries. Nothing else excuses a member: a
- * lever the face grows without a method is a state no test can enter.
+ * A face is the `operator` of one of [MockDevice]'s mocks — derived here, never listed. A face implements a declared
+ * service's interface (`LEVER_SERVICES`), and then every public member it has is either a method of that interface —
+ * so the channel serves it, and a test reaches it — or is named by a public-route method's [StandsInFor] as
+ * `<Face>.<member>`, which reaches the same state through a surface every host serves — the backend's public routes,
+ * or the operating system's deliveries. Nothing else excuses a member: a lever the face grows without a method is a
+ * state no test can enter.
  *
  * A face no service declares fails.
  */
@@ -99,7 +99,7 @@ class LeverFacesTest {
             emptyList(),
             standIns.keys.filter {
                 it !in members
-            }.map { "${standIns[it]} stands in for '$it', which no migrated face has" },
+            }.map { "${standIns[it]} stands in for '$it', which no face has" },
         )
     }
 

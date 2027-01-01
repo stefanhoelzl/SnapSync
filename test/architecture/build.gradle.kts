@@ -30,10 +30,9 @@ kover {
 // sets, so on the one source set where every `SecItem` call lives it degrades to import-checking, and a
 // fully-qualified `platform.Security.SecItemAdd(…)` call would sail past it.
 //
-// This module deliberately depends on NO Kotlin-parsing library either. Five guards used to obtain their
-// file list from Konsist while using nothing but `.path` and `.text` from it — a PSI parser doing the work
-// of `File.walkTopDown()`, and not for free: Konsist 0.17.3 (December 2024) embeds a Kotlin 2.0.21 compiler
-// while this project builds with 2.4.0. See `SourceScan`.
+// This module deliberately depends on NO Kotlin-parsing library either. A PSI parser does the work of
+// `File.walkTopDown()` for a guard that reads only a path and its text, and not for free: it embeds a Kotlin compiler
+// of its own, older than the one this project builds with. See `SourceScan`.
 //
 // Most guards read the repository's source and entitlements files rather than depend on a project module, so a
 // guard can never be defeated by a dependency edge. The ones that need a compiled shape say why at their dependency.
@@ -43,10 +42,10 @@ kotlin {
 
 dependencies {
     testImplementation(kotlin("test"))
-    // ProducerExclusivityTest drives the REAL ReconcileUploader and ExtensionRegistrar over fakes
-    // (`docs/architecture.md`, "Steps and scheduling") — the one guard here
-    // that executes domain code rather than reading source: the invariant is behavioral (no reachable sequence
-    // orphans in-flight work), which no text scan can see.
+    // ProducerExclusivityTest drives the REAL ReconcileUploader and ExtensionRegistrar over the ports' mocks
+    // (`docs/architecture.md`, "Steps and scheduling") — the one guard here that executes domain code rather than
+    // reading source: the invariant is behavioral (no reachable sequence orphans in-flight work), which no text scan
+    // can see.
     testImplementation(project(":core:domain"))
     testImplementation(project(":core:format"))
     testImplementation(project(":core:data"))
@@ -58,14 +57,15 @@ dependencies {
     // `@Verifies`: a requirement held by the platform shells' declarations (the orientation lock, the launch window's
     // colour) is claimed by the guard that reads them.
     testImplementation(project(":test:verifies"))
-    // The transitions read the membership and the grant through their services, built over the ports' mocks.
+    // The transitions read the membership and the grant through the data layer's repositories, built over the ports'
+    // mocks.
     testImplementation(project(":core:ports"))
     testImplementation(project(":adapter:generic:mock"))
     // The composition layer's bundles `PortBundleTest` reads by reflection.
     testImplementation(project(":core:composition:process"))
     testImplementation(project(":core:composition:app"))
     testImplementation(project(":core:composition:extension"))
-    // LeverFacesTest holds every migrated operator face to its typed interface, through the interfaces' descriptors.
+    // LeverFacesTest holds every operator face to its typed interface, through the interfaces' descriptors.
     testImplementation(project(":test:levers"))
     // GatedPathPinTest drives the client's REAL ungated-path predicate against the backend's closed list.
     testImplementation(project(":adapter:generic:app"))
