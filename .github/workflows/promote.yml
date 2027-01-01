@@ -1,6 +1,6 @@
 # Dispatch-driven store release (`docs/deployment.md`). This PROMOTES ONE build number to the selected stores — the
-# App Store and/or Google Play — and BUILDS NOTHING: `ios-deliver` already uploaded build N to App Store Connect and
-# `android-deliver` the bundle whose `versionCode` is N to Play. `gh workflow run promote.yml -f build_number=N`
+# App Store and/or Google Play — and BUILDS NOTHING: ci.yml's `deliver` already uploaded build N to App Store
+# Connect and the bundle whose `versionCode` is N to Play. `gh workflow run promote.yml -f build_number=N`
 # DERIVES the store version from the build's own marketing version, prepares each selected store, PREFLIGHTS each,
 # SUBMITS each, and — last — creates the `vX.Y` tag. There is no submit flag: a promote always submits, and the
 # preflights are the gate. `-f dry_run=true` stops after the preflights (no Play commit, no submit, no tag).
@@ -34,11 +34,11 @@
 # compiling a never-run copy. It is a SINGLE ubuntu job — no Xcode, no Gradle, no signing.
 #
 # VERSION IS DERIVED, NOT INPUT. The store version = the build's own `preReleaseVersion.version` (which
-# ci.yml's ios-build computed as max(floor, lastTag+1) at build time). So the version record and the build always
+# ci.yml's `ios-release` computed as max(floor, lastTag+1) at build time). So the version record and the build always
 # match by construction — the "attach a mismatched build" hazard cannot arise. There is no `version` input.
 #
-# PROVENANCE IS AN UPLOAD-TIME GUARANTEE. Both deliver jobs run only when every merge gate passes, so every
-# promotable build is from a gate-passing commit, and guard 2 accepts only a run on main. Three guards run before any
+# PROVENANCE COMES FROM THE MERGE. Nothing reaches main unless its PR passed every merge gate on that same tree (ci.yml,
+# "MAIN RE-TESTS NOTHING"), and guard 2 accepts only a run on main, so every promotable build is gate-passing code. Three guards run before any
 # mutation: the tag is absent, the origin commit resolves, and every SELECTED store holds build N.
 #
 # TAG ORDERING IS LOAD-BEARING. Tag existence is checked FIRST (fail in seconds, not after the store work)
@@ -165,7 +165,7 @@ jobs:
 
       # PLAY'S STORE LISTING (`docs/deployment.md`, "Google Play listing delivery"), staged for the Play preflight and
       # release below, which compare each part with what Play holds and write only a difference. The text rendered
-      # above is checked against Play's limits (as the `metadata` gate did), the icon and each
+      # above is checked against Play's limits (as the `build` gate did), the icon and each
       # language's feature graphic are the committed ones, and the phone screenshots are composited from
       # screenshots/android/ with each language's headlines — byte-stable, which is what the comparison relies on.
       # Every language the app speaks gets the lot (capability `localization`). Before any store mutation, so a broken
@@ -366,7 +366,7 @@ jobs:
 
       # App Review details. Declarative: the committed notes win. The notes live OUTSIDE the metadata tool's
       # canonical schema (metadata/review/) — an unknown key in version/<v>/<locale>.json or app-info/<locale>.json
-      # would fail ci.yml's `metadata` gate (hence the REQUIRED `ci` check) and freeze merges. An appStoreReviewDetail
+      # would fail ci.yml's `build` gate (hence the REQUIRED `ci` check) and freeze merges. An appStoreReviewDetail
       # is version-scoped and NOT localized: one per version.
       - name: Apply the App Review details
         if: ${{ inputs.ios && steps.resolve.outputs.submitted != 'true' }}

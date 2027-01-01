@@ -16,7 +16,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
- * The all-real journeys on an Android emulator — `journeys (android)`, and its reproduction on this box (the
+ * The all-real journeys on an Android emulator — `android`, and its reproduction on this box (the
  * `snapsync-android` skill boots the emulator first; CI's `android-emulator` action boots it, so the run expects it
  * booted). The rig RELEASE build — R8 and resource shrinking as the store build runs them — so every journey exercises R8
  * output: a class R8 removed or renamed that is reached only by name breaks here, not in the store. Built before, by

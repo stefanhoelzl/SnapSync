@@ -320,7 +320,7 @@ class RenderingTest(unittest.TestCase):
         is fine, the archive is fine, and the registration may well succeed; the uploads are simply
         refused, with nothing logged anywhere (capability `delivery`).
 
-        ci.yml's `ios-build` compares the two for real after archiving, which is the authoritative check — but it
+        ci.yml's `ios-archive` action compares the two for real after archiving, which is the authoritative check — but it
         needs a Mac and a signed build, so it reports a half-move hours later. This reads the committed
         literals directly and reports it in seconds. Both Info.plists, because a value present in one
         bundle and stale in the other is a reachable state.
@@ -624,7 +624,7 @@ class ListingTest(unittest.TestCase):
         self.assertEqual(play["fullDescription"], "Photos land in your gallery. See https://example.invalid/help.")
 
     def test_the_asc_files_carry_exactly_its_closed_schema(self):
-        # `asc metadata validate` is strict: one unknown key in these files fails the required `metadata` gate.
+        # `asc metadata validate` is strict: one unknown key in these files fails the required `build` gate.
         app_info, version, _ = self.render()
         self.assertEqual(app_info, {"name": "App", "subtitle": "Sub",
                                     "privacyPolicyUrl": "https://example.invalid/#privacy"})

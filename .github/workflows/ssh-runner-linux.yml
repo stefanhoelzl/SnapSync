@@ -2,7 +2,7 @@
 # Run `ssh-runner init --update` after changing the config, then commit and push:
 # the workflow that runs is the one on GitHub, not the one in your working tree.
 # ssh-runner-template: 8
-# ssh-runner-config: b2e0027cde2a1f5c
+# ssh-runner-config: 7cfc6011cdfeda7b
 name: ssh-runner linux
 run-name: ssh-runner linux ${{ inputs.session_id }}
 

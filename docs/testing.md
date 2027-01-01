@@ -34,17 +34,17 @@ Main decision record: `changes/archive/2026-08-27-establish-testing-architecture
 
 The shared `commonTest` runs **once, on the JVM**, under `build`. A platform runtime runs only what only it can answer:
 the adapters and their contract bindings over the platform's own APIs (Keychain, PhotoKit, the native SQLite driver;
-Keystore, MediaStore, WorkManager, DownloadManager). Each platform has the same three CI gates (`ci.yml`): its
-**build** followed on the same runner by its **platform tests** (`ios-build`: the signed archive, then
-`iosPlatformTest`; `android-build`: R8 over the plain release on a delivering run, then every module's
-`connectedAndroidDeviceTest` on one emulator), and its **journeys**
-(`journeys (ios)`, `journeys (android)`, section "Journeys").
+Keystore, MediaStore, WorkManager, DownloadManager). Each platform has ONE CI gate (`ci.yml`), the
+same shape on both, on one runner: its **build**, then its **platform tests**, then its **journeys** (section
+"Journeys") — `ios`: the signed Debug archive, `iosPlatformTest`, then the simulator app's contracts and the journeys;
+`android`: the device tests' and the rig app's builds, every module's `connectedAndroidDeviceTest`, then the journeys
+on the same emulator. `main` re-runs none of them (`docs/deployment.md` §4).
 
 The shared tests used to run on Kotlin/Native and on ART as well. In their history that caught only test NAMES those
 compilers reject (a comma for Kotlin/Native, an apostrophe or a space below DEX 040), never shared logic behaving
 differently at runtime; every real platform bug came from an adapter or a driver, through its contract binding. So a
 difference between runtimes in shared code is what the journeys catch — they run the composed app on each runtime.
-The Kotlin/Native compile of every shared source set is still checked by `ios-build` and the journeys' app builds.
+The Kotlin/Native compile of every shared source set is still checked by `ios`'s archive and the journeys' app build.
 
 **Deno is a hard prerequisite of `build`.** `:adapter:generic:app:jvmTest` runs the `Backend`
 contract against the real `api/`, started as `src/dev/serve.ts --ephemeral` (loopback only, filesystem
@@ -579,10 +579,10 @@ item is never read as absent).
 ### How each host is run
 
 - **JVM:** ordinary test tasks in `build`.
-- **`IOS_SIM_KEXE`:** `iosPlatformTest`, in the `ios-build` job.
-- **`ANDROID_EMU`:** every module's `connectedAndroidDeviceTest` on one emulator in the `android-build` job
+- **`IOS_SIM_KEXE`:** `iosPlatformTest`, in the `ios` job.
+- **`ANDROID_EMU`:** every module's `connectedAndroidDeviceTest` on one emulator in the `android` job
   (`androidPlatformTest`, a Gradle-managed emulator per module, locally).
-- **`IOS_SIM_APP`: live on every push.** The `journeys (ios)` job builds the app under
+- **`IOS_SIM_APP`: live on every push.** The `ios` job builds the app under
   `-Psnapsync.rig=true`, applies the declared grant, launches it, and `journeys run --platform ios` runs every
   entry of the host's in-app registry (`contract.list`) through the rig's typed `contract` service. It fails on any
   run-failing outcome, any refusal, or an empty registry. Each run starts from a fresh simulator. A host CI
@@ -1118,7 +1118,7 @@ uses its descriptors (`@ExperimentalRpcApi`) and kRPC's Ktor modules, which are 
 descriptor is found by NAME — `<interface>$$rpcServiceStub`, read through kotlin-reflect — so `:test:levers` publishes
 R8 rules that keep the stubs and the names of their interfaces. Without the second, the Android rig release crashed at
 start (`Unable to find a service descriptor of the class jv`: R8 had renamed the interface, measured 2026-10-13); the
-`journeys (android)` job runs that release, so a rule that stops holding fails there.
+`android` job runs that release, so a rule that stops holding fails there.
 
 ### The world's events
 
@@ -1225,7 +1225,7 @@ composed. And **a choice may leave real only the systems Android has an adapter 
 another `real`, or omitting it, refuses the launch, which then composes nothing). A file-chosen launch saves its mocks'
 state beside the file, as on iOS, because a real store then outlives the process. It refuses `host.relaunch`, `host.reinstall` and the
 `extension-host` service (Android has no upload extension), and is contract host `ANDROID_EMU` in `GET /device` — the host the
-device tests run on too. The `journeys (android)` CI job drives it over every real adapter Android has
+device tests run on too. The `android` CI job drives it over every real adapter Android has
 (`journeys run --platform android`, `:test:journeys`). A build without the property composes every real adapter and starts; its crash reporter
 starts only on a distributed build, which carries a DSN.
 
@@ -1239,7 +1239,7 @@ address an emulator reaches it at (`http://10.0.2.2:<port>`) as the `fixture` in
 contract needs. The port is a free one each build chooses, never a fixed one: every checkout on a host shares its
 loopback, and a fixed port let one build's device tests exchange with another build's fixture until that build ended.
 
-**A force-stop is checked from outside the process** (`ForceStopJourney`, the last journey `journeys (android)` runs
+**A force-stop is checked from outside the process** (`ForceStopJourney`, the last journey `android` runs
 on every push): a contract clause runs inside the app, and a force-stop kills the process that would observe it. Over
 every real adapter and the local backend, with A joined, it reads JobScheduler's own record (`dumpsys jobscheduler`):
 the heartbeat pending, gone after `am force-stop`; then a photo is taken while the app is stopped (pushed into
@@ -1466,8 +1466,8 @@ fresh simulator's first-boot work swamped the hosted runner (it tripled the job 
 
 - Source set `journeys` in `:test:journeys`. `build` compiles it and never runs it: the module's program runs it
   (`journeys`, its `main`, installed by `:test:journeys:installDist`), in its own JVM through JUnit.
-- They run in the `journeys (ios)` CI job (`journeys run --platform ios` boots the simulator and the backend, after the
-  simulator app's contracts) and the `journeys (android)` one (`journeys run --platform android`, on an emulator the job
+- They run in the `ios` CI job (`journeys run --platform ios` boots the simulator and the backend, after the
+  simulator app's contracts) and the `android` one (`journeys run --platform android`, on the emulator the job
   boots, over every real adapter Android has — only the crash reporter is mocked, and the iOS-only upload-job queue
   and extension registration). There they run in the program's own bare JVM, started once the builds are done
   (`scripts/journeys-build`). No Gradle is alive next to the simulator: a Gradle daemon and a test JVM starting there
@@ -1563,7 +1563,7 @@ deno task schema:check   # the generated schema.sql is fresh
 - **A test claims the scenarios the api or a page decides**, with the annotation as a one-line comment directly
   above its `Deno.test` — more comment lines may follow, such as the one saying which part of a split scenario it
   proves. `VerifiesGateTest` reads these as it reads the Kotlin claims (`docs/architecture.md`, "Tests verify
-  requirements"). The site's tests (`site/scripts/*.test.ts`) run in CI's `site-build` job through `npm run
+  requirements"). The site's tests (`site/scripts/*.test.ts`) run in CI's `build` job through `npm run
   check:unit`, which runs every test file in `scripts/`.
 
   ```ts

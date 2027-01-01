@@ -182,7 +182,7 @@ State these before writing a scenario against this host, or you will write one t
 
 The signature is not optional. An **unsigned** simulator build has no App-Group container —
 `App Group container 'group.app.snapsync' unavailable` — so no ledger, no config, no live stack, and no
-launch adapters (their choice and mocked state live there). `screenshots.yml` and `journeys (ios)` both build
+launch adapters (their choice and mocked state live there). `screenshots.yml` and `ci.yml`'s `ios` both build
 unsigned and then run `scripts/sim-sign`.
 
 ```
@@ -234,7 +234,7 @@ seed, wipe — is now a channel verb. Load `rig-channel` for the full surface.
 ## The PhotoKit port contracts run here
 
 The simulator app is the host (`IOS_SIM_APP`) where the photo-library contracts meet real PhotoKit under a
-full grant, and CI runs them on every push (`journeys (ios)`). That job is two commands, and running them on a Mac
+full grant, and CI runs them on every push (`ios`). That job is two commands, and running them on a Mac
 session reproduces a red one:
 
 ```bash

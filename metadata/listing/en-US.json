@@ -7,7 +7,7 @@
     "Placeholders: {{domain}} is the resolved deployment's domain; any other {{word}} is looked up in `words`, which",
     "gives each store its own wording (an unknown word, or one missing for a store, fails the render). None is used",
     "today: the copy says “gallery” on both stores (metadata/messaging.md). `apple` and `play` hold the fields only",
-    "one store has. Limits are checked in ci.yml's `metadata` gate: Play's title <=30,",
+    "one store has. Limits are checked in ci.yml's `build` gate: Play's title <=30,",
     "shortDescription <=80, description <=4000; Apple's by `asc metadata validate`."
   ],
   "name": "SnapSync Photos",

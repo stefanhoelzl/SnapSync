@@ -1,9 +1,9 @@
-# Shared "archive a signed iOS device app" steps, used by ci.yml → ios-build (a merge gate). The
-# archive it produces is what ios-deliver uploads and what the App Store release later PROMOTES
+# Shared "archive a signed iOS device app" steps, used by ci.yml's `ios` (the merge gate, Debug) and `ios-release`
+# (Release). The archive `ios-release` produces is what `deliver` uploads and what the App Store release later PROMOTES
 # (promote.yml builds nothing — it promotes an existing build).
 #
 # WHY a COMPOSITE action and not a reusable (workflow_call) workflow: a reusable workflow renames the
-# caller's status-check context to "<job> / <inner-job>", which would rename `ios-build` wherever it is
+# caller's status-check context to "<job> / <inner-job>", which would rename `ios` wherever it is
 # read. A composite action is STEP-level, so the calling job keeps its name (= its status-check context)
 # unchanged.
 #
@@ -12,10 +12,10 @@
 # an ephemeral signing keychain, and BOTH persistent certs (Distribution + Development — importing both
 # is deliberate: an empty keychain makes automatic signing mint a NEW cert each run, and
 # `xcodebuild archive` provisions a development identity in addition to the distribution one; see
-# ci.yml's ios-deliver and the ios-testflight-delivery spec).
+# `docs/deployment.md` §5).
 #
 # Version / APNs / host are INJECTED on the xcodebuild line (never read from a committed bump):
-#   * marketing-version  — empty = the Config.xcconfig floor (0.1); ci.yml's ios-build passes the computed
+#   * marketing-version  — empty = the Config.xcconfig floor (0.1); ci.yml's `ios-release` passes the computed
 #     max(floor, latest tag + minor 1) for a Release build.
 #   * There is deliberately NO aps-environment / apns-env / sentry-dsn input any more: those are
 #     DERIVED into the generated Deployment.xcconfig from one `channel` value (capability
@@ -68,7 +68,7 @@ outputs:
     description: >-
       The ~/.konan primary key this run restored under (it never hits). The CALLER saves it — with
       .github/actions/konan-save, family `device`, on main only — after its own later steps, so the one
-      `-device-` entry also carries what those steps compiled (ios-build's simulator platform tests).
+      `-device-` entry also carries what those steps compiled (`ios-release`'s simulator warm-up).
     value: ${{ steps.konan.outputs.cache-primary-key }}
 runs:
   using: composite
@@ -276,6 +276,79 @@ runs:
           $XCB_OVERRIDES \
           archive
 
+    # Every archive this action hands back has been read back: here, not in the callers, so the PR's archive and the
+    # delivered one pass the same checks. Reads the caller's SNAPSYNC_CHANNEL and SENTRY_DSN, as the build did.
+    #
+    # Assert the built BUNDLES carry the resolved deployment — read back out of the archive, not checked on the
+    # generator's output. A renderer test proves the intended bytes were emitted and cannot see a grammar that
+    # reinterprets them (the DSN was once truncated at its `//` to `https:` and shipped four mute TestFlight builds
+    # with every unit test green) nor a resource that never reached a bundle.
+    #
+    # BOTH bundles, because each process reads its OWN `Deployment.plist`; a copy missing from one fails all four
+    # values in that process at once, silently. The FIFTH value, `BackgroundUploadURLBase`, lives in each bundle's
+    # Info.plist because `assetsd` reads it there to validate the upload registration (absent, the OS never launches
+    # the extension); it must EQUAL `Deployment.plist`'s `uploadBase`. The two reach the bundle by different routes
+    # (a Python-rendered plist; an xcconfig, which truncates at `//`), so their equality is a differential test of
+    # the grammar — a prefix test would pass on an empty or truncated value.
+    - name: Verify the archive baked the resolved deployment
+      shell: bash
+      env:
+        ARCHIVE_PATH: ${{ inputs.archive-path }}
+      run: |
+        set -euo pipefail
+        APP="$ARCHIVE_PATH/Products/Applications/SnapSync.app"
+        APPEX="$APP/Extensions/BackgroundUploadExtension.appex"   # iOS 26 uses Extensions/, not PlugIns/
+        prop() { sed -n "s/^$1=//p" build/deployment.properties; }
+        pb() { /usr/libexec/PlistBuddy -c "Print :$2" "$1" 2>/dev/null || true; }
+
+        DOMAIN="$(prop domain)"
+        [ -n "$DOMAIN" ] || { echo "::error::the resolver produced no domain"; exit 1; }
+        if [ "$SNAPSYNC_CHANNEL" = "release" ]; then EXPECT_APNS=production; EXPECT_ENV=production
+        else EXPECT_APNS=sandbox; EXPECT_ENV=development; fi
+
+        for BUNDLE_DIR in "$APP" "$APPEX"; do
+          NAME="$(basename "$BUNDLE_DIR")"
+          DEP="$BUNDLE_DIR/Deployment.plist"
+          [ -f "$DEP" ] || { echo "::error::$NAME carries no Deployment.plist — the resource did not reach this bundle"; exit 1; }
+
+          BASE="$(pb "$DEP" uploadBase)"
+          APNS="$(pb "$DEP" apnsEnv)"
+          SENV="$(pb "$DEP" sentryEnvironment)"
+          ID="$(pb "$BUNDLE_DIR/Info.plist" CFBundleIdentifier)"
+          INFOBASE="$(pb "$BUNDLE_DIR/Info.plist" BackgroundUploadURLBase)"
+          echo "$NAME: base=$BASE infoBase=$INFOBASE apns=$APNS sentryEnv=$SENV id=$ID"
+
+          [ "$BASE" = "https://$DOMAIN/api/v2" ] || { echo "::error::$NAME upload base '$BASE' is not https://$DOMAIN/api/v2"; exit 1; }
+          [ -n "$INFOBASE" ] || { echo "::error::$NAME Info.plist carries no BackgroundUploadURLBase — assetsd validates the registration insert against this key and refuses with a bare PHPhotosErrorDomain -1 without it"; exit 1; }
+          [ "$INFOBASE" = "$BASE" ] || { echo "::error::$NAME Info.plist BackgroundUploadURLBase '$INFOBASE' does not equal Deployment.plist uploadBase '$BASE'"; exit 1; }
+          [ "$APNS" = "$EXPECT_APNS" ] || { echo "::error::$NAME apnsEnv is '$APNS', expected '$EXPECT_APNS'"; exit 1; }
+          [ "$SENV" = "$EXPECT_ENV" ] || { echo "::error::$NAME sentryEnvironment is '$SENV', expected '$EXPECT_ENV'"; exit 1; }
+          [ -n "$ID" ] || { echo "::error::$NAME CFBundleIdentifier is empty — the fragment did not resolve"; exit 1; }
+
+          # The DSN is COMPARED, never echoed. Absence is the off-switch, so an undistributed build must carry none.
+          DSN="$(pb "$DEP" sentryDsn)"
+          if [ "$SNAPSYNC_CHANNEL" = "release" ]; then
+            if [ -z "$DSN" ] || [ "$DSN" != "$SENTRY_DSN" ]; then
+              echo "::error::$NAME sentryDsn does not match the resolved DSN (present=$([ -n "$DSN" ] && echo yes || echo no))"; exit 1
+            fi
+            echo "$NAME: sentryDsn matches the resolved value"
+          else
+            [ -z "$DSN" ] || { echo "::error::$NAME carries a DSN on an undistributed build"; exit 1; }
+            echo "$NAME: no sentryDsn, as expected off a distributed channel"
+          fi
+        done
+    # Kotlin/Native imports every Objective-C class STRONGLY — it has no notion of availability — so a class newer
+    # than a bundle's minimum OS kills that process in dyld on an older iOS, before any of our code runs (a rig build
+    # on the iOS 18 XS, 2026-10-03: `Symbol not found: _OBJC_CLASS_$_PHAssetResourceUploadJob`). Clang, asked per
+    # class at the bundle's own MinimumOSVersion, is the authority on which ones must be weak.
+    - name: Verify no bundle strongly imports a class newer than its minimum OS
+      shell: bash
+      env:
+        ARCHIVE_PATH: ${{ inputs.archive-path }}
+      run: |
+        APP="$ARCHIVE_PATH/Products/Applications/SnapSync.app"
+        python3 scripts/check-weak-links.py "$APP" "$APP/Extensions/BackgroundUploadExtension.appex"
+
     # Save it only when the restore genuinely MISSED. With an exact key a hit means the entry is already
     # correct, and re-saving it would fail to reserve the key and log `Failed to save` at
     # `outcome=success` — the same silent duplicate-key failure that kept ios-build's ~/.konan save from
@@ -300,12 +373,11 @@ runs:
     # phases run on a branch. `compileKotlinIosArm64` is configuration-independent and the Release
     # archive above already ran it, so this is the two links and nothing else. Its own output is
     # discarded — the cache entries it leaves in ~/.konan are the entire point — and it writes to
-    # `app/ios/build/bin/`, not the archive `ios-deliver` re-signs, so it cannot disturb delivery.
+    # `app/ios/build/bin/`, not the archive `ios-release` exports, so it cannot disturb delivery.
     #
     # COST, and why it is not on anyone's critical path: the first main run after this lands pays the
     # full cold build (~9 min); every merge after restores the family it saved and pays roughly the
-    # warm link. `ios-build` on main gates `ci` but no merge waits on a main run, and
-    # `ios-deliver` needs this job only for its archive artifact, which is already uploaded above.
+    # warm link. No merge waits on a main run; it delays `deliver` by the warm link.
     #
     # `continue-on-error` because a cache warm-up must NEVER fail a merge that delivers to TestFlight.
     # Absence is not silent, though: the step below reports what actually landed and warns when the

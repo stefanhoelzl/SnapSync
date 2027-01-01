@@ -75,7 +75,7 @@ steps:
   # The run id guarantees the primary key MISSES, so the restore falls through to the NEWEST entry —
   # a hit would pin the session to a possibly ancient one. Prefer the DEVICE family: this loop's
   # dominant cost is `xcodebuild -configuration Debug -destination 'generic/platform=iOS'`, which
-  # links iosArm64 against exactly the `ios_arm64-gSTATIC-*` caches ios-build warms.
+  # links iosArm64 against exactly the `ios_arm64-gSTATIC-*` caches ci.yml's `ios-release` warms.
   # `iosSimulatorArm64Test` in a session still falls through to the shared prefix below.
   - name: Restore Kotlin/Native (~/.konan)
     uses: actions/cache/restore@v6
@@ -97,7 +97,7 @@ name: linux
 runs-on: ubuntu-26.04
 os: linux
 
-# `build`'s Gradle cache entries, read only (as `android-build` and the journeys take them): the key
+# `build`'s Gradle cache entries, read only (as ci.yml's `android` takes them): the key
 # carries the job's id, so without this a session would find none of them and start cold.
 env:
   GRADLE_BUILD_ACTION_CACHE_KEY_JOB: build

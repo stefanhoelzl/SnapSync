@@ -4,7 +4,7 @@ i.e. the words changed, or a locale was added, and nobody re-ran `render.py`.
 
     python3 metadata/graphic/check.py
 
-Standard library only (it runs in ci.yml's `metadata` gate, which installs nothing): reads each PNG's
+Standard library only (it runs in ci.yml's `build` gate, which installs nothing): reads each PNG's
 `snapsync-tagline` text chunk, which `render.py` writes.
 """
 import json

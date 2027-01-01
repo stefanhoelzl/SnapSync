@@ -1,6 +1,6 @@
 // What the BUILT pages carry (`dist/`, from `npm run build`): the markup the site decides, as a browser receives it.
 // What a browser then does with it — rendering, colour scheme, keyboard focus, opening a tab — is the browser's.
-// Deno: `deno test --allow-read scripts/` (npm run check:unit, after the build in CI's site-build job).
+// Deno: `deno test --allow-read scripts/` (npm run check:unit, after the build in CI's `build` job).
 import { assert, assertEquals } from "jsr:@std/assert@^1";
 import { walkSync } from "jsr:@std/fs@^1/walk";
 

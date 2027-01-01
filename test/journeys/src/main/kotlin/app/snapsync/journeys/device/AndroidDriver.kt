@@ -6,7 +6,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * One Android device — the emulator `journeys (android)` boots — over `adb -s <serial>`: every command names its device,
+ * One Android device — the emulator `android` boots — over `adb -s <serial>`: every command names its device,
  * so a phone attached beside it is never reached. What the device's systems answer is read here once per call; a
  * wait on one is the caller's, bounded.
  */

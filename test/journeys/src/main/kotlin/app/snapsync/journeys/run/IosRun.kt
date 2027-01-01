@@ -29,7 +29,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The simulator app's port contracts, then the all-real journeys on the same app — `journeys (ios)`, and its
+ * The simulator app's port contracts, then the all-real journeys on the same app — `ios`, and its
  * reproduction on a Mac session (`docs/architecture.md`, "In-app hosts CI can reach are run live over the rig"). Built
  * before, by `scripts/journeys-build ios`: the rig app for the simulator, ad-hoc signed (an unsigned build has no App
  * Group), and this program; every Gradle and Kotlin daemon stopped, so nothing overlaps the run.
