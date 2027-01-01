@@ -76,7 +76,8 @@ import platform.Foundation.writeToFile
  * ## Nothing is forced here
  *
  * This is called while `SnapSyncRoot` initializes — before its process services exist — so it builds only the launch
- * and leaves the channel's server to start once the root is up ([startWhenReady]); `SnapSyncRoot.app` is passed as a **thunk**, and the first request that needs the graph finds it composed.
+ * and leaves the channel's server to start once the root is up ([startWhenReady]); `SnapSyncRoot.app` is passed as a
+ * **thunk**, and the first request that needs the graph finds it composed.
  */
 internal fun platformAdapters(real: AppDevicePorts, metrics: ProcessMetrics): PlatformAdapters {
     // Before the composition's first relaunch is routed: a contract run spanning launches picks up where it was.

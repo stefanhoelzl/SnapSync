@@ -32,7 +32,7 @@ class DownloadMigrationTest {
     }
 
     /**
-     * v6 → v7 (change `event-scoped-local-state`): the per-photo tag becomes one row per (event, photo), and a planned
+     * v6 → v7: the per-photo tag becomes one row per (event, photo), and a planned
      * resource takes its asset's event — or the empty one when it had none. No row is lost, no marker or state moves,
      * and a staged path is kept verbatim, so no staged file has to move.
      */

@@ -26,7 +26,6 @@ import app.snapsync.identity.NoPlatformDeviceId
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ios.qos.newUserInitiatedLane
-import app.snapsync.ios.registry.extensionRegistry as platformExtensionRegistry
 import app.snapsync.ios.urlsession.BackgroundSessions
 import app.snapsync.ios.urlsession.IosUrlSessionUploadPlatform
 import app.snapsync.ios.urlsession.UPLOAD_SESSION_ID
@@ -57,6 +56,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import platform.Foundation.NSUserActivity
+import app.snapsync.ios.registry.extensionRegistry as platformExtensionRegistry
 
 /**
  * The iOS composition root (D7): a single app-lifetime singleton that assembles the real live
@@ -528,8 +528,8 @@ object SnapSyncRoot {
 }
 
 /**
- * The **composition lane** (`docs/architecture.md`, law "Dispatcher lanes are fixed by the
- * composition"): the one thread every live-core coroutine in this process runs on.
+ * The **composition lane** (`docs/architecture.md`, "Steps and scheduling"): the one thread every live-core coroutine
+ * in this process runs on.
  *
  * **Why not the main thread.** Whether a port call blocks *the main thread* is a property of the
  * caller's dispatcher, not of the adapter — so it cannot be judged where the call is written. Owning the decision

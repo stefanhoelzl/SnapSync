@@ -229,7 +229,7 @@ internal fun resumeMetricWait() {
 
 /**
  * `contract.run("ProcessMetrics")` on the device app: `step=arm` subscribes and waits — across launches — for MetricKit's
- * next delivery, about a day away; `?step=collect` answers the recording once one arrived.
+ * next delivery, about a day away; `step=collect` answers the recording once one arrived.
  */
 internal fun metricsContracts(): List<InAppContract> = listOf(
     InAppContract(ProcessMetricsContract.name, Host.IOS_DEVICE_APP) { params ->
@@ -241,8 +241,8 @@ internal fun metricsContracts(): List<InAppContract> = listOf(
                 )
             else ->
                 CONTRACT_REFUSED +
-                    "MetricKit's delivery is recorded in two steps: ?step=arm (the run waits, across launches, for the next " +
-                    "delivery — about a day), then ?step=collect.\n"
+                    "MetricKit's delivery is recorded in two steps: --params {\"step\":\"arm\"} (the run waits, across " +
+                    "launches, for the next delivery — about a day), then --params {\"step\":\"collect\"}.\n"
         }
     },
 )

@@ -70,14 +70,13 @@ class LeverFacesTest {
     fun `every public member of a served face is a method of its interface or stood in for`() {
         val problems = faces.values.filter { servedAs(it).isNotEmpty() }.flatMap { face ->
             val methods = servedAs(face).flatMap { service -> service.members.map { it.name } }.toSet()
+            val served = servedAs(face).map { it.simpleName }
             face.members
                 .filter { it.visibility == KVisibility.PUBLIC && it.name !in ANY_MEMBERS }
                 .map { it.name }
                 .distinct()
                 .filter { it !in methods && "${face.simpleName}.$it" !in standIns }
-                .map {
-                    "${face.simpleName}.$it is neither a method of ${servedAs(face).map { s -> s.simpleName }} nor stood in for"
-                }
+                .map { "${face.simpleName}.$it is neither a method of $served nor stood in for" }
         }
         assertEquals(
             emptyList(),

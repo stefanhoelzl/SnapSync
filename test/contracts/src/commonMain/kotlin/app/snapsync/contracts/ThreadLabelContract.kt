@@ -37,13 +37,13 @@ object ThreadLabelContract : Contract<ThreadLabelState, ThreadLabel>("ThreadLabe
             },
         ) { label ->
             assertNull(label.current(), "nothing is labelled yet")
-            assertNull(label.swap("OnHeartbeat"), "the first label replaces none")
-            assertEquals("OnHeartbeat", label.current())
+            assertNull(label.swap("OnScheduledWake"), "the first label replaces none")
+            assertEquals("OnScheduledWake", label.current())
             val elsewhere = newSingleThreadContext("thread-label-contract").use { other ->
                 withContext(other) { label.current() }
             }
             assertNull(elsewhere, "another thread does not see this thread's label")
-            assertEquals("OnHeartbeat", label.swap(null), "a swap answers the label it replaced")
+            assertEquals("OnScheduledWake", label.swap(null), "a swap answers the label it replaced")
             assertNull(label.current())
         }
     }

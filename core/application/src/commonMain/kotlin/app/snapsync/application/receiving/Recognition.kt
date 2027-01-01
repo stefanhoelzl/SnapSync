@@ -37,11 +37,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Recognise the photos an earlier install received for [Membership.Active]'s event — a deleted received photo never
- * comes back, and received photos are never shared back: the photos still in the library that carry a SnapSync mark
- * ([app.snapsync.domain.receiving.ReceivedPhotoName]) are recorded as their refs' confirmed imports, so they are
- * neither received again nor shared as the member's own. It runs for EVERY direction: a share-only member can share
- * a received photo back just as well.
+ * Recognise the photos an earlier install received for [Membership.Active]'s event: the photos still in the library
+ * that carry a SnapSync mark ([app.snapsync.domain.receiving.ReceivedPhotoName]) are recorded as their refs' confirmed
+ * imports, so they are neither received again nor shared as the member's own. A photo deleted before the reinstall is
+ * not recognised, and may arrive again. It runs for EVERY direction: a share-only member can share a received photo
+ * back just as well.
  *
  * Deleting the app deletes the download store, the only record of which library photos came from SnapSync; the
  * library is not deleted. A pass that READ the event's whole union records the membership as recognised, which every

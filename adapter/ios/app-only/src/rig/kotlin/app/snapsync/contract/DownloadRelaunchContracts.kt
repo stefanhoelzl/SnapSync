@@ -285,8 +285,8 @@ internal fun downloadRelaunchContracts(): List<InAppContract> = listOf(
                 )
             else ->
                 CONTRACT_REFUSED +
-                    "the relaunch is recorded in two steps: ?step=arm (the app exits; iOS relaunches it in the background " +
-                    "about a minute later), then ?step=collect once the app is open again.\n"
+                    "the relaunch is recorded in two steps: --params {\"step\":\"arm\"} (the app exits; iOS relaunches it in " +
+                    "the background about a minute later), then --params {\"step\":\"collect\"} once the app is open again.\n"
         }
     },
 )

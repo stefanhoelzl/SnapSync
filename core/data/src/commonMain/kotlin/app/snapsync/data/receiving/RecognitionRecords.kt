@@ -35,8 +35,8 @@ class RecognitionRecords(private val store: DownloadStore) {
 
     /**
      * Forget which photos belonged to every event's union but [event]'s, and every other membership's recognition — a
-     * join's housekeeping (change `event-scoped-local-state`): every read names its event, so another event's refs
-     * count for nothing. The per-photo rows, and with them every import marker, are untouched.
+     * join's housekeeping: every read names its event, so another event's refs count for nothing. The per-photo rows,
+     * and with them every import marker, are untouched.
      */
     fun forgetOtherEvents(event: EventId): StoreWrite = written(
         store.read { q ->
