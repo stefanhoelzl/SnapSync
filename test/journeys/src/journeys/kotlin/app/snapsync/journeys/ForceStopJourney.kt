@@ -47,7 +47,7 @@ class ForceStopJourney {
     fun aPhotoTakenWhileTheAppWasForceStoppedIsSharedOnceItIsOpened() = runBlocking {
         RigClient(appA).use { a ->
             HttpClient(CIO).use { http ->
-                val shown = a.state().ui
+                val shown = a.state().screen
                 val event = joinedTo(shown) ?: fail("A is not joined: the journeys before this one join it")
                 val sharedBefore = sharedCount(shown).done
                 val unionBefore = union(http, backend, event).size

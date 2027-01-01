@@ -46,10 +46,7 @@ class ProcessGraph(ports: ProcessPorts, runtime: Runtime) {
     /** The app's own memory readings, which a later launch's metric report is told of. */
     val footprints: FootprintTrail = FootprintTrail(ports.files, ports.clock)
 
-    /**
-     * What a delivered process-metric report does. Exposed for ONE caller besides the port: the control channel, which
-     * drives a synthetic report through this very instance, so the path the OS drives is the path a test drives.
-     */
+    /** What a delivered process-metric report does. */
     val onMetricReport: OnMetricReport =
         OnMetricReport(runtime, MetricPayloadReading(), AccountForProcess(footprints, crash))
 

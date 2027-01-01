@@ -8,6 +8,7 @@ import app.snapsync.data.sharing.GalleryWalk
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.data.sharing.SelectionState
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
@@ -98,7 +99,7 @@ private suspend fun MockWorld.mockOwnPhotos(): OwnPhotos {
         EchoSuppression(
             ReceivedPhotosReader(device.databases.inspectorPort()),
             // A mark record of its own: an inspector reads the names it needs and writes nothing into the device's.
-            AssetMarks(SharedDatabase(DatabasesMock().port(), legacy = null)),
+            AssetMarks(SharedDatabase(DatabasesMock().port(), NoLegacyCopy)),
         ),
     )
 }

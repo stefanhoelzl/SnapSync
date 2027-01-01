@@ -8,6 +8,7 @@ import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.membership.active
 import app.snapsync.data.membership.enrolled
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.KeyRead
@@ -77,7 +78,7 @@ class RestoreEventKeyTest {
 
     @Test
     fun `a membership that cannot be read restores nothing`() = runTest {
-        val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), legacy = null))
+        val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), NoLegacyCopy))
         assertIs<MembershipRead.Unavailable>(unreadable.state.value)
         assertEquals(RestoreOutcome.NothingChanged, RestoreEventKey(unreadable, keys, ids)(own.key))
     }

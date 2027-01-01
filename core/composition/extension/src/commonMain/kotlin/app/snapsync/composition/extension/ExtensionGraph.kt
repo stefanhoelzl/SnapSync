@@ -5,6 +5,7 @@ import app.snapsync.application.crash.DescribeReporter
 import app.snapsync.application.upload.CreateJob
 import app.snapsync.application.upload.SettlePresentedJobs
 import app.snapsync.composition.process.ProcessGraph
+import app.snapsync.composition.process.SharedStores
 import app.snapsync.composition.process.UploadGraph
 import app.snapsync.data.album.AlbumFiling
 import app.snapsync.data.album.AlbumMap
@@ -20,14 +21,8 @@ import app.snapsync.data.backend.MobileDataContext
 import app.snapsync.data.backend.NetworkContext
 import app.snapsync.data.backend.VersionIgnored
 import app.snapsync.data.crash.ReportedIdsRead
-import app.snapsync.data.crypto.EventKeyIds
-import app.snapsync.data.crypto.EventKeyStore
-import app.snapsync.data.crypto.FileCipher
-import app.snapsync.data.crypto.FileNameCipher
 import app.snapsync.data.gallery.GalleryGrantRead
 import app.snapsync.data.identity.StoredDeviceIdentity
-import app.snapsync.data.membership.MembershipRepository
-import app.snapsync.data.mobiledata.MobileDataStore
 import app.snapsync.data.network.NetworkReadings
 import app.snapsync.data.process.StartedProcess
 import app.snapsync.data.receiving.ReceivedPhotosReader
@@ -35,14 +30,11 @@ import app.snapsync.data.sharing.AssetMarks
 import app.snapsync.data.sharing.DenylistedAlbums
 import app.snapsync.data.sharing.EchoSuppression
 import app.snapsync.data.sharing.GalleryWalk
-import app.snapsync.data.sharing.ManifestRecord
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.sharing.SelectionSnapshots
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
-import app.snapsync.data.time.WallClock
-import app.snapsync.data.trust.CachedCredentialStore
 import app.snapsync.data.trust.DropOnlyCredential
-import app.snapsync.data.trust.SecureCredentialStore
 import app.snapsync.data.upload.ExtensionUploaderAdmission
 import app.snapsync.data.upload.JobAcknowledgement
 import app.snapsync.data.upload.JobOwners
@@ -88,14 +80,20 @@ class ExtensionGraph(ports: ExtensionPorts, runtime: Runtime, process: ProcessGr
     private val admission: ExtensionUploaderAdmission = ExtensionUploaderAdmission(ports.gallery)
 
     /**
-     * The device token, read from the shared protected store the app writes, held in memory between re-reads: every
-     * request reads it, and a store read each time was measurable. Re-read at every invocation ([OnProcess]) — the app
-     * renews into the shared item, which this copy cannot see — so the copy's staleness is bounded to one invocation.
+     * The stores both processes build alike. The extension never copies the records' legacy homes: it pauses until the
+     * app has (see `UploadGateRead`). It re-reads the device token at every invocation ([OnProcess]) — the app renews
+     * into the shared item, which this process's copy cannot see — so the copy's staleness is bounded to one
+     * invocation; and it derives each file's key from the kept one and never writes the slot.
      */
-    private val attestStore: CachedCredentialStore = CachedCredentialStore(SecureCredentialStore(ports.secureStore))
+    private val stores: SharedStores = SharedStores(
+        SharedDatabase(ports.databases, NoLegacyCopy),
+        ports.secureStore,
+        ports.preferences,
+        process,
+    )
 
     /** It cannot attest: a token the backend refused stays missing until the app renews it, and nothing is retried. */
-    private val credential: DropOnlyCredential = DropOnlyCredential(attestStore)
+    private val credential: DropOnlyCredential = DropOnlyCredential(stores.credentials)
 
     /**
      * No version gate: the extension has no screen to show a refusal on. Its delivery context is what this process
@@ -112,19 +110,12 @@ class ExtensionGraph(ports: ExtensionPorts, runtime: Runtime, process: ProcessGr
             IdentityContext(identity),
             AccessContext(GalleryGrantRead(ports.gallery)),
             NetworkContext(NetworkReadings(ports.network)),
-            MobileDataContext(MobileDataStore(ports.preferences)),
+            MobileDataContext(stores.mobileData),
             ConditionsContext(ports.deviceConditions, ports.process.clock),
         ),
     )
 
     private val gateway: BackendGateway = BackendGateway(exchange, credential)
-
-    /** The extension never copies the records' legacy homes: it pauses until the app has (see `UploadGateRead`). */
-    private val records: SharedDatabase = SharedDatabase(ports.databases, legacy = null)
-
-    private val membership: MembershipRepository = MembershipRepository(records)
-
-    private val clock: WallClock = WallClock(process.clock)
 
     /**
      * The extension's own photos: walked afresh on every invocation (the walk memo is the app's), and never a
@@ -132,37 +123,27 @@ class ExtensionGraph(ports: ExtensionPorts, runtime: Runtime, process: ProcessGr
      */
     private val photos: OwnPhotos = OwnPhotos(
         ports.gallery,
-        GalleryWalk(ports.gallery, clock),
+        GalleryWalk(ports.gallery, stores.clock),
         SelectionSnapshots(),
         DenylistedAlbums(ports.gallery),
-        clock,
-        EchoSuppression(received, AssetMarks(records)),
+        stores.clock,
+        EchoSuppression(received, AssetMarks(stores.records)),
     )
 
     /** The extension only ever ADDS its own photos to the event album: it holds no way to make one. */
-    private val placeOwn: PlaceOwnPhotos = PlaceOwnPhotos(AlbumMap(records), AlbumFiling(ports.gallery))
-
-    /** Read only: the extension derives each file's key from the kept one and never writes the slot. */
-    private val keys: EventKeyStore = EventKeyStore(ports.secureStore, EventKeyIds(process.crypto))
+    private val placeOwn: PlaceOwnPhotos = PlaceOwnPhotos(AlbumMap(stores.records), AlbumFiling(ports.gallery))
 
     private val upload: UploadGraph = UploadGraph(
-        records = records,
-        membership = membership,
+        stores = stores,
         identity = identity,
         host = UploadHost.of(ports.process.build.uploadHost),
         photos = photos,
         admission = admission,
         received = received,
         placeOwn = placeOwn,
-        manifestRecord = ManifestRecord(records),
-        clock = clock,
-        credentials = attestStore,
         credential = credential,
         exchange = exchange,
         gateway = gateway,
-        keys = keys,
-        cipher = FileCipher(process.crypto, process.files),
-        names = FileNameCipher(process.crypto),
     )
 
     /**
@@ -174,7 +155,7 @@ class ExtensionGraph(ports: ExtensionPorts, runtime: Runtime, process: ProcessGr
             ports.uploadQueue,
             upload.requests,
             upload.sealing,
-            MobileDataStore(ports.preferences),
+            stores.mobileData,
             upload.record,
         )
 
@@ -203,10 +184,10 @@ class ExtensionGraph(ports: ExtensionPorts, runtime: Runtime, process: ProcessGr
 
     val onProcess: OnProcess = OnProcess(
         runtime,
-        attestStore,
-        membership,
-        keys,
-        DescribeReporter(ReportedIdsRead(membership, identity, ports.process.build), started.crash),
+        stores.credentials,
+        stores.membership,
+        stores.eventKeyStore,
+        DescribeReporter(ReportedIdsRead(stores.membership, identity, ports.process.build), started.crash),
         pass,
     )
 

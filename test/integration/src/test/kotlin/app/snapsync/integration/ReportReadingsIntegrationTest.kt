@@ -33,7 +33,7 @@ class ReportReadingsIntegrationTest {
         }
 
         lateinit var received: Seen<WorldEvent.DumpReceived>
-        whenever { tap(UiIntent.SendDiagnostics(NOTE, "Joined")) }
+        whenever { tap(UiIntent.SendDiagnostics(NOTE)) }
         then { received = event<WorldEvent.DumpReceived>() }
 
         assertFalse(DiagnosticKeys.MEMORY_FOOTPRINT_MB in received.value.dump.state, "${received.value.dump.state}")
@@ -52,7 +52,7 @@ class ReportReadingsIntegrationTest {
         }
 
         lateinit var received: Seen<WorldEvent.DumpReceived>
-        whenever { tap(UiIntent.SendDiagnostics(NOTE, "Joined")) }
+        whenever { tap(UiIntent.SendDiagnostics(NOTE)) }
         then { received = event<WorldEvent.DumpReceived>() }
 
         assertEquals(

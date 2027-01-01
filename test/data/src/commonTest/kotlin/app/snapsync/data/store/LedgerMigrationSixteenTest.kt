@@ -39,7 +39,7 @@ class LedgerMigrationSixteenTest {
             ),
         )
 
-        val shared = SharedDatabase(device.port(), legacy = null)
+        val shared = SharedDatabase(device.port(), NoLegacyCopy)
         val membership = shared.use { it.membershipQueries.selectMembership().executeAsOne() }
         assertEquals(Stored.Valid(testEventId(JOINED)), membership.eventId)
         assertEquals(Direction.DownloadOnly, membership.direction)

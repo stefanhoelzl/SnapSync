@@ -133,7 +133,7 @@ class InviteLinkIntegrationTest {
         }
 
         lateinit var received: Seen<WorldEvent.DumpReceived>
-        whenever { tap(UiIntent.SendDiagnostics("photos stopped arriving", "Joined")) }
+        whenever { tap(UiIntent.SendDiagnostics("photos stopped arriving")) }
         then { received = event<WorldEvent.DumpReceived>() }
 
         val key = joined.value.inviteUrl!!.raw.substringAfter("#k=")

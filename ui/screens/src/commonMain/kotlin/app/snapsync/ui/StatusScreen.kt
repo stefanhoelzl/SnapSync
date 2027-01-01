@@ -278,7 +278,6 @@ private fun StatusOverlays(state: UiState, actions: StatusActions) {
         BugReportSheet(
             actions,
             actions.menu.onSendDiagnostics,
-            screenLabel(state),
             state.reportDestination,
             overlays.reportSeed,
         )
@@ -382,8 +381,7 @@ private fun RenameSheet(
 @Composable
 private fun BugReportSheet(
     actions: StatusActions,
-    onSend: (note: String, screen: String) -> Unit,
-    screen: String,
+    onSend: (note: String) -> Unit,
     destination: ReportTarget,
     seed: ScreenMessage?,
 ) {
@@ -407,7 +405,7 @@ private fun BugReportSheet(
         ),
         onConfirm = { note ->
             actions.surfaces.onReportBugDismiss()
-            onSend(note, screen)
+            onSend(note)
         },
         onDismiss = actions.surfaces.onReportBugDismiss,
     )

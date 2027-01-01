@@ -28,7 +28,7 @@ class SharedDatabaseTest {
 
     @Test
     fun `building it opens nothing - the first use opens it`() {
-        val shared = SharedDatabase(device.port(), legacy = null)
+        val shared = SharedDatabase(device.port(), NoLegacyCopy)
         assertEquals(emptyList(), device.opened)
 
         shared.use { it.legacyImportQueries.selectImported().executeAsList() }
@@ -37,7 +37,7 @@ class SharedDatabaseTest {
 
     @Test
     fun `a failed open is retried by the next use, and only a success is kept`() {
-        val shared = SharedDatabase(device.port(), legacy = null)
+        val shared = SharedDatabase(device.port(), NoLegacyCopy)
         device.lock()
         assertIs<DbResult.Failed>(shared.execute { })
 
@@ -59,7 +59,7 @@ class SharedDatabaseTest {
 
     @Test
     fun `the records are ready once every legacy source is in the database`() {
-        val shared = SharedDatabase(device.port(), legacy = null)
+        val shared = SharedDatabase(device.port(), NoLegacyCopy)
         assertEquals(SharedRecordsReadiness.LegacyPending, shared.readiness())
 
         shared.use { db -> LegacySource.entries.forEach { db.legacyImportQueries.markImported(it.key) } }
@@ -68,14 +68,14 @@ class SharedDatabaseTest {
 
     @Test
     fun `a database that cannot be opened is unavailable, never pending or ready`() {
-        val shared = SharedDatabase(device.port(), legacy = null)
+        val shared = SharedDatabase(device.port(), NoLegacyCopy)
         device.lock()
         assertIs<SharedRecordsReadiness.Unavailable>(shared.readiness())
     }
 
     @Test
     fun `every typed column reads back what it stored`() {
-        val shared = SharedDatabase(device.port(), legacy = null)
+        val shared = SharedDatabase(device.port(), NoLegacyCopy)
         val event = testEventId("11111111-1111-4111-8111-111111111111")
         shared.use { db ->
             db.membershipQueries.saveMembership(

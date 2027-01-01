@@ -105,7 +105,7 @@ class RigClient(
      * act on. Read then followed, nothing falls between: the stream starts before the read, at that latest act.
      */
     suspend fun awaitScreen(within: Duration, what: String, holds: (UiState) -> Boolean): UiState =
-        state().ui.takeIf(holds)
+        state().ui?.takeIf(holds)
             ?: awaitEvent(within, what) { event -> (event as? WorldEvent.UiChanged)?.ui?.takeIf(holds) }
 
     override fun close() {

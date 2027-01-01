@@ -226,8 +226,8 @@ class StatusContainerHost(
     ) =
         create.onCreateEvent(name, startsAt, endsAt, openUntil)
 
-    /** Send the diagnostic dump with the member's note, from the surface named [screen][ReportFlow.send]. */
-    internal fun onSendDiagnostics(note: String, screen: String) = report.send(note, screen)
+    /** Send the diagnostic dump with the member's note ([ReportFlow.send]). */
+    internal fun onSendDiagnostics(note: String) = report.send(note)
 
     /** The non-idempotent commands claimed while their intent runs — see [guardedIntent]. */
     private val inFlight = MutableStateFlow<Set<Guarded>>(emptySet())

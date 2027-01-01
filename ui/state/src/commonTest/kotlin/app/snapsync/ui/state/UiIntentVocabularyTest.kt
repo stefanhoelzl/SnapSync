@@ -136,7 +136,7 @@ class UiIntentVocabularyTest {
                 UiIntent.RetryMembershipRead,
                 UiIntent.CancelJoin,
                 UiIntent.CancelSwitch,
-                UiIntent.SendDiagnostics("note", "joined"),
+                UiIntent.SendDiagnostics("note"),
             ),
             ::kind,
         )
@@ -167,6 +167,6 @@ class UiIntentVocabularyTest {
         assertValueEquality({ UiIntent.RangeFromMinute(1) }, UiIntent.RangeFromMinute(2))
         assertValueEquality({ UiIntent.RangeUntilHour(1) }, UiIntent.RangeUntilHour(2))
         assertValueEquality({ UiIntent.RangeUntilMinute(1) }, UiIntent.RangeUntilMinute(2))
-        assertValueEquality({ UiIntent.SendDiagnostics("note", "joined") }, UiIntent.SendDiagnostics("note", "create"))
+        assertValueEquality({ UiIntent.SendDiagnostics("note") }, UiIntent.SendDiagnostics("another"))
     }
 }

@@ -455,9 +455,11 @@ name. Each row's gate is listed beside it.
 | `ExtensionHost` | `onTerminate()` | `Inbound` | `OnTerminate`: the invocation's end, logged | the operating system's thread |
 
 State whose change starts work is followed, not delivered: `Observation.follow` hands each emission to an entry point
-as a delivery, and the next waits for that run — the partial grant's selection (`OnSelectionChanged`, once
-`OnSelectionRead` has withheld what the received-photo recognition must and published it) and, once the host is assembled, a returned network
-(`OnNetworkReturned`).
+as a delivery, and the next waits for that run — an upload's background time running out (`OnUploadTimeUp`, over
+`TransferHold.timeUp`), the partial grant's selection (`OnSelectionChanged`, once
+`OnSelectionRead` has withheld what the received-photo recognition must and published it) and, once the host is assembled, the photo grant — what it
+changes for the uploaders, the launch first (`OnUploaderChange`, over `PhotoGrantQuery.uploaderChanges`), and for what
+is received (`OnGrantChanged`) — and a returned network (`OnNetworkReturned`).
 
 | state law | enforced by |
 |---|---|

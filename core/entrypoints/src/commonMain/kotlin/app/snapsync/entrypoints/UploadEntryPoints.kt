@@ -23,9 +23,8 @@ import app.snapsync.domain.upload.UploaderArming
 import app.snapsync.domain.upload.UploaderChange
 import app.snapsync.entrypoints.MembershipEntryPoints.membership
 import app.snapsync.query.membership.MembershipQuery
-import app.snapsync.scheduling.Delivery
+import app.snapsync.scheduling.BackgroundEntryPoint
 import app.snapsync.scheduling.DeliveryRun
-import app.snapsync.scheduling.InboundEntryPoint
 import app.snapsync.scheduling.Run
 import app.snapsync.scheduling.Runtime
 import app.snapsync.scheduling.Sequence
@@ -192,20 +191,16 @@ class UploaderArm(private val wake: WakeWork, private val arming: WakeArming) {
 
 /**
  * **The app launched with its UI, or the photo grant really changed**: what that does to the two uploaders — the
- * launch reconciles by comparison, and only a join forces a repair. Never the grant's replayed value: the value the
- * launch reconciled against is not a change, and riding it would force the extension's re-registration — wiping its
- * in-flight jobs — on every launch.
+ * launch reconciles by comparison, and only a join forces a repair. Followed from `PhotoGrantQuery.uploaderChanges`.
  */
 class OnUploaderChange(
     runtime: Runtime,
     private val reconcile: ReconcileUploader,
     private val arm: UploaderArm,
-) : InboundEntryPoint<UploaderChange>(runtime) {
+) : BackgroundEntryPoint<UploaderChange>(runtime) {
     @OptIn(EntryPointCall::class)
-    override fun Delivery.run(arg: UploaderChange) {
-        detachedSteps { on ->
-            val armed = required { reconcile(arg) }
-            isolated("arm") { arm.apply(armed, on) }
-        }
+    override suspend fun run(arg: UploaderChange, on: DeliveryRun) = on.steps {
+        val armed = required { reconcile(arg) }
+        isolated("arm") { arm.apply(armed, on) }
     }
 }

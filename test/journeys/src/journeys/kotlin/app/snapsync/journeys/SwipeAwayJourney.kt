@@ -50,8 +50,8 @@ class SwipeAwayJourney {
     fun aPhotoTakenAfterTheAppWasSwipedAwayIsUploadedWithTheAppClosed() = runBlocking {
         RigClient(appA).use { a ->
             HttpClient(CIO).use { http ->
-                val event = joinedTo(a.state().ui) ?: fail("A is not joined: the journeys before this one join it")
-                val key = inviteKey(a.state().ui)
+                val event = joinedTo(a.state().screen) ?: fail("A is not joined: the journeys before this one join it")
+                val key = inviteKey(a.state().screen)
                 assertWakesPending("A, joined, waits for its heartbeat and for a new photo")
 
                 device.home()

@@ -42,7 +42,7 @@ class DiagnosticDumpIntegrationTest {
     /** What the operator wrote — the sheet trimmed and bounded it before the command ever fired. */
     private val NOTE = "photos stopped arriving after I rejoined"
 
-    /** The surface it was written from, as the screen supplies it. */
+    /** The surface it was sent from, as a report names it. */
     private val SCREEN = "Joined"
 
     private fun logLine(prefix: String, n: Int) =
@@ -50,8 +50,8 @@ class DiagnosticDumpIntegrationTest {
 
     private suspend fun Acts.appendLog(process: LogProcess, text: String) = files.appendLog(process, text)
 
-    private suspend fun Acts.sendDiagnostics(note: String, screen: String = SCREEN) {
-        tap(UiIntent.SendDiagnostics(note, screen))
+    private suspend fun Acts.sendDiagnostics(note: String) {
+        tap(UiIntent.SendDiagnostics(note))
     }
 
     /** CAM uploaded through the extension: one cycle enqueues, the platform completes, the NEXT cycle records it. */
@@ -200,9 +200,9 @@ class DiagnosticDumpIntegrationTest {
         lateinit var unasked: Seen<WorldEvent.DumpReceived>
         lateinit var refused: Seen<WorldEvent.DumpReceived>
         whenever {
-            sendDiagnostics("not asked yet", screen = "CreateEvent")
+            sendDiagnostics("not asked yet")
             library.permission(PhotoGrant.DENIED)
-            sendDiagnostics("refused", screen = "CreateEvent")
+            sendDiagnostics("refused")
         }
         then {
             unasked = event<WorldEvent.DumpReceived> { it.dump.note == "not asked yet" }

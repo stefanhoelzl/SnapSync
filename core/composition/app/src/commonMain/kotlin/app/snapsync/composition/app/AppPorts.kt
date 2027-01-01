@@ -113,9 +113,6 @@ class AppPorts(
     val network: NetworkMonitor,
     /** The device's power, battery, thermal state and background allowance — read only for a bug report. */
     val deviceConditions: DeviceConditions,
-    /** The platform's date formatting — how a date reads on the screen; the core formats no date
-     *  (`docs/architecture.md`, "Localization"). The screen renders through it, and only the app has one. */
-    val dateFormatting: DateFormatting,
 )
 
 /**
@@ -159,7 +156,10 @@ class AppDevicePorts(
     val links: Lazy<Links>,
     val pushNotifications: Lazy<PushNotifications>,
     val ui: Lazy<Ui<UiState, UiIntent>>,
-    /** How a date reads on the screen — the platform's CLDR data. */
+    /**
+     * How a date reads on the screen — the platform's CLDR data. The root's screen renders through it; the core formats
+     * no date (`docs/architecture.md`, "Localization"), so it is none of [AppPorts].
+     */
     val dateFormatting: Lazy<DateFormatting>,
 ) {
     /**
@@ -203,6 +203,5 @@ class AppDevicePorts(
         processInfo = processInfo.value,
         network = network.value,
         deviceConditions = deviceConditions.value,
-        dateFormatting = dateFormatting.value,
     )
 }

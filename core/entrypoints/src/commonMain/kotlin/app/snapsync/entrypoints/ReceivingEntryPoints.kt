@@ -38,7 +38,6 @@ import app.snapsync.domain.receiving.ReportPlan
 import app.snapsync.domain.receiving.ReportScope
 import app.snapsync.domain.receiving.UnionTrigger
 import app.snapsync.domain.sharing.PhotoGrant
-import app.snapsync.domain.upload.UploaderChange
 import app.snapsync.entrypoints.MembershipEntryPoints.membership
 import app.snapsync.query.membership.MembershipQuery
 import app.snapsync.scheduling.AskedSequence
@@ -276,20 +275,18 @@ class OnSelectionRead(
 }
 
 /**
- * The photo grant changed after the launch: the uploads follow it — their own run, which this one does not wait on —
- * and the received photos an earlier install left are recognised now, and then the total of what the member shares is
- * counted, which waited on that recognition: without it, a grant given while the app is open would leave the status
- * line on its neutral line until the next opening.
+ * The photo grant changed after the launch — the uploads follow it on their own ([OnUploaderChange]): the received
+ * photos an earlier install left are recognised now, and then the total of what the member shares is counted, which
+ * waited on that recognition: without it, a grant given while the app is open would leave the status line on its
+ * neutral line until the next opening.
  */
 class OnGrantChanged(
     runtime: Runtime,
-    private val uploaders: OnUploaderChange,
     private val recognition: Recognition,
     private val count: CountOwnPhotos,
 ) : BackgroundEntryPoint<PhotoGrant>(runtime) {
     @OptIn(EntryPointCall::class)
     override suspend fun run(arg: PhotoGrant, on: DeliveryRun) = on.steps {
-        isolated("uploads") { uploaders.deliver(UploaderChange.GRANT_CHANGED) }
         run(recognition, UnionTrigger.GRANT)
         isolated("total") { count() }
     }

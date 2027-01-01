@@ -38,7 +38,7 @@ class ListenDoorTest {
         assertEquals(
             setOf(
                 // The app's entry points, each the handler of the delivery it is named for, the push's among them.
-                "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/ComposedApp.kt",
+                "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/AppComposition.kt",
                 "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/AppGraph.kt",
                 "/core/composition/extension/src/commonMain/kotlin/app/snapsync/composition/extension/" +
                     "ExtensionComposition.kt",
@@ -56,7 +56,7 @@ class ListenDoorTest {
         assertEquals(
             setOf(
                 // The app's event ports, each registered once by its one composing function (`composeApp`).
-                "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/ComposedApp.kt",
+                "/core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/AppComposition.kt",
                 // The per-process event ports: set up by every root before any composition (the extension has no host).
                 "/core/composition/process/src/commonMain/kotlin/app/snapsync/composition/process/ProcessGraph.kt",
                 // The upload extension's one entry port, registered by its own composition — it has no host zone.

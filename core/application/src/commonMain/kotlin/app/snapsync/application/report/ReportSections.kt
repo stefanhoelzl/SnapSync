@@ -30,7 +30,7 @@ import app.snapsync.format.TimestampText
 
 /**
  * The facts a log tail may not hold — the boot lines that carry most of them roll off first. What the user was looking
- * at leads: the surfaces that are screen-local by design (the reconfigure sheet, a pending switch, which join phase)
+ * at leads: the surfaces that only the screen's state holds (the reconfigure sheet, a pending switch, which join phase)
  * reach neither the ledger nor a log line, so this is the only place they appear.
  */
 class ReportState(

@@ -26,7 +26,7 @@ import app.snapsync.scheduling.Runtime
  */
 @OptIn(AppProcessOnly::class)
 class AlbumGraph(ports: AppPorts, services: ServicesGraph) {
-    val map: AlbumMap = AlbumMap(services.sharedDatabase)
+    val map: AlbumMap = AlbumMap(services.shared.records)
     val filing: AlbumFiling = AlbumFiling(ports.gallery)
 
     /** Making sure the joined membership's album exists — a join's, a Save's, the grant's. */

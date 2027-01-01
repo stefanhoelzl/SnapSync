@@ -258,7 +258,7 @@ class StatusContainerHostMenuTest {
         onHost(world) { host, _ ->
             for (outcome in ReportAnswer.entries) {
                 world.outcome = { outcome }
-                host.onSendDiagnostics("photos are missing", "joined")
+                host.onSendDiagnostics("photos are missing")
                 host.stateWhere("told $outcome") { it.overlays.reportNotice == outcome.shown }
             }
             host.stateWhere("cleared") { it.overlays.reportNotice == null }
@@ -269,14 +269,14 @@ class StatusContainerHostMenuTest {
     fun `a command that fails outright is told as not sent`() {
         val world = World().apply { outcome = { error("collecting the dump failed") } }
         onHost(world) { host, _ ->
-            host.onSendDiagnostics("photos are missing", "joined")
+            host.onSendDiagnostics("photos are missing")
             host.stateWhere("not sent") { it.overlays.reportNotice == ReportNotice.NOT_SENT }
         }
     }
 
     @Test
     fun `tapping the word dismisses it`() = onHost { host, _ ->
-        host.onSendDiagnostics("photos are missing", "joined")
+        host.onSendDiagnostics("photos are missing")
         host.stateWhere("told") { it.overlays.reportNotice == ReportNotice.SENT }
         host.onIntent(UiIntent.ReportNoticeDismiss)
         host.stateWhere("dismissed") { it.overlays.reportNotice == null }

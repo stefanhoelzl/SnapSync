@@ -36,9 +36,11 @@ class AndroidLinksContractTest {
         )
 
         override fun create(state: LinksState, clauseId: String, log: CallLog): Entered<LinksUnderTest> {
-            val links = AndroidLinks(Log("contract"))
             val record = context.getSharedPreferences("install-referrer-contract-$clauseId", Context.MODE_PRIVATE)
             record.edit().clear().commit()
+            var carried = ""
+            val play = ReferrerSource { answer -> answer(ReferrerAnswer.Referrer(carried)) }
+            val links = AndroidLinks(Log("contract"), AndroidInstallReferrer(record, play, Log("contract")))
             return Entered.Ready(
                 LinksUnderTest(
                     links.recorded(log),
@@ -46,8 +48,9 @@ class AndroidLinksContractTest {
                     openNotALink = { links.deliverIntent("onNewIntent", Intent(Intent.ACTION_MAIN)) },
                     openWithoutUrl = { links.deliverIntent("onNewIntent", Intent(Intent.ACTION_VIEW)) },
                     startInstalled = { referrer ->
-                        val play = ReferrerSource { answer -> answer(ReferrerAnswer.Referrer(referrer)) }
-                        AndroidInstallReferrer(record, play, links, Log("contract")).deliverOnce()
+                        carried = referrer
+                        // A screen with no intent of its own to deliver: what reaches the app is the installation's.
+                        links.deliverCreated(intent = null, restored = true)
                     },
                 ),
             ) { record.edit().clear().commit() }

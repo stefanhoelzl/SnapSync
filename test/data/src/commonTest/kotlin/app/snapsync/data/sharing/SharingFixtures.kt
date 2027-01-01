@@ -5,6 +5,7 @@ import app.snapsync.data.receiving.ReceivedPhotosRead
 import app.snapsync.data.receiving.ReceivedRead
 import app.snapsync.data.receiving.ReceivedReadiness
 import app.snapsync.data.receiving.RecognitionRead
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
@@ -117,7 +118,7 @@ internal class Library(
     val markDatabases = DatabasesMock()
 
     /** The mark record the photos read names into. */
-    val marks = AssetMarks(SharedDatabase(markDatabases.port(), legacy = null))
+    val marks = AssetMarks(SharedDatabase(markDatabases.port(), NoLegacyCopy))
 
     val own = OwnPhotos(
         reader,

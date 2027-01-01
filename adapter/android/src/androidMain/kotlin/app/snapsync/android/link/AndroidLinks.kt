@@ -1,5 +1,6 @@
 package app.snapsync.android.link
 
+import android.content.Context
 import android.content.Intent
 import app.snapsync.annotations.PlatformEntry
 import app.snapsync.entry.BeforeListen
@@ -10,6 +11,7 @@ import app.snapsync.inbound.Log
 import app.snapsync.ports.LinkDelivery
 import app.snapsync.ports.LinkHandlers
 import app.snapsync.ports.Links
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The Android [Links]: the intent an App Link opens the activity with — at its creation (a
@@ -21,20 +23,36 @@ import app.snapsync.ports.Links
  * whether it is an event link, and what opening one does, is the core's. Every other intent is delivered as what it
  * is — a VIEW carrying no URI, or another intent named by its action (the launcher's `MAIN`) — so a device log tells
  * "started with no link" from "never started".
+ *
+ * An installation may carry an invite too, which Play keeps ([AndroidInstallReferrer]). It is asked for as the first
+ * screen of the process is created, and only once the links are listened to: a background start (a push, a work) has no
+ * screen to open the join screen on, and a process that listens elsewhere must not use the invite up.
  */
-class AndroidLinks(private val log: Log) : Links {
+class AndroidLinks internal constructor(private val log: Log, private val installed: AndroidInstallReferrer) : Links {
+    constructor(context: Context, log: Log) : this(log, AndroidInstallReferrer(context, Log("InstallReferrer")))
+
     private val handlers = HandlerSlot<LinkHandlers>("Links", BeforeListen.Logged(log))
+
+    /** Whether this process has asked for the installation's invite. */
+    private val askedInstalled = AtomicBoolean(false)
 
     @CompositionOnly
     override fun inbound(handlers: LinkHandlers) = this.handlers.set(handlers)
 
     /**
-     * The intent the activity was created with. A [restored] activity (a rotation, a process the platform brought back)
+     * A screen was created, with [intent]. A [restored] activity (a rotation, a process the platform brought back)
      * carries the intent it was FIRST started with, already delivered then — so it is not delivered again.
      */
     @PlatformEntry
     fun deliverCreated(intent: Intent?, restored: Boolean) {
         if (!restored) deliverIntent("onCreate", intent)
+        handlers.orNull("the first screen", BeforeListen.Dropped)?.let(::askInstalled)
+    }
+
+    /** The referrer a Google Play install carried, raw: whether it is an invite is the core's. */
+    private fun askInstalled(heard: LinkHandlers) {
+        if (!askedInstalled.compareAndSet(false, true)) return
+        installed.deliverOnce { heard.onLink.deliver(LinkDelivery.InstallReferrer(INSTALL_REFERRER_HOOK, it)) }
     }
 
     /** The intent the activity was started or re-delivered with, through [hook]'s path. */
@@ -50,12 +68,6 @@ class AndroidLinks(private val log: Log) : Links {
                 "value2" of (intent?.data != null),
             )
         }
-
-    /** The referrer a Google Play install carried ([AndroidInstallReferrer]), raw: whether it is an invite is the core's. */
-    @PlatformEntry
-    fun deliverInstallReferrer(
-        referrer: String,
-    ) = deliver(LinkDelivery.InstallReferrer(INSTALL_REFERRER_HOOK, referrer))
 
     private fun deliver(delivery: LinkDelivery) {
         handlers.orNull("a link through ${delivery.hook}")?.onLink?.deliver(delivery)

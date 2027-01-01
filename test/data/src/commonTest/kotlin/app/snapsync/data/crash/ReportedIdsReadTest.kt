@@ -7,6 +7,7 @@ import app.snapsync.data.identity.DeviceIdentity
 import app.snapsync.data.membership.EVENT
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.membership.enrolled
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.mock.BuildInfoMock
 import app.snapsync.mock.DatabasesMock
@@ -42,7 +43,7 @@ class ReportedIdsReadTest {
 
     @Test
     fun `a membership that cannot be read names no event`() {
-        val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), legacy = null))
+        val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), NoLegacyCopy))
         val section = ReportedIdsRead(unreadable, device.identity, BuildInfoMock().port()).now().section()
         assertEquals("none", section["event"])
     }

@@ -128,11 +128,11 @@ class AppGraph(
      */
     val ownPhotos: OwnPhotos = OwnPhotos(
         gallery = ports.gallery,
-        walk = MemoizedWalk(GalleryWalk(ports.gallery, services.wallClock), ports.gallery, services.wallClock),
+        walk = MemoizedWalk(GalleryWalk(ports.gallery, services.shared.clock), ports.gallery, services.shared.clock),
         selection = selection,
         albums = DenylistedAlbums(ports.gallery),
-        clock = services.wallClock,
-        echoes = EchoSuppression(receiving.received, AssetMarks(services.sharedDatabase)),
+        clock = services.shared.clock,
+        echoes = EchoSuppression(receiving.received, AssetMarks(services.shared.records)),
     )
 
     /** The membership's use cases, queries and branch. */
@@ -203,7 +203,7 @@ class AppGraph(
     private val createEvent: CreateEvent =
         CreateEvent(
             EventCreation(backend.gateway, services.metaCipher),
-            NewEventKeys(services.eventKeyIds, ports.process.build),
+            NewEventKeys(services.shared.eventKeyIds, ports.process.build),
         )
 
     /** The transfer sessions' drain reports, which a relaunch for their events waits for. */
@@ -217,13 +217,13 @@ class AppGraph(
     val pushRegister: RegisterPush = RegisterPush(services.pushTokens, services.pushRecord, backend.push)
 
     /** Whether a silent push's wake joins the tail. */
-    val pushTail: PushTailLookup = PushTailLookup(services.membership)
+    val pushTail: PushTailLookup = PushTailLookup(services.shared.membership)
 
     /** The mobile-data choice's change, status and read. */
     val mobileData: MobileDataGraph = MobileDataGraph(services)
 
     /** What the screen reads of the joined event's key: whether it is held, and so the key its invite carries. */
-    val keyQuery: EventKeyQuery = EventKeyQuery(services.membership, services.eventKeyStore)
+    val keyQuery: EventKeyQuery = EventKeyQuery(services.shared.membership, services.shared.eventKeyStore)
 
     /** The join and settings surfaces' shareable count, a lookup the screen asks on the composition lane. */
     val shareableCount: ShareableCountLookup = ShareableCountLookup(ownPhotos, lane)
@@ -280,7 +280,10 @@ class AppGraph(
     /** Every report names the event and the device it is about: stood on the channel at launch and at every change. */
     val membershipChanged: OnMembershipChanged = OnMembershipChanged(
         runtime,
-        DescribeReporter(ReportedIdsRead(services.membership, services.deviceIdentity, process.build), started.crash),
+        DescribeReporter(
+            ReportedIdsRead(services.shared.membership, services.deviceIdentity, process.build),
+            started.crash,
+        ),
     )
 
     /** One selection-change emission → ONE read serving both the status total and the enqueue. */
@@ -297,7 +300,7 @@ class AppGraph(
         observation,
         backend.attestationStatus.tokenChanged,
         credentialChanged,
-        services.membership.changes,
+        services.shared.membership.changes,
         membershipChanged,
         SelectionSubscription(
             observation,

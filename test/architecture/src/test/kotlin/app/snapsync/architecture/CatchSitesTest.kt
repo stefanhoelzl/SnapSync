@@ -29,6 +29,8 @@ class CatchSitesTest {
         Regex("""catch\s*\(\s*\w+\s*:\s*(?:Throwable|Exception|RuntimeException)\s*\)"""),
         Regex("""\brunCatching\s*\{"""),
         Regex("""\bPlatformCalls\.attempt(?:Suspending)?\b"""),
+        // A scope's last resort takes whatever its coroutines threw.
+        Regex("""\bCoroutineExceptionHandler\s*\{"""),
     )
 
     /** Any `catch` clause, and the type it names — where typed catches are not a translation, they count too. */
@@ -61,6 +63,10 @@ class CatchSitesTest {
             "`isolated`: a step whose failure is reported and the run goes on",
         "/core/scheduling/src/commonMain/kotlin/app/snapsync/scheduling/SingleFlight.kt" to
             "a pass's end as a value for every waiter: its answer, its failure, or its cancellation",
+        "/core/scheduling/src/commonMain/kotlin/app/snapsync/scheduling/RootScopeFailures.kt" to
+            "the handler of a root's process scope, the parent of the runtime's",
+        "/core/presentation/src/commonMain/kotlin/app/snapsync/presentation/StatusContainerHost.kt" to
+            "the screen container's intents: Orbit ends the whole container on a throw no handler takes",
         "/adapter/ios/ext-safe/src/iosMain/kotlin/app/snapsync/objc/ObjCBoundary.kt" to
             "every Kotlin block and delegate method ObjC calls — nothing may unwind into ObjC frames",
         "/adapter/generic/app/src/commonMain/kotlin/app/snapsync/platform/Catching.kt" to

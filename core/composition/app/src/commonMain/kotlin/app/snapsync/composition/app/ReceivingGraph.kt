@@ -76,10 +76,10 @@ class ReceivingGraph(
     val file: DownloadDatabaseFile = DownloadDatabaseFile(ports.databases)
     private val staging: StagingArea = StagingArea(process.files)
     private val transfers: DownloadTransfers =
-        DownloadTransfers(ports.download, services.mobileData, backend.exchange, services.wallClock)
+        DownloadTransfers(ports.download, services.shared.mobileData, backend.exchange, services.shared.clock)
     private val store: DownloadStore = DownloadStore(file, staging, transfers)
     private val plans: ReceivingPlans = ReceivingPlans(store)
-    private val queue: ImportQueue = ImportQueue(store, services.wallClock)
+    private val queue: ImportQueue = ImportQueue(store, services.shared.clock)
     private val releases: ImportedReleases = ImportedReleases(store)
     private val recognitionRecords: RecognitionRecords = RecognitionRecords(store)
     private val cleanup: ReceivingCleanup = ReceivingCleanup(store)
@@ -96,20 +96,24 @@ class ReceivingGraph(
     /** The joined screen's download progress. */
     @OptIn(CompositionOnly::class)
     val progress: StateFlow<DownloadProgress> = SharedState(runtime).of(
-        ReceivingProgressQuery(counts, services.membership, foreground, file.changes).progress,
+        ReceivingProgressQuery(counts, services.shared.membership, foreground, file.changes).progress,
         DownloadProgress.UNREAD,
     )
 
-    private val opening: DownloadOpening =
-        DownloadOpening(services.membership, services.eventKeyStore, services.fileCipher, process.files)
-    private val union: EventUnion = EventUnion(backend.gateway, services.manifestRecord, services.servedNames)
+    private val opening: DownloadOpening = DownloadOpening(
+        services.shared.membership,
+        services.shared.eventKeyStore,
+        services.shared.fileCipher,
+        process.files,
+    )
+    private val union: EventUnion = EventUnion(backend.gateway, services.shared.manifestRecord, services.servedNames)
     private val marked: MarkedPhotos = MarkedPhotos(ports.gallery, selection)
     private val passes: RecognitionPasses = RecognitionPasses()
 
-    val receivingOf: ReceivingOf = ReceivingOf(services.eventKeyStore)
+    val receivingOf: ReceivingOf = ReceivingOf(services.shared.eventKeyStore)
     val plan: PlanReceiving =
-        PlanReceiving(plans, union, services.deviceIdentity, services.eventChecks, services.wallClock)
-    val planIfDue: PlanIfDue = PlanIfDue(services.eventChecks, services.wallClock)
+        PlanReceiving(plans, union, services.deviceIdentity, services.eventChecks, services.shared.clock)
+    val planIfDue: PlanIfDue = PlanIfDue(services.eventChecks, services.shared.clock)
     val stage: StageDownload = StageDownload(staging, opening)
     val record: RecordStaged = RecordStaged(queue, opening)
     val free: FreeTransfer = FreeTransfer(queue)
@@ -129,9 +133,9 @@ class ReceivingGraph(
         ReceivedReporting(backend.gateway, services.deviceIdentity),
         ReportedReceived(),
         DeliveredPhotos(store),
-        services.membership,
+        services.shared.membership,
     )
-    val reportDue: ReceivedReportDue = ReceivedReportDue(telling, services.wallClock)
+    val reportDue: ReceivedReportDue = ReceivedReportDue(telling, services.shared.clock)
     val reportPosition: ReportHeldPosition = ReportHeldPosition(telling)
     val reportFacts: ReportUntoldFacts = ReportUntoldFacts(telling)
     val reportAgain: ReportReceivingAgain = ReportReceivingAgain(telling)

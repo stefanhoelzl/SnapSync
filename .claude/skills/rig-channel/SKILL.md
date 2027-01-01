@@ -125,7 +125,7 @@ GET  /device                            what THIS host honours and refuses (= `r
 
 $R screen tap --intent '<UiIntent JSON>'   what a finger does — the ONE person verb, e.g. '{"type":"LeaveEvent"}'
 $R screen shown                            what the screen shows now
-$R host state                              the real UiState + readiness + download progress + build facts
+$R host state                              the UiState last shown (none yet: no screen) + readiness + download progress + build facts
 $R host logs [--process extension] [--bytes N]   a process's device log, BOTH processes (agents only — never a test)
 $R host disk [--depth 2] [--largest 20]    what the app's files take on the REAL disk, per container: `shared` (the App
                                            Group — iOS's "Documents & Data", not USB-pullable) and `app`. iOS only
@@ -147,7 +147,8 @@ method it cannot honour is **refused** (`rig` exit `3`, `refused: <service>.<met
 a success that did nothing. On this host an operator lever is honoured only for a system the adapter choice mocks
 (below) and refused, naming the real system, otherwise; on a device, the simulator-only upload-job verbs are refused too.
 
-**`host state` is the reduced state, not a mirror of it** — `UiState` is `@Serializable` where it is
+**`host state` is the reduced state the app last showed, not a mirror of it** (`ui: null` until a screen was built, as
+after a background launch: send `os foreground` first) — `UiState` is `@Serializable` where it is
 declared, so the encoder is compiler-generated. Beside it: download progress, **readiness** (derived from
 `ui`), the build facts (which backend this build points at), and the OS's own view of the extension
 registration. It carries **no ledger counts** any more (dropped in 11g2 with `permission`, `inviteUrl`,
@@ -356,7 +357,7 @@ $R screen tap --intent '{"type":"LeaveEvent"}'
 # ANY OTHER TAP: its UiIntent (ui/state's UiIntent.kt; each case's serial name is its type), e.g.
 # {"type":"RenameEvent","eventId":"…","name":"…"}, {"type":"ConfirmSwitch"}, {"type":"RetryLoad"}, {"type":"RetryJoin"},
 # {"type":"MobileData","to":"OFF"}  (the device's choice, as the menu's switch flips it; UiState.mobileData reads it),
-# {"type":"SendDiagnostics","note":"…","screen":"rig"}  (a rig build carries no DSN: it SAVES Documents/diagnostic-report.json).
+# {"type":"SendDiagnostics","note":"…"}  (a rig build carries no DSN: it SAVES Documents/diagnostic-report.json).
 # A tap that hands the person to the platform's own UI — {"type":"ShareInvite"}, {"type":"OpenSettings"},
 # {"type":"ChoosePhotos"}, {"type":"OpenLink","link":"PRIVACY_POLICY"}, {"type":"RequestPermission"} — is a real tap on a
 # device: the share sheet, Settings or the picker appear, and only a finger brings the person back. The JVM host's
@@ -690,8 +691,8 @@ curl -s localhost:<port>/device            # honoured + refused (reasons) for TH
     awaited with `--await-release` answers `atRelease` — the files staged and the upload session's handbacks as read
     at the release.
   - `host relaunch [--scene false]` (JVM host only) — process death and a cold launch; `--scene false` a cold
-    background launch: no screen is built. Read only the OS's reads until an `os foreground`: `host state` and a tap
-    read the screen and would assemble it.
+    background launch: no screen is built. Until an `os foreground`, `host state` answers `ui: null` (no screen yet) — it assembles
+    none — and only a tap would.
   - `host reinstall` (JVM host only) — delete the app and launch it again: files, databases and user defaults gone;
     Keychain, photo library and backend kept.
 - The **operator levers** (on the app host, only for the systems its adapter choice mocks): the transfers' — the

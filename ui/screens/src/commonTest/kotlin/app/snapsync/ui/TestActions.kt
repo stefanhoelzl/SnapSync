@@ -27,7 +27,7 @@ internal fun testActions(
     onOpenStore: () -> Unit = {},
     onRetryMembershipRead: () -> Unit = {},
     participation: ParticipationActions = testParticipationActions(),
-    onSendDiagnostics: (note: String, screen: String) -> Unit = { _, _ -> },
+    onSendDiagnostics: (note: String) -> Unit = {},
     menu: MenuActions = testMenuActions(onSendDiagnostics = onSendDiagnostics),
 ) = StatusActions(
     join,
@@ -63,7 +63,7 @@ internal fun testRangeGestures() = RangeGestures(
 )
 
 internal fun testMenuActions(
-    onSendDiagnostics: (note: String, screen: String) -> Unit = { _, _ -> },
+    onSendDiagnostics: (note: String) -> Unit = {},
     onMenuOpen: () -> Unit = {},
     onMenuDismiss: () -> Unit = {},
     onReportBug: () -> Unit = {},

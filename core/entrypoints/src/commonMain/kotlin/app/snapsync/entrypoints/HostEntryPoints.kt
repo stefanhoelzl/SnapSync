@@ -10,6 +10,7 @@ import app.snapsync.data.network.NetworkStatus
 import app.snapsync.data.process.BuildRead
 import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.data.sharing.SelectionState
+import app.snapsync.data.time.WallClock
 import app.snapsync.data.upload.TransferHold
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.membership.MembershipRead
@@ -29,6 +30,7 @@ import app.snapsync.presentation.UserCommands
 import app.snapsync.query.ScreenLookup
 import app.snapsync.query.membership.JoinDetails
 import app.snapsync.query.sharing.PhotoGrantQuery
+import app.snapsync.query.time.WallClockInstant
 import app.snapsync.scheduling.Observation
 import app.snapsync.scheduling.ScreenDisplay
 import app.snapsync.scheduling.SettledWatch
@@ -75,15 +77,15 @@ class AssembleHost(
 
 /**
  * **The subscriptions only a person's start installs** — never a cold background wake's: the launch reconcile, then
- * the grant's real changes (the value the launch reconciled against is no change, and one that lands during the launch
- * reconcile is still delivered); the event album following the grant; and the process's one adjudication of what a
- * dead process's imports left, once the presence source can answer — ordered here, after the subscriptions, rather
- * than left to a caller to sequence.
+ * the grant's real changes, to the uploaders and to what is received (the value the launch reconciled against is no
+ * change, and one that lands during the launch reconcile is still delivered); the event album following the
+ * grant; and the process's one adjudication of what a dead process's imports left, once the presence source can
+ * answer — ordered here, after the subscriptions, rather than left to a caller to sequence.
  */
 class PermissionSubscriptions(
     private val observation: Observation,
     private val grants: PhotoGrantQuery,
-    private val uploaderChange: Inbound<UploaderChange, Unit>,
+    private val uploaderChange: Background<UploaderChange>,
     private val grantChanged: Background<PhotoGrant>,
     private val accessChanges: PhotoAccessChanges,
     private val onAccessChanged: Background<AccessChange>,
@@ -93,9 +95,8 @@ class PermissionSubscriptions(
 ) {
     @CompositionOnly
     fun install() {
-        val changes = grants.changesSinceLaunch()
-        uploaderChange.deliver(UploaderChange.LAUNCH)
-        observation.follow(changes, grantChanged)
+        observation.follow(grants.changesSinceLaunch(), grantChanged)
+        observation.follow(grants.uploaderChanges(), uploaderChange)
         observation.follow(accessChanges.changes, onAccessChanged)
         observation.follow(selection.answerableOnce(library.access()), selectionAnswerable)
     }
@@ -119,24 +120,27 @@ class NetworkSubscriptions(
     }
 }
 
-/** What the status host is built from, but its build facts: the screen's reads, lookups, door, formatter and lanes. */
+/** What the status host is built from, but its build facts: the screen's reads, lookups, door, clock and lanes. */
 class HostParts(
     private val queries: ScreenQueries,
     private val shareableCount: ScreenLookup<CaptureRange, Int?>,
     private val joinDetails: ScreenLookup<InviteLink, JoinDetails>,
     private val commands: UserCommands,
-    private val cutoffFormatter: CutoffFormatter,
+    private val clock: WallClock,
     private val scope: CoroutineScope,
     private val reduction: CoroutineDispatcher,
 ) {
-    /** The one status host over [facts]. */
+    /**
+     * The one status host over [facts], with the process's one cutoff formatter: the device's zone is read once, here —
+     * a formatter whose zone moved under a running screen would render one capture date two ways.
+     */
     fun host(facts: BuildFacts): StatusContainerHost = StatusContainerHost(
         queries = queries,
         shareableCount = shareableCount,
         joinDetails = joinDetails,
         commands = commands,
         facts = facts,
-        cutoffFormatter = cutoffFormatter,
+        cutoffFormatter = CutoffFormatter(WallClockInstant(clock), clock.zone()),
         scope = scope,
         reduction = reduction,
     )

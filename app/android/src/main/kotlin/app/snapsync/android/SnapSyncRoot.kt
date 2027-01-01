@@ -34,8 +34,6 @@ import app.snapsync.android.work.AndroidWake
 import app.snapsync.annotations.PlatformEntry
 import app.snapsync.composition.app.AppDevicePorts
 import app.snapsync.composition.app.AppGraph
-import app.snapsync.composition.app.ComposedApp
-import app.snapsync.composition.app.ScreenClockGraph
 import app.snapsync.composition.app.composeApp
 import app.snapsync.composition.process.ProcessPorts
 import app.snapsync.dates.DateLocales
@@ -43,8 +41,6 @@ import app.snapsync.http.KtorHttpTransport
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.metrics.NoProcessMetrics
-import app.snapsync.presentation.CutoffFormatter
-import app.snapsync.presentation.StatusContainerHost
 import app.snapsync.scheduling.RootScopeFailures
 import app.snapsync.sentry.SentryCrashReporter
 import app.snapsync.time.SystemClock
@@ -73,7 +69,7 @@ class SnapSyncRoot(internal val application: Application) {
     internal val lifecycle: AndroidLifecycle by lazy { AndroidLifecycle() }
 
     /** The links the activity is opened with. `internal` so the activity, and a rig build's `os` service, deliver them. */
-    internal val links: AndroidLinks by lazy { AndroidLinks(log) }
+    internal val links: AndroidLinks by lazy { AndroidLinks(application, log) }
 
     /** The screen an activity pulls. */
     internal val ui: AndroidUi by lazy { AndroidUi(screenDates, log) }
@@ -81,14 +77,6 @@ class SnapSyncRoot(internal val application: Application) {
     /** The process's date formatting as the screen renders through it — over the `DateFormatting` port. */
     private val screenDates: ScreenDates by lazy {
         ScreenDates { tag -> DateFormatter(DateLocales.forScreen(ports.dateFormatting.value, tag)::format) }
-    }
-
-    /**
-     * The process's ONE cutoff formatter: the zone read once from the process's clock; the
-     * status host reduces with it and the screen renders with it.
-     */
-    private val cutoffFormatter: CutoffFormatter by lazy {
-        ScreenClockGraph(ports.clock.value, ports.clock.value.timeZone()).formatter
     }
 
     /**
@@ -145,7 +133,7 @@ class SnapSyncRoot(internal val application: Application) {
     )
 
     /** The adapters that differ between a production and a rig build, chosen at BUILD time. */
-    private val adapters: PlatformAdapters = platformAdapters(this, real)
+    private val adapters: PlatformAdapters = platformAdapters(real)
 
     private val ports: AppDevicePorts get() = adapters.ports
 
@@ -178,36 +166,19 @@ class SnapSyncRoot(internal val application: Application) {
     // The app-scope error boundary (`RootScopeFailures`). The main lane: the composition's, as on iOS.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + RootScopeFailures())
 
-    /** The core AND the status host over it, from the shared host composition. */
-    private val composed: ComposedApp by lazy {
+    /**
+     * The composed core. `internal` for a rig build's channel, which reaches it as a thunk. The status host is not on
+     * it: only a foreground, a live screen or a tap assembles one.
+     */
+    internal val app: AppGraph by lazy {
         composeApp(
             scope = scope,
             lane = Dispatchers.Main,
             // The CPU lane: presentation reduces on the platform's pool, off the composition lane.
             reduction = Dispatchers.Default,
-            cutoffFormatter = cutoffFormatter,
             // The app's uploader transport is the only uploader Android has (no OS-driven tier).
             ports = ports.appPorts(processPorts, adapters.ui.value),
         ).also { adapters.bootLines.forEach { line -> log.unlabelled.i("boot", "line" of line) } }
-    }
-
-    /** The composed core. `internal` for a rig build's channel, which reaches it as a thunk. */
-    internal val app: AppGraph get() = composed.core
-
-    /** The status host, assembled on first touch. `internal` for a rig build's channel. */
-    internal val host: StatusContainerHost get() = composed.host
-
-    /** Asked at most once per process — the lazy is the once — from the first screen's creation. */
-    private val installReferrer: Unit by lazy { adapters.installReferrer() }
-
-    /**
-     * **A screen was created** — called by the activity's `onCreate`. The first one in this process asks Play for the
-     * invite the installation carried: from a screen, so a background start (a push, a work) never consumes it with
-     * nothing to open the join screen on.
-     */
-    @PlatformEntry
-    fun onScreenCreated() {
-        installReferrer
     }
 
     /**
@@ -216,8 +187,8 @@ class SnapSyncRoot(internal val application: Application) {
      */
     @PlatformEntry
     fun onLaunch() {
-        composed
-        adapters.afterLaunch()
+        app
+        adapters.afterLaunch(this)
         log.unlabelled.i("onLaunch")
     }
 }

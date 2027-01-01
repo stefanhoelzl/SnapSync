@@ -327,8 +327,9 @@ Where bindings live: beside their implementations.
 - The install referrer on Android (the invite a Play install carried, capability `invite-link`): which referrers are an
   invite is pure and runs on the JVM (`EventLinkTest`, `inviteLinkFromInstallReferrer`); the once-per-install
   bookkeeping runs on `ANDROID_EMU` over a scripted Play answer behind the reader's internal `ReferrerSource` seam and
-  the real `SharedPreferences` (`AndroidInstallReferrerTest`). It is no port and has no contract — the Links port's
-  promise is unchanged. What the real Play client answers on a Play-installed build is reachable only once the listing
+  the real `SharedPreferences` (`AndroidInstallReferrerTest`). The reader is a part of the Links
+  adapter, which asks it once per process, as the first screen is created; that the referrer arrives is the Links
+  contract's (`AndroidLinksContractTest`). What the real Play client answers on a Play-installed build is reachable only once the listing
   is public (production launch), and is checked then by hand.
 - The legacy copy's and the stores' suites — their rules, their migrations (each entered at its version through the
   `Databases` port, so the service's own open runs the chain) and their answers to every port failure:
@@ -811,7 +812,9 @@ no named command on the host: a form a person fills in several taps is those tap
 a journey and a script tap the same sequences. Only `reconfigure` waits between taps — for the settings to be on screen,
 as a person waits — and the caller says how: on the world's events in a behaviour, by polling the state elsewhere.
 
-**The state read is narrow** (`host.state()`, `RigState`): the reduced `UiState`, the readiness derived from it, the
+**The state read is narrow** (`host.state()`, `RigState`): the `UiState` the app last showed — none until a screen was
+built, and reading it builds none, so after a cold background launch a caller sends `os.foreground()` first — the
+readiness derived from it, the
 download progress read-model, the build's facts and the OS's extension answer. It reads nothing of its own: the screen
 follows the stores while the app is in front, as on the phone, so its counts move then and stand still while the app is
 away. It reports no ledger count: the ledger is the app's own bookkeeping, and bytes that landed — the app away

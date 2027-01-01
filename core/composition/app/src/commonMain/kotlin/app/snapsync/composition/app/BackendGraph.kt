@@ -53,7 +53,7 @@ class BackendGraph(ports: AppPorts, process: ProcessGraph, services: ServicesGra
         IdentityContext(services.deviceIdentity),
         AccessContext(GrantRead(ports.gallery.grant)),
         NetworkContext(NetworkReadings(ports.network)),
-        MobileDataContext(services.mobileData),
+        MobileDataContext(services.shared.mobileData),
         ConditionsContext(ports.deviceConditions, process.clock),
     )
 
@@ -63,7 +63,7 @@ class BackendGraph(ports: AppPorts, process: ProcessGraph, services: ServicesGra
 
     /** The bearer token EVERY backend call carries, kept alive and recovered when the backend rejects it. */
     val attestation: AttestingCredential = AttestingCredential(
-        store = services.credentials,
+        store = services.shared.credentials,
         issuer = AttestationIssuer(ports.integrity, exchange),
         identity = services.deviceIdentity,
         clock = process.clock,

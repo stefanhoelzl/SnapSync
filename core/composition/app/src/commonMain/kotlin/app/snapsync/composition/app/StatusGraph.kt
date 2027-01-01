@@ -38,15 +38,15 @@ class StatusGraph(
     val admitted: AdmittedPhotos = uploader.layers.admitted
 
     /** The count of the total, a step of the opening, a join, a settings change and a selection change. */
-    val count: CountOwnPhotos = CountOwnPhotos(services.membership, receiving.received, ownPhotos, admitted)
+    val count: CountOwnPhotos = CountOwnPhotos(services.shared.membership, receiving.received, ownPhotos, admitted)
 
     /** How far the member's photos are shared. */
     @OptIn(CompositionOnly::class)
     val sharing: StateFlow<SharingProgressRead> = SharedState(runtime).of(
         SharingProgressQuery(
             foreground,
-            services.sharedDatabase.changes,
-            services.membership,
+            services.shared.records.changes,
+            services.shared.membership,
             uploader.progress,
             admitted,
         ).progress,
@@ -54,14 +54,14 @@ class StatusGraph(
     )
 
     /** The app's stores, as the `Databases` port names them when the upload extension committed to one. */
-    val changedElsewhere: ChangedElsewhere = ChangedElsewhere(services.sharedDatabase, receiving.file)
+    val changedElsewhere: ChangedElsewhere = ChangedElsewhere(services.shared.records, receiving.file)
 }
 
 /** The mobile-data choice's layers: the change the menu's switch runs, the status it is answered on, and the read. */
 class MobileDataGraph(services: ServicesGraph) {
     val statuses: MobileDataStatuses = MobileDataStatuses()
-    val set: SetMobileData = SetMobileData(services.mobileData)
-    val query: MobileDataQuery = StoredMobileDataQuery(services.mobileData, statuses)
+    val set: SetMobileData = SetMobileData(services.shared.mobileData)
+    val query: MobileDataQuery = StoredMobileDataQuery(services.shared.mobileData, statuses)
 }
 
 /**

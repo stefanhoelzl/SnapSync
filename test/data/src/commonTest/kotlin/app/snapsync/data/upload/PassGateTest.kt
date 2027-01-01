@@ -6,6 +6,7 @@ import app.snapsync.data.receiving.ReceivedRead
 import app.snapsync.data.receiving.ReceivedReadiness
 import app.snapsync.data.receiving.RecognitionRead
 import app.snapsync.data.sharing.Library
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.receiving.MintsRecognised
@@ -78,7 +79,7 @@ class PassGateTest {
     fun `records still in their legacy home pause the pass before anything is read`() = runTest {
         assertEquals(
             UploadGate.Paused(UploadPause.LEGACY_RECORDS),
-            gate(SharedDatabase(world.databases.port(), null)).read(),
+            gate(SharedDatabase(world.databases.port(), NoLegacyCopy)).read(),
         )
         assertEquals(emptyList(), received.asked)
     }

@@ -9,6 +9,7 @@ import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.membership.active
 import app.snapsync.data.membership.enrolled
 import app.snapsync.data.membership.name
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.KeyPresence
@@ -56,7 +57,7 @@ class EventKeyQueryTest {
         val query = EventKeyQuery(device.membership, keys)
         assertEquals(KeyPresence.NotNeeded, query.presence.value)
         assertNull(query.invite(), "no membership, no invite")
-        val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), legacy = null))
+        val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), NoLegacyCopy))
         assertIs<MembershipRead.Unavailable>(unreadable.state.value)
         assertEquals(KeyPresence.NotNeeded, EventKeyQuery(unreadable, keys).presence.value)
     }

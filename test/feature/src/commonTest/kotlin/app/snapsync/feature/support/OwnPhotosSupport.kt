@@ -9,6 +9,7 @@ import app.snapsync.data.sharing.GalleryWalk
 import app.snapsync.data.sharing.OwnPhotos
 import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.data.sharing.SelectionState
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.time.WallClock
 import app.snapsync.domain.asset.AssetId
@@ -121,7 +122,7 @@ class OwnLibrary(
     private val wallClock = WallClock(clock)
 
     /** The mark record the photos read names into. */
-    val marks = AssetMarks(SharedDatabase(DatabasesMock().port(), legacy = null))
+    val marks = AssetMarks(SharedDatabase(DatabasesMock().port(), NoLegacyCopy))
     val photos = ownPhotos(gallery)
 
     private fun ownPhotos(port: GalleryReader) =

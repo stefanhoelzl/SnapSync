@@ -37,7 +37,7 @@ interface LegacyCopy {
 }
 
 /** The extension's, which never copies a legacy home: it only asks the database whether the app has. */
-private object NoLegacy : LegacyCopy {
+object NoLegacyCopy : LegacyCopy {
     override fun copyInto(db: OwnedDatabase.Opened<LedgerDatabase>): DbResult<Unit> = DbResult.Ok(Unit)
 }
 
@@ -60,15 +60,15 @@ sealed interface SharedRecordsReadiness {
  * over it shares one open, and one consistency domain — SQLite's transactions — covers them all.
  *
  * Opened on first use and kept only once open ([OwnedDatabase]). [legacy] is the app's one-time copy of the records'
- * older homes (files and Preferences keys), run once per process right after the open; the extension passes none and
- * only asks [readiness] — it never reads a legacy file.
+ * older homes (files and Preferences keys), run once per process right after the open; the extension passes
+ * [NoLegacyCopy] and only asks [readiness] — it never reads a legacy file.
  */
-class SharedDatabase(databases: Databases, legacy: LegacyCopy?) {
+class SharedDatabase(databases: Databases, legacy: LegacyCopy) {
     private val owned = object : OwnedDatabase<LedgerDatabase>(databases, LEDGER_DB_NAME, LedgerDatabase.Schema) {
         override fun over(driver: SqlDriver) = sharedDatabaseOver(driver)
 
         override fun prepared(database: Opened<LedgerDatabase>): DbResult<Unit> =
-            (legacy ?: NoLegacy).copyInto(database)
+            legacy.copyInto(database)
     }
 
     /** Runs [statements] on the database: a failed open or a failed statement is [DbResult.Failed]. */

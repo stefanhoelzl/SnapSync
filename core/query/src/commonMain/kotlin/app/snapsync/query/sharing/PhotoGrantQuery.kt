@@ -2,9 +2,12 @@ package app.snapsync.query.sharing
 
 import app.snapsync.data.gallery.PhotoGrants
 import app.snapsync.domain.sharing.PhotoGrant
+import app.snapsync.domain.upload.UploaderChange
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 /**
  * The photo-library grant, as the core follows it. The grant is the platform's and arrives through the gallery port,
@@ -23,4 +26,12 @@ class PhotoGrantQuery(grants: PhotoGrants) {
         val atLaunch = state.value
         return state.dropWhile { it == atLaunch }
     }
+
+    /**
+     * What the uploaders follow: the launch, once, and then every real change of the grant since ([changesSinceLaunch])
+     * — never the grant's replayed value. The value the launch reconciles against is not a change, and taking it for
+     * one would force the extension's re-registration — wiping its in-flight jobs — on every launch.
+     */
+    fun uploaderChanges(): Flow<UploaderChange> =
+        changesSinceLaunch().map { UploaderChange.GRANT_CHANGED }.onStart { emit(UploaderChange.LAUNCH) }
 }

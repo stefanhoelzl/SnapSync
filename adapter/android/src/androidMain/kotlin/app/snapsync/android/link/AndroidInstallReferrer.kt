@@ -12,7 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * The invite a Google Play install carried, opened ONCE per installation. The event page's
  * Play button hands Play the invite's fragment payload as the install referrer; on the app's first foreground start
- * this reader asks Play for it and hands it to [links] raw. Whether it carries an invite — the event page's install
+ * this reader asks Play for it and hands it over raw. Whether it carries an invite — the event page's install
  * does, an ORGANIC one does not — and what opening one does, is the core's.
  *
  * **At most once.** Play answers the same referrer for 90 days after the install, so a small record of its own
@@ -26,30 +26,28 @@ import java.util.concurrent.atomic.AtomicBoolean
  * never will. A Play service that is busy, disconnects or refuses ([ReferrerAnswer.TryLater]) is not, so the next
  * foreground start asks again.
  *
- * Asked only from a FOREGROUND start (the root calls [deliverOnce] as the activity is created), so the invite is never
- * consumed by a background start with no screen to open the join screen on. Decision record:
+ * Asked only from a FOREGROUND start ([AndroidLinks] calls [deliverOnce] as the first screen is created), so the invite
+ * is never consumed by a background start with no screen to open the join screen on. Decision record:
  * `changes/archive/2026-10-01-play-badge-and-install-referrer`, D5.
  */
-class AndroidInstallReferrer internal constructor(
+internal class AndroidInstallReferrer(
     private val record: SharedPreferences,
     private val source: ReferrerSource,
-    private val links: AndroidLinks,
     private val log: Log,
 ) {
-    constructor(context: Context, links: AndroidLinks, log: Log) : this(
+    constructor(context: Context, log: Log) : this(
         record = context.getSharedPreferences(RECORD_FILE, Context.MODE_PRIVATE),
         source = PlayReferrerSource(context),
-        links = links,
         log = log,
     )
 
-    /** Asks Play once, unless an earlier start already handled this installation's referrer. */
-    fun deliverOnce() {
+    /** Asks Play once, and hands [deliver] its answer — unless an earlier start already handled this installation's. */
+    fun deliverOnce(deliver: (referrer: String) -> Unit) {
         if (record.getBoolean(HANDLED, false)) return
         source.read { answer ->
             when (answer) {
                 is ReferrerAnswer.Referrer -> {
-                    links.deliverInstallReferrer(answer.value)
+                    deliver(answer.value)
                     markHandled()
                 }
                 ReferrerAnswer.NeverAvailable -> {

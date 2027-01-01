@@ -80,7 +80,7 @@ object UiIntents {
             UiIntent.RetryMembershipRead -> retry.onRetry()
             UiIntent.CancelJoin -> onCancelJoin()
             UiIntent.CancelSwitch -> onCancelSwitch()
-            is UiIntent.SendDiagnostics -> onSendDiagnostics(intent.note, intent.screen)
+            is UiIntent.SendDiagnostics -> onSendDiagnostics(intent.note)
         }
     }
 }

@@ -6,6 +6,7 @@ import app.snapsync.data.membership.EVENT
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.membership.active
 import app.snapsync.data.membership.enrolled
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.domain.asset.FileBinding
 import app.snapsync.domain.asset.ResourceRole
@@ -174,7 +175,7 @@ class DownloadOpeningTest {
             open(Landing.Sealed("staged/p.sealed", "staged/p")),
             "nothing there any more",
         )
-        val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), legacy = null))
+        val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), NoLegacyCopy))
         assertIs<Landing.Plain>(
             DownloadOpening(unreadable, keys, cipher, files).landing("x"),
             "a membership that cannot be read",

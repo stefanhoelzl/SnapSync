@@ -18,8 +18,6 @@ import app.snapsync.ui.resources.Res
 import app.snapsync.ui.resources.cancel
 import app.snapsync.ui.resources.report_send
 import app.snapsync.ui.resources.save
-import app.snapsync.ui.state.JoinPhase
-import app.snapsync.ui.state.JoinStage
 import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.MintsShownInvite
 import app.snapsync.ui.state.Overlays
@@ -66,7 +64,7 @@ class DiagnosticDumpGestureTest {
             TestStatusScreen(
                 UiState(createLayer()),
                 actions = testActions(
-                    onSendDiagnostics = { _, _ -> },
+                    onSendDiagnostics = {},
                     surfaces = testSurfaceActions(onReportBugOpen = { opened++ }),
                 ),
             )
@@ -97,7 +95,7 @@ class DiagnosticDumpGestureTest {
             TestStatusScreen(
                 joinedWith(SyncHealth.InSync),
                 actions = testActions(
-                    onSendDiagnostics = { _, _ -> },
+                    onSendDiagnostics = {},
                     surfaces = testSurfaceActions(onReportBugOpen = { opened++ }),
                 ),
             )
@@ -119,7 +117,7 @@ class DiagnosticDumpGestureTest {
         setContent {
             TestStatusScreen(
                 reporting(createLayer()),
-                actions = testActions(onSendDiagnostics = { _, _ -> sent++ }),
+                actions = testActions(onSendDiagnostics = { sent++ }),
             )
         }
 
@@ -141,7 +139,7 @@ class DiagnosticDumpGestureTest {
         setContent {
             TestStatusScreen(
                 reporting(createLayer()),
-                actions = testActions(onSendDiagnostics = { _, _ -> sent++ }),
+                actions = testActions(onSendDiagnostics = { sent++ }),
             )
         }
 
@@ -153,13 +151,13 @@ class DiagnosticDumpGestureTest {
 
     @Test
     fun `sending fires the command once with the trimmed description`() = runComposeUiTest {
-        val sent = mutableListOf<Pair<String, String>>()
+        val sent = mutableListOf<String>()
         var dismissed = 0
         setContent {
             TestStatusScreen(
                 reporting(createLayer()),
                 actions = testActions(
-                    onSendDiagnostics = { note, screen -> sent += note to screen },
+                    onSendDiagnostics = { note -> sent += note },
                     surfaces = testSurfaceActions(onReportBugDismiss = { dismissed++ }),
                 ),
             )
@@ -169,9 +167,9 @@ class DiagnosticDumpGestureTest {
         onNodeWithText(str(Res.string.report_send)).performClick()
 
         assertEquals(
-            listOf("photos stopped arriving" to "CreateEvent"),
+            listOf("photos stopped arriving"),
             sent,
-            "one report, trimmed, labelled with the surface it was written from",
+            "one report, trimmed",
         )
         assertEquals(1, dismissed, "sending also asks for the sheet to close")
     }
@@ -184,7 +182,7 @@ class DiagnosticDumpGestureTest {
             TestStatusScreen(
                 reporting(createLayer()),
                 actions = testActions(
-                    onSendDiagnostics = { _, _ -> sent++ },
+                    onSendDiagnostics = { sent++ },
                     surfaces = testSurfaceActions(onReportBugDismiss = { dismissed++ }),
                 ),
             )
@@ -208,7 +206,7 @@ class DiagnosticDumpGestureTest {
         setContent {
             TestStatusScreen(
                 reporting(createLayer()).copy(reportDestination = ReportTarget.THIS_DEVICE),
-                actions = testActions(onSendDiagnostics = { note, _ -> saved += note }),
+                actions = testActions(onSendDiagnostics = { note -> saved += note }),
             )
         }
         onNodeWithText(str(Res.string.save)).assertIsNotEnabled()
@@ -230,7 +228,7 @@ class DiagnosticDumpGestureTest {
         setContent {
             TestStatusScreen(
                 reporting(createLayer()).copy(reportDestination = ReportTarget.THIS_DEVICE),
-                actions = testActions(onSendDiagnostics = { note, _ -> saved += note }),
+                actions = testActions(onSendDiagnostics = { note -> saved += note }),
             )
         }
 
@@ -243,31 +241,6 @@ class DiagnosticDumpGestureTest {
     }
 
     @Test
-    fun `the label names the join phase and not just the screen`() = runComposeUiTest {
-        // A gate stuck on a failed load is a different report from one parked on Ready, and neither
-        // distinction reaches a log line — the join phase is screen state.
-        val sent = mutableListOf<String>()
-        setContent {
-            TestStatusScreen(
-                reporting(
-                    Layer.JoiningEvent(
-                        "11111111-2222-4333-8444-555555555555",
-                        JoinStage.Unloaded(JoinPhase.LoadFailed),
-                    ),
-                ),
-                actions = testActions(
-                    onSendDiagnostics = { _, screen -> sent += screen },
-                ),
-            )
-        }
-
-        onNodeWithText(placeholder).performTextInput("gate is stuck")
-        onNodeWithText(str(Res.string.report_send)).performClick()
-
-        assertEquals(listOf("JoiningEvent:LoadFailed"), sent)
-    }
-
-    @Test
     fun `the app-name label exposes no click action to accessibility`() = runComposeUiTest {
         // The gesture is a raw pointer input on purpose. `combinedClickable` would publish an
         // OnClick semantics action and a ripple — which is exactly what makes a control read as a
@@ -275,7 +248,7 @@ class DiagnosticDumpGestureTest {
         setContent {
             TestStatusScreen(
                 UiState(createLayer()),
-                actions = testActions(onSendDiagnostics = { _, _ -> }),
+                actions = testActions(onSendDiagnostics = {}),
             )
         }
 
@@ -297,7 +270,7 @@ class DiagnosticDumpGestureTest {
             TestStatusScreen(
                 reportingOver(joinedWith(SyncHealth.InSync)),
                 actions = testActions(
-                    onSendDiagnostics = { _, _ -> },
+                    onSendDiagnostics = {},
                 ),
             )
         }
@@ -333,4 +306,4 @@ private fun reporting(layer: Layer) = UiState(layer, Overlays(reportingBug = tru
 private fun reportingOver(state: UiState) = state.copy(overlays = Overlays(reportingBug = true))
 
 /** Diagnostics wired to a no-op, for the tests that only care that the sheet renders. */
-private fun diagnosticsActions() = testActions(onSendDiagnostics = { _, _ -> })
+private fun diagnosticsActions() = testActions(onSendDiagnostics = {})

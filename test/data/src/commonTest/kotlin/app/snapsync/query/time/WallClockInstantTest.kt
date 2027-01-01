@@ -2,6 +2,7 @@ package app.snapsync.query.time
 
 import app.snapsync.data.time.WallClock
 import app.snapsync.mock.fixedClock
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -13,5 +14,11 @@ class WallClockInstantTest {
         val at = Instant.parse("2026-07-09T12:00:00.250Z")
 
         assertEquals(at, WallClockInstant(WallClock(fixedClock(at))).now())
+    }
+
+    @Test
+    fun `the zone is the one the device is set to`() {
+        val vienna = TimeZone.of("Europe/Vienna")
+        assertEquals(vienna, WallClock(fixedClock(Instant.DISTANT_PAST, vienna)).zone())
     }
 }

@@ -29,10 +29,8 @@ import app.snapsync.ui.resources.switch_title
 import app.snapsync.ui.state.AlbumHolds
 import app.snapsync.ui.state.JoinPhase
 import app.snapsync.ui.state.JoinedSurface
-import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.PendingSwitch
 import app.snapsync.ui.state.ServiceNotice
-import app.snapsync.ui.state.UiState
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -95,36 +93,6 @@ internal fun ReconfigureSheet(
 
 /** The answers to the settings' "Stop sharing these photos?". */
 class WithdrawalActions(val onStopSharing: () -> Unit, val onKeepSharing: () -> Unit)
-
-/**
- * What the operator was looking at when they wrote a report.
- *
- * It is derived **here** rather than in the container because the two surfaces worth naming are
- * screen-local: the reconfigure surface and, over the joined layer, a pending switch. Both are Compose
- * state that touches no port by design, so they appear in no log line, no ledger row, and nowhere in
- * `UiState` a container could read — this label is the only route by which they reach a report.
- *
- * Deliberately coarse: a surface name, plus the join phase where there is one (a gate stuck on
- * `LoadFailed` is a different report from one parked on `Ready`). It carries no event id or user data —
- * those are already in the state section, in a field that says what they are.
- */
-// A label for the report's reader, never shown on a screen: it names code, so it is not translated.
-@Suppress("HardCodedUiText")
-internal fun screenLabel(state: UiState): String {
-    val layer = state.layer
-    if (layer is Layer.Joined && layer.surface is JoinedSurface.Reconfigure) return "Reconfigure"
-    return when (layer) {
-        is Layer.JoiningEvent -> "JoiningEvent:${layer.phase.screenName}"
-        is Layer.Joined -> when (val switch = layer.pendingSwitch) {
-            null -> "Joined"
-            else -> "Switch:${switch.phase.screenName}"
-        }
-        is Layer.CreateEvent -> "CreateEvent"
-        Layer.CreatingEvent -> "CreatingEvent"
-        is Layer.UpdateRequired -> "UpdateRequired"
-        is Layer.MembershipUnreadable -> "MembershipUnreadable"
-    }
-}
 
 /**
  * The switch confirmation (a different event scanned while joined) — the leave-style dialog. Its confirm

@@ -87,7 +87,8 @@ class WorkGraph(
     private val uploadOwn: UploadOwn =
         UploadOwn(membership.query, uploader.returnLost, topUp, walkAndPublish, grant)
 
-    val prelude: Prelude = Prelude(services.membership, services.eventKeyStore, backend.refreshAttestation)
+    val prelude: Prelude =
+        Prelude(services.shared.membership, services.shared.eventKeyStore, backend.refreshAttestation)
 
     /** A recognition pass before a drain imports, or once a grant became usable. */
     private val recognitionBeforeImporting: Recognition = Recognition(
@@ -166,7 +167,7 @@ class WorkGraph(
         stateRefresh,
         SweepLeftovers(
             membership.branch,
-            services.eventKeyStore,
+            services.shared.eventKeyStore,
             receiving.stop,
             uploader.stop,
             services.membershipChange,
@@ -176,8 +177,8 @@ class WorkGraph(
     /** A staging recorded in a running process asks for the import, then tells what it added. */
     val downloadStaged: OnDownloadStaged = OnDownloadStaged(importReceived, receivedReport)
 
-    /** The photo grant changed after the launch: the uploads follow it, and the received photos are recognised. */
-    val grantChanged: OnGrantChanged = OnGrantChanged(runtime, uploaderChange, recognitionBeforeImporting, status.count)
+    /** The photo grant changed after the launch: the received photos are recognised, and the total counted. */
+    val grantChanged: OnGrantChanged = OnGrantChanged(runtime, recognitionBeforeImporting, status.count)
 
     /** The process's one recovery of what a dead process's imports left, once the grant can be read. */
     val selectionAnswerable: OnSelectionAnswerable =
@@ -196,7 +197,7 @@ class WorkGraph(
         runtime,
         membership.enroll,
         Enrolling(
-            services.eventKeyStore,
+            services.shared.eventKeyStore,
             membership.enroll,
             Joining(
                 services.membershipChange,
@@ -226,7 +227,7 @@ class WorkGraph(
         runtime,
         receivedReport,
         membership.leave,
-        Leaving(uploader.stop, receiving.stop, services.eventKeyStore, membership.deliver),
+        Leaving(uploader.stop, receiving.stop, services.shared.eventKeyStore, membership.deliver),
     )
 
     /** Another event's invite loaded while joined. */
@@ -261,5 +262,5 @@ class WorkGraph(
 
     /** The member switched whether photos may use mobile data. */
     val mobileDataChanged: OnMobileDataChanged =
-        OnMobileDataChanged(runtime, mobileData.set, services.mobileData, mobileData.statuses, wakeWork)
+        OnMobileDataChanged(runtime, mobileData.set, services.shared.mobileData, mobileData.statuses, wakeWork)
 }

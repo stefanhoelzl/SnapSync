@@ -55,21 +55,13 @@ import app.snapsync.ui.state.CreateStep
 import app.snapsync.ui.state.DirectionCount
 import app.snapsync.ui.state.EventTiming
 import app.snapsync.ui.state.JoinPhase
-import app.snapsync.ui.state.JoinStage
-import app.snapsync.ui.state.JoinedSurface
-import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.MintsShownInvite
 import app.snapsync.ui.state.OutsideReach
-import app.snapsync.ui.state.PendingSwitch
 import app.snapsync.ui.state.ReportTarget
 import app.snapsync.ui.state.ScreenMessage
 import app.snapsync.ui.state.ServiceNotice
 import app.snapsync.ui.state.ShareCount
-import app.snapsync.ui.state.ShownInvite
-import app.snapsync.ui.state.SyncHealth
 import app.snapsync.ui.state.TimeLeft
-import app.snapsync.ui.state.UiState
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -264,41 +256,6 @@ class ScreenWordsTest {
         assertEquals(
             loadFailedBody(ServiceNotice.UPDATING),
             switchPrompt(JoinPhase.LoadFailed, ServiceNotice.UPDATING)!!.body,
-        )
-    }
-
-    // ---- the report's screen label --------------------------------------------------------------------------------
-
-    @Test
-    fun `the report names the surface with the join phase where there is one and the screen-local surfaces`() {
-        val joined = Layer.Joined(
-            membership = membership,
-            inviteUrl = ShownInvite("https://x/join#k"),
-            health = SyncHealth.InSync,
-            today = LocalDate(2026, 7, 6),
-        )
-        val labels = listOf(
-            Layer.JoiningEvent("E", JoinStage.Unloaded(JoinPhase.Loading)),
-            joined,
-            joined.copy(pendingSwitch = PendingSwitch("F", JoinPhase.LoadFailed)),
-            joined.copy(surface = JoinedSurface.Reconfigure(range)),
-            createLayer(),
-            Layer.CreatingEvent,
-            Layer.UpdateRequired(),
-            Layer.MembershipUnreadable(retrying = false),
-        ).map { screenLabel(UiState(it)) }
-        assertEquals(
-            listOf(
-                "JoiningEvent:Loading",
-                "Joined",
-                "Switch:LoadFailed",
-                "Reconfigure",
-                "CreateEvent",
-                "CreatingEvent",
-                "UpdateRequired",
-                "MembershipUnreadable",
-            ),
-            labels,
         )
     }
 

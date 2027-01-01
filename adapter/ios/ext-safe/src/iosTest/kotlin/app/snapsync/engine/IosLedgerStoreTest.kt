@@ -1,5 +1,6 @@
 package app.snapsync.engine
 
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.StoreWrite
 import app.snapsync.data.upload.OwnUploadRows
@@ -42,7 +43,7 @@ class IosLedgerStoreTest {
 
     private val event = testEventId("E-joined")
 
-    private fun sharedIn(dir: String) = SharedDatabase(IosDatabases(dir), legacy = null)
+    private fun sharedIn(dir: String) = SharedDatabase(IosDatabases(dir), NoLegacyCopy)
 
     private fun key(name: String) = UploadKey.of(testAssetId("asset-$name"), ResourceRole.PRIMARY, "$name.heic")
 

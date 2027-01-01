@@ -301,7 +301,7 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
   (0.4's formats, each citing its source) and `forgetLegacyRecords` (what 0.6's copy left).
 - **Remove:** `data/legacy/` and its tests (`LegacyRecordsTest`, `LegacyFailuresTest`, `LegacyFiles`);
   `SharedDatabase`'s `legacy` parameter (and the `LegacyCopy`
-  interface beside it, `core/data/.../store/SharedDatabase.kt`), `readiness`; the pause reason and its gate branch; the membership read's legacy answer; the push record's legacy
+  interface and `NoLegacyCopy` beside it, `core/data/.../store/SharedDatabase.kt`), `readiness`; the pause reason and its gate branch; the membership read's legacy answer; the push record's legacy
   copy and its two tests; the four `Legacy…Text` decoders and their tests (`LegacyMembershipTextTest`, `LegacyRecordsTextTest`), `LegacyProgress`; `writeLegacyRecords`, `forgetLegacyRecords` and the `RECORDS_MOVED` layer
   in `OlderInstalls.kt`. Squash the ledger chain to a v14 baseline, or the update test's v12–v13 cases lose their
   membership. Add a migration that drops `legacyImport`. Then the `Files` adapter's

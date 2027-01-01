@@ -3,6 +3,7 @@
 package app.snapsync.data.membership
 
 import app.snapsync.data.store.LEDGER_DB_NAME
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.Stored
 import app.snapsync.data.store.StoredDate
@@ -82,13 +83,13 @@ class MembershipRepositoryTest {
 
     @Test
     fun `a membership still in its legacy file is unavailable, never not joined`() {
-        val legacy = MembershipRepository(SharedDatabase(device.port(), legacy = null))
+        val legacy = MembershipRepository(SharedDatabase(device.port(), NoLegacyCopy))
         assertIs<MembershipRead.Unavailable>(legacy.read())
     }
 
     @Test
     fun `no membership is entered over one still in its legacy file`() = runTest {
-        val legacy = MembershipRepository(SharedDatabase(device.port(), legacy = null))
+        val legacy = MembershipRepository(SharedDatabase(device.port(), NoLegacyCopy))
         assertIs<EnterWrite.Failed>(legacy.enter(enrolled()))
     }
 

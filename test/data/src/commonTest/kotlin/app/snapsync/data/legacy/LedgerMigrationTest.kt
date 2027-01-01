@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.SqlDriver
 import app.snapsync.contracts.at
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.store.LEDGER_DB_NAME
+import app.snapsync.data.store.NoLegacyCopy
 import app.snapsync.data.store.SharedDatabase
 import app.snapsync.data.store.db.LedgerDatabase
 import app.snapsync.data.upload.OwnUploadRows
@@ -77,7 +78,7 @@ class LedgerMigrationTest {
     fun `a later join never adopts what was parked`() = runTest {
         // The extension opened first and migrated, as it may: nothing is copied, so nothing is adopted or dropped.
         val (databases, driver) = databaseAt(LEDGER_DB_NAME, LedgerDatabase.Schema.at(12, V12_ROWS))
-        OwnUploadRows(SharedDatabase(databases, legacy = null)).rows(testEventId(LATER))
+        OwnUploadRows(SharedDatabase(databases, NoLegacyCopy)).rows(testEventId(LATER))
         assertEquals(listOf(""), driver.eventIds(), "parked, untouched by a process that copies nothing")
 
         // The app's copy finds no membership file — the device had left — so the rows go, never to the later event.

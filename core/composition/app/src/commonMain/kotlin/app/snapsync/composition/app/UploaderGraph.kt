@@ -53,8 +53,7 @@ class UploaderGraph(
 
     /** The upload's layers over the app's own pieces — the identity that mints, the credential that attests. */
     val layers: UploadGraph = UploadGraph(
-        records = services.sharedDatabase,
-        membership = services.membership,
+        stores = services.shared,
         identity = services.deviceIdentity,
         host = UploadHost.of(ports.process.build.uploadHost),
         photos = ownPhotos,
@@ -62,16 +61,9 @@ class UploaderGraph(
         // Echo suppression and recognition: the app's received photos, over its read-write store.
         received = receiving.received,
         placeOwn = album.placeOwn,
-        manifestRecord = services.manifestRecord,
-        clock = services.wallClock,
-        // The token the app's credential keeps, the same copy every request it authenticates reads.
-        credentials = services.credentials,
         credential = backend.attestation,
         exchange = backend.exchange,
         gateway = backend.gateway,
-        keys = services.eventKeyStore,
-        cipher = services.fileCipher,
-        names = services.fileNameCipher,
     )
 
     private val staged: StagedFiles = StagedFiles(process.files)
@@ -81,7 +73,7 @@ class UploaderGraph(
     val hold: TransferHold = TransferHold(ports.uploadSession, ports.backgroundTime)
 
     private val create: SessionCreate =
-        SessionCreate(ports.uploadSession, services.mobileData, layers.record, early, hold)
+        SessionCreate(ports.uploadSession, services.shared.mobileData, layers.record, early, hold)
     private val fromFiles: FileUploads = FileUploads(
         staged,
         StagedDigests(process.files, process.crypto, staged),
@@ -106,7 +98,7 @@ class UploaderGraph(
     /** The staged files no transfer outlived, swept at the foreground. */
     val sweep: StagingSweep = StagingSweep(process.files, staged, layers.rows, ports.uploadSession, fromFiles)
 
-    val recordFinished: RecordFinishedUpload = RecordFinishedUpload(ends, services.membership)
+    val recordFinished: RecordFinishedUpload = RecordFinishedUpload(ends, services.shared.membership)
 
     val settleStored: SettleStoredUploads = SettleStoredUploads(
         layers.rows,
@@ -117,14 +109,14 @@ class UploaderGraph(
     /** The OS's registration of the upload extension, written through its disable→enable ritual. */
     val registrar: ExtensionRegistrar = ExtensionRegistrar(ports.extensionRegistry)
 
-    val reconcile: ReconcileUploader = ReconcileUploader(services.membership, osUploader, grant, registrar)
+    val reconcile: ReconcileUploader = ReconcileUploader(services.shared.membership, osUploader, grant, registrar)
 
     /** What a leave and a deleted event stop of the uploads. */
     val stop: StopUploads = StopUploads(registrar, grant, wake.arming, ends)
 
     /** The join's reset of the upload rows, and the rig's reset of them. */
-    val reset: UploadRowsReset = UploadRowsReset(services.sharedDatabase)
+    val reset: UploadRowsReset = UploadRowsReset(services.shared.records)
 
     /** How far this device's own photos have got — the status's read. */
-    val progress: UploadProgress = UploadProgress(services.sharedDatabase)
+    val progress: UploadProgress = UploadProgress(services.shared.records)
 }

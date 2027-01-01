@@ -623,7 +623,7 @@ class AssembleBugReportTest {
 
     @Test
     fun `the state section names the screen the report came from`() = runTest {
-        // The one fact no other section can carry: a screen-local surface touches no port, so it
+        // The one fact no other section can carry: which surface is open touches no port, so it
         // reaches neither the ledger nor a log line.
         val dump = assembly(appLog = "app\n")(NOTE, ReportContext("Reconfigure"))
 

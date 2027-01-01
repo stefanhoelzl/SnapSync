@@ -208,8 +208,8 @@ class DeviceRefusalIntegrationTest {
         lateinit var menuDump: Seen<WorldEvent.DumpReceived>
         whenever {
             tap(UiIntent.ReportRefusal(ScreenMessage.DEVICE_UNVERIFIABLE))
-            tap(UiIntent.SendDiagnostics("offered", "rig"))
-            tap(UiIntent.SendDiagnostics("from the menu", "rig"))
+            tap(UiIntent.SendDiagnostics("offered"))
+            tap(UiIntent.SendDiagnostics("from the menu"))
         }
         then {
             offeredDump = event<WorldEvent.DumpReceived> { it.dump.note == "offered" }
@@ -238,7 +238,7 @@ class DeviceRefusalIntegrationTest {
         lateinit var offered: Seen<WorldEvent.DumpReceived>
         whenever {
             tap(UiIntent.ReportRefusal(DeviceRefusal.DEVICE_MODIFIED.message))
-            tap(UiIntent.SendDiagnostics("offered", "rig"))
+            tap(UiIntent.SendDiagnostics("offered"))
         }
         then { offered = event<WorldEvent.DumpReceived> { it.dump.note == "offered" } }
 
@@ -260,7 +260,7 @@ class DeviceRefusalIntegrationTest {
         lateinit var offeredDump: Seen<WorldEvent.DumpReceived>
         whenever {
             tap(UiIntent.ReportRefusal(ScreenMessage.DEVICE_UNVERIFIABLE))
-            tap(UiIntent.SendDiagnostics("offered", "rig"))
+            tap(UiIntent.SendDiagnostics("offered"))
         }
         then { offeredDump = event<WorldEvent.DumpReceived> { it.dump.note == "offered" } }
 
