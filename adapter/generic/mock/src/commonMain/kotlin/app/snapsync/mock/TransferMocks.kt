@@ -1,8 +1,8 @@
 package app.snapsync.mock
 
-import app.snapsync.data.upload.Destinations
 import app.snapsync.entry.BeforeListen
 import app.snapsync.entry.HandlerSlot
+import app.snapsync.format.DestinationPathText
 import app.snapsync.inbound.Completion
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.levers.CreatedJob
@@ -81,7 +81,7 @@ class CreatedUpload(val job: String, val contentType: String)
  * The OS's name for a job made towards [url]: the asset and role its destination names (`<assetId>/<role>`, the byte
  * route's last two segments) — the request is all a job queue keeps of what the job is for.
  */
-internal fun jobNameOf(url: String): String = Destinations.pathOf(url).path.split('/').takeLast(2).joinToString("/")
+internal fun jobNameOf(url: String): String = DestinationPathText.of(url).path.split('/').takeLast(2).joinToString("/")
 
 /**
  * The PhotoKit tier's upload-job queue: jobs the operating system holds between the app's cycles, presented in its two
@@ -447,7 +447,7 @@ class UploadSessionMock(
     }
 
     /** Transfers a force-quit cancelled, whose ends iOS reports only when a process next brings the session up. */
-    private val cancelledByForceQuit = mutableListOf<String>()
+    internal val cancelledByForceQuit = mutableListOf<String>()
 
     /**
      * The member force-quit the app: iOS cancels the session's transfers, and is never relaunched for them. Their ends

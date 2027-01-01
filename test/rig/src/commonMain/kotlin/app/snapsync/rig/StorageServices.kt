@@ -1,12 +1,10 @@
 package app.snapsync.rig
 
-import app.snapsync.data.crypto.EncryptionSlots
 import app.snapsync.data.preferences.PreferenceKeys
 import app.snapsync.data.process.FootprintTrail
 import app.snapsync.data.receiving.DOWNLOADS_DB_NAME
 import app.snapsync.data.receiving.db.DownloadDatabase
 import app.snapsync.data.report.SavedReport
-import app.snapsync.data.trust.TrustSlots
 import app.snapsync.data.upload.UPLOAD_STAGING_DIR
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.device.DeviceId
@@ -28,8 +26,10 @@ import app.snapsync.levers.WorldEvent
 import app.snapsync.mock.FileSystemMock
 import app.snapsync.mock.LibraryAssets
 import app.snapsync.ports.DbOpen
+import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.SecureSlot
+import app.snapsync.ports.TrustSlots
 
 // The store services the channel implements itself rather than a mock's operator (`docs/testing.md`, "Typed services"):
 // each names what it acts on in the app's own terms — a device log by its process, the staging directory, a Keychain

@@ -1,7 +1,7 @@
 package app.snapsync.mock
 
 import app.snapsync.domain.crash.CrashEvent
-import app.snapsync.domain.report.Platform
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.CrashReporter
 import app.snapsync.ports.DeviceIntegrity
 import app.snapsync.ports.NetworkAccess
@@ -28,7 +28,7 @@ fun inMemoryDeviceIntegrity(
     unusable: Set<String> = emptySet(),
     vendorReachable: Boolean = true,
     /** The phone whose proofs it makes: App Attest's on an iPhone, Keystore key attestation's on Android. */
-    platform: Platform = Platform.IOS,
+    platform: AppPlatform = AppPlatform.IOS,
 ): DeviceIntegrity = InMemoryDeviceIntegrity(
     available,
     unusable = unusable,

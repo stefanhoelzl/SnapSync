@@ -5,6 +5,8 @@ import app.snapsync.data.identity.DeviceIdRead
 import app.snapsync.data.identity.DeviceIdentity
 import app.snapsync.data.mobiledata.MobileDataStore
 import app.snapsync.data.network.NetworkReadings
+import app.snapsync.data.process.RunningPlatform
+import app.snapsync.data.report.ConditionFields
 import app.snapsync.domain.delivery.ConditionFacts
 import app.snapsync.domain.delivery.ConditionsReading
 import app.snapsync.domain.delivery.DeliveryFacts
@@ -41,7 +43,7 @@ interface ContextPart {
 
 /** The build and its platform: `os`, `os_version`, `model`, `flavour`, `build`. */
 class BuildContext(private val build: BuildInfo) : ContextPart {
-    override suspend fun facts(): Map<String, String> = DeliveryFacts.os(build.platform, build.osVersion) +
+    override suspend fun facts(): Map<String, String> = DeliveryFacts.os(RunningPlatform.of(build), build.osVersion) +
         mapOf("model" to build.deviceModel, "flavour" to DeliveryFacts.flavour(build.reporterEnvironment)) +
         DeliveryFacts.build(build.buildNumber)
 }
@@ -98,7 +100,7 @@ class ConditionsContext(
 
     private suspend fun read(): Map<String, String> {
         readAt = clock.now()
-        last = ConditionFacts.of(withTimeoutOrNull(timeout) { conditions.read() }, last)
+        last = ConditionFacts.of(withTimeoutOrNull(timeout) { ConditionFields.of(conditions.read()) }, last)
         return last
     }
 }

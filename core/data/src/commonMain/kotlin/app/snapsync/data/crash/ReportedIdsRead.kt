@@ -3,6 +3,7 @@ package app.snapsync.data.crash
 import app.snapsync.data.identity.DeviceIdRead
 import app.snapsync.data.identity.DeviceIdentity
 import app.snapsync.data.membership.MembershipRepository
+import app.snapsync.data.process.RunningPlatform
 import app.snapsync.domain.crash.ReportedIds
 import app.snapsync.domain.device.DeviceId
 import app.snapsync.domain.membership.MembershipRead
@@ -25,7 +26,7 @@ class ReportedIdsRead(
             is MembershipRead.NotJoined, is MembershipRead.Unreadable -> null
         },
         device = device(identity.current()),
-        process = ProcessName.of(build.processId, build.platform.tag),
+        process = ProcessName.of(build.processId, RunningPlatform.of(build).tag),
     )
 
     /** The device id as a report writes it: the id, or why there is none. */

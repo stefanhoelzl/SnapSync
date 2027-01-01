@@ -211,6 +211,7 @@ every rule once, with its gate.
 | Every port extends `Port`; a bundle (`AppPorts`, `ExtensionPorts`, `ProcessPorts`, the device bundles) holds ports and nothing else | `PortBundleTest` | a root that hands the core a service, a constant or a lambda decides for it |
 | A port answers every expected failure as a value — a sealed answer, never a throw; an adapter catches its library's failure once, typed, and translates it | `PortGridTest` (no `@Throws`) + each port's contract | a throw crosses the seam untyped, and a caller forgets it |
 | Ports never call ports: no adapter's constructor takes a port | `PortsNeverCallPortsTest` | combining two systems is a decision, which belongs where a mock can see it |
+| A port takes and answers its own types; the data layer translates them into the domain's. `CrashReporter` is the named exception: its types are the report itself | `PortVocabularyTest` | a change of a rule's vocabulary never reaches an adapter |
 | An adapter's constructor takes no function; an adapter declares, with `@NeverAnswers`, the answers its code cannot give | `AdapterConstructorTest`, `NeverAnswersCheck` + `AdapterCoverageTest` | a callback wired past `inbound` is a seam nobody tests; an unclaimed cell is an untested answer |
 | Every port-grid cell is covered by a clause run against a real implementation, and recorded by its port's proxy | `ClauseCoversTest`, `ProxyCompletenessTest`, `ContractCoverageTest` | a mock that answers what no real adapter does tests nothing |
 | A platform's magic values, ABI integers and error tables stay in adapters | `PhotoKitAbiContainmentTest` + **review** | a bare literal no gate can see collides with the next platform's |
@@ -369,6 +370,7 @@ now (`DeletionLedgerTest` keeps it dead).
 | ports | interfaces, handlers and data vocabulary only | `PortsHoldInterfacesOnlyTest` |
 | | every port extends `Port`; bundles hold ports only | `PortBundleTest` |
 | | failures as values, no `@Throws` | `PortGridTest` + the contracts |
+| | a port names no domain type, `CrashReporter` excepted | `PortVocabularyTest` |
 | | ports never call ports; adapter constructors take no function | `PortsNeverCallPortsTest`, `AdapterConstructorTest` |
 | | every grid cell covered, recorded and claimed | `ClauseCoversTest`, `ProxyCompletenessTest`, `ContractCoverageTest`, `AdapterCoverageTest`, `NeverAnswersCheck` |
 | | no development control: a rig build varies by its adapters alone | `ModuleSetTest`, `MockContainmentTest` |
@@ -2058,8 +2060,9 @@ SE2), so:
 - **a background-time hold** is an expedited work that runs until the hold ends; its stop is the hold's expiry. It is
   what keeps a process the member just left, or one a worker started, from being frozen mid-unit.
 - **an upload** is an in-process PUT streamed from MediaStore (it `takesResources`: no staged copy), one at a
-  time (parallel streams only divide a thin uplink), each end reported inline. The adapter holds background time while any is live; the hold's expiry
-  cancels them, reported failed, to restart on a later run. A small journal names every job not yet reported, and a
+  time (parallel streams only divide a thin uplink), each end reported inline. They end with the process (`endsWithTheProcess`), so the core holds
+  background time while any is live (`TransferHold`); its expiry cancels them (`OnUploadTimeUp`), each reported failed,
+  to restart on a later run. A small journal names every job not yet reported, and a
   process that died with jobs in it has them reported failed when the next one listens — so a row never waits on a
   transfer that no longer exists. A connection per transfer: a streamed body is sent once, and a pooled connection
   the server closed would fail it outright.

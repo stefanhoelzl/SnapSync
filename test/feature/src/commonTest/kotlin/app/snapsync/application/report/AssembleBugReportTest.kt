@@ -26,16 +26,13 @@ import app.snapsync.domain.crash.CrashSections
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.mobiledata.MobileDataChoice
-import app.snapsync.domain.process.MemoryFootprint
 import app.snapsync.domain.report.BuildLabel
-import app.snapsync.domain.report.DeviceConditionsReading
 import app.snapsync.domain.report.DiagnosticDump
 import app.snapsync.domain.report.DiagnosticKeys
 import app.snapsync.domain.report.Fact
 import app.snapsync.domain.report.ReportContext
 import app.snapsync.domain.report.ReportOrigin
 import app.snapsync.domain.report.ReportedEnvironment
-import app.snapsync.domain.report.StandbyBucket
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.sharing.Direction
@@ -61,6 +58,8 @@ import app.snapsync.mock.inMemoryExtensionRegistry
 import app.snapsync.mock.inMemoryFiles
 import app.snapsync.mock.inMemoryNetworkMonitor
 import app.snapsync.mock.inMemoryPreferences
+import app.snapsync.ports.AppStandby
+import app.snapsync.ports.ConditionsReading
 import app.snapsync.ports.DbOpen
 import app.snapsync.ports.DeviceConditions
 import app.snapsync.ports.FileArea
@@ -69,6 +68,8 @@ import app.snapsync.ports.NetworkAccess
 import app.snapsync.ports.NetworkMonitor
 import app.snapsync.ports.PrefRead
 import app.snapsync.ports.Preferences
+import app.snapsync.ports.ProcessMemory
+import app.snapsync.ports.Reading
 import app.snapsync.testids.testEventId
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -130,7 +131,7 @@ class AssembleBugReportTest {
     private var identity: DeviceIdentity = testIdentity(DEVICE).also { it.id() }
 
     /** This process's footprint, `null` where the platform reads none. */
-    private var footprint: MemoryFootprint? = MemoryFootprint(142 * 1_048_576L, 160 * 1_048_576L, null)
+    private var footprint: ProcessMemory? = ProcessMemory(142 * 1_048_576L, 160 * 1_048_576L, null)
 
     /** The partial grant's selection, as the gallery last published it. */
     private var selection = SelectionSnapshots()
@@ -427,7 +428,7 @@ class AssembleBugReportTest {
     @Test
     fun `the device's state is written under the report's keys`() = runTest {
         val conditions = DeviceConditionsMock()
-        conditions.reading = DeviceConditionsMock.TYPICAL.copy(powerSaving = Fact.Known(true))
+        conditions.reading = DeviceConditionsMock.TYPICAL.copy(powerSaving = Reading.Known(true))
         val dump = assembly(
             network = NetworkAccess.Online(restricted = true),
             conditions = conditions.port(),
@@ -468,8 +469,8 @@ class AssembleBugReportTest {
     fun `a failed fact is written failed with its reason — cut to the bound`() = runTest {
         val conditions = DeviceConditionsMock()
         conditions.reading = DeviceConditionsMock.TYPICAL.copy(
-            thermal = Fact.Failed("x".repeat(500)),
-            standbyBucket = Fact.Known(StandbyBucket.RARE),
+            thermal = Reading.Failed("x".repeat(500)),
+            standbyBucket = Reading.Known(AppStandby.RARE),
         )
         val dump = assembly(conditions = conditions.port())(NOTE, SCREEN)
 
@@ -534,6 +535,8 @@ class AssembleBugReportTest {
         assertEquals("off", dump.state[DiagnosticKeys.SHOWN_RECEIVED])
     }
 
+    private fun allFailed(why: Reading.Failed) = ConditionsReading(why, why, why, why, why, why, why)
+
     /**
      * The state section's share of the whole-event sum (`DiagnosticDump.kt`'s table): ≤ 4,000 bytes with the note.
      * Built at its worst — every fact failed at the longest reason, a 100-char event name, a 200-char note — so a later
@@ -542,7 +545,7 @@ class AssembleBugReportTest {
     @Test
     fun `the state section at its worst stays inside its row of the event budget`() = runTest {
         val longest = "y".repeat(500)
-        val conditions = DeviceConditionsMock().also { it.reading = DeviceConditionsReading.failed(longest) }
+        val conditions = DeviceConditionsMock().also { it.reading = allFailed(Reading.Failed(longest)) }
         identity = unreadableIdentity()
         val dump = assembly(
             config = picnic("5b6f0c62-3f4a-4a1e-9a2d-8f0a1b2c3d4e", name = "n".repeat(100), direction = Direction.Both),

@@ -4,7 +4,6 @@ import app.snapsync.application.EntryPointCall
 import app.snapsync.data.backend.json
 import app.snapsync.data.backend.ok
 import app.snapsync.data.backend.text
-import app.snapsync.data.crypto.EncryptionSlots
 import app.snapsync.data.event.EventDirectory
 import app.snapsync.data.event.EventRename
 import app.snapsync.data.membership.EVENT
@@ -33,6 +32,7 @@ import app.snapsync.format.EventKeyText
 import app.snapsync.format.SealedMetaFormat
 import app.snapsync.format.TimestampText
 import app.snapsync.levers.WriteKind
+import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.HttpResult
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.StoredProtection

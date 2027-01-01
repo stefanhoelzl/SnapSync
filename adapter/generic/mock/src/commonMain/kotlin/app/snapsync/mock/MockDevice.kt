@@ -1,11 +1,11 @@
 package app.snapsync.mock
 
-import app.snapsync.data.trust.TrustSlots
-import app.snapsync.domain.report.Platform
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.NetworkAccess
 import app.snapsync.ports.TransferNetwork
+import app.snapsync.ports.TrustSlots
 
 /**
  * **The device as mocks** (`docs/testing.md`, "Mocks"): one mock per external system, each holding what that system
@@ -51,7 +51,7 @@ open class MockDevice(
      * The phone this device is — an iPhone unless played otherwise: the build's constant ([BuildInfoMock.platform]),
      * which the enclave proves by, as a phone's attestation is its platform's.
      */
-    val platform: BuildPlatform = BuildPlatform(Platform.IOS)
+    val platform: BuildPlatform = BuildPlatform(AppPlatform.IOS)
     val enclave = DeviceIntegrityMock(platform)
     val crashReporter = CrashReporterMock()
     val entryEvents = EntryEventsMock()
@@ -82,7 +82,7 @@ open class MockDevice(
     val uploadSession = UploadSessionMock(uploadNetwork, held = holdsUnrestrictedOnly, read = disk::located)
 
     /** The keys of the encrypted events this device created — what plays the other members' uploads. */
-    val eventKeys = EventKeyLedger().also { backend.opensSealedNamesWith(it::openedName) }
+    val eventKeys = EventKeyLedger()
 
     // Another member's photo of an encrypted event arrives sealed under its key, as every member uploads it.
     val downloads = DownloadSessionMock(

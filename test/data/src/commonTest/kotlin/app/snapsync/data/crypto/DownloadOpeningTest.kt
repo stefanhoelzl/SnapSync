@@ -20,6 +20,7 @@ import app.snapsync.inbound.LogWriter
 import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.fakeCrypto
 import app.snapsync.mock.inMemoryFiles
+import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.testids.testAssetId

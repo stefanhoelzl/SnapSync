@@ -480,7 +480,7 @@ $R adapters clear                         # back to all real; exits
 ```
 
 - **Coherence is checked** (refused with every broken rule): a mocked backend needs mocked transfers, push service and
-  Secure Enclave; a mocked library needs mocked uploads; a REAL extension registration keeps every system the
+  Secure Enclave, and a mocked Secure Enclave, upload queue or upload session a mocked backend; a mocked library needs mocked uploads; a REAL extension registration keeps every system the
   extension writes real — so mock `extension-registry` with anything shared, and drive the extension with
   `extension-host process`. A choice that does not parse fails, naming the problem.
 - **Changing which systems are mocked is refused while joined**: leave first, so no membership is carried into another

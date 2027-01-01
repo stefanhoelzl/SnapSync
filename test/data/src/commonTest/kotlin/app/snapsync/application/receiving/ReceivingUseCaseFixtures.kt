@@ -14,6 +14,7 @@ import app.snapsync.data.crypto.ServedNames
 import app.snapsync.data.membership.EventCheckRecord
 import app.snapsync.data.membership.active
 import app.snapsync.data.membership.enrolled
+import app.snapsync.data.mobileDataAnswering
 import app.snapsync.data.receiving.DOWNLOADS_DB_NAME
 import app.snapsync.data.receiving.DownloadDatabaseFile
 import app.snapsync.data.receiving.DownloadStore
@@ -56,7 +57,6 @@ import app.snapsync.mock.LibraryAssets
 import app.snapsync.mock.fakeCrypto
 import app.snapsync.mock.inMemoryFiles
 import app.snapsync.mock.inMemoryGallery
-import app.snapsync.mock.mobileDataAnswering
 import app.snapsync.ports.DbOpen
 import app.snapsync.ports.DbResult
 import app.snapsync.ports.Download

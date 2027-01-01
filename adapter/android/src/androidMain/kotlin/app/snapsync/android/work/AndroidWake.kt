@@ -26,6 +26,7 @@ import app.snapsync.inbound.Completion
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
+import app.snapsync.platform.PlatformCalls
 import app.snapsync.ports.ScheduleResult
 import app.snapsync.ports.Wake
 import app.snapsync.ports.WakeHandlers
@@ -123,15 +124,13 @@ class AndroidWake(context: Context, private val log: Log = Log("wake")) : Wake {
     override suspend fun schedule(id: WakeId, trigger: WakeTrigger): ScheduleResult =
         run { request(id, trigger) }.also { log.unlabelled.i("wake.schedule(id=<id>) = <it>", "id" of id, "it" of it) }
 
-    private suspend fun request(id: WakeId, trigger: WakeTrigger): ScheduleResult = try {
+    private suspend fun request(id: WakeId, trigger: WakeTrigger): ScheduleResult = PlatformCalls.attemptSuspending {
         when {
             id == WakeId.Heartbeat && trigger is WakeTrigger.After -> enqueue(id, trigger)
             id == WakeId.LibraryChanged && trigger is WakeTrigger.LibraryChange -> watch(trigger)
             else -> ScheduleResult.Refused("the $id wake is not carried on a ${trigger::class.simpleName} trigger")
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
+    }.getOrElse { e ->
         // Thrown by WorkManager's enqueue itself (an `IllegalStateException`), or the failure the operation reported
         // (its cause, which `await` rethrows unwrapped), or the job scheduler's refusal of a job over the app's quota.
         ScheduleResult.Refused("${e::class.simpleName}: ${e.message}")

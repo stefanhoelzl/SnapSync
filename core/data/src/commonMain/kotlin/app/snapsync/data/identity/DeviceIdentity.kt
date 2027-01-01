@@ -3,7 +3,6 @@ package app.snapsync.data.identity
 import app.snapsync.data.identity.DeviceIdentity.Companion.logged
 import app.snapsync.data.identity.DeviceIdentity.Companion.spelled
 import app.snapsync.data.identity.DeviceIdentity.Companion.stored
-import app.snapsync.data.trust.TrustSlots
 import app.snapsync.domain.device.DeviceId
 import app.snapsync.domain.program.InvalidProgramState
 import app.snapsync.inbound.AppProcessOnly
@@ -12,6 +11,7 @@ import app.snapsync.inbound.Log
 import app.snapsync.ports.PlatformDeviceId
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
+import app.snapsync.ports.TrustSlots
 import app.snapsync.ports.WriteOutcome
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi

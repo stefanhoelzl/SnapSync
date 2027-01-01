@@ -20,6 +20,7 @@ import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.membership.active
 import app.snapsync.data.membership.enrolled
 import app.snapsync.data.membership.sharedOver
+import app.snapsync.data.mobileDataAnswering
 import app.snapsync.data.token
 import app.snapsync.data.walkClock
 import app.snapsync.domain.asset.AssetId
@@ -35,10 +36,10 @@ import app.snapsync.domain.upload.UploadKey
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.format.UploadKeyText
 import app.snapsync.inbound.CompositionOnly
+import app.snapsync.mock.BackgroundTimeMock
 import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.fakeCrypto
 import app.snapsync.mock.inMemoryGallery
-import app.snapsync.mock.mobileDataAnswering
 import app.snapsync.ports.CreateOutcome
 import app.snapsync.ports.FileAccess
 import app.snapsync.ports.FileArea
@@ -93,7 +94,9 @@ internal class SessionWorld(takesResources: Boolean = false) {
     val export = UploadExport(library, files, sealing, staged)
     val standings = UploadStandings(BackendGateway(exchangeOver(transport), ScriptedCredential("T1")))
     val early = EarlyEnds()
-    val create = SessionCreate(session, mobileDataAnswering { network }, record, early)
+    val time = BackgroundTimeMock()
+    val hold = TransferHold(session, time.port())
+    val create = SessionCreate(session, mobileDataAnswering { network }, record, early, hold)
     val fromFiles = FileUploads(staged, digests, export, standings, create)
     val held = Held(token = token(30))
     val names = FileNameCipher(crypto)
@@ -108,7 +111,7 @@ internal class SessionWorld(takesResources: Boolean = false) {
     /** How the names the joined event serves are read — this device's listing reads through it. */
     val served = ServedNames(keys, names)
     val tier = SessionTier(session, requests, sealing, create, fromFiles)
-    val ends = SessionEnds(session, staged, record, early)
+    val ends = SessionEnds(session, staged, record, early, hold)
     val lost = LostTransfers(session, reads, create, early, record)
     val sweep = StagingSweep(files, staged, reads, session, fromFiles)
 

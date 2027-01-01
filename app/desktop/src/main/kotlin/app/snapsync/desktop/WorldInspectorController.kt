@@ -21,7 +21,6 @@ import app.snapsync.domain.sharing.SelectionPolicy
 import app.snapsync.domain.sharing.WalkBounds
 import app.snapsync.domain.time.Timestamp
 import app.snapsync.domain.trust.DeviceRefusal
-import app.snapsync.domain.version.Store
 import app.snapsync.inbound.Completion
 import app.snapsync.jvm.JvmApp
 import app.snapsync.jvm.JvmLanes
@@ -44,9 +43,11 @@ import app.snapsync.ports.GalleryAssetResources
 import app.snapsync.ports.GalleryRead
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.NetworkAccess
+import app.snapsync.ports.StoreListing
 import app.snapsync.ports.TransferFailure
 import app.snapsync.ports.TransferOutcome
 import app.snapsync.ports.WakeId
+import app.snapsync.rig.PlayedMembers
 import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
@@ -89,6 +90,9 @@ class WorldInspectorController(
         private set
 
     private val mocks: JvmMocks get() = app.durable
+
+    /** What the members the operator injects seal, as their builds do; the current device's. */
+    private var members: PlayedMembers = PlayedMembers.of(mocks)
 
     /** Bumped only when [app] is replaced (presets); the phone pane is keyed on this. */
     var generation: Int by mutableIntStateOf(0)
@@ -332,6 +336,7 @@ class WorldInspectorController(
     private fun installFresh(label: String, setup: suspend () -> Unit) {
         scope.launch {
             app = compose()
+            members = PlayedMembers.of(mocks)
             ownAssetSeq = 0
             foreignDeviceSeq = 0
             injectedDeviceIds.clear()
@@ -352,7 +357,7 @@ class WorldInspectorController(
             uploadHost = BACKEND_BASE,
             declaredVersion = DeclaredVersion(APP_VERSION),
             dsn = DSN,
-            store = StorePage(Store("App Store", APP_STORE_URL)),
+            store = StorePage(StoreListing("App Store", APP_STORE_URL)),
             pushEnvironment = "sandbox",
         )
         val mocks = JvmMocks(network = null)
@@ -423,7 +428,7 @@ class WorldInspectorController(
         val device = requireNotNull(DeviceId.parse(deviceId)) { "not a device id: '$deviceId'" }
         // Named as any member's build uploads it: sealed for the photo in an event this device created encrypted.
         val binding = FileBinding(EventId.parse(eventId)!!, device, asset, ResourceRole.PRIMARY)
-        val name = mocks.eventKeys.sealedFileName(binding, FOREIGN_FILENAME) ?: FOREIGN_FILENAME
+        val name = members.sealedFileName(binding, FOREIGN_FILENAME) ?: FOREIGN_FILENAME
         backend.deposit(deviceId, asset, ResourceRole.PRIMARY, name, eventId)
         backend.seedMember(
             eventId,

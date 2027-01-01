@@ -95,7 +95,7 @@ class AndroidGalleryContractTest {
                     MediaStoreSeeder.seed("Pictures/${GalleryReaderContract.title(clauseId)}/", date)
             }
             MediaStoreSeeder.grantFull()
-            val reader = AndroidGalleryReader(context, permission()::current).recorded(log)
+            val reader = AndroidGalleryReader(context, permission()).recorded(log)
             val scratch = File(context.cacheDir, "export-$clauseId").apply { mkdirs() }
             val files = ClauseFiles({ File(scratch, it).absolutePath }, { File(it).takeIf(File::exists)?.readBytes() })
             return Entered.Ready(SeededLibrary(reader, ids, files)) {

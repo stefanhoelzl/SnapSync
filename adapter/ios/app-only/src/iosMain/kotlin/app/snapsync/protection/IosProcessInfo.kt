@@ -4,8 +4,8 @@ package app.snapsync.protection
 
 import app.snapsync.annotations.Never
 import app.snapsync.annotations.NeverAnswers
-import app.snapsync.domain.process.MemoryFootprint
 import app.snapsync.ports.ProcessInfo
+import app.snapsync.ports.ProcessMemory
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.UIntVar
@@ -41,7 +41,7 @@ import platform.darwin.task_vm_info
 )
 class IosProcessInfo : ProcessInfo {
 
-    override fun memoryFootprint(): MemoryFootprint = memScoped {
+    override fun memoryFootprint(): ProcessMemory = memScoped {
         val info = alloc<task_vm_info>()
         val count = alloc<UIntVar>().apply { value = TASK_VM_INFO_COUNT }
         val result = task_info(mach_task_self_, TASK_VM_INFO.toUInt(), info.ptr.reinterpret<IntVar>(), count.ptr)
@@ -49,7 +49,7 @@ class IosProcessInfo : ProcessInfo {
         check(result == KERN_SUCCESS && filled >= TASK_VM_INFO_REV1_COUNT) {
             "task_info(TASK_VM_INFO) on our own task answered $result, filling $filled of $TASK_VM_INFO_REV1_COUNT fields"
         }
-        MemoryFootprint(
+        ProcessMemory(
             footprintBytes = info.phys_footprint.toLong(),
             peakBytes = info.ledger_phys_footprint_peak.takeIf { filled >= TASK_VM_INFO_REV3_COUNT && it > 0 },
             headroomBytes = info.limit_bytes_remaining.toLong().takeIf { filled >= TASK_VM_INFO_REV4_COUNT && it > 0 },

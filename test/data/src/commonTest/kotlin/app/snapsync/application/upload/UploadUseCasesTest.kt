@@ -7,6 +7,8 @@ import app.snapsync.data.backend.exchangeOver
 import app.snapsync.data.backend.json
 import app.snapsync.data.backend.text
 import app.snapsync.data.gallery.GrantRead
+import app.snapsync.data.mobileDataAnswering
+import app.snapsync.data.osUploaderOver
 import app.snapsync.data.sharing.BEFORE
 import app.snapsync.data.sharing.DURING
 import app.snapsync.data.sharing.Library
@@ -47,8 +49,6 @@ import app.snapsync.domain.upload.UploaderChange
 import app.snapsync.format.TimestampText
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.mock.LibraryAssets
-import app.snapsync.mock.mobileDataAnswering
-import app.snapsync.mock.osUploaderOver
 import app.snapsync.ports.CreateOutcome
 import app.snapsync.ports.ExtensionRegistry
 import app.snapsync.ports.HttpRequest

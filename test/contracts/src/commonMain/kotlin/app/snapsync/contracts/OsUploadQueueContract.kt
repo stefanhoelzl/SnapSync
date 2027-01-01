@@ -1,6 +1,6 @@
 package app.snapsync.contracts
 
-import app.snapsync.data.upload.Destinations
+import app.snapsync.format.DestinationPathText
 import app.snapsync.ports.ChangeOutcome
 import app.snapsync.ports.CreateOutcome
 import app.snapsync.ports.EndedUploadJob
@@ -88,7 +88,7 @@ object OsUploadQueueContract : Contract<OsUploadQueueState, QueueUnderTest>("OsU
 
     /** Whether [job] was made towards [route]: by its destination, the one fact the OS keeps for it. */
     private fun QueueUnderTest.isAt(job: OsUploadJob, route: String) =
-        job.destinationUrl?.let { Destinations.pathOf(it).path } == uploadDestination(base, route)
+        job.destinationUrl?.let { DestinationPathText.of(it).path } == uploadDestination(base, route)
 
     private suspend fun QueueUnderTest.ended(route: String): EndedUploadJob? =
         queue.terminals().firstOrNull { isAt(it, route) }

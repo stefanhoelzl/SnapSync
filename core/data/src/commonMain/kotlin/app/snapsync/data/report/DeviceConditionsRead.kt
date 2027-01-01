@@ -16,7 +16,7 @@ class DeviceConditionsRead(
     private val clock: Clock,
     private val footprint: FootprintReading,
 ) {
-    suspend fun read(): DeviceConditionsReading = conditions.read()
+    suspend fun read(): DeviceConditionsReading = ConditionFields.of(conditions.read())
 
     /** The device's zone id, e.g. `Europe/Vienna`. */
     fun zone(): String = clock.timeZone().id

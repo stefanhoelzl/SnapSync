@@ -12,6 +12,7 @@ import app.snapsync.domain.membership.LeftMembership
 import app.snapsync.domain.membership.MintsKeptKey
 import app.snapsync.format.EventKeyText
 import app.snapsync.inbound.Log
+import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.WriteOutcome

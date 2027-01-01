@@ -15,7 +15,6 @@ import app.snapsync.android.gallery.MediaStoreResource
 import app.snapsync.android.gallery.MediaStoreSeeder
 import app.snapsync.android.network.DataSaver
 import app.snapsync.android.network.MeteredWifi
-import app.snapsync.android.network.awaitUnrestrictedNetwork
 import app.snapsync.android.storage.Airplane
 import app.snapsync.android.storage.context
 import app.snapsync.contracts.BackgroundTimeContract
@@ -217,10 +216,8 @@ class AndroidWorkContractTest {
         val ended = Collections.synchronizedList(mutableListOf<Ended>())
         val bare = AndroidUpload(
             context,
-            AndroidBackgroundTime(context),
             maxLive = CAP,
             journalName = "contract.$clauseId",
-            unrestricted = awaitUnrestrictedNetwork(context),
         )
         val adapter = bare.recorded(log)
         adapter.inbound(
@@ -397,9 +394,7 @@ class AndroidWorkContractTest {
         val ended = CompletableDeferred<Ended>()
         val upload = AndroidUpload(
             context,
-            AndroidBackgroundTime(context),
             journalName = journal,
-            unrestricted = awaitUnrestrictedNetwork(context),
         )
         upload.inbound(
             TransferHandlers(
@@ -462,9 +457,7 @@ class AndroidWorkContractTest {
         val journal = "contract.relaunch"
         val first = AndroidUpload(
             context,
-            AndroidBackgroundTime(context),
             journalName = journal,
-            unrestricted = awaitUnrestrictedNetwork(context),
         )
         first.inbound(
             TransferHandlers(
@@ -495,9 +488,7 @@ class AndroidWorkContractTest {
             val reported = mutableListOf<Ended>()
             AndroidUpload(
                 context,
-                AndroidBackgroundTime(context),
                 journalName = journal,
-                unrestricted = awaitUnrestrictedNetwork(context),
             )
                 .inbound(
                     TransferHandlers(

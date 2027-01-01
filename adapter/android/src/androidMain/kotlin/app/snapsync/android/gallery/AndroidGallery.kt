@@ -57,7 +57,7 @@ class AndroidGallery(
     private val permission: PhotoGrants,
     private val scope: CoroutineScope,
     private val log: Log = Log("gallery"),
-) : AndroidGalleryReader(context, permission::current, log), Gallery {
+) : AndroidGalleryReader(context, permission, log), Gallery {
 
     private val handlers = HandlerSlot<GalleryHandlers>("Gallery", BeforeListen.Logged(log))
 

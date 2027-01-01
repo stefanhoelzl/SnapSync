@@ -2,8 +2,8 @@ package app.snapsync.android.process
 
 import app.snapsync.annotations.Never
 import app.snapsync.annotations.NeverAnswers
-import app.snapsync.domain.process.MemoryFootprint
 import app.snapsync.ports.ProcessInfo
+import app.snapsync.ports.ProcessMemory
 
 /**
  * The Android [ProcessInfo]. No memory footprint: it exists for MetricKit's reports, and Android composes no
@@ -14,5 +14,5 @@ import app.snapsync.ports.ProcessInfo
     Never(member = "memoryFootprint", answer = "returns"),
 )
 class AndroidProcessInfo : ProcessInfo {
-    override fun memoryFootprint(): MemoryFootprint? = null
+    override fun memoryFootprint(): ProcessMemory? = null
 }

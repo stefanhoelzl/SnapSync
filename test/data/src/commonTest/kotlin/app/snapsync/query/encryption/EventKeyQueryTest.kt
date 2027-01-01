@@ -2,7 +2,6 @@ package app.snapsync.query.encryption
 
 import app.snapsync.application.membership.Device
 import app.snapsync.data.RecordingSecureStore
-import app.snapsync.data.crypto.EncryptionSlots
 import app.snapsync.data.crypto.EventKeyIds
 import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.data.membership.EVENT
@@ -21,6 +20,7 @@ import app.snapsync.format.EventKeyText
 import app.snapsync.format.InviteLinkText
 import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.fakeCrypto
+import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.StoredProtection
 import app.snapsync.testids.testEventId

@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
  * A port implementation is one external system, translated. One that holds another port reaches a second external
  * system through the first, and the decision about how the two combine hides inside an adapter where no mock can see
  * it and no second platform inherits it. So: no adapter's constructor takes a port. Combining ports is a service's
- * job (`:core:services`), or a feature's.
+ * job (`:core:data`), or a use case's.
  *
  * WHAT IT READS. Every constructor parameter of every class in the adapter modules' production source sets, typed as
  * an interface `core/ports` declares. The port set is derived from the ports module, never listed, so a new port is
@@ -54,10 +54,11 @@ class PortsNeverCallPortsTest {
     }
 
     private fun holdings(): Map<String, String> = adapterSources.flatMap { src ->
+        // A type of the standard library (`kotlin.time.Clock`), written out or imported, is not the port of the same
+        // simple name.
+        val standard = STANDARD_IMPORT.findAll(src.text).map { it.groupValues[1] }.toSet()
         KotlinDecls.constructorParams(ZoneGates.stripComments(src.text))
-            // A type written fully qualified into the standard library (`kotlin.time.Clock`) is not the port of the
-            // same simple name.
-            .filter { !it.type.startsWith("kotlin.") }
+            .filter { !it.type.startsWith("kotlin.") && it.type.removeSuffix("?") !in standard }
             .filter { it.type.removeSuffix("?").substringAfterLast('.').substringBefore('<') in ports }
             .map { "${it.owner}.${it.name}" to "${src.path}:${it.line} (${it.type})" }
     }.toMap()
@@ -69,7 +70,7 @@ class PortsNeverCallPortsTest {
         assertTrue(
             added.isEmpty(),
             "an adapter takes a port in its constructor — ports never call ports; compose them in a service " +
-                "(`:core:services`) or a feature instead:\n" + added.joinToString("\n") { "  $it — ${found[it]}" },
+                "(`:core:data`) or a use case instead:\n" + added.joinToString("\n") { "  $it — ${found[it]}" },
         )
         val gone = remaining.keys - found.keys
         assertTrue(
@@ -104,10 +105,13 @@ class PortsNeverCallPortsTest {
             RegexOption.MULTILINE,
         )
 
+        /** A class imported from the standard library, by its simple name. */
+        val STANDARD_IMPORT = Regex("""^import kotlin\.[\w.]*\b([A-Z]\w*)$""", RegexOption.MULTILINE)
+
         /** A supertype's simple name. */
         val SUPERTYPE = Regex("""\b[A-Z]\w*""")
 
         /** The production source sets of a Kotlin Multiplatform adapter module — never tests, never the rig set. */
-        val PRODUCTION_SET = Regex("""/src/(?:common|jvm|ios|iosArm64|iosSimulatorArm64|apple|native)Main/""")
+        val PRODUCTION_SET = Regex("""/src/(?:common|jvm|android|ios|iosArm64|iosSimulatorArm64|apple|native)Main/""")
     }
 }

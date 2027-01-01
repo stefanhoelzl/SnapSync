@@ -1,9 +1,9 @@
 package app.snapsync.mock
 
-import app.snapsync.domain.report.Platform
-import app.snapsync.domain.version.Store
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.BuildInfo
 import app.snapsync.ports.NewEvents
+import app.snapsync.ports.StoreListing
 import kotlin.concurrent.Volatile
 
 /**
@@ -34,7 +34,7 @@ class BuildInfoMock(
      * The platform the build is for — a cell the caller holds: the device's own ([MockDevice.platform]), which its
      * integrity mock reads too. There is no JVM value: the JVM world plays a phone.
      */
-    val platform: BuildPlatform = BuildPlatform(Platform.IOS),
+    val platform: BuildPlatform = BuildPlatform(AppPlatform.IOS),
     /** The process's own identifier, or `null` for none. */
     val processId: String? = null,
     /** How the build creates events — a cell the caller holds: a build's constant, which a process reads as it launches. */
@@ -46,14 +46,14 @@ class BuildInfoMock(
     internal inner class Face : BuildInfo {
         override val appVersion: String get() = declaredVersion.value
         override val uploadHost: String = this@BuildInfoMock.uploadHost
-        override val store: Store? get() = this@BuildInfoMock.store.value
+        override val store: StoreListing? get() = this@BuildInfoMock.store.value
         override val buildNumber: String = this@BuildInfoMock.buildNumber
         override val pushEnvironment: String = this@BuildInfoMock.pushEnvironment
         override val osVersion: String = this@BuildInfoMock.osVersion
         override val deviceModel: String = this@BuildInfoMock.deviceModel
         override val reporterEnvironment: String = this@BuildInfoMock.reporterEnvironment
         override val dsn: String? = this@BuildInfoMock.dsn
-        override val platform: Platform get() = this@BuildInfoMock.platform.value
+        override val platform: AppPlatform get() = this@BuildInfoMock.platform.value
         override val processId: String? = this@BuildInfoMock.processId
 
         /** Taken as the face is handed over, once per launch: a running process's build does not change. */
@@ -62,8 +62,8 @@ class BuildInfoMock(
 }
 
 /** A build's store page as a cell its holder changes — `null` for a build that carries none. */
-class StorePage(value: Store?) {
-    @Volatile var value: Store? = value
+class StorePage(value: StoreListing?) {
+    @Volatile var value: StoreListing? = value
 }
 
 /**
@@ -71,8 +71,8 @@ class StorePage(value: Store?) {
  * per device, read by the build mock and by the device's integrity mock alike — the proof a phone presents is its
  * platform's.
  */
-class BuildPlatform(value: Platform) {
-    @Volatile var value: Platform = value
+class BuildPlatform(value: AppPlatform) {
+    @Volatile var value: AppPlatform = value
 }
 
 /** How a build creates events, as a cell its holder changes: a build's constant, which a process reads as it launches. */

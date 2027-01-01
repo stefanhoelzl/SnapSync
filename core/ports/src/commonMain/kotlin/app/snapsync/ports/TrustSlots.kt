@@ -1,6 +1,4 @@
-package app.snapsync.data.trust
-
-import app.snapsync.ports.SecureSlot
+package app.snapsync.ports
 
 /**
  * The items trust keeps in the `SecureStore` — runtime identity: the installed base holds them under exactly these

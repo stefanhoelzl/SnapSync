@@ -1,8 +1,5 @@
 package app.snapsync.ports
 
-import app.snapsync.domain.report.Platform
-import app.snapsync.domain.version.Store
-
 /**
  * **What the running build is** — the constants its bundle carries, and the few facts of the running OS a process
  * reads once (`docs/architecture.md`, "Ports are the I/O boundary named for the need"). One per process: the app and
@@ -26,7 +23,7 @@ interface BuildInfo : Port {
      * This build's store page — the App Store on iOS, Google Play on Android — or `null` when it carries none: the one
      * remedy the update-required screen offers.
      */
-    val store: Store?
+    val store: StoreListing?
 
     /** The build number the store and the dump name it by (`CFBundleVersion` on iOS, the version code on Android). */
     val buildNumber: String
@@ -50,7 +47,7 @@ interface BuildInfo : Port {
     val dsn: String?
 
     /** Which platform the build is for — the crash channel's `platform` tag. */
-    val platform: Platform
+    val platform: AppPlatform
 
     /**
      * This process's own identifier as the platform names it — the bundle id on iOS (the app's, or the upload
@@ -66,3 +63,9 @@ interface BuildInfo : Port {
      */
     val newEvents: NewEvents
 }
+
+/** A build's page in the store it ships through: the store's [name] and the page's [url], never one without the other. */
+data class StoreListing(val name: String, val url: String)
+
+/** The platform a build is for. No JVM value: the JVM world plays a phone. */
+enum class AppPlatform { IOS, ANDROID }

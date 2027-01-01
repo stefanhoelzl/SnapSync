@@ -8,7 +8,6 @@ import app.snapsync.android.scene.AndroidLifecycle
 import app.snapsync.composition.app.AppDevicePorts
 import app.snapsync.composition.app.AppGraph
 import app.snapsync.contracts.EntryDriver
-import app.snapsync.domain.report.Platform
 import app.snapsync.domain.upload.OsSupport
 import app.snapsync.format.UploadersCarriedText
 import app.snapsync.inbound.Log
@@ -19,6 +18,7 @@ import app.snapsync.launchadapters.AdapterProcess
 import app.snapsync.launchadapters.LaunchAdapters
 import app.snapsync.launchadapters.randomDeviceId
 import app.snapsync.mock.MockedSystem
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.EntryEvents
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileResult
@@ -94,7 +94,7 @@ fun androidRigLaunch(real: AppDevicePorts, uploadBase: String): AndroidRigLaunch
         realAdapters = ANDROID_REAL_ADAPTERS,
         whenAbsent = ANDROID_DEFAULT,
         absentSystems = ANDROID_ABSENT_SYSTEMS,
-        platform = Platform.ANDROID,
+        platform = AppPlatform.ANDROID,
     )
     val launch = when (val read = LaunchAdapters.load(real.files.value, AdapterProcess.APP, facts)) {
         is LaunchAdapters.Chosen -> read

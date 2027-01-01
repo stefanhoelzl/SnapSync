@@ -42,8 +42,8 @@ enum class Thermal(val label: String) {
 }
 
 /**
- * What the operating system says about the device's power and background allowance — the `DeviceConditions` port's one
- * reading, taken only for a bug report. Each field is a [Fact]: a platform answers [Fact.Unsupported] for what it has
+ * What the operating system says about the device's power and background allowance — read for a bug
+ * report and for the delivery context. Each field is a [Fact]: a platform answers [Fact.Unsupported] for what it has
  * no notion of, so neither adapter invents a value.
  */
 data class DeviceConditionsReading(

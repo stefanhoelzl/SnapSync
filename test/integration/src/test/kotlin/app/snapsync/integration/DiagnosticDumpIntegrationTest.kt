@@ -146,6 +146,26 @@ class DiagnosticDumpIntegrationTest {
         spec = "privacy-security",
         requirement = "A detailed bug report leaves the phone only when the user sends one",
     )
+    fun a_dump_names_every_condition_as_the_operating_system_reports_it() = behaviour {
+        given { joinedEvent() }
+
+        CONDITIONS.forEachIndexed { n, conditions ->
+            lateinit var received: Seen<WorldEvent.DumpReceived>
+            whenever {
+                deviceConditions.set(conditions)
+                sendDiagnostics("conditions $n")
+            }
+            then { received = event<WorldEvent.DumpReceived> { it.dump.note == "conditions $n" } }
+
+            assertEquals(conditions, received.value.dump.state.filterKeys { it in conditions })
+        }
+    }
+
+    @Test
+    @Verifies(
+        spec = "privacy-security",
+        requirement = "A detailed bug report leaves the phone only when the user sends one",
+    )
     fun a_dump_says_the_device_was_offline_or_blocked_as_the_system_reported_it() = behaviour {
         given { joinedEvent() }
 
@@ -557,6 +577,22 @@ class DiagnosticDumpIntegrationTest {
 
         /** Past the bound a report waits on one device read before it writes that read failed. */
         val CONDITIONS_READ_BOUND = 3.seconds
+
+        /** Between them, every value a condition with named values can have, each as the report spells it. */
+        val CONDITIONS = listOf(
+            conditions(refresh = "available", bucket = "active", charging = "charging", thermal = "nominal"),
+            conditions(refresh = "denied", bucket = "working_set", charging = "full", thermal = "fair"),
+            conditions(refresh = "restricted", bucket = "frequent", charging = "not_charging", thermal = "serious"),
+            conditions(refresh = "available", bucket = "rare", charging = "unplugged", thermal = "critical"),
+            conditions(refresh = "available", bucket = "restricted", charging = "unplugged", thermal = "nominal"),
+        )
+
+        fun conditions(refresh: String, bucket: String, charging: String, thermal: String) = mapOf(
+            DiagnosticKeys.BACKGROUND_REFRESH to refresh,
+            DiagnosticKeys.STANDBY_BUCKET to bucket,
+            DiagnosticKeys.BATTERY_CHARGING to charging,
+            DiagnosticKeys.THERMAL to thermal,
+        )
 
         /** More reads of the mobile-data choice than a report and what runs beside it make. */
         const val UNREADABLE_READS = 100

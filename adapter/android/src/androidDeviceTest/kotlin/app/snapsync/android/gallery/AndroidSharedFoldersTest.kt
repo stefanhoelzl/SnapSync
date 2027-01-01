@@ -42,7 +42,7 @@ class AndroidSharedFoldersTest {
 
     private val reader by lazy {
         val foreground = ForegroundActivity(context.applicationContext as Application)
-        AndroidGalleryReader(context, AndroidPhotoPermission(context, foreground)::current)
+        AndroidGalleryReader(context, AndroidPhotoPermission(context, foreground))
     }
     private val seeded = mutableListOf<Uri>()
     private val savedByAnotherApp = mutableListOf<String>()

@@ -476,7 +476,7 @@ internal class BackendState(
     @Volatile var watcher: BackendWatcher = BackendWatcher {}
 
     /**
-     * TEST-WORLD ONLY: what opens a sealed name with a key a mocked device drew (`EventKeyLedger.openedName`) — what a
+     * TEST-WORLD ONLY: what opens a sealed name with a key a mocked device drew (`:test:rig`'s `PlayedMembers`) — what a
      * real backend can never do, kept out of every route and used only for what the world observes ([readableName]).
      */
     @Volatile var nameOpeners: List<(keyId: String, sealedMeta: String) -> String?> = emptyList()
@@ -914,7 +914,7 @@ class MemberTally(val active: Int, val settled: Int, val waitingFor: Int)
  * Lets the world read the names of the events [opener]'s device sealed (see [BackendState.nameOpeners]) — test-world
  * only, and never consulted by a route.
  */
-internal fun BackendMock.opensSealedNamesWith(opener: (keyId: String, sealedMeta: String) -> String?) {
+fun BackendMock.opensSealedNamesWith(opener: (keyId: String, sealedMeta: String) -> String?) {
     state.nameOpeners = state.nameOpeners + opener
 }
 

@@ -74,6 +74,6 @@ coverage {
         packages = listOf("app.snapsync.data.store.db", "app.snapsync.data.receiving.db"),
     )
     // The legacy copy (a shim) is run by the mocks' own suites, over the in-memory databases and files it reads.
-    unit(alsoCoveredBy = listOf(":test:data", ":adapter:generic:mock"))
+    unit(alsoCoveredBy = listOf(":test:data"))
     integration() // at the goal since phase 50: unusable answers, cut uploads, damaged files
 }

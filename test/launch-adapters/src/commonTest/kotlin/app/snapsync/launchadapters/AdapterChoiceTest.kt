@@ -118,6 +118,8 @@ class AdapterChoiceTest {
             setOf(MockedSystem.UPLOAD_QUEUE, MockedSystem.EXTENSION_REGISTRY),
         ).incoherence().joinToString("\n")
         assertTrue("upload-queue=mock needs backend=mock" in queue, queue)
+        val session = AdapterChoice(setOf(MockedSystem.UPLOAD_SESSION)).incoherence().joinToString("\n")
+        assertTrue("upload-session=mock needs backend=mock" in session, session)
     }
 
     @Test

@@ -164,10 +164,14 @@ internal fun meteredBy(hasCapability: (Int) -> Boolean): Boolean =
     !hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
 
 /**
- * Suspends until the phone's default network is unmetered, Data Saver does not hold this app, and the network is not
- * withheld from it — what an upload held to unrestricted networks waits for before it sends a byte.
+ * The unrestricted network, waited for: [await] returns once the phone's default network is unmetered, Data Saver does
+ * not hold this app, and the network is not withheld from it — what an upload held to unrestricted networks waits for
+ * before it sends a byte.
  */
-fun awaitUnrestrictedNetwork(context: Context): suspend () -> Unit {
-    val monitor = AndroidNetworkMonitor(context)
-    return { monitor.watch().first { it == NetworkAccess.Online(restricted = false) } }
+internal class UnrestrictedNetwork(context: Context) {
+    private val monitor = AndroidNetworkMonitor(context)
+
+    suspend fun await() {
+        monitor.watch().first { it == NetworkAccess.Online(restricted = false) }
+    }
 }

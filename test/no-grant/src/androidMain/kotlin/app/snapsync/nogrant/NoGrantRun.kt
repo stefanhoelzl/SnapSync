@@ -69,7 +69,7 @@ internal class NoGrantRun {
             if (state !in reaches) return Entered.Unreachable("this APK declares no photo permission: nothing is granted")
             record(asked = state == GalleryReaderState.REFUSED)
             val permission = AndroidPhotoPermission(context, foreground)
-            return Entered.Ready(SeededLibrary(AndroidGalleryReader(context, permission::current).recorded(log)))
+            return Entered.Ready(SeededLibrary(AndroidGalleryReader(context, permission).recorded(log)))
         }
     }
 

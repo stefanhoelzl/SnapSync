@@ -1,9 +1,9 @@
 package app.snapsync.mock
 
 import app.snapsync.domain.report.DiagnosticKeys
-import app.snapsync.domain.report.Fact
-import app.snapsync.domain.report.StandbyBucket
-import app.snapsync.domain.report.Thermal
+import app.snapsync.ports.AppStandby
+import app.snapsync.ports.Reading
+import app.snapsync.ports.ThermalState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -14,8 +14,8 @@ class DeviceConditionsTextTest {
     @Test
     fun `every field round-trips — unsupported and failed included`() {
         val reading = DeviceConditionsMock.TYPICAL.copy(
-            standbyBucket = Fact.Known(StandbyBucket.RARE),
-            thermal = Fact.Failed("thermal service: gone"),
+            standbyBucket = Reading.Known(AppStandby.RARE),
+            thermal = Reading.Failed("thermal service: gone"),
         )
         assertEquals(
             reading,
@@ -29,7 +29,7 @@ class DeviceConditionsTextTest {
             DeviceConditionsMock.TYPICAL,
             mapOf(DiagnosticKeys.THERMAL to "serious"),
         )
-        assertEquals(DeviceConditionsMock.TYPICAL.copy(thermal = Fact.Known(Thermal.SERIOUS)), applied)
+        assertEquals(DeviceConditionsMock.TYPICAL.copy(thermal = Reading.Known(ThermalState.SERIOUS)), applied)
     }
 
     @Test

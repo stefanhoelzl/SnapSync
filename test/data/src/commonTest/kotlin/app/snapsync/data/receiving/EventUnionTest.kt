@@ -9,7 +9,6 @@ import app.snapsync.data.backend.ScriptedTransport
 import app.snapsync.data.backend.exchangeOver
 import app.snapsync.data.backend.json
 import app.snapsync.data.backend.text
-import app.snapsync.data.crypto.EncryptionSlots
 import app.snapsync.data.crypto.EventKeyIds
 import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.data.crypto.FileNameCipher
@@ -30,6 +29,7 @@ import app.snapsync.domain.receiving.UnionTrigger
 import app.snapsync.domain.time.Timestamp
 import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.fakeCrypto
+import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.HttpResult
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.testids.testAssetId

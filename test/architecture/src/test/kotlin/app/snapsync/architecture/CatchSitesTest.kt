@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 class CatchSitesTest {
 
     private val broad = listOf(
-        Regex("""catch\s*\(\s*\w+\s*:\s*(?:Throwable|Exception)\s*\)"""),
+        Regex("""catch\s*\(\s*\w+\s*:\s*(?:Throwable|Exception|RuntimeException)\s*\)"""),
         Regex("""\brunCatching\s*\{"""),
         Regex("""\bPlatformCalls\.attempt(?:Suspending)?\b"""),
     )
@@ -37,6 +37,7 @@ class CatchSitesTest {
     private val notACatchAll = setOf(
         "Throwable",
         "Exception",
+        "RuntimeException",
         "CancellationException",
         "kotlin.coroutines.cancellation.CancellationException",
         // The rethrow that passes an InvalidProgramState on, as the cancellation one passes cancellation on.
@@ -134,6 +135,8 @@ class CatchSitesTest {
             "$ANDROID/gallery/MotionPhotoBuilder.kt" to Named(1, "assembling a Motion Photo from the platform's bytes"),
             "$ANDROID/push/AndroidPushNotifications.kt" to Named(1, "starting Firebase"),
             "$ANDROID/storage/AndroidDatabases.kt" to Named(1, "SQLite's open"),
+            "$ANDROID/storage/AndroidSecureStore.kt" to
+                Named(2, "the Keystore's read and write, a service it could not reach thrown as a `ProviderException`"),
             "$ANDROID/systemui/AndroidSystemUi.kt" to Named(1, "launching the app's Settings page"),
             "$ANDROID/work/AndroidWake.kt" to Named(1, "WorkManager's enqueue"),
             "$GENERIC/app/src/commonMain/kotlin/app/snapsync/http/KtorHttpTransport.kt" to

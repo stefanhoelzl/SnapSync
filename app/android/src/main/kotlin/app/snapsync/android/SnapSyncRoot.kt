@@ -14,7 +14,6 @@ import app.snapsync.android.logging.AndroidThreadLabel
 import app.snapsync.android.logging.FileLogSink
 import app.snapsync.android.logging.LogcatSink
 import app.snapsync.android.network.AndroidNetworkMonitor
-import app.snapsync.android.network.awaitUnrestrictedNetwork
 import app.snapsync.android.permission.AndroidPhotoPermission
 import app.snapsync.android.process.AndroidProcessInfo
 import app.snapsync.android.push.AndroidPushNotifications
@@ -130,10 +129,7 @@ class SnapSyncRoot(internal val application: Application) {
         extensionRegistry = lazyOf(AndroidExtensionRegistry),
         wake = lazy { AndroidWake(application) },
         backgroundTime = lazy { AndroidBackgroundTime(application) },
-        // Its transfers hold this launch's background time — the real one, or the mock a rig launch chose.
-        uploadSession = lazy {
-            AndroidUpload(application, ports.backgroundTime.value, unrestricted = awaitUnrestrictedNetwork(application))
-        },
+        uploadSession = lazy { AndroidUpload(application) },
         download = lazy { AndroidDownload(application) },
         pushNotifications = lazy { AndroidPushNotifications(application, firebase) },
         processInfo = lazy { AndroidProcessInfo() },

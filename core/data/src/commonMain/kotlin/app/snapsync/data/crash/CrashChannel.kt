@@ -1,5 +1,6 @@
 package app.snapsync.data.crash
 
+import app.snapsync.data.process.RunningPlatform
 import app.snapsync.domain.crash.CrashSections
 import app.snapsync.domain.crash.CrashShaping
 import app.snapsync.domain.crash.LineReport
@@ -36,7 +37,7 @@ class CrashChannel(
             build.dsn,
             build.appVersion,
             build.reporterEnvironment,
-            build.platform,
+            RunningPlatform.of(build),
             build.buildNumber,
             build.processId,
         ).reporting()

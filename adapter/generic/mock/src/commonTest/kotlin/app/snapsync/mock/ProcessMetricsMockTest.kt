@@ -10,8 +10,6 @@ import app.snapsync.contracts.currentHost
 import app.snapsync.contracts.inboundOf
 import app.snapsync.contracts.proxy.recorded
 import app.snapsync.contracts.verify
-import app.snapsync.data.process.MetricPayloadReading
-import app.snapsync.domain.process.ProcessMetricRules
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.levers.MetricReportKind
 import app.snapsync.ports.MetricHandlers
@@ -22,8 +20,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The platform's process-metric reports as a mock — held to the contract MetricKit's adapter passes — and the reports
- * its operator plays: each crosses on exactly what its kind says, under the rule the app reports by.
+ * The platform's process-metric reports as a mock — held to the contract MetricKit's adapter passes — and
+ * handed over as the platform hands them. What each played report crosses on is `PlayedMetricReportsTest`'s.
  */
 @OptIn(CompositionOnly::class)
 class ProcessMetricsMockTest {
@@ -49,16 +47,6 @@ class ProcessMetricsMockTest {
     fun `the process-metrics mock satisfies the ProcessMetrics contract`() = verify(ProcessMetricsContract, binding)
 
     @Test
-    fun `each played report crosses on exactly what its kind says`() {
-        assertEquals(emptyList(), reasons(MetricReportKind.QUIET))
-        assertEquals(
-            listOf("foregroundExitData.cumulativeMemoryResourceLimitExitCount"),
-            reasons(MetricReportKind.ENDED_ABNORMALLY),
-        )
-        assertEquals(listOf("appHangAtOrAbove1000ms"), reasons(MetricReportKind.FROZE))
-    }
-
-    @Test
     fun `a report is handed over once, to the process listening or the next one that listens`() = runTest {
         val mock = ProcessMetricsMock()
         val first = mock.port()
@@ -74,9 +62,4 @@ class ProcessMetricsMockTest {
         mock.port().inbound(MetricHandlers(onReport = inboundOf { relaunched += it }))
         assertEquals(emptyList(), relaunched, "a report handed over is gone")
     }
-
-    private fun reasons(kind: MetricReportKind): List<String> =
-        ProcessMetricRules.account(
-            MetricPayloadReading().read(metricPayloadOf(metricReport(kind))).report,
-        ).crossings.map { it.key }
 }

@@ -1,8 +1,8 @@
 package app.snapsync.contracts
 
-import app.snapsync.domain.report.DeviceConditionsReading
-import app.snapsync.domain.report.Fact
+import app.snapsync.ports.ConditionsReading
 import app.snapsync.ports.DeviceConditions
+import app.snapsync.ports.Reading
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -43,11 +43,11 @@ object DeviceConditionsContract : Contract<DeviceConditionsState, DeviceConditio
             assertKnown(reading.powerSaving, "power saving")
             assertKnown(reading.backgroundRefresh, "background refresh")
             assertKnown(reading.thermal, "thermal state")
-            assertIs<Fact.Unsupported>(
+            assertIs<Reading.Unsupported>(
                 reading.standbyBucket,
                 "an iPhone has no standby bucket: ${reading.standbyBucket}",
             )
-            assertIs<Fact.Unsupported>(
+            assertIs<Reading.Unsupported>(
                 reading.batteryOptimizationExempt,
                 "an iPhone has no battery-optimisation exemption: ${reading.batteryOptimizationExempt}",
             )
@@ -66,7 +66,7 @@ object DeviceConditionsContract : Contract<DeviceConditionsState, DeviceConditio
             assertKnown(reading.standbyBucket, "standby bucket")
             assertKnown(reading.batteryOptimizationExempt, "battery-optimisation exemption")
             assertKnown(reading.thermal, "thermal status")
-            assertIs<Fact.Unsupported>(
+            assertIs<Reading.Unsupported>(
                 reading.backgroundRefresh,
                 "Android has no Background App Refresh: ${reading.backgroundRefresh}",
             )
@@ -90,22 +90,22 @@ object DeviceConditionsContract : Contract<DeviceConditionsState, DeviceConditio
                 "standby bucket" to reading.standbyBucket,
                 "battery-optimisation exemption" to reading.batteryOptimizationExempt,
             ).forEach { (what, fact) ->
-                assertIs<Fact.Unsupported>(fact, "a process without UIKit cannot read its $what: $fact")
+                assertIs<Reading.Unsupported>(fact, "a process without UIKit cannot read its $what: $fact")
             }
         }
     }
 
-    private fun assertKnown(fact: Fact<*>, what: String) {
-        if (fact !is Fact.Known) fail("a running process reads its $what: $fact")
+    private fun assertKnown(fact: Reading<*>, what: String) {
+        if (fact !is Reading.Known) fail("a running process reads its $what: $fact")
     }
 
-    private fun assertBatteryInRange(reading: DeviceConditionsReading) {
-        (reading.batteryPercent as? Fact.Known)?.let {
+    private fun assertBatteryInRange(reading: ConditionsReading) {
+        (reading.batteryPercent as? Reading.Known)?.let {
             assertTrue(it.value in 0..100, "a battery level is a percentage: ${it.value}")
         }
-        assertTrue(reading.charging !is Fact.Unsupported, "every platform has a charging state: ${reading.charging}")
+        assertTrue(reading.charging !is Reading.Unsupported, "every platform has a charging state: ${reading.charging}")
         assertTrue(
-            reading.batteryPercent !is Fact.Unsupported,
+            reading.batteryPercent !is Reading.Unsupported,
             "every platform has a battery level: ${reading.batteryPercent}",
         )
     }

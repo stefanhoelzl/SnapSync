@@ -4,7 +4,6 @@ package app.snapsync.launchadapters
 
 import app.snapsync.composition.app.AppDevicePorts
 import app.snapsync.composition.extension.ExtensionDevicePorts
-import app.snapsync.domain.report.Platform
 import app.snapsync.inbound.Answered
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.inbound.Inbound
@@ -14,6 +13,7 @@ import app.snapsync.mock.MockState
 import app.snapsync.mock.MockedSystem
 import app.snapsync.mock.TemporaryFiles
 import app.snapsync.platform.PlatformCalls
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.ExtensionHandlers
 import app.snapsync.ports.ExtensionHost
 import app.snapsync.ports.FileArea
@@ -67,7 +67,7 @@ class AdapterFacts(
      */
     val absentSystems: Set<MockedSystem> = emptySet(),
     /** The phone this build is for — what a mocked integrity service proves as (`MockDevice.platform`). */
-    val platform: Platform = Platform.IOS,
+    val platform: AppPlatform = AppPlatform.IOS,
 )
 
 /** A fresh device id, for a Keychain mock that holds none yet. */

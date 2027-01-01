@@ -1,7 +1,6 @@
 package app.snapsync.data.identity
 
 import app.snapsync.data.RecordingSecureStore
-import app.snapsync.data.trust.TrustSlots
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.mock.inMemorySecureStore
 import app.snapsync.ports.PlatformDeviceId
@@ -9,6 +8,7 @@ import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.StoredProtection
+import app.snapsync.ports.TrustSlots
 import app.snapsync.testids.testDeviceId
 import kotlin.test.Test
 import kotlin.test.assertEquals

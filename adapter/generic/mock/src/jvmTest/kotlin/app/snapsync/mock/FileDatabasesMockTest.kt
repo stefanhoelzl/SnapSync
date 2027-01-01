@@ -1,5 +1,6 @@
 package app.snapsync.mock
 
+import app.cash.sqldelight.db.SqlDriver
 import app.snapsync.contracts.Binding
 import app.snapsync.contracts.BindingKind
 import app.snapsync.contracts.CallLog
@@ -10,8 +11,8 @@ import app.snapsync.contracts.Entered
 import app.snapsync.contracts.currentHost
 import app.snapsync.contracts.proxy.recorded
 import app.snapsync.contracts.verify
-import app.snapsync.data.legacy.driver
 import app.snapsync.ports.DbOpen
+import app.snapsync.ports.DbResult
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,7 +74,8 @@ class FileDatabasesMockTest {
         val next = DatabasesMock(directory = dir).port()
         val opened =
             assertIs<DbOpen.Opened>(next.open(DatabasesContract.NAME, DatabasesContract.Current, readOnly = true))
-        val kept = opened.database.driver().executeQuery(null, "SELECT v FROM probe WHERE id = 1", { c ->
+        val driver = assertIs<DbResult.Ok<SqlDriver>>(opened.database.execute { it }).value
+        val kept = driver.executeQuery(null, "SELECT v FROM probe WHERE id = 1", { c ->
             app.cash.sqldelight.db.QueryResult.Value(if (c.next().value) c.getString(0) else null)
         }, 0).value
         assertEquals(DatabasesContract.KEPT, kept)
