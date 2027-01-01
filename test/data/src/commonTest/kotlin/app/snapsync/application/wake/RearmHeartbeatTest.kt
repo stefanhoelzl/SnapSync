@@ -17,6 +17,7 @@ import app.snapsync.domain.membership.MintsEnrolled
 import app.snapsync.domain.mobiledata.MobileDataChoice
 import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.wake.HeartbeatCadence
+import app.snapsync.domain.wake.LibraryWatch
 import app.snapsync.domain.wake.StagedImports
 import app.snapsync.domain.wake.UploadsLeft
 import app.snapsync.inbound.CompositionOnly
@@ -36,13 +37,13 @@ import kotlin.test.assertIs
 import kotlin.time.Instant
 
 /**
- * The re-arm a wake owes the next one (decision record `changes/timely-background-receiving`, D1): the library-change
- * wake first for a membership that contributes, then the heartbeat at the cadence the device's facts answer.
+ * The re-arm a wake owes the next one (decision record `changes/timely-background-receiving`, D1): the heartbeat
+ * at the cadence the device's facts answer, a standing library-change wake among them.
  */
 @OptIn(EntryPointCall::class, MintsEnrolled::class)
 class RearmHeartbeatTest {
 
-    private class RecordingWake(var library: ScheduleResult = ScheduleResult.Unsupported) : Wake {
+    private class RecordingWake : Wake {
         val requests = mutableListOf<Pair<WakeId, WakeTrigger>>()
         var heartbeat: ScheduleResult = ScheduleResult.Scheduled
 
@@ -51,7 +52,7 @@ class RearmHeartbeatTest {
 
         override suspend fun schedule(id: WakeId, trigger: WakeTrigger): ScheduleResult {
             requests += id to trigger
-            return if (id == WakeId.Heartbeat) heartbeat else library
+            return heartbeat
         }
 
         override fun cancel(id: WakeId) = Unit
@@ -80,30 +81,36 @@ class RearmHeartbeatTest {
     @Test
     fun `a device that is not joined arms no heartbeat`() = runTest {
         device.membership.reload()
-        assertEquals(RearmOutcome.NotJoined, rearm(UploadsLeft.WORK_LEFT, StagedImports.REMAIN))
+        assertEquals(RearmOutcome.NotJoined, rearm(UploadsLeft.WORK_LEFT, StagedImports.REMAIN, LibraryWatch.NONE))
         assertEquals(emptyList(), heartbeats())
     }
 
     @Test
-    fun `a sharer that can only look for its own photos stays busy, and asks for the library wake first`() = runTest {
+    fun `a sharer that can only look for its own photos stays busy`() = runTest {
         joined()
-        assertEquals(RearmOutcome.Armed(HeartbeatCadence.BUSY), rearm(UploadsLeft.CAUGHT_UP, StagedImports.NONE))
-        assertEquals(WakeId.LibraryChanged, wake.requests.first().first)
+        assertEquals(
+            RearmOutcome.Armed(HeartbeatCadence.BUSY),
+            rearm(UploadsLeft.CAUGHT_UP, StagedImports.NONE, LibraryWatch.NONE),
+        )
         assertEquals(WakeNetwork.ANY, (heartbeats().single() as WakeTrigger.After).network)
     }
 
     @Test
     fun `a standing library wake lets a caught-up sharer idle`() = runTest {
         joined()
-        wake.library = ScheduleResult.Scheduled
-        assertEquals(RearmOutcome.Armed(HeartbeatCadence.IDLE), rearm(UploadsLeft.CAUGHT_UP, StagedImports.NONE))
+        assertEquals(
+            RearmOutcome.Armed(HeartbeatCadence.IDLE),
+            rearm(UploadsLeft.CAUGHT_UP, StagedImports.NONE, LibraryWatch.STANDING),
+        )
     }
 
     @Test
-    fun `a membership that contributes nothing watches nothing and idles`() = runTest {
+    fun `a membership that contributes nothing idles`() = runTest {
         joined(Direction.DownloadOnly)
-        assertEquals(RearmOutcome.Armed(HeartbeatCadence.IDLE), rearm(UploadsLeft.NOT_CONTRIBUTING, StagedImports.NONE))
-        assertEquals(listOf(WakeId.Heartbeat), wake.requests.map { it.first })
+        assertEquals(
+            RearmOutcome.Armed(HeartbeatCadence.IDLE),
+            rearm(UploadsLeft.NOT_CONTRIBUTING, StagedImports.NONE, LibraryWatch.NONE),
+        )
     }
 
     @Test
@@ -112,7 +119,7 @@ class RearmHeartbeatTest {
         MobileDataStore(inMemoryPreferences(preferences)).write(MobileDataChoice.WIFI_ONLY)
         assertEquals(
             RearmOutcome.Armed(HeartbeatCadence.BUSY),
-            rearm(UploadsLeft.NOT_CONTRIBUTING, StagedImports.REMAIN),
+            rearm(UploadsLeft.NOT_CONTRIBUTING, StagedImports.REMAIN, LibraryWatch.NONE),
         )
         assertEquals(WakeNetwork.UNRESTRICTED, (heartbeats().single() as WakeTrigger.After).network)
     }
@@ -121,22 +128,28 @@ class RearmHeartbeatTest {
     fun `before the event's start a sharer looks for its own photos as during it`() = runTest {
         joined()
         device.clock.now = Instant.parse("2026-07-10T12:00:00Z")
-        assertEquals(RearmOutcome.Armed(HeartbeatCadence.BUSY), rearm(UploadsLeft.CAUGHT_UP, StagedImports.NONE))
+        assertEquals(
+            RearmOutcome.Armed(HeartbeatCadence.BUSY),
+            rearm(UploadsLeft.CAUGHT_UP, StagedImports.NONE, LibraryWatch.NONE),
+        )
     }
 
     @Test
     fun `after the event's end a caught-up sharer idles`() = runTest {
         joined()
         device.clock.now = Instant.parse("2026-07-22T12:00:00Z")
-        assertEquals(RearmOutcome.Armed(HeartbeatCadence.IDLE), rearm(UploadsLeft.CAUGHT_UP, StagedImports.NONE))
+        assertEquals(
+            RearmOutcome.Armed(HeartbeatCadence.IDLE),
+            rearm(UploadsLeft.CAUGHT_UP, StagedImports.NONE, LibraryWatch.NONE),
+        )
     }
 
     @Test
     fun `a heartbeat the operating system refuses is not armed`() = runTest {
         joined()
         wake.heartbeat = ScheduleResult.Refused("refused")
-        val outcome = assertIs<RearmOutcome.NotArmed>(rearm(UploadsLeft.WORK_LEFT, StagedImports.NONE))
-        assertEquals(WakeRequest.Refused("refused"), outcome.answer)
+        val outcome = rearm(UploadsLeft.WORK_LEFT, StagedImports.NONE, LibraryWatch.NONE)
+        assertEquals(WakeRequest.Refused("refused"), assertIs<RearmOutcome.NotArmed>(outcome).answer)
     }
 
     @Test
@@ -151,13 +164,16 @@ class RearmHeartbeatTest {
             osUploaderOver(supported = false, grant),
             MobileDataStore(inMemoryPreferences(preferences)),
         )
-        assertEquals(RearmOutcome.NotJoined, locked(UploadsLeft.CAUGHT_UP, StagedImports.NONE))
+        assertEquals(RearmOutcome.NotJoined, locked(UploadsLeft.CAUGHT_UP, StagedImports.NONE, LibraryWatch.NONE))
     }
 
     @Test
     fun `a platform with no heartbeat is not armed either`() = runTest {
         joined()
         wake.heartbeat = ScheduleResult.Unsupported
-        assertEquals(RearmOutcome.NotArmed(WakeRequest.Unsupported), rearm(UploadsLeft.WORK_LEFT, StagedImports.NONE))
+        assertEquals(
+            RearmOutcome.NotArmed(WakeRequest.Unsupported),
+            rearm(UploadsLeft.WORK_LEFT, StagedImports.NONE, LibraryWatch.NONE),
+        )
     }
 }

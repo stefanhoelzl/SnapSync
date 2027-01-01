@@ -1991,9 +1991,11 @@ direction, the event's phase, the grant (`GrantRead`), the OS uploader's standin
 choice. Decision record: `changes/timely-background-receiving` (D1–D3).
 
 **The library watch** is the arming's other wake: `watchLibrary` requests a one-shot `WakeId.LibraryChanged`,
-delivered within 60 s of a change to the photo library, and answers whether one now stands. `RearmHeartbeat` renews it
-after every wake whose uploads ran for a contributing membership (any trigger but an import-only one, any outcome
-but `SKIPPED`), so a caught-up device still notices the next photo; where one stands (Android), a caught-up sharer
+delivered within 60 s of a change to the photo library, and answers whether one now stands. `WatchLibrary` asks
+for it as every wake's work begins, **before** the walk reads the library, for a member who shares and gives photo
+access: the request tells only of changes made after it, so one asked for at the wake's end missed a photo taken while
+the wake still imported or finished (measured on the API 36 emulator, 2027-01-01). The photos a wake imports are
+changes too, and may cost one more wake, which imports nothing and so ends it. Where one stands (Android), a caught-up sharer
 idles. iOS answers it `Unsupported` — its library-change wake is the upload extension, which counts only once the OS
 confirms it registered. A disarm cancels both wakes. Decision record: `changes/archive/2026-09-29-android-sharing`
 (D5).

@@ -435,7 +435,7 @@ compiler holds it — `invoke` carries an `EntryPointCall` opt-in only an entry 
 first is trust's `RefreshAttestation`, the step every wake's `Prelude` runs; the membership's are
 `application.membership`'s (`EnrollDevice`, `EnterMembership`, `LeaveEvent`, `RefreshMembership`, `ReconfigureEvent`,
 `RenameEvent`, `DeliverPendingLeaves`, `ClaimStateCheck`), and the small concepts' (`RegisterPush`, `SetMobileData`,
-`RearmHeartbeat`), the upload's, `application.upload`'s (`DeriveContribution`, `WalkOwnPhotos`, `RecordWalk`,
+`RearmHeartbeat`, `WatchLibrary`), the upload's, `application.upload`'s (`DeriveContribution`, `WalkOwnPhotos`, `RecordWalk`,
 `PlanTopUp`, `LocateUpload`, `CreateJob`, `SettlePresentedJobs`, `RecordFinishedUpload`, `ReturnLostUploads`, `SettleStoredUploads`,
 `ReconcileUploader`, `StopUploads`), the manifest's, `application.sharing`'s (`PublishManifest`, `CheckSettleNeed`), receiving's (`application.receiving`: `PlanReceiving`, `StageDownload`, `RecordStaged`, `ImportNextStaged`, `RecognizeReceivedPhotos`, `StopReceiving` and their kin), and the album's (`application.album`: `EnsureEventAlbum`, `PlaceOwnPhotos`, `PlaceReceivedPhotos`, `AlbumForImport`, `MarkAlbumFilled`, `OwnAlbumPhotos`, `ReceivedAlbumPhotos`). A use case answers an `XOutcome`, and logs what it decided through the structured log;
 `:core:application` claims 3 / 3, measured on it (`config/detekt/application.yml`).

@@ -252,6 +252,42 @@ class DeliveryIntegrationTest {
         then { event<WorldEvent.BytesStored> { it.asset == "NEW" } }
     }
 
+    /**
+     * A wake can outlast its own look at the library by far — here the import it runs beside the uploads stalls. A photo
+     * taken then is not in what that wake read, so it has to wake the app itself.
+     */
+    @Test
+    @Verifies(
+        spec = "delivery",
+        requirement = "Photos travel without the app being opened",
+        scenario = "A new photo wakes the app on Android",
+    )
+    fun a_photo_taken_while_a_wake_still_works_wakes_the_app_again_on_android() = behaviour {
+        given {
+            androidLibraryWake()
+            joinedEvent()
+            downloadStarted()
+            step("a received photo staged, its first import refused", act = {
+                library.failNextImport()
+                downloadSession.finish()
+            }, until = { settled { true } })
+            step("the app closed", act = { os.background() }, until = { settled { true } })
+        }
+
+        whenever {
+            library.suspendNextImport()
+            library.add("FIRST", date = Defaults.PHOTO_DATE)
+        }
+        then {
+            event<WorldEvent.LibraryImportParked>()
+            event<WorldEvent.SessionTransferCreated> { it.key == primaryKey("FIRST") }
+            settled { true }
+        }
+
+        whenever { library.add("SECOND", date = Defaults.PHOTO_DATE) }
+        then { event<WorldEvent.SessionTransferCreated> { it.key == primaryKey("SECOND") } }
+    }
+
     @Test
     @Verifies(spec = "delivery", requirement = "Photos travel without the app being opened")
     fun without_the_library_change_wake_a_new_photo_waits_for_another_wake() = behaviour {

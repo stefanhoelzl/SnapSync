@@ -40,6 +40,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -154,6 +155,39 @@ class AndroidLibraryWakeTest {
             assertNotNull(waiting, "the run has ended and its re-arm alone waits for the next photo")
             newPhoto()
             assertWoken("the re-arm woke it again")
+        }
+    }
+
+    /**
+     * The core asks for the next wake as its run begins, and the run may last: a photo added while it does fires that
+     * wake, which is delivered once the run has ended.
+     */
+    @Test
+    fun `a photo added during a run wakes the app again once that run ends`() {
+        val began = Channel<Completion>(Channel.UNLIMITED)
+        val activity = Channel<Unit>(Channel.UNLIMITED)
+        val adapter = AndroidWake(context)
+        adapter.inbound(
+            WakeHandlers(
+                grantedOf { _, completion ->
+                    scope.launch {
+                        adapter.schedule(WakeId.LibraryChanged, NOW)
+                        began.send(completion)
+                    }
+                },
+            ),
+        )
+        fun nextRun() = runBlocking { withTimeoutOrNull(WAIT_MILLIS) { began.receive() } }
+        observingPhotos(activity) {
+            watch(adapter)
+            newPhoto()
+            val run = assertNotNull(nextRun(), "a new photo woke the app")
+            awaitQuiet(activity) // the first photo's own reports are over
+            newPhoto()
+            awaitQuiet(activity)
+            assertNull(began.tryReceive().getOrNull(), "no second run is delivered while one goes on")
+            run.complete()
+            assertNotNull(nextRun(), "the photo added during the run woke the app once it ended").complete()
         }
     }
 
