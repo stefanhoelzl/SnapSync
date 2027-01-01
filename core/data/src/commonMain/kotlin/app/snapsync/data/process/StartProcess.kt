@@ -55,7 +55,7 @@ class StartProcess(
         val boot = Log("process").unlabelled
         boot.i(
             "=== process start ===",
-            "process" of ProcessName.of(build.processId, build.platform.tag),
+            "process" of ProcessName.of(build.processId, RunningPlatform.of(build).tag),
             "build" of "${build.appVersion}(${build.buildNumber})",
         )
         boot.i("upload base", "host" of build.uploadHost)

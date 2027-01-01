@@ -23,6 +23,14 @@ kotlin {
             implementation(project(":core:wire"))
             implementation(project(":core:inbound"))
             implementation(project(":adapter:generic:mock"))
+            // What a played report is, as the mock's operator names it (`PlayedMetricReportsTest`).
+            implementation(project(":test:levers"))
+            // A process's start and the upload extension's graph over the mocks (`ProcessCompositionTest`,
+            // `ExtensionEntryTest`), and an entry point over its runtime (`OnBackgroundTest`).
+            implementation(project(":core:scheduling"))
+            implementation(project(":core:entrypoints"))
+            implementation(project(":core:composition:process"))
+            implementation(project(":core:composition:extension"))
             // A timestamp's text, which the store's date columns spell.
             implementation(project(":core:format"))
             // A schema as it stood at an older version (`SqlSchema.at`), for the store's migration suites.

@@ -7,6 +7,7 @@ import app.snapsync.domain.trust.BearerToken
 import app.snapsync.format.TokenText
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.StoredProtection
+import app.snapsync.ports.TrustSlots
 import app.snapsync.ports.WriteOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals

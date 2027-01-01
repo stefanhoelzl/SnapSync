@@ -1,5 +1,6 @@
 package app.snapsync.data.upload
 
+import app.snapsync.data.mobileDataAnswering
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.SealVerdict
 import app.snapsync.domain.membership.LeftMembership
@@ -7,7 +8,6 @@ import app.snapsync.domain.membership.MintsLeftMembership
 import app.snapsync.domain.upload.Ownerless
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.format.EncryptedFileFormat
-import app.snapsync.mock.mobileDataAnswering
 import app.snapsync.ports.ChangeOutcome
 import app.snapsync.ports.CreateOutcome
 import app.snapsync.ports.EndedUploadJob

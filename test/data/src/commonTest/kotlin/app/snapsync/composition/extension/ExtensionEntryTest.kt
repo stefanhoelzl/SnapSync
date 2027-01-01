@@ -15,7 +15,6 @@ import app.snapsync.domain.delivery.DeliveryFacts
 import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventStart
-import app.snapsync.domain.report.Fact
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.sharing.Direction
@@ -48,6 +47,7 @@ import app.snapsync.ports.MetricHandlers
 import app.snapsync.ports.NetworkAccess
 import app.snapsync.ports.PlatformDeviceId
 import app.snapsync.ports.ProcessMetrics
+import app.snapsync.ports.Reading
 import app.snapsync.testids.testEventId
 import app.snapsync.wire.api.Routes
 import kotlinx.coroutines.Dispatchers
@@ -205,10 +205,10 @@ class ExtensionEntryTest {
         // The extension's own read: what a process without UIKit answers.
         deviceConditions = DeviceConditionsMock(
             DeviceConditionsMock.TYPICAL.copy(
-                powerSaving = Fact.Known(true),
-                backgroundRefresh = Fact.Unsupported,
-                batteryPercent = Fact.Unsupported,
-                charging = Fact.Unsupported,
+                powerSaving = Reading.Known(true),
+                backgroundRefresh = Reading.Unsupported,
+                batteryPercent = Reading.Unsupported,
+                charging = Reading.Unsupported,
             ),
         ).port(),
         host = host.port(),

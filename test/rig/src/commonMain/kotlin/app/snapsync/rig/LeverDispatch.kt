@@ -1,7 +1,5 @@
 package app.snapsync.rig
 
-import app.snapsync.domain.report.Platform
-import app.snapsync.domain.version.Store
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.levers.BackendLevers
@@ -53,8 +51,10 @@ import app.snapsync.mock.BuildPlatform
 import app.snapsync.mock.DeclaredVersion
 import app.snapsync.mock.MockedSystem
 import app.snapsync.mock.StorePage
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.NewEvents
+import app.snapsync.ports.StoreListing
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -370,13 +370,13 @@ private class PlayedBuild(
 
     override suspend fun store(name: String?, url: String?) {
         require((name == null) == (url == null)) { "a store page is a name AND a url, or neither" }
-        checkNotNull(store).value = name?.let { Store(it, checkNotNull(url)) }
+        checkNotNull(store).value = name?.let { StoreListing(it, checkNotNull(url)) }
     }
 
     override suspend fun platform(platform: PlayedPlatform) {
         checkNotNull(this.platform).value = when (platform) {
-            PlayedPlatform.IOS -> Platform.IOS
-            PlayedPlatform.ANDROID -> Platform.ANDROID
+            PlayedPlatform.IOS -> AppPlatform.IOS
+            PlayedPlatform.ANDROID -> AppPlatform.ANDROID
         }
     }
 

@@ -192,6 +192,11 @@ private val RULES: List<Rule> = listOf(
         why = "a mocked upload job carries placeholder bytes, which must never reach the real backend",
     ),
     mocked(
+        MockedSystem.UPLOAD_SESSION,
+        MockedSystem.BACKEND,
+        why = "a mocked transfer may carry placeholder bytes, which must never reach the real backend",
+    ),
+    mocked(
         MockedSystem.LIBRARY,
         MockedSystem.UPLOAD_QUEUE,
         MockedSystem.UPLOAD_SESSION,

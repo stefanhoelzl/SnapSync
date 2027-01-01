@@ -10,8 +10,8 @@ import kotlin.test.assertTrue
  * an inert implementation, a stateful holder — is code no adapter implements and no mock replaces, living in the one
  * zone whose content should be nothing but the seam. So the zone declares interfaces (plain, `fun` and sealed, with a
  * sealed interface's own cases), the `*Handlers` bundles its event ports are registered with, and the **data
- * vocabulary** the ports speak — value, data and enum classes that carry values and nothing more: no function beyond a
- * `toString`, no nested object. Decisions over that vocabulary are the core's.
+ * vocabulary** the ports speak — value, data and enum classes that carry values, and objects that name constants of
+ * them (`TrustSlots`), and nothing more: no function beyond a `toString`, no nested object. Decisions over that vocabulary are the core's.
  *
  * The vocabulary lives here, beside the ports, so an adapter can depend on the ports alone (phase 2c of the core-layers
  * programme moved the gallery's and the transfers' vocabulary in, out of `model/`, where it sat beside the domain's).
@@ -124,9 +124,15 @@ class PortsHoldInterfacesOnlyTest {
             }
             enum class Kind { A, B }
             annotation class Marker
+            object Slots {
+                val ONE = Value(1)
+            }
+            object Helping {
+                fun help() = 1
+            }
         """.trimIndent()
         assertTrue(
-            declarations(sample).toSet() == setOf("Helper", "helper", "Marker", "Port.None"),
+            declarations(sample).toSet() == setOf("Helper", "helper", "Marker", "Helping", "Port.None"),
             "the scan reads a helper, an annotation, a nested implementation and nothing else — data passes: ${declarations(
                 sample,
             )}",
@@ -141,8 +147,8 @@ class PortsHoldInterfacesOnlyTest {
             RegexOption.MULTILINE,
         )
 
-        /** The class kinds that may be data vocabulary, when their body holds data only. */
-        val DATA_KINDS = setOf("class", "data class", "enum class", "value class")
+        /** The kinds that may be data vocabulary, when their body holds data only. */
+        val DATA_KINDS = setOf("object", "class", "data class", "enum class", "value class")
 
         val FUNCTION = Regex("""\bfun\s+(?:<[^>]*>\s*)?(\w+)""")
 

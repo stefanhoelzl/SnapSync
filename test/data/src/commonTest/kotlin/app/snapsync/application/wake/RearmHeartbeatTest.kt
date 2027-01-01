@@ -9,6 +9,7 @@ import app.snapsync.data.membership.enrolled
 import app.snapsync.data.membership.event
 import app.snapsync.data.membership.share
 import app.snapsync.data.mobiledata.MobileDataStore
+import app.snapsync.data.osUploaderOver
 import app.snapsync.data.wake.WakeArming
 import app.snapsync.data.wake.WakeRequest
 import app.snapsync.domain.membership.Membership
@@ -20,7 +21,6 @@ import app.snapsync.domain.wake.StagedImports
 import app.snapsync.domain.wake.UploadsLeft
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.mock.inMemoryPreferences
-import app.snapsync.mock.osUploaderOver
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.ScheduleResult
 import app.snapsync.ports.Wake

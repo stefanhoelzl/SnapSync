@@ -3,6 +3,7 @@ package app.snapsync.data.receiving
 import app.cash.sqldelight.db.QueryResult
 import app.snapsync.data.backend.ScriptedTransport
 import app.snapsync.data.backend.exchangeOver
+import app.snapsync.data.mobileDataAnswering
 import app.snapsync.data.receiving.db.DownloadDatabase
 import app.snapsync.domain.asset.CaptureDate
 import app.snapsync.domain.asset.ResourceRole
@@ -18,7 +19,6 @@ import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.FileSystemMock
-import app.snapsync.mock.mobileDataAnswering
 import app.snapsync.ports.DbOpen
 import app.snapsync.ports.DbResult
 import app.snapsync.ports.Download

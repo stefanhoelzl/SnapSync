@@ -113,6 +113,8 @@ class AdapterConstructorTest {
         val CLASS_HEADER = Regex("""\bclass\s+(\w+)""")
 
         /** An adapter module's production and rig source sets — never its tests. */
-        val SCANNED_SET = Regex("""/src/(?:common|jvm|ios|iosArm64|iosSimulatorArm64|apple|native)Main/|/src/rig/""")
+        val SCANNED_SET = Regex(
+            """/src/(?:common|jvm|android|ios|iosArm64|iosSimulatorArm64|apple|native)Main/|/src/rig/""",
+        )
     }
 }

@@ -9,6 +9,7 @@ import android.database.sqlite.SQLiteException
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import app.snapsync.android.permission.PhotoGrants
 import app.snapsync.annotations.Never
 import app.snapsync.annotations.NeverAnswers
 import app.snapsync.inbound.Field.Companion.of
@@ -65,14 +66,14 @@ import kotlin.time.Instant
 )
 open class AndroidGalleryReader(
     context: Context,
-    private val access: () -> LibraryGrant,
+    private val permission: PhotoGrants,
     private val log: Log = Log("gallery"),
 ) : GalleryReader {
 
     protected val appContext: Context = context.applicationContext
     private val resolver: ContentResolver get() = appContext.contentResolver
 
-    override fun access(): LibraryGrant = access.invoke()
+    override fun access(): LibraryGrant = permission.current()
 
     /** Narrowed by [filter]'s capture range, to the second the platform reports dates in. */
     override suspend fun assets(filter: AssetFilter): GalleryRead<List<GalleryAsset>> =

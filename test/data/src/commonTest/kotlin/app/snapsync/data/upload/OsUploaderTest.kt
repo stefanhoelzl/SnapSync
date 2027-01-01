@@ -1,8 +1,8 @@
 package app.snapsync.data.upload
 
+import app.snapsync.data.osUploaderOver
 import app.snapsync.domain.upload.OsUploaderAdmission
 import app.snapsync.domain.upload.OsUploaderStanding
-import app.snapsync.mock.osUploaderOver
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.RegistrationState
 import kotlinx.coroutines.flow.MutableStateFlow

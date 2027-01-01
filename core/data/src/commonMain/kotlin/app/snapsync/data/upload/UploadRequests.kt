@@ -16,6 +16,7 @@ import app.snapsync.domain.upload.DestinationPath
 import app.snapsync.domain.upload.Discovery
 import app.snapsync.domain.upload.RowDetail
 import app.snapsync.domain.upload.UploadKey
+import app.snapsync.format.DestinationPathText
 import app.snapsync.format.ResourceRoleText
 import app.snapsync.format.TimestampText
 import app.snapsync.format.UploadKeyText
@@ -90,7 +91,7 @@ class UploadRequests(
         val url = exchange.url(path)
         val headers = mapOf("Content-Type" to upload.detail.contentType) + exchange.transferHeaders() +
             delivery(upload.detail) + mapOf("Authorization" to "Bearer ${token.secret}")
-        return BuiltRequest(url, headers, Destinations.pathOf(url), upload.contributor.device)
+        return BuiltRequest(url, headers, DestinationPathText.of(url), upload.contributor.device)
     }
 
     /**

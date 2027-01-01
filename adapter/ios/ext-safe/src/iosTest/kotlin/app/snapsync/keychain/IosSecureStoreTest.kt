@@ -2,11 +2,11 @@ package app.snapsync.keychain
 
 import app.snapsync.data.identity.DeviceIdRead
 import app.snapsync.data.identity.MintingDeviceIdentity
-import app.snapsync.data.trust.TrustSlots
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.ports.PlatformDeviceId
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStoreRead
+import app.snapsync.ports.TrustSlots
 import app.snapsync.ports.WriteOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals

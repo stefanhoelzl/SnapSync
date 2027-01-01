@@ -57,5 +57,6 @@ class FootprintTrail(private val files: Files, private val clock: Clock) {
 
 /** The app's own memory footprint, read now — `null` on a platform that reads none. */
 class FootprintReading(private val info: ProcessInfo) {
-    fun now(): MemoryFootprint? = info.memoryFootprint()
+    fun now(): MemoryFootprint? =
+        info.memoryFootprint()?.let { MemoryFootprint(it.footprintBytes, it.peakBytes, it.headroomBytes) }
 }

@@ -4,13 +4,13 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.BatteryManager
 import android.os.PowerManager
-import app.snapsync.domain.report.Charging
-import app.snapsync.domain.report.DeviceConditionsReading
-import app.snapsync.domain.report.Fact
-import app.snapsync.domain.report.StandbyBucket
-import app.snapsync.domain.report.Thermal
 import app.snapsync.platform.PlatformCalls
+import app.snapsync.ports.AppStandby
+import app.snapsync.ports.ChargingState
+import app.snapsync.ports.ConditionsReading
 import app.snapsync.ports.DeviceConditions
+import app.snapsync.ports.Reading
+import app.snapsync.ports.ThermalState
 
 /**
  * The Android [DeviceConditions]: Battery Saver, the battery-optimisation exemption and
@@ -27,46 +27,46 @@ class AndroidDeviceConditions(context: Context) : DeviceConditions {
     private val usage: UsageStatsManager = app.getSystemService(UsageStatsManager::class.java)
     private val battery: BatteryManager = app.getSystemService(BatteryManager::class.java)
 
-    override suspend fun read(): DeviceConditionsReading = DeviceConditionsReading(
-        powerSaving = fact { Fact.Known(power.isPowerSaveMode) },
-        backgroundRefresh = Fact.Unsupported,
+    override suspend fun read(): ConditionsReading = ConditionsReading(
+        powerSaving = fact { Reading.Known(power.isPowerSaveMode) },
+        backgroundRefresh = Reading.Unsupported,
         standbyBucket = fact { bucketOf(usage.appStandbyBucket) },
-        batteryOptimizationExempt = fact { Fact.Known(power.isIgnoringBatteryOptimizations(app.packageName)) },
+        batteryOptimizationExempt = fact { Reading.Known(power.isIgnoringBatteryOptimizations(app.packageName)) },
         batteryPercent = fact { percentOf(battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)) },
         charging = fact { chargingOf(battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATUS)) },
         thermal = fact { thermalOf(power.currentThermalStatus) },
     )
 }
 
-private fun <T> fact(read: () -> Fact<T>): Fact<T> =
-    PlatformCalls.attempt { read() }.getOrElse { Fact.Failed(it.message ?: it::class.java.simpleName) }
+private fun <T> fact(read: () -> Reading<T>): Reading<T> =
+    PlatformCalls.attempt { read() }.getOrElse { Reading.Failed(it.message ?: it::class.java.simpleName) }
 
-private fun bucketOf(bucket: Int): Fact<StandbyBucket> = when (bucket) {
-    UsageStatsManager.STANDBY_BUCKET_ACTIVE -> Fact.Known(StandbyBucket.ACTIVE)
-    UsageStatsManager.STANDBY_BUCKET_WORKING_SET -> Fact.Known(StandbyBucket.WORKING_SET)
-    UsageStatsManager.STANDBY_BUCKET_FREQUENT -> Fact.Known(StandbyBucket.FREQUENT)
-    UsageStatsManager.STANDBY_BUCKET_RARE -> Fact.Known(StandbyBucket.RARE)
-    UsageStatsManager.STANDBY_BUCKET_RESTRICTED -> Fact.Known(StandbyBucket.RESTRICTED)
-    else -> Fact.Failed("an unknown standby bucket: $bucket")
+private fun bucketOf(bucket: Int): Reading<AppStandby> = when (bucket) {
+    UsageStatsManager.STANDBY_BUCKET_ACTIVE -> Reading.Known(AppStandby.ACTIVE)
+    UsageStatsManager.STANDBY_BUCKET_WORKING_SET -> Reading.Known(AppStandby.WORKING_SET)
+    UsageStatsManager.STANDBY_BUCKET_FREQUENT -> Reading.Known(AppStandby.FREQUENT)
+    UsageStatsManager.STANDBY_BUCKET_RARE -> Reading.Known(AppStandby.RARE)
+    UsageStatsManager.STANDBY_BUCKET_RESTRICTED -> Reading.Known(AppStandby.RESTRICTED)
+    else -> Reading.Failed("an unknown standby bucket: $bucket")
 }
 
 // `Integer.MIN_VALUE` is the property's own "not supported here" answer.
-private fun percentOf(capacity: Int): Fact<Int> =
-    if (capacity in 0..100) Fact.Known(capacity) else Fact.Failed("the battery level is unknown ($capacity)")
+private fun percentOf(capacity: Int): Reading<Int> =
+    if (capacity in 0..100) Reading.Known(capacity) else Reading.Failed("the battery level is unknown ($capacity)")
 
-private fun chargingOf(status: Int): Fact<Charging> = when (status) {
-    BatteryManager.BATTERY_STATUS_CHARGING -> Fact.Known(Charging.CHARGING)
-    BatteryManager.BATTERY_STATUS_FULL -> Fact.Known(Charging.FULL)
-    BatteryManager.BATTERY_STATUS_NOT_CHARGING -> Fact.Known(Charging.NOT_CHARGING)
-    BatteryManager.BATTERY_STATUS_DISCHARGING -> Fact.Known(Charging.UNPLUGGED)
-    else -> Fact.Failed("the battery state is unknown ($status)")
+private fun chargingOf(status: Int): Reading<ChargingState> = when (status) {
+    BatteryManager.BATTERY_STATUS_CHARGING -> Reading.Known(ChargingState.CHARGING)
+    BatteryManager.BATTERY_STATUS_FULL -> Reading.Known(ChargingState.FULL)
+    BatteryManager.BATTERY_STATUS_NOT_CHARGING -> Reading.Known(ChargingState.NOT_CHARGING)
+    BatteryManager.BATTERY_STATUS_DISCHARGING -> Reading.Known(ChargingState.UNPLUGGED)
+    else -> Reading.Failed("the battery state is unknown ($status)")
 }
 
-private fun thermalOf(status: Int): Fact<Thermal> = when (status) {
-    PowerManager.THERMAL_STATUS_NONE, PowerManager.THERMAL_STATUS_LIGHT -> Fact.Known(Thermal.NOMINAL)
-    PowerManager.THERMAL_STATUS_MODERATE -> Fact.Known(Thermal.FAIR)
-    PowerManager.THERMAL_STATUS_SEVERE -> Fact.Known(Thermal.SERIOUS)
+private fun thermalOf(status: Int): Reading<ThermalState> = when (status) {
+    PowerManager.THERMAL_STATUS_NONE, PowerManager.THERMAL_STATUS_LIGHT -> Reading.Known(ThermalState.NOMINAL)
+    PowerManager.THERMAL_STATUS_MODERATE -> Reading.Known(ThermalState.FAIR)
+    PowerManager.THERMAL_STATUS_SEVERE -> Reading.Known(ThermalState.SERIOUS)
     PowerManager.THERMAL_STATUS_CRITICAL, PowerManager.THERMAL_STATUS_EMERGENCY, PowerManager.THERMAL_STATUS_SHUTDOWN ->
-        Fact.Known(Thermal.CRITICAL)
-    else -> Fact.Failed("an unknown thermal status: $status")
+        Reading.Known(ThermalState.CRITICAL)
+    else -> Reading.Failed("an unknown thermal status: $status")
 }

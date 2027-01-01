@@ -4,6 +4,7 @@ import app.snapsync.control.Verifies
 import app.snapsync.control.behaviour.Given
 import app.snapsync.control.behaviour.behaviour
 import app.snapsync.levers.BackendCall
+import app.snapsync.levers.TransferEnd
 import app.snapsync.levers.WorldEvent
 import app.snapsync.ui.state.Layer
 import kotlin.test.Test
@@ -144,6 +145,37 @@ class TimeUpIntegrationTest {
             os.foreground()
         }
         then { event<WorldEvent.ManifestPublished> { "P" in it.added } }
+    }
+
+    @Test
+    @Verifies(spec = "delivery", requirement = "A photo is never lost on the way")
+    fun an_upload_android_stops_as_the_apps_time_runs_out_is_sent_again() = behaviour {
+        given {
+            androidProcess()
+            joinedEvent()
+            photos("A")
+            step("A uploading, its process held awake", act = { os.foreground() }, until = {
+                event<WorldEvent.SessionTransferCreated>()
+                event<WorldEvent.HoldBegun> { it.name == "uploads" }
+                settled { true }
+            })
+        }
+
+        whenever { backgroundTime.expireAll() }
+        then {
+            event<WorldEvent.SessionTransferEnded> { it.outcome == TransferEnd.CANCELLED }
+            event<WorldEvent.HoldEnded> { it.name == "uploads" }
+            settled { true }
+        }
+
+        whenever { os.foreground() }
+        then { settled { it.state.inFlight?.sessionTransfers.orEmpty().isNotEmpty() } }
+
+        whenever { uploadSession.complete() }
+        then {
+            event<WorldEvent.BytesStored> { it.asset == "A" }
+            settled { true }
+        }
     }
 
     private companion object {

@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import app.snapsync.platform.PlatformCalls
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
@@ -69,25 +70,33 @@ class AndroidSecureStore(
         } catch (e: IOException) {
             return SecureStoreRead.Unavailable("read ${slot.describe()}: ${e.describe()}")
         }
-        return try {
-            val key = existingKey() ?: return lost(file, slot, "the Keystore holds no key '$alias'")
-            SecureStoreRead.Found(open(key, sealed, slot), StoredProtection.BACKGROUND_READABLE)
-        } catch (e: KeyPermanentlyInvalidatedException) {
-            lost(file, slot, e.describe())
-        } catch (e: AEADBadTagException) {
-            lost(file, slot, e.describe())
-        } catch (e: GeneralSecurityException) {
-            SecureStoreRead.Unavailable("decrypt ${slot.describe()}: ${e.describe()}")
-        } catch (e: IllegalArgumentException) {
-            lost(file, slot, "malformed item: ${e.describe()}")
-        } catch (e: RuntimeException) {
-            // The Keystore reports a service it could not reach as a `ProviderException` and its kin.
-            SecureStoreRead.Unavailable("decrypt ${slot.describe()}: ${e.describe()}")
+        // The Keystore reports a service it could not reach as a `ProviderException` and its kin.
+        return PlatformCalls.attempt { opened(file, sealed, slot) }
+            .getOrElse { SecureStoreRead.Unavailable("decrypt ${slot.describe()}: ${it.describe()}") }
+    }
+
+    /** What [sealed] holds, or what the Keystore's own documented refusals make of it. */
+    private fun opened(file: File, sealed: ByteArray, slot: SecureSlot): SecureStoreRead = try {
+        when (val key = existingKey()) {
+            null -> lost(file, slot, "the Keystore holds no key '$alias'")
+            else -> SecureStoreRead.Found(open(key, sealed, slot), StoredProtection.BACKGROUND_READABLE)
         }
+    } catch (e: KeyPermanentlyInvalidatedException) {
+        lost(file, slot, e.describe())
+    } catch (e: AEADBadTagException) {
+        lost(file, slot, e.describe())
+    } catch (e: GeneralSecurityException) {
+        SecureStoreRead.Unavailable("decrypt ${slot.describe()}: ${e.describe()}")
+    } catch (e: IllegalArgumentException) {
+        lost(file, slot, "malformed item: ${e.describe()}")
     }
 
     @Synchronized
-    override fun write(slot: SecureSlot, value: String): WriteOutcome = try {
+    override fun write(slot: SecureSlot, value: String): WriteOutcome =
+        PlatformCalls.attempt { written(slot, value) }
+            .getOrElse { WriteOutcome.Failed("encrypt ${slot.describe()}: ${it.describe()}") }
+
+    private fun written(slot: SecureSlot, value: String): WriteOutcome = try {
         val sealed = seal(keyForWriting(), value, slot)
         val target = fileOf(slot).toPath()
         Nio.createDirectories(target.parent)
@@ -102,8 +111,6 @@ class AndroidSecureStore(
     } catch (e: IOException) {
         WriteOutcome.Failed("write ${slot.describe()}: ${e.describe()}")
     } catch (e: GeneralSecurityException) {
-        WriteOutcome.Failed("encrypt ${slot.describe()}: ${e.describe()}")
-    } catch (e: RuntimeException) {
         WriteOutcome.Failed("encrypt ${slot.describe()}: ${e.describe()}")
     }
 

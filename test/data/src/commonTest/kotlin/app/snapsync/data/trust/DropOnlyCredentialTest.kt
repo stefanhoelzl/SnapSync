@@ -4,6 +4,7 @@ import app.snapsync.data.RecordingSecureStore
 import app.snapsync.data.backend.TokenRead
 import app.snapsync.format.TokenText
 import app.snapsync.ports.SecureStoreRead
+import app.snapsync.ports.TrustSlots
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

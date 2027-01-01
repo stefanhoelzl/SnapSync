@@ -23,6 +23,7 @@ import app.snapsync.data.upload.SessionTier
 import app.snapsync.data.upload.StagedDigests
 import app.snapsync.data.upload.StagedFiles
 import app.snapsync.data.upload.StagingSweep
+import app.snapsync.data.upload.TransferHold
 import app.snapsync.data.upload.UploadExport
 import app.snapsync.data.upload.UploadProgress
 import app.snapsync.data.upload.UploadRowsReset
@@ -75,7 +76,12 @@ class UploaderGraph(
 
     private val staged: StagedFiles = StagedFiles(process.files)
     private val early: EarlyEnds = EarlyEnds()
-    private val create: SessionCreate = SessionCreate(ports.uploadSession, services.mobileData, layers.record, early)
+
+    /** The background time held while the app's own process carries transfers. */
+    val hold: TransferHold = TransferHold(ports.uploadSession, ports.backgroundTime)
+
+    private val create: SessionCreate =
+        SessionCreate(ports.uploadSession, services.mobileData, layers.record, early, hold)
     private val fromFiles: FileUploads = FileUploads(
         staged,
         StagedDigests(process.files, process.crypto, staged),
@@ -91,7 +97,7 @@ class UploaderGraph(
     val creation: JobCreation = JobCreation(layers.locate, layers.album, CreateJob(tier))
 
     /** How the session's transfers end, and what a leave cancels. */
-    val ends: SessionEnds = SessionEnds(ports.uploadSession, staged, layers.record, early)
+    val ends: SessionEnds = SessionEnds(ports.uploadSession, staged, layers.record, early, hold)
 
     /** The uploads whose transfer is gone, returned to needing a job at every wake. */
     val returnLost: ReturnLostUploads =

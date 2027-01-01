@@ -5,6 +5,7 @@ import app.snapsync.domain.upload.DestinationPath
 import app.snapsync.domain.upload.JobRoute
 import app.snapsync.domain.upload.Ownerless
 import app.snapsync.domain.upload.UploadRow
+import app.snapsync.format.DestinationPathText
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.OsUploadJob
@@ -34,7 +35,7 @@ class JobOwners(private val rows: OwnUploadRows) {
         }
     }
 
-    private fun destinationOf(job: OsUploadJob): DestinationPath? = job.destinationUrl?.let(Destinations::pathOf)
+    private fun destinationOf(job: OsUploadJob): DestinationPath? = job.destinationUrl?.let(DestinationPathText::of)
 
     private fun routeOf(path: DestinationPath): JobRoute =
         JobRoute.of(matches = byteRoutes.any { it.containsMatchIn(path.path) })
@@ -53,11 +54,4 @@ sealed interface JobOwner {
 
     /** The rows could not be read: the job is left unanswered, so its outcome is not discarded. */
     data object Unreadable : JobOwner
-}
-
-/** The path of an upload's URL, without its query — what a row records and a returned job is matched by. */
-object Destinations {
-    fun pathOf(url: String): DestinationPath = DestinationPath(
-        "/" + url.substringAfter("://").substringAfter('/', missingDelimiterValue = "").substringBefore('?'),
-    )
 }

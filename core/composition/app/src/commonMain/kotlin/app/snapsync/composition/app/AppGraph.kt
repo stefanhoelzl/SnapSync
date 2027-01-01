@@ -42,6 +42,8 @@ import app.snapsync.entrypoints.OnPushTokenFailure
 import app.snapsync.entrypoints.OnSelectionChanged
 import app.snapsync.entrypoints.OnSelectionRead
 import app.snapsync.entrypoints.OnSilentPush
+import app.snapsync.entrypoints.OnUploadTimeUp
+import app.snapsync.entrypoints.SelectionSubscription
 import app.snapsync.entrypoints.StartSubscriptions
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.inbound.CompositionOnly
@@ -297,9 +299,14 @@ class AppGraph(
         credentialChanged,
         services.membership.changes,
         membershipChanged,
-        library,
-        OnSelectionRead(runtime, membershipLayers.query, receiving.withhold, selection),
-        selectionChanged,
+        SelectionSubscription(
+            observation,
+            library,
+            OnSelectionRead(runtime, membershipLayers.query, receiving.withhold, selection),
+            selectionChanged,
+        ),
+        uploader.hold,
+        OnUploadTimeUp(runtime, uploader.hold),
     )
 
     // ── What the status host and the control channel read of the graph, as values ──────────────────────────────────

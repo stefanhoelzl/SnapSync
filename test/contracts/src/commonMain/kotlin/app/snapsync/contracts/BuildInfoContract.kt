@@ -1,6 +1,6 @@
 package app.snapsync.contracts
 
-import app.snapsync.domain.report.Platform
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.BuildInfo
 import app.snapsync.ports.NewEvents
 import kotlin.test.assertEquals
@@ -114,17 +114,17 @@ object BuildInfoContract : Contract<BuildInfoState, BuildInfo>("BuildInfo") {
         clause(
             "ON_ANDROID_IS_ANDROID",
             BuildInfoState.ON_ANDROID,
-            covers = cells { on<BuildInfo>().answers(BuildInfo::platform).with(Platform.ANDROID) },
+            covers = cells { on<BuildInfo>().answers(BuildInfo::platform).with(AppPlatform.ANDROID) },
         ) { build ->
-            assertEquals(Platform.ANDROID, build.platform)
+            assertEquals(AppPlatform.ANDROID, build.platform)
         }
 
         clause(
             "ON_IOS_IS_IOS",
             BuildInfoState.ON_IOS,
-            covers = cells { on<BuildInfo>().answers(BuildInfo::platform).with(Platform.IOS) },
+            covers = cells { on<BuildInfo>().answers(BuildInfo::platform).with(AppPlatform.IOS) },
         ) { build ->
-            assertEquals(Platform.IOS, build.platform)
+            assertEquals(AppPlatform.IOS, build.platform)
         }
 
         clause(

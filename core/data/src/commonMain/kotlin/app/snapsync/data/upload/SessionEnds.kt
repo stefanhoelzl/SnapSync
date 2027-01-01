@@ -21,6 +21,7 @@ class SessionEnds(
     private val staged: StagedFiles,
     private val record: JobRecord,
     private val early: EarlyEnds,
+    private val hold: TransferHold,
 ) {
     private val log = Log("SessionEnds")
 
@@ -28,7 +29,8 @@ class SessionEnds(
      * The session says a transfer ended ([end]): recorded durably, right
      * here, before returning, for the session tells it once and the process's runtime after its callback is not ours
      * to assume. Non-suspending for that reason. Its staged file goes now, unless it failed and will resume. With no
-     * event joined — a leave came first — no row is its, and nothing is recorded.
+     * event joined — a leave came first — no row is its, and nothing is recorded. The transfers' background time is
+     * given up last ([TransferHold]): once it is, nothing keeps this process running.
      */
     fun finished(event: EventId?, end: SessionEnd): FinishedAnswer {
         val ended = endOf(end.failure)
@@ -36,7 +38,7 @@ class SessionEnds(
         return when (event) {
             null -> FinishedAnswer.Unjoined
             is EventId -> recorded(event, end.tag, ended)
-        }
+        }.also { hold.ended(end.tag) }
     }
 
     private fun recorded(event: EventId, tag: String, ended: TransferEnd): FinishedAnswer =

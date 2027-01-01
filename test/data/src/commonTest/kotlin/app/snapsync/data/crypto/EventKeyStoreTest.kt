@@ -19,6 +19,7 @@ import app.snapsync.mock.BuildInfoMock
 import app.snapsync.mock.BuildNewEvents
 import app.snapsync.mock.fakeCrypto
 import app.snapsync.ports.Crypto
+import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.NewEvents
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.StoredProtection

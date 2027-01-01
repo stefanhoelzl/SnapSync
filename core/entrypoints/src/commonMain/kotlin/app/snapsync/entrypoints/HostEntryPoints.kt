@@ -10,6 +10,7 @@ import app.snapsync.data.network.NetworkStatus
 import app.snapsync.data.process.BuildRead
 import app.snapsync.data.sharing.SelectionSnapshots
 import app.snapsync.data.sharing.SelectionState
+import app.snapsync.data.upload.TransferHold
 import app.snapsync.domain.invite.InviteLink
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.domain.sharing.CaptureRange
@@ -177,9 +178,8 @@ class HostScreen(private val assembly: AssembleHost) : Inbound<Unit, UiState> {
 /**
  * **The subscriptions every start installs, a background one included** — unlike [PermissionSubscriptions], which
  * only a person's start may. A new credential publishes the push registration again (the recovery for one the backend
- * refused); every membership change stands the report's event and device on the crash channel; and the selection
- * observer opens, its every snapshot published by [selectionRead] and then handed to [selectionChanged] — so a
- * background start under a partial grant learns its selection.
+ * refused); every membership change stands the report's event and device on the crash channel; the operating system's
+ * time for the app's own transfers is followed to its end; and the [selection] observer opens.
  */
 class StartSubscriptions(
     private val observation: Observation,
@@ -187,17 +187,34 @@ class StartSubscriptions(
     private val credentialChanged: Background<Unit>,
     private val membershipChanges: Flow<MembershipRead>,
     private val membershipChanged: Background<MembershipRead>,
+    private val selection: SelectionSubscription,
+    private val transfers: TransferHold,
+    private val uploadTimeUp: Background<Unit>,
+) {
+    @CompositionOnly
+    fun install() {
+        observation.follow(tokenChanged, credentialChanged)
+        observation.follow(membershipChanges, membershipChanged)
+        observation.follow(transfers.timeUp, uploadTimeUp)
+        selection.install()
+    }
+}
+
+/**
+ * The library's selection observer, opened on composition — so a background start under a partial grant learns its
+ * selection: its every snapshot is published by [selectionRead] and then handed to [selectionChanged].
+ */
+class SelectionSubscription(
+    private val observation: Observation,
     private val library: LibrarySelection,
     private val selectionRead: Inbound<SelectionState.Read, Unit>,
     private val selectionChanged: Background<Unit>,
 ) {
     @CompositionOnly
     fun install() {
-        observation.follow(tokenChanged, credentialChanged)
-        observation.follow(membershipChanges, membershipChanged)
         // The gallery keeps its latest snapshot, so one read before this collector runs is kept, not lost.
         observation.follow(library.changes, selectionRead, selectionChanged)
-        // The selection observer opens here and nowhere else — on composition, so a background start reads it too.
+        // The observer opens here and nowhere else.
         library.open()
     }
 }

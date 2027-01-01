@@ -41,9 +41,6 @@ kotlin {
             api(project(":core:ports"))
             // The inbound kinds the event ports deliver through, and the completion handles.
             api(project(":core:inbound"))
-            // The slots trust keeps its items under (`TrustSlots`): the keychain mock is seeded at the device-id slot,
-            // and its persisted state names the slots it restores.
-            implementation(project(":core:data"))
             // The adapters' shared base: the event ports' handler cell and the boundary catch-all every adapter uses.
             implementation(project(":adapter:generic:app"))
             // The backend's mock answers the device API as `api/openapi.yaml` declares it: the generated routes
@@ -72,26 +69,12 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.sqldelight.driver.android)
         }
-        // The stay-behind tests that drive `:core` subjects through these fakes (re-homed from the
-        // deleted `:core:gallery` / `:core:download-store` / `:capability:attest` modules at
-        // migration step 10; commonTest runs on the JVM only — `docs/testing.md`, "Where each test runs").
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
             // The fakes' own contract bindings (`docs/architecture.md`): only this module's test
             // source set can construct an `internal` fake in a chosen state.
             implementation(project(":test:contracts"))
-            // The storage services' fake-driven tests: the services over the storage mocks (`docs/testing.md`).
-            // The process's log writers these tests install and read back (`ProcessLogging`).
-            // A process's composition takes its runtime (`ProcessGraph`, `ExtensionEntryTest`).
-            implementation(project(":core:scheduling"))
-            // The compositions these fakes drive: the process's start and the upload extension's graph.
-            implementation(project(":core:composition:process"))
-            implementation(project(":core:composition:extension"))
-            // The handler a process's start registers, which these tests deliver a report through (`OnMetricReport`).
-            implementation(project(":core:entrypoints"))
-            // The use case an entry point is built over (`OnBackgroundTest`).
-            implementation(project(":core:application"))
         }
     }
 }

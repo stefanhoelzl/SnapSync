@@ -4,7 +4,6 @@ import app.snapsync.composition.app.AppDevicePorts
 import app.snapsync.contracts.attest.InMemoryKeyAttestation
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.store.SharedDatabase
-import app.snapsync.data.trust.TrustSlots
 import app.snapsync.domain.membership.MembershipRead
 import app.snapsync.inbound.Log
 import app.snapsync.launchadapters.AdapterChoice
@@ -22,6 +21,7 @@ import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileResult
 import app.snapsync.ports.Files
 import app.snapsync.ports.SecureStoreRead
+import app.snapsync.ports.TrustSlots
 import app.snapsync.ui.state.UiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,9 +64,7 @@ internal fun launchWorld(
             val own = (ports.secureStore.value.read(TrustSlots.DEVICE_ID) as? SecureStoreRead.Found)?.value
             heldToken(ports.secureStore.value, id.takeIf { it == own })
         },
-        sealedName = device.eventKeys::sealedName,
-        sealedFileName = device.eventKeys::sealedFileName,
-        openedFileName = device.eventKeys::openedFileName,
+        members = PlayedMembers.of(device),
     ).takeIf { MockedSystem.BACKEND in mocked },
     reachRefusal = realBackend,
     operatorRefusal = { realBackend },

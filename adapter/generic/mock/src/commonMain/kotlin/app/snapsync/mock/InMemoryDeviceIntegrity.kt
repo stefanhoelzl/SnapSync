@@ -1,6 +1,6 @@
 package app.snapsync.mock
 
-import app.snapsync.domain.report.Platform
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.AttestResult
 import app.snapsync.ports.DeviceIntegrity
 import app.snapsync.ports.Proof
@@ -32,7 +32,7 @@ internal class InMemoryDeviceIntegrity(
     /** The keys the device's Secure Enclave holds — shared by every process face of one device. */
     private val keys: EnclaveKeys = EnclaveKeys(),
     /** The phone whose integrity service this is — what its proofs are. */
-    private val platform: Platform = Platform.IOS,
+    private val platform: AppPlatform = AppPlatform.IOS,
     /** Handles of keys the enclave holds but will not sign with. */
     private val unusable: Set<String> = emptySet(),
     /** The vendor that vouches for a fresh key — not reachable from a device that is offline. */
@@ -41,11 +41,11 @@ internal class InMemoryDeviceIntegrity(
 
     /** The platform's service, its call that attests a fresh key, and its call that signs. */
     private val service = when (platform) {
-        Platform.IOS -> "App Attest"
-        Platform.ANDROID -> "Keystore"
+        AppPlatform.IOS -> "App Attest"
+        AppPlatform.ANDROID -> "Keystore"
     }
-    private val attest = if (platform == Platform.IOS) "$service attestKey" else "$service generateKey"
-    private val sign = if (platform == Platform.IOS) "$service generateAssertion" else "$service sign"
+    private val attest = if (platform == AppPlatform.IOS) "$service attestKey" else "$service generateKey"
+    private val sign = if (platform == AppPlatform.IOS) "$service generateAssertion" else "$service sign"
 
     // Refusals are values, as the real service's are (`DeviceIntegrityContract`): an unavailable process has no
     // service to prove WITH, and no key but one this service created can sign.
@@ -65,8 +65,8 @@ internal class InMemoryDeviceIntegrity(
     private fun unavailable() = ProofRefused("$service: unsupported in this process")
 
     private fun fresh(key: String, payload: String): Proof.Attestation = when (platform) {
-        Platform.IOS -> Proof.AppAttest(key, payload.encodeToByteArray())
-        Platform.ANDROID -> Proof.AndroidKey(key, MockKeyAttestation.chain(payload), MockKeyAttestation.summary)
+        AppPlatform.IOS -> Proof.AppAttest(key, payload.encodeToByteArray())
+        AppPlatform.ANDROID -> Proof.AndroidKey(key, MockKeyAttestation.chain(payload), MockKeyAttestation.summary)
     }
 }
 

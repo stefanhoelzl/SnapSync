@@ -2,8 +2,6 @@ package app.snapsync.mock
 
 import app.snapsync.domain.crash.CrashEvent
 import app.snapsync.domain.crash.CrashSections
-import app.snapsync.domain.process.MemoryFootprint
-import app.snapsync.domain.report.Platform
 import app.snapsync.inbound.CompositionOnly
 import app.snapsync.levers.ClockLevers
 import app.snapsync.levers.CrashReporterLevers
@@ -19,6 +17,7 @@ import app.snapsync.levers.ReceivedException
 import app.snapsync.levers.SystemUiLevers
 import app.snapsync.levers.SystemUiRecord
 import app.snapsync.levers.WorldEvent
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.Clock
 import app.snapsync.ports.CrashReporter
 import app.snapsync.ports.DeviceIntegrity
@@ -27,6 +26,7 @@ import app.snapsync.ports.MetricHandlers
 import app.snapsync.ports.MetricNode
 import app.snapsync.ports.Observed
 import app.snapsync.ports.ProcessInfo
+import app.snapsync.ports.ProcessMemory
 import app.snapsync.ports.ProcessMetricPayload
 import app.snapsync.ports.ProcessMetrics
 import app.snapsync.ports.RefusalCircumstances
@@ -121,10 +121,10 @@ internal fun received(dump: CrashEvent): ReceivedDump {
 
 /** What the OS says about the app's process: its memory footprint. */
 class ProcessInfoMock {
-    internal val footprint = MutableStateFlow<MemoryFootprint?>(DEFAULT_FOOTPRINT)
+    internal val footprint = MutableStateFlow<ProcessMemory?>(DEFAULT_FOOTPRINT)
 
     /** The process's memory footprint, as the app reads it when it records one; `null` reads as none answered. */
-    var memory: MemoryFootprint? by footprint::value
+    var memory: ProcessMemory? by footprint::value
 
     fun port(): ProcessInfo = InMemoryProcessInfo(footprint)
 
@@ -133,7 +133,7 @@ class ProcessInfoMock {
 
 class ProcessInfoOperator internal constructor(private val mock: ProcessInfoMock) : ProcessInfoLevers {
     override suspend fun footprint(footprint: Footprint?) {
-        mock.memory = footprint?.let { MemoryFootprint(it.bytes, it.peakBytes, it.headroomBytes) }
+        mock.memory = footprint?.let { ProcessMemory(it.bytes, it.peakBytes, it.headroomBytes) }
     }
 
     override suspend fun info(): ProcessInfoView = ProcessInfoView(
@@ -213,7 +213,7 @@ class ClockOperator internal constructor(private val mock: ClockMock) : ClockLev
  * makes: that follows from the phone the build is for, [platform], the cell the build mock reads (the LEVER RULE). Its
  * operator face plays only whether the vendor's attestation server answers.
  */
-class DeviceIntegrityMock(private val platform: BuildPlatform = BuildPlatform(Platform.IOS)) {
+class DeviceIntegrityMock(private val platform: BuildPlatform = BuildPlatform(AppPlatform.IOS)) {
     internal val keys = EnclaveKeys()
 
     /** The vendor's attestation server, which every process's face reaches at each fresh key's attestation. */

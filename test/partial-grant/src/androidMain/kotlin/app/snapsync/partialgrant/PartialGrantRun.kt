@@ -88,7 +88,7 @@ internal class PartialGrantRun {
 
         override fun create(state: GalleryReaderState, clauseId: String, log: CallLog): Entered<SeededLibrary<GalleryReader>> {
             if (state !in reaches) return Entered.Unreachable("this APK holds a partial grant, and only that")
-            return Entered.Ready(SeededLibrary(AndroidGalleryReader(context, permission()::current).recorded(log)))
+            return Entered.Ready(SeededLibrary(AndroidGalleryReader(context, permission()).recorded(log)))
         }
     }
 

@@ -6,10 +6,10 @@ import app.snapsync.application.EntryPointCall
 import app.snapsync.data.foreground.AppForeground
 import app.snapsync.data.process.FootprintReading
 import app.snapsync.data.process.FootprintTrail
-import app.snapsync.domain.process.MemoryFootprint
 import app.snapsync.mock.fixedClock
 import app.snapsync.mock.inMemoryFiles
 import app.snapsync.ports.ProcessInfo
+import app.snapsync.ports.ProcessMemory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -26,9 +26,9 @@ class RecordFootprintTest {
     private val trail = FootprintTrail(inMemoryFiles(private = privateFiles), fixedClock(Instant.fromEpochSeconds(0)))
 
     /** A [ProcessInfo] reading [footprint] as its own memory accounting. */
-    private class Reading(private val footprint: MemoryFootprint?) : ProcessInfo {
+    private class Reading(private val footprint: ProcessMemory?) : ProcessInfo {
         var reads = 0
-        override fun memoryFootprint(): MemoryFootprint? = footprint.also { reads++ }
+        override fun memoryFootprint(): ProcessMemory? = footprint.also { reads++ }
     }
 
     private val backgrounded = AppForeground(fixedClock(Instant.fromEpochSeconds(0)))
@@ -36,7 +36,7 @@ class RecordFootprintTest {
 
     @Test
     fun `a backgrounded app records its footprint at the moment`() {
-        val reading = FootprintReading(Reading(MemoryFootprint(footprintBytes = 64L shl 20)))
+        val reading = FootprintReading(Reading(ProcessMemory(footprintBytes = 64L shl 20)))
         RecordFootprint(backgrounded, reading, trail)("push")
         val fields = trail.fields()
         assertTrue(fields.isNotEmpty(), "the reading is in the trail")
@@ -45,7 +45,7 @@ class RecordFootprintTest {
 
     @Test
     fun `a foregrounded app records nothing and reads nothing`() {
-        val info = Reading(MemoryFootprint(footprintBytes = 64L shl 20))
+        val info = Reading(ProcessMemory(footprintBytes = 64L shl 20))
         RecordFootprint(foregrounded, FootprintReading(info), trail)("push")
         assertEquals(0, info.reads)
         assertEquals(emptyMap(), trail.fields())
@@ -64,7 +64,7 @@ class RecordFootprintTest {
     @Test
     fun `a reading the private area cannot keep is lost without failing the moment`() {
         val unkept = FootprintTrail(inMemoryFiles(private = null), fixedClock(Instant.fromEpochSeconds(0)))
-        val reading = FootprintReading(Reading(MemoryFootprint(footprintBytes = 64L shl 20)))
+        val reading = FootprintReading(Reading(ProcessMemory(footprintBytes = 64L shl 20)))
         RecordFootprint(backgrounded, reading, unkept)("push")
         assertEquals(emptyMap(), unkept.fields())
     }

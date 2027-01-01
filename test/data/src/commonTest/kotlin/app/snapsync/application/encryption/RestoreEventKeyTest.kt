@@ -3,7 +3,6 @@ package app.snapsync.application.encryption
 import app.snapsync.application.EntryPointCall
 import app.snapsync.application.membership.Device
 import app.snapsync.data.RecordingSecureStore
-import app.snapsync.data.crypto.EncryptionSlots
 import app.snapsync.data.crypto.EventKeyIds
 import app.snapsync.data.crypto.EventKeyStore
 import app.snapsync.data.membership.MembershipRepository
@@ -18,6 +17,7 @@ import app.snapsync.domain.membership.RestoreAnswer
 import app.snapsync.format.EventKeyText
 import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.fakeCrypto
+import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.StoredProtection
 import kotlinx.coroutines.test.runTest

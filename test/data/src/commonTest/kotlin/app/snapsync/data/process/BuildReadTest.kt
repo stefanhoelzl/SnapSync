@@ -1,8 +1,11 @@
 package app.snapsync.data.process
 
 import app.snapsync.domain.report.BuildLabel
+import app.snapsync.domain.version.Store
 import app.snapsync.format.OwnPageText
 import app.snapsync.mock.BuildInfoMock
+import app.snapsync.mock.StorePage
+import app.snapsync.ports.StoreListing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -16,6 +19,8 @@ class BuildReadTest {
 
         assertEquals(BuildLabel(build.appVersion, "42"), read.label())
         assertNull(read.store(), "a build that names no store page")
+        val listed = BuildInfoMock(store = StorePage(StoreListing("App Store", "https://store.example/app"))).port()
+        assertEquals(Store("App Store", "https://store.example/app"), BuildRead(listed).store())
         assertEquals(OwnPageText.address(), read.siteAddress(), "the site the menu's pages are on")
     }
 }

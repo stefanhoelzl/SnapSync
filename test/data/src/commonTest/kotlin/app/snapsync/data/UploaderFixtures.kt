@@ -1,4 +1,4 @@
-package app.snapsync.mock
+package app.snapsync.data
 
 import app.snapsync.data.gallery.GrantRead
 import app.snapsync.data.upload.OsUploader
@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
  * gallery publishes it, and what the OS reads of the registration ([registered]) — each read at
  * every ask, so a test that changes one governs the next answer.
  */
-fun osUploaderOver(
+internal fun osUploaderOver(
     supported: Boolean,
     grant: StateFlow<LibraryGrant>,
     registered: () -> RegistrationState = { RegistrationState.NOT_REGISTERED },

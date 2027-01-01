@@ -1,8 +1,8 @@
 package app.snapsync.http
 
-import app.snapsync.domain.program.InvalidProgramState
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
+import app.snapsync.platform.PlatformCalls
 import app.snapsync.ports.HttpRequest
 import app.snapsync.ports.HttpResult
 import app.snapsync.ports.HttpTransport
@@ -15,7 +15,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.content.TextContent
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 
 private val httpLog = Log("Http")
@@ -32,7 +31,7 @@ class KtorHttpTransport(private val client: HttpClient) : HttpTransport {
 
     override suspend fun send(request: HttpRequest): HttpResult {
         val start = TimeSource.Monotonic.markNow()
-        return try {
+        return PlatformCalls.attemptSuspending {
             val response = client.request(request.url) {
                 method = HttpMethod.parse(request.method)
                 request.headers.filterKeys { !it.equals(HttpHeaders.ContentType, ignoreCase = true) }
@@ -55,11 +54,7 @@ class KtorHttpTransport(private val client: HttpClient) : HttpTransport {
                 response.headers.entries().associate { (name, values) -> name to values.joinToString(",") },
                 text,
             )
-        } catch (c: CancellationException) {
-            throw c
-        } catch (fatal: InvalidProgramState) {
-            throw fatal
-        } catch (t: Throwable) {
+        }.getOrElse { t ->
             httpLog.unlabelled.w(
                 "<request.method> <request.url> → FAILED (<value>ms)",
                 "request.method" of request.method,

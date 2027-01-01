@@ -2,8 +2,6 @@
 
 package app.snapsync.mock
 
-import app.snapsync.data.crypto.EncryptionSlots
-import app.snapsync.data.trust.TrustSlots
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.crash.CrashEvent
 import app.snapsync.domain.crash.CrashLevel
@@ -12,6 +10,7 @@ import app.snapsync.domain.trust.DeviceRefusal
 import app.snapsync.format.ResourceRoleText
 import app.snapsync.levers.SentPush
 import app.snapsync.levers.UnionFetch
+import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.GalleryAsset
 import app.snapsync.ports.GalleryAssetResources
@@ -25,6 +24,7 @@ import app.snapsync.ports.SecureStoreRead
 import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.TransferFailure
 import app.snapsync.ports.TransferNetwork
+import app.snapsync.ports.TrustSlots
 import app.snapsync.ports.UploadTarget
 import app.snapsync.ports.WakeCadence
 import app.snapsync.ports.WakeId
@@ -87,8 +87,11 @@ private fun scalars(write: (MockDevice) -> Map<String, String>, read: (MockDevic
 private val CODECS: Map<MockedSystem, Codec> = mapOf(
     MockedSystem.BACKEND to codec(
         BackendDto.serializer(),
-        { it.backend.state.locked { BackendDto.of(it.backend.state) } },
-        { d, dto -> d.backend.state.locked { dto.into(d.backend.state) } },
+        { device -> device.backend.state.locked { BackendDto.of(device.backend.state, EventKeysDto.of(device.eventKeys)) } },
+        { d, dto ->
+            d.backend.state.locked { dto.into(d.backend.state) }
+            dto.eventKeys.into(d.eventKeys)
+        },
     ),
     MockedSystem.LIBRARY to codec(
         LibraryDto.serializer(),
@@ -156,24 +159,21 @@ private val CODECS: Map<MockedSystem, Codec> = mapOf(
         { it.uploadQueue.locked { QueueDto.of(it.uploadQueue) } },
         { d, dto -> d.uploadQueue.locked { dto.into(d.uploadQueue) } },
     ),
-    MockedSystem.UPLOAD_SESSION to scalars(
-        { mapOf(HANDBACKS to it.uploadSession.handbacks.toString()) },
-        { device, values -> values[HANDBACKS]?.let { device.uploadSession.handbacks = it.toInt() } },
+    MockedSystem.UPLOAD_SESSION to codec(
+        SessionDto.serializer(),
+        { it.uploadSession.locked { SessionDto.of(it.uploadSession) } },
+        { d, dto -> d.uploadSession.locked { dto.into(d.uploadSession) } },
     ),
     MockedSystem.DOWNLOADS to codec(
         DownloadsDto.serializer(),
         { device ->
             val started = device.downloads.locked { device.downloads.started.toList() }
-            DownloadsDto(started.map { StartedDto(it.url, it.description, it.cancelled, it.finished, it.network.name) })
+            DownloadsDto(started.map(StartedDto::of), device.downloads.drains)
         },
         { device, dto ->
             device.downloads.locked {
-                dto.started.forEach {
-                    device.downloads.started += DownloadSessionMock.Started(it.url, it.description, TransferNetwork.valueOf(it.network)).apply {
-                        cancelled = it.cancelled
-                        finished = it.finished
-                    }
-                }
+                device.downloads.started += dto.started.map { it.started() }
+                device.downloads.drains = dto.drains
             }
         },
     ),
@@ -202,7 +202,6 @@ private val CODECS: Map<MockedSystem, Codec> = mapOf(
 private const val ACCESS = "access"
 private const val CARRIED = "carried"
 private const val REGISTERED = "registered"
-private const val HANDBACKS = "handbacks"
 private const val EVER_ACTIVE = "everActive"
 private const val REGISTRATIONS = "registrations"
 
@@ -298,10 +297,105 @@ private class StartedDto(
     val finished: Boolean,
     /** The rule the transfer started under; a state saved before rules existed reads as any network. */
     val network: String = TransferNetwork.ANY.name,
-)
+    /** When the transfer's signed link stops opening; absent in a state saved before links expired. */
+    val linkExpiresMillis: Long? = null,
+) {
+    fun started() = DownloadSessionMock.Started(
+        url,
+        description,
+        TransferNetwork.valueOf(network),
+        linkExpiresMillis?.let(Instant::fromEpochMilliseconds),
+    ).also {
+        it.cancelled = cancelled
+        it.finished = finished
+    }
+
+    companion object {
+        fun of(transfer: DownloadSessionMock.Started) = StartedDto(
+            transfer.url,
+            transfer.description,
+            transfer.cancelled,
+            transfer.finished,
+            transfer.network.name,
+            transfer.linkExpires?.toEpochMilliseconds(),
+        )
+    }
+}
 
 @Serializable
-private class DownloadsDto(val started: List<StartedDto>)
+private class DownloadsDto(val started: List<StartedDto>, val drains: Int = 0)
+
+@Serializable
+private class LiveDto(
+    val tag: String,
+    val url: String,
+    val headers: Map<String, String>,
+    val network: String,
+    val from: Long,
+    /** What the transfer sends, or `null` for filler. */
+    val bytes: String?,
+)
+
+/** The app's upload session: the operating system's transfers, and what its operator set. */
+@Serializable
+private class SessionDto(
+    val live: List<LiveDto> = emptyList(),
+    val created: List<String> = emptyList(),
+    val cancelledByForceQuit: List<String> = emptyList(),
+    val handbacks: Int = 0,
+    val drains: Int = 0,
+    val inProcess: Boolean = false,
+    val failsAtOnce: Boolean = false,
+    val transferLimit: Int = UploadSessionMock.LIVE_CAP,
+) {
+    fun into(session: UploadSessionMock) {
+        session.live += live.map {
+            val target = UploadTarget(it.url, it.headers, TransferNetwork.valueOf(it.network))
+            UploadSessionMock.Live(it.tag, target, it.from, it.bytes?.let(Base64::decode))
+        }
+        session.created += created
+        session.cancelledByForceQuit += cancelledByForceQuit
+        session.handbacks = handbacks
+        session.drains = drains
+        session.inProcess = inProcess
+        session.failsAtOnce = failsAtOnce
+        session.transferLimit = transferLimit
+    }
+
+    companion object {
+        fun of(session: UploadSessionMock) = SessionDto(
+            live = session.live.map {
+                LiveDto(
+                    it.tag,
+                    it.target.url,
+                    it.target.headers,
+                    it.target.network.name,
+                    it.from,
+                    it.bytes?.let(Base64::encode),
+                )
+            },
+            created = session.created.toList(),
+            cancelledByForceQuit = session.cancelledByForceQuit.toList(),
+            handbacks = session.handbacks,
+            drains = session.drains,
+            inProcess = session.inProcess,
+            failsAtOnce = session.failsAtOnce,
+            transferLimit = session.transferLimit,
+        )
+    }
+}
+
+/** The keys this device drew for encrypted events, and the key id each of its events was created with. */
+@Serializable
+private class EventKeysDto(val drawn: List<String> = emptyList(), val keyIds: Map<String, String> = emptyMap()) {
+    fun into(keys: EventKeyLedger) = keys.restore(drawn.map(Base64::decode), keyIds)
+
+    companion object {
+        fun of(
+            keys: EventKeyLedger,
+        ): EventKeysDto = keys.snapshot().let { (drawn, ids) -> EventKeysDto(drawn.map(Base64::encode), ids) }
+    }
+}
 
 @Serializable
 private class TriggerDto(
@@ -551,6 +645,8 @@ private class BackendDto(
     val fetches: Map<String, List<UnionFetchDto>> = emptyMap(),
     /** Each push's announced position, by index into [pushes]; absent for a state saved before positions. */
     val pushSeqs: List<Long?> = emptyList(),
+    /** The created events' keys; defaulted, so a state saved before them loads. */
+    val eventKeys: EventKeysDto = EventKeysDto(),
 ) {
     fun into(state: BackendState) {
         // Keyed `<event>/<device>` since `per-event-storage-layout`; a key of a state saved before it names no event,
@@ -599,7 +695,8 @@ private class BackendDto(
     }
 
     companion object {
-        fun of(state: BackendState) = BackendDto(
+        fun of(state: BackendState, eventKeys: EventKeysDto) = BackendDto(
+            eventKeys = eventKeys,
             storedFiles = state.storedFiles.entries.associate { (key, files) ->
                 "${key.first}/${key.second}" to files.map {
                     val sha256 = state.landedSha256["${key.first}/${key.second}/${it.assetId.value}/${ResourceRoleText.of(it.role)}"]

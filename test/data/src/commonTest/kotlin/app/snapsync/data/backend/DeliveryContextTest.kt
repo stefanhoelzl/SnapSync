@@ -7,18 +7,18 @@ import app.snapsync.data.mobiledata.MobileDataStore
 import app.snapsync.data.network.NetworkReadings
 import app.snapsync.domain.delivery.DeliveryFacts
 import app.snapsync.domain.mobiledata.MobileDataChoice
-import app.snapsync.domain.report.BackgroundRefresh
-import app.snapsync.domain.report.Fact
-import app.snapsync.domain.report.Platform
-import app.snapsync.domain.report.StandbyBucket
 import app.snapsync.mock.BuildInfoMock
 import app.snapsync.mock.BuildPlatform
 import app.snapsync.mock.ClockMock
 import app.snapsync.mock.DeviceConditionsMock
 import app.snapsync.mock.inMemoryNetworkMonitor
 import app.snapsync.mock.inMemoryPreferences
+import app.snapsync.ports.AppPlatform
+import app.snapsync.ports.AppStandby
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.NetworkAccess
+import app.snapsync.ports.Reading
+import app.snapsync.ports.RefreshStatus
 import app.snapsync.testids.testDeviceId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -40,7 +40,7 @@ class DeliveryContextTest {
         deviceModel = "iPhone12,8",
         reporterEnvironment = "production",
         buildNumber = "2140",
-        platform = BuildPlatform(Platform.IOS),
+        platform = BuildPlatform(AppPlatform.IOS),
     ).port()
     private val clock = ClockMock(Instant.parse("2026-11-10T12:00:00Z"))
     private val conditions = DeviceConditionsMock()
@@ -73,12 +73,12 @@ class DeliveryContextTest {
             osVersion = "15",
             deviceModel = "samsung SM-A405FN",
             buildNumber = "1",
-            platform = BuildPlatform(Platform.ANDROID),
+            platform = BuildPlatform(AppPlatform.ANDROID),
         )
         conditions.reading = conditions.reading.copy(
-            backgroundRefresh = Fact.Unsupported,
-            standbyBucket = Fact.Known(StandbyBucket.RESTRICTED),
-            powerSaving = Fact.Known(true),
+            backgroundRefresh = Reading.Unsupported,
+            standbyBucket = Reading.Known(AppStandby.RESTRICTED),
+            powerSaving = Reading.Known(true),
         )
         val header = DeliveryContext(
             BuildContext(android.port()),
@@ -107,7 +107,7 @@ class DeliveryContextTest {
     fun the_conditions_are_read_at_most_once_a_minute() = runTest {
         val part = ConditionsContext(conditions.port(), clock.port())
         assertEquals("0", part.facts()["low_power"])
-        conditions.reading = conditions.reading.copy(powerSaving = Fact.Known(true))
+        conditions.reading = conditions.reading.copy(powerSaving = Reading.Known(true))
         clock.now = clock.now + 30.seconds
         assertEquals("0", part.facts()["low_power"], "within the minute, the last reading stands")
         clock.now = clock.now + 1.minutes
@@ -125,7 +125,7 @@ class DeliveryContextTest {
 
     @Test
     fun background_refresh_denied_on_ios_is_no_background() = runTest {
-        conditions.reading = conditions.reading.copy(backgroundRefresh = Fact.Known(BackgroundRefresh.DENIED))
+        conditions.reading = conditions.reading.copy(backgroundRefresh = Reading.Known(RefreshStatus.DENIED))
         assertEquals("0", ConditionsContext(conditions.port(), clock.port()).facts()["background"])
     }
 }

@@ -1,10 +1,5 @@
 package app.snapsync.mock
 
-import app.snapsync.data.crypto.EventKeyIds
-import app.snapsync.data.crypto.FileNameCipher
-import app.snapsync.data.crypto.FileNameOpening
-import app.snapsync.data.crypto.MetaCipher
-import app.snapsync.data.crypto.MetaOpening
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.FileBinding
 import app.snapsync.domain.device.DeviceId
@@ -15,7 +10,6 @@ import app.snapsync.format.EncryptedFileFormat
 import app.snapsync.format.FileHead
 import app.snapsync.format.Hmac
 import app.snapsync.format.ResourceRoleText
-import app.snapsync.format.SealedMetaFormat
 import app.snapsync.ports.AesKey
 import app.snapsync.ports.Crypto
 import app.snapsync.ports.GcmNonce
@@ -32,7 +26,9 @@ import kotlin.concurrent.Volatile
  * phone never gives away: an event's key leaves the creating device only inside its invite (the encrypted file format,
  * `docs/architecture.md`), and a test asks for an event by id. Every key the process's [recording] crypto draws and
  * every event id the backend answers a keyed create with are recorded here, so an event's key is the drawn key whose id
- * its create carried. Durable like the rest of a mocked device: a relaunch or a reinstall forgets nothing of it.
+ * its create carried. What the members seal and open with those keys is the world's (`:test:rig`'s `PlayedMembers`);
+ * here only a played download's bytes are laid out in the format. Durable like the rest of a mocked device: a relaunch
+ * or a reinstall forgets nothing of it.
  */
 class EventKeyLedger {
     private val lock = mockLock()
@@ -40,11 +36,22 @@ class EventKeyLedger {
     private val keyIds = mutableMapOf<String, String>()
 
     /** The primitives the process's crypto is built over — what derives key ids and seals; none before a launch. */
-    @Volatile private var primitives: Crypto? = null
+    @Volatile var crypto: Crypto? = null
+        private set
+
+    /** What outlives the process: every key drawn, and the key id each keyed create's event was answered for. */
+    internal fun snapshot(): Pair<List<ByteArray>, Map<String, String>> =
+        lock.locked { drawn.map { it.copyOf() } to keyIds.toMap() }
+
+    /** Puts a [snapshot] back — what an earlier launch of this device drew. */
+    internal fun restore(keys: List<ByteArray>, ids: Map<String, String>) = lock.locked {
+        drawn += keys
+        keyIds += ids
+    }
 
     /** The process's [Crypto]: [delegate]'s, recording every draw a key could be. */
     fun recording(delegate: Crypto): Crypto {
-        primitives = delegate
+        crypto = delegate
         return object : Crypto by delegate {
             override fun randomBytes(count: Int): ByteArray = delegate.randomBytes(count).also { bytes ->
                 if (count == EventKey.LENGTH) lock.locked { drawn += bytes.copyOf() }
@@ -63,64 +70,16 @@ class EventKeyLedger {
     @OptIn(MakesEventKey::class)
     fun eventKeyOf(eventId: String): EventKey? = keyOf(eventId)?.let(EventKey::of)
 
-    /**
-     * The name the sealed record [sealedMeta] of the event whose key id is [keyId] holds, opened with a key this device
-     * drew; `null` when it drew none of that id, or the record does not open (decision record
-     * `changes/seal-event-name`). What lets the world — never the backend it plays — tell which event was created or
-     * renamed to what.
-     */
+    /** The drawn key whose id is [keyId], or `null` when this device drew none of that id. */
     @OptIn(MakesEventKey::class)
-    fun openedName(keyId: String, sealedMeta: String): String? {
-        val crypto = primitives ?: return null
-        val hmac = portHmac(crypto)
-        val bytes = lock.locked { drawn.firstOrNull { idOf(it, hmac) == keyId } } ?: return null
-        val key = EventKey.of(bytes)?.let(EventKeyIds(crypto)::identify) ?: return null
-        return (MetaCipher(crypto).open(key, sealedMeta) as? MetaOpening.Opened)?.record?.name
+    fun drawnKey(keyId: String): EventKey? {
+        val hmac = crypto?.let(::portHmac) ?: return null
+        return lock.locked { drawn.firstOrNull { idOf(it, hmac) == keyId } }?.let(EventKey::of)
     }
-
-    /**
-     * A sealed metadata record naming [eventId] [name], sealed under its key — what any member's build sends to rename an
-     * encrypted event (decision record `changes/seal-event-name`, D6) — or `null` for an event this device did not
-     * create encrypted, which is renamed readably.
-     */
-    @OptIn(MakesEventKey::class)
-    fun sealedName(eventId: String, name: String): String? {
-        val crypto = primitives ?: return null
-        val key = keyOf(eventId)?.let(EventKey::of)?.let(EventKeyIds(crypto)::identify) ?: return null
-        return MetaCipher(crypto).seal(key, SealedMetaFormat.recordNamed(name))
-    }
-
-    /**
-     * [name] sealed for the photo [binding] names, under its event's key — what any member's build uploads into an
-     * encrypted event (decision record `changes/seal-file-names`, D1) — or `null` for an event this device did not
-     * create encrypted, whose names travel readable.
-     */
-    @OptIn(MakesEventKey::class)
-    fun sealedFileName(binding: FileBinding, name: String): String? {
-        val crypto = primitives ?: return null
-        val key = identified(binding.event.value, crypto) ?: return null
-        return FileNameCipher(crypto).sealFileName(key, binding, name)
-    }
-
-    /**
-     * The name [envelope] holds for the photo [binding] names, opened with its event's key; `null` for an event this
-     * device did not create encrypted, or a record that does not open there. What lets the world — never the backend it
-     * plays — read which photo an encrypted event holds.
-     */
-    @OptIn(MakesEventKey::class)
-    fun openedFileName(binding: FileBinding, envelope: String): String? {
-        val crypto = primitives ?: return null
-        val key = identified(binding.event.value, crypto) ?: return null
-        return (FileNameCipher(crypto).openFileName(key, binding, envelope) as? FileNameOpening.Opened)?.name?.value
-    }
-
-    @OptIn(MakesEventKey::class)
-    private fun identified(eventId: String, crypto: Crypto) =
-        keyOf(eventId)?.let(EventKey::of)?.let(EventKeyIds(crypto)::identify)
 
     /** [eventId]'s key, or `null` for an event this device did not create encrypted. */
-    fun keyOf(eventId: String): ByteArray? {
-        val hmac = primitives?.let { portHmac(it) } ?: return null
+    private fun keyOf(eventId: String): ByteArray? {
+        val hmac = crypto?.let { portHmac(it) } ?: return null
         return lock.locked { keyIds[eventId]?.let { keyId -> drawn.firstOrNull { idOf(it, hmac) == keyId } } }
     }
 
@@ -133,7 +92,7 @@ class EventKeyLedger {
     internal fun sealed(description: String, bytes: ByteArray): ByteArray? {
         val tag = description.split("\n").takeIf { it.size == TAG_FIELDS }
         val key = tag?.let { keyOf(it[EVENT]) }
-        val crypto = primitives
+        val crypto = this.crypto
         if (tag == null || key == null || crypto == null) return null
         val hmac = portHmac(crypto)
         val binding = FileBinding(

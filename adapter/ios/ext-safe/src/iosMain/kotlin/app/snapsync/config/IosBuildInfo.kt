@@ -4,11 +4,11 @@ package app.snapsync.config
 
 import app.snapsync.annotations.Never
 import app.snapsync.annotations.NeverAnswers
-import app.snapsync.domain.report.Platform
-import app.snapsync.domain.version.Store
 import app.snapsync.logging.appMarketingVersion
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.BuildInfo
 import app.snapsync.ports.NewEvents
+import app.snapsync.ports.StoreListing
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
@@ -27,7 +27,7 @@ import platform.posix.utsname
  * bundle it built.
  */
 @NeverAnswers(
-    Never(member = "platform", answer = "Platform.ANDROID"),
+    Never(member = "platform", answer = "AppPlatform.ANDROID"),
 )
 class IosBuildInfo(
     /** The root's to say: its build's adapter set differs in it. */
@@ -40,7 +40,7 @@ class IosBuildInfo(
     override val appVersion: String by lazy { appMarketingVersion() }
     override val buildNumber: String by lazy { bundleValue("CFBundleVersion") }
     override val uploadHost: String by lazy { bakedUploadBase(deployment) }
-    override val store: Store? by lazy { bakedAppStoreUrl(deployment)?.let { Store(APP_STORE, it) } }
+    override val store: StoreListing? by lazy { bakedAppStoreUrl(deployment)?.let { StoreListing(APP_STORE, it) } }
     override val pushEnvironment: String by lazy { bakedApnsEnv(deployment) }
     override val osVersion: String by lazy { NSProcessInfo.processInfo.operatingSystemVersionString }
     override val deviceModel: String by lazy { hardwareModel() }
@@ -51,7 +51,7 @@ class IosBuildInfo(
      */
     override val reporterEnvironment: String by lazy { deploymentValue("sentryEnvironment", deployment) ?: "?" }
     override val dsn: String? by lazy { bakedSentryDsn(deployment) }
-    override val platform: Platform = Platform.IOS
+    override val platform: AppPlatform = AppPlatform.IOS
 
     /** The main bundle's id — an extension's main bundle is its `.appex` — or `null` where there is none (the simulator test executable). */
     override val processId: String? by lazy { bundle.bundleIdentifier?.takeIf { it.isNotBlank() } }

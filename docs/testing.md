@@ -141,7 +141,7 @@ Most of this risk has been removed by moving code:
 - OS callbacks arrive through entry ports (`Lifecycle`, `Links`, `PushNotifications`, `Ui`,
   `ExtensionHost`). The shell forwards each Swift callback to its adapter in one line; what a delivery runs is the
   composition's entry point. The rig's entry tests (`EntryIntegrationTest`, `OsCompletionIntegrationTest`) deliver each
-  entry to the JVM root and read what it did; `ExtensionEntryTest`, beside the mocks, pins the extension's re-read on
+  entry to the JVM root and read what it did; `ExtensionEntryTest` (`:test:data`) pins the extension's re-read on
   JVM and the simulator.
 - The tap → `UiIntent` table is one factory in `:ui:screens`, and it is click-tested there.
 
@@ -1183,8 +1183,8 @@ Code: `:test:launch-adapters`.
   production has no code for it and links no mock (`MockContainmentTest`).
 - **Coherence** (`AdapterChoice.incoherence`, JVM-tested beside it) — a choice that breaks a rule is refused, one
   reason per rule: a mocked backend needs mocked transfers (upload queue, upload session, downloads), push service and
-  Secure Enclave; a mocked Secure Enclave or upload queue needs the mocked backend (placeholder proofs and bytes never
-  reach the real one); a mocked library needs mocked uploads (a mocked photo has no bytes); and a REAL extension
+  Secure Enclave; a mocked Secure Enclave, upload queue or upload session needs the mocked backend (placeholder proofs and
+  bytes never reach the real one); a mocked library needs mocked uploads (a mocked photo has no bytes); and a REAL extension
   registration keeps every system the extension writes real (backend, library, upload queue, files, databases,
   preferences, keychain) — the operating system runs a real registration in the extension's own process, and a mocked
   system would then have two writers. Mock the registration and the channel invokes the extension inside the app
@@ -1416,7 +1416,7 @@ the app — then a gate, then review.
 state, or call counts on a mock whose real system records nothing
 a person could read. If the only possible assertion is internal, the test belongs elsewhere, as a unit test
 in its zone or a contract clause — which sequence a trigger runs is its entry point's (`entrypoints/`, read in one file), what a ledger row holds is
-`OwnUploadRowsTest`'s and `UploadUseCasesTest`'s (`:test:data`), the extension's per-invocation credential re-read is `ExtensionEntryTest`'s (`:adapter:generic:mock`,
+`OwnUploadRowsTest`'s and `UploadUseCasesTest`'s (`:test:data`), the extension's per-invocation credential re-read is `ExtensionEntryTest`'s (`:test:data`,
 over the composition). A seam with no presentation effect is fully covered by its outside outcomes: a
 selection-policy exclusion is proved by missing bytes and a missing manifest entry.
 

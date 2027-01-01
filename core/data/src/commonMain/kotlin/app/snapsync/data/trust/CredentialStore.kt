@@ -7,6 +7,7 @@ import app.snapsync.domain.trust.RejectionVerdict
 import app.snapsync.format.TokenText
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
+import app.snapsync.ports.TrustSlots
 import app.snapsync.ports.WriteOutcome
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi

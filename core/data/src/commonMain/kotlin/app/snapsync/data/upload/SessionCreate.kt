@@ -25,6 +25,7 @@ class SessionCreate(
     private val network: MobileDataStore,
     private val record: JobRecord,
     private val early: EarlyEnds,
+    private val hold: TransferHold,
 ) {
     /** Held from a transfer's making until its row is recorded, and by [alone] for what must see both or neither. */
     private val making = Exclusion("transfer making")
@@ -41,10 +42,18 @@ class SessionCreate(
     private suspend fun recorded(upload: SessionUpload, source: TransferSource, headers: Map<String, String>): Made {
         val target = UploadTarget(upload.request.url, headers, network.transferNetwork())
         early.making(upload.tag)
+        hold.starting(upload.tag)
         val outcome = session.create(source, target, upload.tag)
+        unmade(upload.tag, outcome)
         val answer = record.created(upload.event, upload.key, outcome, upload.request.destination)
         early(upload)
         return Made(outcome, answer)
+    }
+
+    /** A transfer the session did not make has no end to come, so what was held for it is given up now. */
+    private fun unmade(tag: String, outcome: CreateOutcome): Unit = when (outcome) {
+        CreateOutcome.CREATED -> Unit
+        CreateOutcome.LIMIT_EXCEEDED, CreateOutcome.FAILED -> hold.ended(tag)
     }
 
     /** The end [upload]'s transfer came to before its row was recorded, if any. */

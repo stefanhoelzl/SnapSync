@@ -18,11 +18,11 @@ import app.snapsync.contracts.ShownSettings
 import app.snapsync.contracts.currentHost
 import app.snapsync.contracts.proxy.recorded
 import app.snapsync.contracts.verify
-import app.snapsync.domain.report.Platform
-import app.snapsync.domain.version.Store
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.BuildInfo
 import app.snapsync.ports.Clock
 import app.snapsync.ports.NewEvents
+import app.snapsync.ports.StoreListing
 import app.snapsync.ports.SystemUi
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -52,7 +52,7 @@ class ProcessMockContractBindingsTest {
             val mock = when (state) {
                 BuildInfoState.REPORTING_AND_LISTED -> BuildInfoMock(
                     dsn = "https://key@reporter.invalid/1",
-                    store = StorePage(Store("App Store", "https://apps.apple.com/app/id0")),
+                    store = StorePage(StoreListing("App Store", "https://apps.apple.com/app/id0")),
                 )
                 BuildInfoState.BUNDLED -> BuildInfoMock(
                     processId = "app.snapsync",
@@ -61,7 +61,7 @@ class ProcessMockContractBindingsTest {
                     deviceModel = "iPhone",
                     reporterEnvironment = "development",
                 )
-                BuildInfoState.ON_ANDROID -> BuildInfoMock(platform = BuildPlatform(Platform.ANDROID))
+                BuildInfoState.ON_ANDROID -> BuildInfoMock(platform = BuildPlatform(AppPlatform.ANDROID))
                 BuildInfoState.CREATES_PLAIN_EVENTS -> BuildInfoMock(newEvents = BuildNewEvents(NewEvents.PLAIN))
                 else -> BuildInfoMock()
             }

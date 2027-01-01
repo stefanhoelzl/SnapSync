@@ -3,10 +3,10 @@ package app.snapsync.android.buildinfo
 import android.os.Build
 import app.snapsync.annotations.Never
 import app.snapsync.annotations.NeverAnswers
-import app.snapsync.domain.report.Platform
-import app.snapsync.domain.version.Store
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.BuildInfo
 import app.snapsync.ports.NewEvents
+import app.snapsync.ports.StoreListing
 
 /**
  * The [BuildInfo] port on Android: what the running build is. The app module's generated `BuildConfig` carries the
@@ -18,7 +18,7 @@ import app.snapsync.ports.NewEvents
  * `BuildConfig`'s too — present only on a distributed build.
  */
 @NeverAnswers(
-    Never(member = "platform", answer = "Platform.IOS"),
+    Never(member = "platform", answer = "AppPlatform.IOS"),
     Never(member = "processId", answer = "null"),
 )
 class AndroidBuildInfo(
@@ -45,9 +45,9 @@ class AndroidBuildInfo(
     /** The root's to say: its build's adapter set differs in it. */
     override val newEvents: NewEvents,
 ) : BuildInfo {
-    override val store: Store? = playStoreUrl.takeIf { it.isNotEmpty() }?.let { Store(GOOGLE_PLAY, it) }
+    override val store: StoreListing? = playStoreUrl.takeIf { it.isNotEmpty() }?.let { StoreListing(GOOGLE_PLAY, it) }
 
-    override val platform: Platform = Platform.ANDROID
+    override val platform: AppPlatform = AppPlatform.ANDROID
 
     override val dsn: String? = dsn.takeIf { it.isNotBlank() }
 

@@ -89,16 +89,10 @@ flowchart LR
   adapter_generic_app --> test_edge
   adapter_generic_app --> test_verifies
   adapter_generic_mock --> adapter_generic_app
-  adapter_generic_mock --> core_application
-  adapter_generic_mock --> core_composition_extension
-  adapter_generic_mock --> core_composition_process
-  adapter_generic_mock --> core_data
   adapter_generic_mock --> core_domain
-  adapter_generic_mock --> core_entrypoints
   adapter_generic_mock --> core_format
   adapter_generic_mock --> core_inbound
   adapter_generic_mock --> core_ports
-  adapter_generic_mock --> core_scheduling
   adapter_generic_mock --> core_wire
   adapter_generic_mock --> test_contracts
   adapter_generic_mock --> test_levers
@@ -288,14 +282,19 @@ flowchart LR
   test_control --> ui_state
   test_data --> adapter_generic_mock
   test_data --> core_application
+  test_data --> core_composition_extension
+  test_data --> core_composition_process
   test_data --> core_data
   test_data --> core_domain
+  test_data --> core_entrypoints
   test_data --> core_format
   test_data --> core_inbound
   test_data --> core_ports
   test_data --> core_query
+  test_data --> core_scheduling
   test_data --> core_wire
   test_data --> test_contracts
+  test_data --> test_levers
   test_data --> test_verifies
   test_edge --> adapter_generic_app
   test_edge --> test_contracts

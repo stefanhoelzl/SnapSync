@@ -1,9 +1,9 @@
 package app.snapsync.contracts
 
-import app.snapsync.data.upload.Destinations
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.upload.UploadKey
+import app.snapsync.format.DestinationPathText
 import app.snapsync.format.UploadKeyText
 import app.snapsync.ports.TransferNetwork
 import app.snapsync.ports.UploadTarget
@@ -35,4 +35,4 @@ fun uploadTarget(base: String, route: String, network: TransferNetwork = Transfe
     UploadTarget(base + route, mapOf("Content-Type" to UPLOAD_CONTENT_TYPE), network)
 
 /** The path the destination of [route] on the fixture at [base] names — what a job is known by. */
-fun uploadDestination(base: String, route: String): String = Destinations.pathOf(base + route).path
+fun uploadDestination(base: String, route: String): String = DestinationPathText.of(base + route).path

@@ -1,21 +1,27 @@
 package app.snapsync.mock
 
-import app.snapsync.data.trust.TrustSlots
 import app.snapsync.domain.crash.CrashEvent
 import app.snapsync.domain.crash.CrashLevel
 import app.snapsync.domain.crash.CrashOptions
 import app.snapsync.domain.crash.CrashShaping
 import app.snapsync.domain.crash.Crumb
+import app.snapsync.domain.event.EventKey
+import app.snapsync.format.EncryptedFileFormat
+import app.snapsync.format.Hmac
+import app.snapsync.format.SealedMetaFormat
 import app.snapsync.levers.AttestationRefusal
 import app.snapsync.levers.LibraryPhotoKind
 import app.snapsync.levers.PhotoGrant
 import app.snapsync.levers.SentPush
 import app.snapsync.levers.StoredDeviceConfig
 import app.snapsync.ports.FileArea
+import app.snapsync.ports.FileResult
 import app.snapsync.ports.LibraryGrant
 import app.snapsync.ports.NetworkAccess
 import app.snapsync.ports.PlatformAssetId
 import app.snapsync.ports.TransferNetwork
+import app.snapsync.ports.TransferSource
+import app.snapsync.ports.TrustSlots
 import app.snapsync.ports.UploadTarget
 import app.snapsync.ports.WakeId
 import app.snapsync.ports.WakeNetwork
@@ -165,6 +171,70 @@ class MockStateTest {
         assertEquals("v", (copy.keychain.items[SLOT])?.value)
     }
 
+    /** What the operating system still carries when a process ends, and what its operator set, is there for the next. */
+    @Test
+    fun an_upload_session_keeps_its_transfers_with_what_they_send_and_what_its_operator_set() = runTest {
+        val device = MockDevice()
+        device.disk.write(FileArea.SHARED, "staged/a", "0123456789".encodeToByteArray())
+        val path = assertIs<FileResult.Ok<String>>(device.disk.port().locate(FileArea.SHARED, "staged/a")).value
+        val target = UploadTarget("https://x/a", mapOf("h" to "v"), TransferNetwork.UNRESTRICTED_ONLY)
+        val session = device.uploadSession
+        session.port().create(TransferSource.File("gone"), target, "cancelled")
+        session.forceQuit()
+        session.port().create(TransferSource.File(path, from = 4), target, "resumed")
+        session.port().create(TransferSource.File("unreadable"), target, "filler")
+        session.drains = 3
+        session.operator.inProcess(true)
+        session.operator.failAtOnce(true)
+        session.operator.transferLimit(7)
+
+        val copy = copyOf(device).uploadSession
+        assertEquals(session.view(), copy.view())
+        assertEquals(listOf("cancelled"), copy.cancelledByForceQuit)
+        assertEquals("456789", copy.live.first().bytes?.decodeToString(), "what it sends, from where it resumes")
+        assertEquals(listOf(4L, 0L), copy.live.map { it.from })
+        assertEquals(target, copy.live.first().target)
+        assertNull(copy.live.last().bytes, "filler stays filler")
+        assertEquals(listOf(3, 7), listOf(copy.drains, copy.transferLimit))
+        assertTrue(copy.inProcess && copy.failsAtOnce)
+    }
+
+    @Test
+    fun a_download_session_keeps_each_links_expiry_and_its_drains() {
+        val device = MockDevice()
+        device.clock.now = Instant.parse("2026-07-01T12:00:00Z")
+        device.downloads.port().start("https://x/a", emptyMap(), "A", TransferNetwork.ANY)
+        device.downloads.drains = 2
+
+        val copy = copyOf(device).downloads
+        assertEquals(device.downloads.started.single().linkExpires, copy.started.single().linkExpires)
+        assertTrue(copy.started.single().linkExpires != null)
+        assertEquals(2, copy.drains)
+    }
+
+    /** A relaunched world still plays the members of an event this device created encrypted. */
+    @Test
+    fun the_backend_keeps_the_keys_of_the_events_this_device_created() = runTest {
+        val device = MockDevice()
+        val key = device.eventKeys.recording(fakeCrypto()).randomBytes(EventKey.LENGTH)
+        val hmac = object : Hmac {
+            override fun mac(key: ByteArray, message: ByteArray) = fakeCrypto().hmacSha256(key, message)
+        }
+        val keyId = EncryptedFileFormat.keyIdOf(key, hmac).toHexString()
+        val sealed = SealedMetaFormat.encode(
+            ByteArray(SealedMetaFormat.NONCE_LENGTH),
+            ByteArray(SealedMetaFormat.TAG_LENGTH),
+        )
+        val create = EventCreate(startsAt = "2026-06-01T00:00:00Z", keyId = keyId, sealedMeta = sealed)
+        val created = Wire(device.eventKeys.recording(device.backend.port())).send(Routes.CreateEvent.request(create))
+        val event = assertIs<CreateEventReply.Created>(created).event.eventId
+
+        val copy = copyOf(device).eventKeys
+        copy.recording(fakeCrypto())
+        assertEquals(device.eventKeys.eventKeyOf(event), copy.eventKeyOf(event))
+        assertTrue(copy.eventKeyOf(event) != null && copy.drawnKey(keyId) != null)
+    }
+
     @Test
     fun systems_a_process_holds_keep_nothing() {
         val device = MockDevice()
@@ -270,7 +340,7 @@ class MockStateTest {
     }
 
     private val CONDITIONS = DeviceConditionsMock.TYPICAL.copy(
-        powerSaving = app.snapsync.domain.report.Fact.Known(true),
-        thermal = app.snapsync.domain.report.Fact.Failed("thermal: no answer"),
+        powerSaving = app.snapsync.ports.Reading.Known(true),
+        thermal = app.snapsync.ports.Reading.Failed("thermal: no answer"),
     )
 }

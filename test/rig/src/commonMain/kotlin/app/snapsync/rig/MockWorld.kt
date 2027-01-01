@@ -2,7 +2,6 @@ package app.snapsync.rig
 
 import app.snapsync.contracts.Attester
 import app.snapsync.contracts.attest.DeviceTokens
-import app.snapsync.data.trust.TrustSlots
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.FileBinding
 import app.snapsync.domain.asset.ResourceRole
@@ -26,6 +25,7 @@ import app.snapsync.ports.HttpResult
 import app.snapsync.ports.HttpTransport
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
+import app.snapsync.ports.TrustSlots
 import app.snapsync.wire.api.ChangeEventReply
 import app.snapsync.wire.api.CreateEventReply
 import app.snapsync.wire.api.DeviceFilesReply
@@ -129,19 +129,8 @@ class BackendReach(
     attester: () -> Attester,
     /** The token the app holds when [deviceId] is its own device, else `null`. */
     private val ownToken: suspend (deviceId: String) -> String?,
-    /**
-     * The sealed record that names an encrypted event, as its creating device seals it — `null` for an event this
-     * world did not create encrypted (`EventKeyLedger.sealedName`; decision record `changes/seal-event-name`).
-     */
-    private val sealedName: (eventId: String, name: String) -> String? = { _, _ -> null },
-    /**
-     * A photo's name sealed for that photo, as any member's build uploads it into an encrypted event — `null` for an
-     * event this world did not create encrypted (`EventKeyLedger.sealedFileName`; decision record
-     * `changes/seal-file-names`).
-     */
-    private val sealedFileName: (binding: FileBinding, name: String) -> String? = { _, _ -> null },
-    /** A photo's sealed name opened with its event's key — `null` where this world cannot (`EventKeyLedger.openedFileName`). */
-    private val openedFileName: (binding: FileBinding, envelope: String) -> String? = { _, _ -> null },
+    /** What the played members seal and open in an encrypted event; `null` for a world that holds no keys. */
+    private val members: PlayedMembers?,
 ) {
     private val tokens = DeviceTokens(transport, base, attester, { declared.value })
 
@@ -160,7 +149,7 @@ class BackendReach(
             val asset = AssetId.parse(it.assetId)!!
             val role = it.role.inApp()
             val binding = FileBinding(EventId.parse(eventId)!!, DeviceId.parse(deviceId)!!, asset, role)
-            UploadKeyText.of(UploadKey.of(asset, role, openedFileName(binding, it.filename) ?: it.filename))
+            UploadKeyText.of(UploadKey.of(asset, role, members?.openedFileName(binding, it.filename) ?: it.filename))
         }
     }
 
@@ -218,7 +207,7 @@ class BackendReach(
     /** [deviceId] renames [eventId] to [name], as any member's rename reaches the backend. */
     suspend fun rename(eventId: String, deviceId: String, name: String) {
         // An encrypted event is renamed only sealed, as every build that renames one sends it.
-        val change = sealedName(eventId, name)?.let { EventChange(sealedMeta = it) } ?: EventChange(name = name)
+        val change = members?.sealedName(eventId, name)?.let { EventChange(sealedMeta = it) } ?: EventChange(name = name)
         val reply = send(Routes.ChangeEvent.request(eventId, change), by = deviceId)
         if (reply !is ChangeEventReply.Changed) refused("$deviceId's rename of $eventId", reply)
     }
@@ -260,7 +249,7 @@ class BackendReach(
         val fileName = checkNotNull(resource.filename) { "a seeded resource names the file it uploads" }
         val path = eventId?.let {
             val binding = FileBinding(EventId.parse(it)!!, DeviceId.parse(deviceId)!!, assetId, resource.role)
-            val uploaded = asUploaded ?: sealedFileName(binding, fileName) ?: fileName
+            val uploaded = asUploaded ?: members?.sealedFileName(binding, fileName) ?: fileName
             Routes.UploadResource.path(it, deviceId, assetId.value, role, uploaded)
         } ?: Routes.UploadResourceEventless.path(deviceId, assetId.value, role, fileName)
         val status = network.put(

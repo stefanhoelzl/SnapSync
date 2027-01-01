@@ -35,6 +35,7 @@ import app.snapsync.data.service.ServiceConditions
 import app.snapsync.data.store.ChangedElsewhere
 import app.snapsync.data.upload.SessionEnd
 import app.snapsync.data.upload.StagingSweep
+import app.snapsync.data.upload.TransferHold
 import app.snapsync.data.upload.UploaderAdmission
 import app.snapsync.domain.invite.InviteLinkVerdict
 import app.snapsync.domain.membership.MembershipRead
@@ -233,6 +234,13 @@ class OnUploadFinished(
             UploadAdmission.ADMIT -> detachedSteps { run(topUp) }
             UploadAdmission.WITHHELD -> Unit
         }
+    }
+}
+
+/** The system's time for the transfers this process carries is up: they stop, and a later run sends them again. */
+class OnUploadTimeUp(runtime: Runtime, private val hold: TransferHold) : BackgroundEntryPoint<Unit>(runtime) {
+    override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps {
+        required { hold.stopAll() }
     }
 }
 

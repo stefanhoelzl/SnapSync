@@ -21,8 +21,9 @@ fun chosenAppPorts(real: AppDevicePorts, choice: AdapterChoice, device: MockDevi
         if (choice.isMocked(system)) lazy(mock) else real
     return AppDevicePorts(
         clock = pick(MockedSystem.CLOCK, real.clock) { device.clock.port() },
-        // No system of its own: the primitives keep no state, so the platform's always stand.
-        crypto = real.crypto,
+        // No system of its own: the primitives keep no state, so the platform's always stand. Over a mocked backend the
+        // keys they draw are recorded, for the members that backend's world plays.
+        crypto = pick(MockedSystem.BACKEND, real.crypto) { device.eventKeys.recording(real.crypto.value) },
         crashReporter = pick(MockedSystem.CRASH_REPORTER, real.crashReporter) { device.crashReporter.port() },
         files = pick(MockedSystem.FILES, real.files) { device.disk.port(privateArea = true) },
         databases = pick(MockedSystem.DATABASES, real.databases) { device.databases.port() },
@@ -37,7 +38,9 @@ fun chosenAppPorts(real: AppDevicePorts, choice: AdapterChoice, device: MockDevi
             MockedSystem.DEVICE_CONDITIONS,
             real.deviceConditions,
         ) { device.deviceConditions.port() },
-        http = pick(MockedSystem.BACKEND, real.http) { device.backend.port(device.declaredVersion) },
+        http = pick(MockedSystem.BACKEND, real.http) {
+            device.eventKeys.recording(device.backend.port(device.declaredVersion))
+        },
         backgroundTime = pick(MockedSystem.BACKGROUND_TIME, real.backgroundTime) { device.backgroundTime.port() },
         wake = pick(MockedSystem.WAKE, real.wake) { device.wakes.port() },
         extensionRegistry = choice.registryOver(

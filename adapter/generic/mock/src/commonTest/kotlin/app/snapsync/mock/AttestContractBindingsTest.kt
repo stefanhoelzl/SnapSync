@@ -19,7 +19,7 @@ import app.snapsync.contracts.ThreadLabelState
 import app.snapsync.contracts.currentHost
 import app.snapsync.contracts.proxy.recorded
 import app.snapsync.contracts.verify
-import app.snapsync.domain.report.Platform
+import app.snapsync.ports.AppPlatform
 import app.snapsync.ports.DeviceConditions
 import app.snapsync.ports.DeviceIntegrity
 import app.snapsync.ports.EntryEvents
@@ -38,7 +38,7 @@ import kotlin.test.Test
 class AttestContractBindingsTest {
 
     /** The double as the phone [platform] has it: App Attest's proofs on an iPhone, Keystore's on Android. */
-    private fun integrity(platform: Platform) = object : Binding<DeviceIntegrityState, DeviceIntegrity> {
+    private fun integrity(platform: AppPlatform) = object : Binding<DeviceIntegrityState, DeviceIntegrity> {
         override val host = currentHost
         override val kind = BindingKind.Fake
         override val adapter = InMemoryDeviceIntegrity::class
@@ -62,11 +62,11 @@ class AttestContractBindingsTest {
 
     @Test
     fun `the in-memory integrity satisfies the DeviceIntegrity contract`() =
-        verify(DeviceIntegrityContract, integrity(Platform.IOS))
+        verify(DeviceIntegrityContract, integrity(AppPlatform.IOS))
 
     @Test
     fun `the in-memory integrity of an Android phone satisfies the DeviceIntegrity contract`() =
-        verify(DeviceIntegrityContract, integrity(Platform.ANDROID))
+        verify(DeviceIntegrityContract, integrity(AppPlatform.ANDROID))
 
     private val processInfo = object : Binding<ProcessInfoState, ProcessInfo> {
         override val host = currentHost

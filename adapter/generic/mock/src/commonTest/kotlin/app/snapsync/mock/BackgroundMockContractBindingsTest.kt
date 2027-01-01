@@ -17,13 +17,13 @@ import app.snapsync.contracts.WakeState
 import app.snapsync.contracts.currentHost
 import app.snapsync.contracts.proxy.recorded
 import app.snapsync.contracts.verify
-import app.snapsync.domain.report.BackgroundRefresh
-import app.snapsync.domain.report.Fact
 import app.snapsync.inbound.Completion
 import app.snapsync.inbound.Running
 import app.snapsync.ports.BackgroundTime
 import app.snapsync.ports.ExtensionRegistry
 import app.snapsync.ports.LibraryGrant
+import app.snapsync.ports.Reading
+import app.snapsync.ports.RefreshStatus
 import app.snapsync.ports.WakeId
 import app.snapsync.ports.WakeTrigger
 import kotlinx.coroutines.CoroutineScope
@@ -159,4 +159,4 @@ class BackgroundMockContractBindingsTest {
 }
 
 /** An iPhone whose Background App Refresh the member switched off. */
-private val REFRESH_OFF = DeviceConditionsMock.TYPICAL.copy(backgroundRefresh = Fact.Known(BackgroundRefresh.DENIED))
+private val REFRESH_OFF = DeviceConditionsMock.TYPICAL.copy(backgroundRefresh = Reading.Known(RefreshStatus.DENIED))

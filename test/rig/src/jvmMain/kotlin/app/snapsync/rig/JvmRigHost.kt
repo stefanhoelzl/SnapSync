@@ -4,7 +4,6 @@ package app.snapsync.rig
 
 import app.snapsync.data.logs.LoggingProcess
 import app.snapsync.domain.upload.OsSupport
-import app.snapsync.domain.version.Store
 import app.snapsync.format.UploadersCarriedText
 import app.snapsync.jvm.JvmApp
 import app.snapsync.jvm.JvmMocks
@@ -16,6 +15,7 @@ import app.snapsync.mock.DeclaredVersion
 import app.snapsync.mock.StorePage
 import app.snapsync.ports.NewEvents
 import app.snapsync.ports.ProcessingAnswer
+import app.snapsync.ports.StoreListing
 import app.snapsync.rig.time.LoopTime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -150,7 +150,7 @@ class JvmRigHost private constructor(
         ): JvmRig {
             val mocks = threads.mocks
             val version = DeclaredVersion(SERVED_VERSION)
-            val store = StorePage(Store(APP_STORE, APP_STORE_URL))
+            val store = StorePage(StoreListing(APP_STORE, APP_STORE_URL))
             val newEvents = BuildNewEvents(NewEvents.ENCRYPTED)
             val log = RecordedLog()
             val build = BuildInfoMock(
@@ -194,9 +194,7 @@ class JvmRigHost private constructor(
                     ownToken = { device ->
                         heldToken(mocks.keychain.port(), device.takeIf { it == mocks.ownDeviceId })
                     },
-                    sealedName = mocks.eventKeys::sealedName,
-                    sealedFileName = mocks.eventKeys::sealedFileName,
-                    openedFileName = mocks.eventKeys::openedFileName,
+                    members = PlayedMembers.of(mocks),
                 ),
                 PlayedOs(mocks).also { os -> os.watch { threads.events.tell(it) } },
             )
