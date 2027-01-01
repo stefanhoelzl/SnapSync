@@ -1,10 +1,8 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
  * **The transport binding is fixed by the compilation target, and the DEVICE actual is the one nothing can
@@ -31,17 +29,13 @@ import kotlin.test.fail
  */
 class TransferSessionBindingTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
     private val seamPath = "adapter/ios/app-only/src/%s/kotlin/app/snapsync/ios/urlsession/TransferSessions.kt"
 
     /** The factory that hands a session to `nsurlsessiond`. Its presence IS the background binding. */
     private val backgroundFactory = "backgroundSessionConfigurationWithIdentifier"
 
     private fun actual(sourceSet: String): String {
-        val file = File(repoRoot, seamPath.format(sourceSet))
+        val file = SourceScan.file(seamPath.format(sourceSet))
         // A deleted actual must fail here rather than pass vacuously: "the token is absent" is exactly
         // what a missing file reports, and it is the answer this guard wants for ONE of the two targets.
         assertTrue(
@@ -82,12 +76,9 @@ class TransferSessionBindingTest {
      */
     @Test
     fun `no transport builds its own session configuration`() {
-        val offenders = File(repoRoot, "adapter/ios/app-only/src/iosMain")
-            .walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
+        val offenders = SourceScan.tree("adapter/ios/app-only/src/iosMain")
             .filter { it.readText().contains("NSURLSessionConfiguration.") }
-            .map { it.relativeTo(repoRoot).path }
-            .toList()
+            .map { SourceScan.relative(it) }
         assertTrue(
             offenders.isEmpty(),
             "these target-blind files construct an NSURLSessionConfiguration directly instead of calling " +

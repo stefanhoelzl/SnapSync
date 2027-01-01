@@ -28,7 +28,8 @@ class GalleryAsset(
     val pixelArea: Long?,
     /**
      * Its primary resource's original filename where the platform holds it among these properties (Android's
-     * `DISPLAY_NAME`) — `null` where only a resource read gives it (an iPhone's library: a name is a `PHAssetResource`).
+     * `DISPLAY_NAME`) — `null` where only a resource read gives it (an iPhone's library: a name is a
+     * `PHAssetResource`).
      */
     val primaryFilename: String?,
 )

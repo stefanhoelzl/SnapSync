@@ -63,8 +63,8 @@ sealed interface Proof {
     class AppAttest(override val handle: String, val attestation: ByteArray) : Attestation
 
     /**
-     * An Android Keystore key attestation: the key's [certificates], leaf first, each as DER. [summary] is what they say
-     * for the operator, `null` when none stands above the leaf.
+     * An Android Keystore key attestation: the key's [certificates], leaf first, each as DER. [summary] is what they
+     * say for the operator, `null` when none stands above the leaf.
      */
     class AndroidKey(
         override val handle: String,
@@ -73,8 +73,8 @@ sealed interface Proof {
     ) : Attestation
 
     /**
-     * An attested key's [signature] over a later challenge — an App Attest assertion, or an ECDSA signature. It names no
-     * kind: the backend verifies it by what the device's attestation proved.
+     * An attested key's [signature] over a later challenge — an App Attest assertion, or an ECDSA signature. It names
+     * no kind: the backend verifies it by what the device's attestation proved.
      */
     class Renewal(override val handle: String, val signature: ByteArray) : Proof
 }
@@ -90,7 +90,7 @@ sealed interface Proof {
  */
 data class AttestationChain(val certificates: List<CertificateFacts>, val rootKeySha256: String)
 
-/** One certificate, as [AttestationChain] summarises it: names as RFC 2253, validity as ISO instants, key e.g. `EC 256`. */
+/** One certificate as [AttestationChain] summarises it: names as RFC 2253, validity as ISO instants, a key `EC 256`. */
 data class CertificateFacts(
     val subject: String,
     val issuer: String,

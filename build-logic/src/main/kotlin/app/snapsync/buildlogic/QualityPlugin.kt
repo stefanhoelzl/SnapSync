@@ -34,36 +34,34 @@ class QualityPlugin : Plugin<Project> {
 
         registerAppShell(root)
         registerTiers(root)
-        registerIncludesMatch(root)
+        registerGlobsMatch(root)
     }
 
     /**
-     * Every rule's `includes` glob matches a file ([DetektIncludes]): a glob that matches nothing switches its rule off
-     * silently, which is how a moved module would escape every rule scoped to its path.
+     * Every rule's `includes` and `excludes` glob matches a file ([DetektGlobs]): an include that matches nothing
+     * switches its rule off silently, which is how a moved module would escape every rule scoped to its path.
      */
-    private fun registerIncludesMatch(root: Project) {
+    private fun registerGlobsMatch(root: Project) {
         val configs = root.fileTree("config/detekt") { include("*.yml") }
         val rootDir = root.rootDir
-        root.tasks.register("detektIncludesMatch") {
+        root.tasks.register("detektGlobsMatch") {
             val task = this
-            task.description = "Fails when a detekt rule's `includes` glob matches no source file."
+            task.description = "Fails when a detekt rule's `includes` or `excludes` glob matches no source file."
             task.group = "verification"
             task.inputs.files(configs)
             task.doLast {
-                val files = DetektIncludes.sources(rootDir)
+                val files = DetektGlobs.sources(rootDir)
                 val stale = configs.files.sortedBy { it.name }.flatMap { config ->
-                    DetektIncludes.unmatched(
-                        DetektIncludes.globs(config.readText()),
-                        files,
-                    ).map { "${config.name}: $it" }
+                    DetektGlobs.unmatched(DetektGlobs.globs(config.readText()), files).map { "${config.name}: $it" }
                 }
                 check(stale.isEmpty()) {
-                    "detekt `includes` globs that match no source file — a rule scoped to them reads nothing:\n  " +
+                    "detekt path globs that match no source file — a rule scoped to one reads nothing, or excuses a " +
+                        "file that is gone:\n  " +
                         stale.joinToString("\n  ")
                 }
             }
         }
-        root.tasks.named("check").configure { dependsOn("detektIncludesMatch") }
+        root.tasks.named("check").configure { dependsOn("detektGlobsMatch") }
     }
 
     /**
@@ -108,8 +106,9 @@ class QualityPlugin : Plugin<Project> {
         root.registerTier("detektShellTier", "shell", srcDirs("shell")) { exclude(excludeTests) }
         root.registerTier("detektUiTier", "ui", srcDirs("ui")) { exclude(excludeTests) }
         root.registerTier("detektCoreTier", "core", srcDirs("core")) { exclude(excludeTests) }
-        // The layers whose numbers are a CLAIM, not debt (`config/detekt/entrypoints.yml`, `scheduling.yml`,
-        // `domain.yml`).
+        // The layers whose numbers are a CLAIM, not debt (`config/detekt/ports.yml`, `entrypoints.yml`,
+        // `scheduling.yml`, `domain.yml`).
+        root.registerTier("detektPortsTier", "ports", srcDirs("ports")) { exclude(excludeTests) }
         root.registerTier("detektEntryPointsTier", "entrypoints", srcDirs("entrypoints")) { exclude(excludeTests) }
         root.registerTier("detektSchedulingTier", "scheduling", srcDirs("scheduling")) { exclude(excludeTests) }
         root.registerTier("detektDomainTier", "domain", srcDirs("domain")) { exclude(excludeTests) }
@@ -120,8 +119,8 @@ class QualityPlugin : Plugin<Project> {
         root.registerTier("detektCompositionTier", "composition", srcDirs("composition")) { exclude(excludeTests) }
         root.registerTier("detektHarnessTier", "harness", srcDirs("harness")) {
             exclude(excludeTests)
-            // Shell source contributed into `:app:ios`, owned by `detektAppShell` at threshold 2.
-            exclude("**/test/rig/src/hook/**", "**/test/rig/src/ext-hook/**")
+            // Shell source contributed into the shipped apps, owned by `detektAppShell` at threshold 2.
+            exclude("**/test/rig/src/hook/**", "**/test/rig/src/ext-hook/**", "**/test/rig/src/android-hook/**")
         }
         val buildLogic = BUILD_LOGIC_SOURCES.map(root::file)
         // Every module's test source sets, plus the modules that are nothing but tests — and the build logic's tests.
@@ -261,7 +260,6 @@ class QualityPlugin : Plugin<Project> {
             ":core:inbound" to "core",
             ":core:wire" to "core",
             ":core:format" to "core",
-            ":core:ports" to "core",
             ":adapter:generic:app" to "core",
             ":adapter:generic:mock" to "core",
             ":adapter:generic:motionphoto" to "core",
@@ -274,6 +272,8 @@ class QualityPlugin : Plugin<Project> {
 
             // The layers whose ceilings are claims from their first line (`docs/patterns.md`): an entry point orders
             // steps and decides nothing; the runtime is small and stays so; a domain verdict is a `when` over a fact.
+            // A port declares what the core needs of one external system, and decides nothing.
+            ":core:ports" to "ports",
             ":core:entrypoints" to "entrypoints",
             ":core:scheduling" to "scheduling",
             ":core:domain" to "domain",

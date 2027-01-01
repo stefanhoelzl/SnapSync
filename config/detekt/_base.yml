@@ -93,9 +93,12 @@ complexity:
 # every tier, so where they may not be written is said once, here (`docs/architecture.md`, "Localization").
 snapsync:
   HardCodedUiText:
-    # Every string a person reads comes from strings.xml. The screens and the design system render all of them.
+    # Every string a person reads comes from strings.xml. The screens and the design system render all of them; what they
+    # render is named by the screen's vocabulary and the reduction into it, which carry a case or a value, never words.
     active: true
     includes:
+      - '**/core/presentation/src/commonMain/**'
+      - '**/ui/state/src/commonMain/**'
       - '**/ui/components/src/commonMain/**'
       - '**/ui/screens/src/commonMain/**'
   HardCodedSystemText:

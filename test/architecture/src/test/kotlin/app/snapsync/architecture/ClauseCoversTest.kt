@@ -85,8 +85,8 @@ class ClauseCoversTest {
      */
     @Test
     fun `the contracts module holds no list beside its recordings`() {
-        val dir = File(SourceScan.repoRoot, "test/contracts")
-        val stray = dir.list().orEmpty().filterNot { it in CONTRACTS_TOP_LEVEL }.sorted()
+        val held = SourceScan.names("test/contracts")
+        val stray = held.filterNot { it in CONTRACTS_TOP_LEVEL }.sorted()
         if (stray.isNotEmpty()) {
             fail(
                 "test/contracts holds $stray beside ${CONTRACTS_TOP_LEVEL.sorted()}. Every grid cell is covered, " +

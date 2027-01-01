@@ -1,10 +1,7 @@
 plugins {
-    alias(libs.plugins.kotlin.multiplatform)
-    // The allowed targets, declared once (`docs/architecture.md`, "The core and its layers").
-    id("snapsync.targets")
+    // A core layer (`snapsync.layer`): targets, the shared test dependencies.
+    id("snapsync.layer")
     alias(libs.plugins.kotlin.serialization)
-    // The simulator test run's standard streams, beside its failure messages.
-    id("snapsync.simulator-test-output")
 }
 
 // The core'"'"'s `ports` zone (`docs/architecture.md`, "The module set: three groups").
@@ -31,10 +28,6 @@ kotlin {
             api(libs.sqldelight.runtime)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.datetime)
-        }
-        commonTest.dependencies {
-            implementation(kotlin("test"))
-            implementation(libs.coroutines.test)
         }
     }
 }

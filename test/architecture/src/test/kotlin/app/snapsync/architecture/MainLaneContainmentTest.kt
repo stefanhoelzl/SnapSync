@@ -1,8 +1,6 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
-import kotlin.test.fail
 import kotlin.test.assertTrue as assertTrueKt
 
 /**
@@ -162,24 +160,14 @@ class MainLaneContainmentTest {
      */
     @Test
     fun `the main lane is not named in the Swift shells`() {
-        val repoRoot = generateSequence(File(".").absoluteFile) { it.parentFile }
-            .firstOrNull { File(it, "settings.gradle.kts").isFile }
-            ?: fail("could not locate the repository root")
-        val swift = File(repoRoot, "iosApp").walkTopDown()
-            .filter { it.isFile && it.extension == "swift" }
-            .toList()
-        assertTrueKt(
-            swift.isNotEmpty(),
-            "the Swift half of the main-lane gate scanned nothing — iosApp/ has moved, and this gate " +
-                "would pass forever without reading a line",
-        )
+        val swift = SourceScan.tree("iosApp", "swift")
         val offenders = swift.flatMap { file ->
             file.readLines().withIndex().mapNotNull { (i, line) ->
                 val code = line.substringBefore("//")
                 if (SWIFT_MAIN_LANE !in code) {
                     null
                 } else {
-                    "${file.toRelativeString(repoRoot)}:${i + 1} names $SWIFT_MAIN_LANE"
+                    "${SourceScan.relative(file)}:${i + 1} names $SWIFT_MAIN_LANE"
                 }
             }
         }

@@ -1,10 +1,8 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
  * **Coverage is derived, never remembered** (`docs/architecture.md`). Every subproject in the
@@ -30,12 +28,8 @@ import kotlin.test.fail
  */
 class DetektTierCoverageTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
     /** The convention plugin that registers every detekt task and owns the tier map (`snapsync.quality`). */
-    private val tiersPlugin = File(repoRoot, "build-logic/src/main/kotlin/app/snapsync/buildlogic/QualityPlugin.kt")
+    private val tiersPlugin = SourceScan.file("build-logic/src/main/kotlin/app/snapsync/buildlogic/QualityPlugin.kt")
 
     /**
      * Not a tier's config. `_base.yml` is the shared baseline every tier layers beneath its own file;
@@ -71,7 +65,7 @@ class DetektTierCoverageTest {
 
     private fun includedModules(): List<String> =
         Regex("""include\("([^"]+)"\)""")
-            .findAll(File(repoRoot, "settings.gradle.kts").readText())
+            .findAll(SourceScan.file("settings.gradle.kts").readText())
             .map { it.groupValues[1] }
             .toList()
 
@@ -126,14 +120,7 @@ class DetektTierCoverageTest {
     @Test
     fun `every config file belongs to a tier`() {
         val tiers = tierPairs().map { it.second }.toSet()
-        val configDir = File(repoRoot, "config/detekt")
-        assertTrue(configDir.isDirectory, "config/detekt is not a directory — this guard is scanning nothing")
-
-        val configs = configDir.listFiles { f: File -> f.extension == "yml" }
-            .orEmpty()
-            .map { it.nameWithoutExtension }
-            .toSet()
-        assertTrue(configs.isNotEmpty(), "config/detekt holds no .yml files — the scan is broken")
+        val configs = SourceScan.tree("config/detekt", "yml").map { it.nameWithoutExtension }.toSet()
         assertTrue(
             "_base" in configs,
             "config/detekt/_base.yml is missing — every tier layers it, so without it each tier falls " +

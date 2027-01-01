@@ -3,7 +3,6 @@ package app.snapsync.architecture
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
  * The shared Keychain access group, as production Kotlin must state it. Held here as a literal
@@ -90,23 +89,16 @@ private const val APP_PLIST = "iosApp/iosApp/Info.plist"
  */
 class RuntimeIdentityTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
     /**
      * Production Kotlin: every `.kt` under a main source set (`src/<x>Main/` or `src/main/`),
      * excluding the test-only `test/` tree and build output. The walk derives from the repository
      * structure — no hand-maintained module list — so code born in a new top-level root (e.g.
      * `adapter/` at migration step 4) is in scope with zero edits here.
      */
-    private fun productionKotlin(): List<File> = repoRoot.walkTopDown()
-        .onEnter { dir ->
-            dir.name != "build" && !dir.name.startsWith(".") &&
-                !(dir.parentFile == repoRoot && dir.name == "test")
-        }
-        .filter { it.isFile && it.extension == "kt" && it.isInMainSourceSet() }
-        .toList()
+    private fun productionKotlin(): List<File> = SourceScan.kotlinFiles()
+        .filterNot { it.path.startsWith("/test/") }
+        .map { it.file }
+        .filter { it.isInMainSourceSet() }
 
     private fun File.isInMainSourceSet(): Boolean {
         val segments = path.replace('\\', '/').split('/')
@@ -116,10 +108,8 @@ class RuntimeIdentityTest {
         return sourceSet == "main" || sourceSet.endsWith("Main")
     }
 
-    private fun buildFiles(): List<File> = repoRoot.walkTopDown()
-        .onEnter { dir -> dir.name != "build" && !dir.name.startsWith(".") }
-        .filter { it.isFile && it.name == "build.gradle.kts" }
-        .toList()
+    private fun buildFiles(): List<File> =
+        SourceScan.files(setOf("kts")).map { it.file }.filter { it.name == "build.gradle.kts" }
 
     /** Quoted Kotlin string literals: exactly one production occurrence each. */
     private val kotlinLiterals = listOf(
@@ -230,7 +220,7 @@ class RuntimeIdentityTest {
     private fun occurrences(files: List<File>, needle: String): List<String> = files.flatMap { file ->
         file.readText().lineSequence().withIndex()
             .filter { (_, line) -> needle in line }
-            .map { (i, _) -> "${file.toRelativeString(repoRoot)}:${i + 1}" }
+            .map { (i, _) -> "${SourceScan.relative(file)}:${i + 1}" }
             .toList()
     }
 
@@ -314,7 +304,7 @@ class RuntimeIdentityTest {
         for ((service, account) in keychainPairs) {
             val pair = Regex("""service\s*=\s*"${Regex.escape(service)}",\s*account\s*=\s*"${Regex.escape(account)}"""")
             val found = sources.flatMap { file ->
-                pair.findAll(file.readText()).map { file.toRelativeString(repoRoot) }.toList()
+                pair.findAll(file.readText()).map { SourceScan.relative(file) }.toList()
             }
             assertExactlyOnce("Keychain pair (service=$service, account=$account)", found)
         }
@@ -332,7 +322,7 @@ class RuntimeIdentityTest {
         // TEAM_ID moved into the GENERATED Deployment.xcconfig (capability
         // `docs/deployment.md`): it is Apple identity, resolved from the deployment alongside the
         // bundle id, so the backend's copy and this one can no longer disagree.
-        val xcconfig = File(repoRoot, "iosApp/Configuration/Deployment.xcconfig")
+        val xcconfig = SourceScan.file("iosApp/Configuration/Deployment.xcconfig")
         assertTrue(
             xcconfig.isFile,
             "Deployment.xcconfig is missing — run `python3 scripts/resolve-deployment.py <deployment>`; " +
@@ -346,7 +336,7 @@ class RuntimeIdentityTest {
         )
 
         val declared = signingEntitlementsFiles.map { path ->
-            val file = File(repoRoot, path)
+            val file = SourceScan.file(path)
             assertTrue(file.isFile, "$path is missing — the entitlements surface moved; fix this pin's path")
             val group = Regex("""<string>\$\(AppIdentifierPrefix\)(.+?)</string>""")
                 .find(file.readText())?.groupValues?.get(1)
@@ -394,13 +384,13 @@ class RuntimeIdentityTest {
                 val account = Regex("""account\s*=\s*"([^"]+)"""").find(args)?.groupValues?.get(1)
                 assertTrue(
                     service != null && account != null,
-                    "a SecureSlot construction in ${file.toRelativeString(repoRoot)} does not name its " +
+                    "a SecureSlot construction in ${SourceScan.relative(file)} does not name its " +
                         "service/account inline; this guard cannot classify it — keep the pinned form",
                 )
                 val shared = Regex("""shared\s*=\s*(true|false)""").find(args)?.groupValues?.get(1)
                 assertTrue(
                     shared != null,
-                    "a SecureSlot construction in ${file.toRelativeString(repoRoot)} does not state `shared =` " +
+                    "a SecureSlot construction in ${SourceScan.relative(file)} does not state `shared =` " +
                         "inline; whether an item names its group is exactly what this guard classifies",
                 )
                 if (shared == "true") scoped += service to account else unscoped += service to account
@@ -425,7 +415,7 @@ class RuntimeIdentityTest {
     @Test
     fun `the App-Group id is pinned in every entitlements file`() {
         for (path in appGroupEntitlementsFiles) {
-            val file = File(repoRoot, path)
+            val file = SourceScan.file(path)
             assertTrue(file.isFile, "$path is missing — the entitlements surface moved; fix this pin's path")
             val found = occurrences(listOf(file), "<string>group.app.snapsync</string>")
             assertExactlyOnce("App-Group id in $path", found)
@@ -448,7 +438,7 @@ class RuntimeIdentityTest {
     @Test
     fun `the simulator entitlements declare no keychain group`() {
         val path = "iosApp/Configuration/simulator.entitlements"
-        val file = File(repoRoot, path)
+        val file = SourceScan.file(path)
         assertTrue(file.isFile, "$path is missing — the simulator signing surface moved; fix this pin's path")
         // Match the DECLARATION, with XML comments stripped — not any mention of the name. That file's
         // own header explains at length why the key is absent, and a bare substring check fires on the
@@ -467,7 +457,7 @@ class RuntimeIdentityTest {
 
     @Test
     fun `BGTask ids agree between Kotlin and Info plist`() {
-        val plist = File(repoRoot, APP_PLIST)
+        val plist = SourceScan.file(APP_PLIST)
         assertTrue(plist.isFile, "$APP_PLIST is missing — the plist surface moved; fix this pin's path")
         val sources = productionKotlin()
         for (id in bgTaskIds) {
@@ -490,10 +480,10 @@ class RuntimeIdentityTest {
      */
     @Test
     fun `BGTaskSchedulerPermittedIdentifiers lists exactly the pinned BGTask set`() {
-        val plists = iosAppFiles { it.name == "Info.plist" }
+        val plists = SourceScan.tree("iosApp", "plist").filter { it.name == "Info.plist" }
         assertTrue(plists.size >= 2, "found only ${plists.size} Info.plist files under iosApp/ — the scan is broken")
         val declared = plists.mapNotNull { file ->
-            permittedIdentifiers(file.readText())?.let { file.toRelativeString(repoRoot) to it }
+            permittedIdentifiers(file.readText())?.let { SourceScan.relative(file) to it }
         }.toMap()
         assertTrue(
             APP_PLIST in declared,
@@ -524,14 +514,14 @@ class RuntimeIdentityTest {
      */
     @Test
     fun `every pinned BGTask id is registered by the wake adapter and the Swift shell registers none`() {
-        val swift = iosAppFiles { it.extension == "swift" }
+        val swift = SourceScan.tree("iosApp", "swift")
         assertTrue(
             swift.size >= 2,
             "found only ${swift.size} Swift shell files — iosApp/ moved and this pin proves nothing",
         )
         val inSwift = swift.flatMap { file -> registeredTaskIds(file.readText()) }
         assertTrue(inSwift.isEmpty(), "the Swift shell registers a BGTask ($inSwift) — the wake adapter's listen does")
-        val adapter = File(repoRoot, WAKE_ADAPTER)
+        val adapter = SourceScan.file(WAKE_ADAPTER)
         assertTrue(adapter.isFile, "$WAKE_ADAPTER moved — re-aim this pin")
         val registered = kotlinRegisteredTaskIds(adapter.readText())
         assertTrue(
@@ -584,11 +574,6 @@ class RuntimeIdentityTest {
             "the Kotlin registration parser no longer recognises a registration: ${kotlinRegisteredTaskIds(kotlin)}",
         )
     }
-
-    private fun iosAppFiles(predicate: (File) -> Boolean): List<File> = File(repoRoot, "iosApp").walkTopDown()
-        .onEnter { dir -> dir.name != "build" && !dir.name.startsWith(".") }
-        .filter { it.isFile && predicate(it) }
-        .toList()
 
     /** The `<string>` entries of `BGTaskSchedulerPermittedIdentifiers`, comments stripped; `null` when the key is absent. */
     private fun permittedIdentifiers(plist: String): List<String>? {

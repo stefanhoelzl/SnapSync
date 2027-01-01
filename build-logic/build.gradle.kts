@@ -108,6 +108,18 @@ gradlePlugin {
             id = "snapsync.deployment"
             implementationClass = "app.snapsync.buildlogic.DeploymentPlugin"
         }
+        register("sentryCocoa") {
+            id = "snapsync.sentry-cocoa"
+            implementationClass = "app.snapsync.buildlogic.SentryCocoaPlugin"
+        }
+        register("harnessDriver") {
+            id = "snapsync.harness-driver"
+            implementationClass = "app.snapsync.buildlogic.HarnessDriverPlugin"
+        }
+        register("journeyFixtures") {
+            id = "snapsync.journey-fixtures"
+            implementationClass = "app.snapsync.buildlogic.JourneyFixturesPlugin"
+        }
         register("liveEdge") {
             id = "snapsync.live-edge"
             implementationClass = "app.snapsync.buildlogic.LiveEdgePlugin"

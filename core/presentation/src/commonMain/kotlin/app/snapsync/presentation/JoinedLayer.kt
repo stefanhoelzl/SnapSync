@@ -202,6 +202,7 @@ object JoinedLayer {
         )
     }
 
+    @Suppress("HardCodedUiText") // a bug report's field, read by whoever investigates it
     internal fun DirectionCount.shown(): String = when (this) {
         DirectionCount.Off -> "off"
         is DirectionCount.Kept -> "off, $count kept"

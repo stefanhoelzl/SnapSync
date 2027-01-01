@@ -11,7 +11,6 @@ import app.snapsync.ports.EventPort
 import app.snapsync.ports.Port
 import app.snapsync.wire.api.Reply
 import kotlinx.coroutines.flow.Flow
-import java.io.File
 import kotlin.coroutines.Continuation
 import kotlin.reflect.KCallable
 import kotlin.reflect.KClass
@@ -247,15 +246,12 @@ internal object PortGrid {
             .zip(bundleType.arguments.map { it.type!!.boundBy(bound[port].orEmpty()) }).toMap()
 
     /** The top-level interfaces declared in `:core:ports`, by simple name — the same read [PortBundleTest] makes. */
-    private fun portInterfaces(): Set<String> {
-        val dir = File(SourceScan.repoRoot, "core/ports/src/commonMain/kotlin/app/snapsync/ports")
-        assertTrue(dir.isDirectory, "port grid: $dir is gone — re-point the scan")
-        return dir.walk().filter { it.extension == "kt" }.flatMap { file ->
+    private fun portInterfaces(): Set<String> =
+        SourceScan.tree("core/ports/src/commonMain/kotlin/app/snapsync/ports").flatMap { file ->
             Regex("""^(?:sealed |fun )?interface\s+(\w+)""", RegexOption.MULTILINE).findAll(file.readText()).map {
                 it.groupValues[1]
             }
         }.toSet()
-    }
 
     internal const val PORTS_PACKAGE = "app.snapsync.ports"
     private const val REPLY = "Reply"

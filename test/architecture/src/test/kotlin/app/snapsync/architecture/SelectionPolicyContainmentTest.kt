@@ -1,6 +1,5 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -90,7 +89,7 @@ class SelectionPolicyContainmentTest {
     /** The guard is only worth anything if the admission is actually where the comparison lives. */
     @Test
     fun `the single admission does compare the capture date`() {
-        val file = File(ZoneGates.domainSrc, "domain/src/commonMain/kotlin/app/snapsync/domain/sharing/$admissionSite")
+        val file = SourceScan.file("core/domain/src/commonMain/kotlin/app/snapsync/domain/sharing/$admissionSite")
         assertTrue(file.isFile, "$admissionSite not found at $file — has the admission moved?")
         assertTrue(
             comparison.containsMatchIn(file.readText()),

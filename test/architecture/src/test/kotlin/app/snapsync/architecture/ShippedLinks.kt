@@ -18,7 +18,7 @@ internal object ShippedLinks {
     private val testBlock = Regex("""\w+Test\b""")
 
     fun buildFileOf(module: String): File =
-        File(ZoneGates.repoRoot, module.removePrefix(":").replace(':', '/') + "/build.gradle.kts")
+        SourceScan.file(module.removePrefix(":").replace(':', '/') + "/build.gradle.kts")
 
     /** Code lines of [file] — comments dropped, so a line that only DESCRIBES a dependency is not one. */
     fun codeLines(file: File): List<String> =

@@ -4,26 +4,28 @@ import java.io.File
 import java.nio.file.FileSystems
 
 /**
- * **Every detekt rule's `includes` glob matches a file** (`docs/architecture.md`, "Complexity ceilings"). A rule reads
- * only the files its `includes` names, so a glob that matches nothing switches the rule off without a word — the
- * failure mode of a moved or renamed module (the core moved from `domain/` to `core/` in phase 5). Checked by the
- * `detektIncludesMatch` task on every `check`.
+ * **Every detekt rule's path glob matches a file** (`docs/architecture.md`, "Complexity ceilings"). A rule reads only
+ * the files its `includes` names, so a glob there that matches nothing switches the rule off without a word — the
+ * failure mode of a moved or renamed module (the core moved from `domain/` to `core/` in phase 5). One in `excludes`
+ * that matches nothing excuses a file that is gone, and the next file at that path unseen. Checked by the
+ * `detektGlobsMatch` task on every `check`.
  */
-object DetektIncludes {
-    /** The `includes` globs of [config], a detekt YAML file's text, in order. */
+object DetektGlobs {
+    /** The `includes` and `excludes` globs of [config], a detekt YAML file's text, in order. */
     fun globs(config: String): List<String> {
         val out = mutableListOf<String>()
-        var inIncludes = false
+        var inGlobs = false
         for (line in config.lines()) {
             val trimmed = line.trim()
+            val key = KEYS.firstOrNull(trimmed::startsWith)
             when {
-                trimmed.startsWith("includes:") -> {
-                    inIncludes = true
-                    inlineList(trimmed.removePrefix("includes:").trim())?.let(out::addAll)
+                key != null -> {
+                    inGlobs = true
+                    inlineList(trimmed.removePrefix(key).trim())?.let(out::addAll)
                 }
-                inIncludes && trimmed.startsWith("- ") -> out += unquoted(trimmed.removePrefix("- "))
-                inIncludes && (trimmed.isEmpty() || trimmed.startsWith("#")) -> Unit
-                else -> inIncludes = false
+                inGlobs && trimmed.startsWith("- ") -> out += unquoted(trimmed.removePrefix("- "))
+                inGlobs && (trimmed.isEmpty() || trimmed.startsWith("#")) -> Unit
+                else -> inGlobs = false
             }
         }
         return out
@@ -51,5 +53,6 @@ object DetektIncludes {
     private fun unquoted(value: String): String =
         value.substringBefore(" #").trim().removeSurrounding("'").removeSurrounding("\"")
 
+    private val KEYS = listOf("includes:", "excludes:")
     private val SOURCE_TREES = listOf("core", "adapter", "app", "ui", "test", "build-logic")
 }

@@ -1,9 +1,7 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
  * **The default data-protection class is never raised to `NSFileProtectionComplete`** (capability
@@ -25,10 +23,6 @@ import kotlin.test.fail
  */
 class DataProtectionEntitlementTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
     private val entitlements = listOf(
         "iosApp/iosApp/iosApp.entitlements",
         "iosApp/BackgroundUploadExtension/BackgroundUploadExtension.entitlements",
@@ -37,10 +31,7 @@ class DataProtectionEntitlementTest {
     @Test
     fun `neither target raises the default data-protection class`() {
         entitlements.forEach { relative ->
-            val file = File(repoRoot, relative)
-            assertTrue(file.isFile, "missing entitlements file: $relative")
-
-            val text = file.readText()
+            val text = SourceScan.text(relative)
             assertTrue(
                 !text.contains("NSFileProtectionComplete<"),
                 "$relative sets default-data-protection to NSFileProtectionComplete. That makes EVERY " +
@@ -56,10 +47,8 @@ class DataProtectionEntitlementTest {
     @Test
     fun `the guard actually found the entitlements files`() {
         entitlements.forEach { relative ->
-            val file = File(repoRoot, relative)
-            assertTrue(file.isFile, "guard is scanning nothing — $relative not found from $repoRoot")
             assertTrue(
-                file.readText().contains("com.apple.security.application-groups"),
+                SourceScan.text(relative).contains("com.apple.security.application-groups"),
                 "$relative does not look like the entitlements file this guard expects",
             )
         }

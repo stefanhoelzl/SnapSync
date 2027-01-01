@@ -6,7 +6,6 @@ import app.snapsync.composition.extension.ExtensionDevicePorts
 import app.snapsync.composition.extension.ExtensionPorts
 import app.snapsync.composition.process.ProcessPorts
 import app.snapsync.ports.Port
-import java.io.File
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
 import java.lang.reflect.WildcardType
@@ -164,16 +163,13 @@ class PortBundleTest {
     private fun unwrap(type: Type): Type = if (type is WildcardType) type.upperBounds.single() else type
 
     /** The top-level interfaces declared in `:core:ports`, by simple name, read from its source. */
-    private fun portInterfaces(): Set<String> {
-        val dir = File(SourceScan.repoRoot, "core/ports/src/commonMain/kotlin/app/snapsync/ports")
-        assertTrue(dir.isDirectory, "port-bundle gate: $dir is gone — re-point the scan")
-        return dir.walk().filter { it.extension == "kt" }.flatMap { file ->
+    private fun portInterfaces(): Set<String> =
+        SourceScan.tree("core/ports/src/commonMain/kotlin/app/snapsync/ports").flatMap { file ->
             Regex(
                 """^(?:sealed |fun )?interface\s+(\w+)""",
                 RegexOption.MULTILINE,
             ).findAll(file.readText()).map { it.groupValues[1] }
         }.toSet()
-    }
 
     private fun portsClass(name: String): Class<*> = Class.forName("app.snapsync.ports.$name")
 }

@@ -40,10 +40,6 @@ import kotlin.test.fail
  */
 class KotlinShellGuardTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
     /**
      * DERIVED from `APP_SHELL_SOURCES` in the detekt convention plugin (`QualityPlugin`) — the same list the
      * `detektAppShell` task scans — rather than a second copy of it.
@@ -64,10 +60,7 @@ class KotlinShellGuardTest {
      * source for the gates").
      */
     private val shellSourceRoots: List<String> = run {
-        val build = File(
-            repoRoot,
-            "build-logic/src/main/kotlin/app/snapsync/buildlogic/QualityPlugin.kt",
-        ).readText()
+        val build = SourceScan.text("build-logic/src/main/kotlin/app/snapsync/buildlogic/QualityPlugin.kt")
         // Comments are stripped BEFORE the block is delimited. A `[^)]*` match truncated at the first
         // `)` inside a comment — "(it constructs and forwards, it decides nothing)" — silently dropping
         // every root declared after it. The declaration ends at the first
@@ -97,14 +90,17 @@ class KotlinShellGuardTest {
 
     /** Production Kotlin under the shell roots (the same test-source excludes as the detekt task). */
     private fun shellSources(): List<File> = shellSourceRoots.flatMap { root ->
-        File(repoRoot, root).walkTopDown()
-            .filter { it.isFile && it.extension == "kt" }
-            .filterNot { file ->
-                val p = file.path.replace('\\', '/')
-                "/build/" in p || listOf("commonTest", "iosTest", "jvmTest", "appleTest", "nativeTest", "androidDeviceTest")
-                    .any { "/$it/" in p }
-            }
-            .toList()
+        SourceScan.tree(root).filterNot { file ->
+            val p = SourceScan.relative(file)
+            listOf(
+                "commonTest",
+                "iosTest",
+                "jvmTest",
+                "appleTest",
+                "nativeTest",
+                "androidDeviceTest",
+            ).any { "/$it/" in p }
+        }
     }
 
     /**
@@ -123,7 +119,7 @@ class KotlinShellGuardTest {
     @Test
     fun `every iOS shell module is scanned by the shell gate`() {
         val includes = Regex("""include\("(:[^"]+)"\)""")
-            .findAll(File(repoRoot, "settings.gradle.kts").readText())
+            .findAll(SourceScan.file("settings.gradle.kts").readText())
             .map { it.groupValues[1] }
             .toList()
         assertTrue(includes.isNotEmpty(), "settings.gradle.kts parsed to zero includes — the scan is broken")
@@ -153,7 +149,7 @@ class KotlinShellGuardTest {
         // after a module rename is exactly how the flip would go vacuous. This floor fails first.
         shellSourceRoots.forEach { root ->
             assertTrue(
-                File(repoRoot, root).isDirectory,
+                SourceScan.exists(root),
                 "shell source root $root has moved — update APP_SHELL_SOURCES AND this guard",
             )
         }
@@ -166,7 +162,7 @@ class KotlinShellGuardTest {
     @Test
     fun `every complexity suppression in the shells is pinned, exactly`() {
         val found = shellSources().associate { file ->
-            file.toRelativeString(repoRoot).replace('\\', '/') to suppression.findAll(file.readText()).count()
+            SourceScan.relative(file) to suppression.findAll(file.readText()).count()
         }.filterValues { it > 0 }
         assertEquals(
             pins,

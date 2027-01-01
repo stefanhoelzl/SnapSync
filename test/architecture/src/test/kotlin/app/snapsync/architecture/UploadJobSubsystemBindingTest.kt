@@ -1,9 +1,7 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
  * **The OS upload-job subsystem is bound by compilation target, and the SIMULATOR actual is the one that
@@ -33,10 +31,6 @@ import kotlin.test.fail
  * `background-upload`; a text gate that claimed them would be asserting what it cannot observe.
  */
 class UploadJobSubsystemBindingTest {
-
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
 
     /**
      * The two per-target seams, each with the PhotoKit token whose presence IS the device binding.
@@ -85,7 +79,7 @@ class UploadJobSubsystemBindingTest {
         .lines().joinToString("\n") { it.substringBefore("//") }
 
     private fun actual(seam: Seam, sourceSet: String): String {
-        val file = File(repoRoot, seam.path.format(sourceSet))
+        val file = SourceScan.file(seam.path.format(sourceSet))
         // A deleted actual must fail here rather than pass vacuously: "the token is absent" is exactly what
         // a missing file reports, and it is the answer this guard wants for ONE of the two targets.
         assertTrue(
@@ -130,12 +124,10 @@ class UploadJobSubsystemBindingTest {
         )
         val offences = buildList {
             for (root in roots) {
-                val dir = File(repoRoot, root)
-                if (!dir.isDirectory) continue
-                dir.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
+                SourceScan.treeOrEmpty(root).forEach { file ->
                     val text = codeOf(file.readText())
                     fatalOnSimulator.filter { text.contains(it) }.forEach { token ->
-                        add("${file.relativeTo(repoRoot)} names $token")
+                        add("${SourceScan.relative(file)} names $token")
                     }
                 }
             }
@@ -162,15 +154,18 @@ class UploadJobSubsystemBindingTest {
                 )
             }
         }
-        val iosTargets = File(repoRoot, "adapter/ios/ext-safe/src").listFiles()
-            .orEmpty()
-            .filter { it.isDirectory && it.name.startsWith("ios") && it.name.endsWith("Main") }
-            .map { it.name }
+        val iosTargets = SourceScan.tree(EXT_SAFE_SRC)
+            .map { SourceScan.relative(it).removePrefix("$EXT_SAFE_SRC/").substringBefore('/') }
+            .filter { it.startsWith("ios") && it.endsWith("Main") }
             .toSet()
         assertTrue(
             iosTargets == setOf("iosMain", "iosArm64Main", "iosSimulatorArm64Main"),
             "the iOS target set changed to $iosTargets — extend this pin to name the new target's binding " +
                 "explicitly rather than letting it inherit one silently.",
         )
+    }
+
+    private companion object {
+        const val EXT_SAFE_SRC = "adapter/ios/ext-safe/src"
     }
 }

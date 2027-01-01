@@ -1,0 +1,16 @@
+# The `ports` tier (`QualityPlugin`): `:core:ports`, what the core needs of each external system.
+#
+# A CLAIM, not debt, like `composition.yml`: a port declares and decides nothing, so no function here branches at all — a
+# cyclomatic complexity of 1 and a cognitive one of 0 are the whole of it. A function that needs more is a rule, and a rule
+# is the domain's or the data layer's. detekt fails AT the threshold: do not "correct" it.
+complexity:
+  CyclomaticComplexMethod:
+    threshold: 2
+  CognitiveComplexMethod:
+    threshold: 1
+  # Two SIZES a port states rather than decides, each at the one interface that has it: what the platform holds of a photo
+  # (`GalleryAsset`), and what the app does with a file (`Files`). Splitting either would name one external thing twice.
+  LongParameterList:
+    constructorThreshold: 9
+  TooManyFunctions:
+    thresholdInInterfaces: 12

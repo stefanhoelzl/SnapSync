@@ -3,7 +3,7 @@ package app.snapsync.buildlogic
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class DetektIncludesTest {
+class DetektGlobsTest {
 
     private val config = """
         snapsync:
@@ -18,17 +18,21 @@ class DetektIncludesTest {
             active: true
           OneCallPerStep:
             active: true
+            excludes: ['**/core/old/Legacy.kt']
+          NoFunctionTypes:
+            excludes: []
     """.trimIndent()
 
     @Test
-    fun `a rule's includes are read in both list forms`() {
+    fun `a rule's includes and excludes are read in both list forms`() {
         assertEquals(
             listOf(
                 "**/core/data/src/commonMain/**",
                 "**/core/gone/src/commonMain/**",
                 "**/ui/screens/src/commonMain/**",
+                "**/core/old/Legacy.kt",
             ),
-            DetektIncludes.globs(config),
+            DetektGlobs.globs(config),
         )
     }
 
@@ -39,8 +43,8 @@ class DetektIncludesTest {
             "/repo/ui/screens/src/commonMain/kotlin/app/snapsync/ui/Screen.kt",
         )
         assertEquals(
-            listOf("**/core/gone/src/commonMain/**"),
-            DetektIncludes.unmatched(DetektIncludes.globs(config), files),
+            listOf("**/core/gone/src/commonMain/**", "**/core/old/Legacy.kt"),
+            DetektGlobs.unmatched(DetektGlobs.globs(config), files),
         )
     }
 }

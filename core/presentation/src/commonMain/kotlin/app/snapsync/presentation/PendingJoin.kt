@@ -39,6 +39,7 @@ data class PendingJoin(
     val keyUnreadable: Boolean = false,
 ) {
     /** Never the key: a pending join reaches logs and test failures. */
+    @Suppress("HardCodedUiText") // names code, in a log or a test failure
     override fun toString(): String = "PendingJoin(eventId=$eventId, phase=$phase, key=${key?.let { "present" }})"
 }
 

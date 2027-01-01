@@ -243,7 +243,7 @@ class PlatformVocabularyPinTest {
     }
 
     private fun kotlinVersion(): String {
-        val toml = File(ZoneGates.repoRoot, "gradle/libs.versions.toml")
+        val toml = SourceScan.file("gradle/libs.versions.toml")
         assertEquals(true, toml.isFile, "gradle/libs.versions.toml not found at $toml")
         return Regex("""^\s*kotlin\s*=\s*"([^"]+)"""", RegexOption.MULTILINE)
             .find(toml.readText())

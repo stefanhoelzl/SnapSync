@@ -2,10 +2,8 @@ package app.snapsync.architecture
 
 import app.snapsync.ui.state.EVENT_NAME_MAX_LENGTH
 import app.snapsync.wire.api.Limits
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.fail
 
 /**
  * **The client's name cap equals the backend's** (capability `event-creation`).
@@ -24,10 +22,6 @@ import kotlin.test.fail
  * say so, which is exactly what this asserts is no longer possible.
  */
 class EventNameLimitTest {
-
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
 
     @Test
     fun `the Kotlin name cap equals the backend's`() {
@@ -48,8 +42,7 @@ class EventNameLimitTest {
         // The point of the constant is that there is ONE of it. A literal beside a `maxLength` in the
         // screens module is the shape this gate exists to keep out — it is how the rename sheet drifted
         // out of sight of the create form's constant in the first place.
-        val offenders = File(repoRoot, "ui/screens/src").walkTopDown()
-            .filter { it.isFile && it.extension == "kt" && "/build/" !in it.path }
+        val offenders = SourceScan.tree("ui/screens/src")
             .flatMap { file ->
                 file.readLines().withIndex()
                     .filter { (_, line) ->
@@ -60,7 +53,6 @@ class EventNameLimitTest {
                     .map { (n, line) -> "${file.name}:${n + 1}  ${line.trim()}" }
             }
             .filterNot { "maxLength = 200" in it } // the bug-report note's own bound, unrelated to a name
-            .toList()
 
         assertEquals(
             emptyList(),

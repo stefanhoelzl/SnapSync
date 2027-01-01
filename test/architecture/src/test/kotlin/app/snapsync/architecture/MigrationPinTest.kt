@@ -24,11 +24,9 @@ class MigrationPinTest {
      * The migration chains' root: `ledger.db`'s and `downloads.db`'s, both in the data layer (receiving moved the
      * downloads chain there in phase 4.5, its files' bytes unchanged). A file's pin is keyed by its path under the root.
      */
-    private val chains = listOf(
-        File(SourceScan.repoRoot, "core/data/src/commonMain/sqldelight"),
-    )
+    private val chains = "core/data/src/commonMain/sqldelight"
 
-    /** Every migration, by its path under its root in [chains], and the SHA-256 of its bytes. */
+    /** Every migration, by its path under [chains], and the SHA-256 of its bytes. */
     private val pins = mapOf(
         // The v3 baseline and 0.4's own two migrations, back after the chain had been squashed past phones still older
         // than v5, which could then not update (SNAPSYNC-83; 2.sqm and 4.sqm say why). 4.sqm is re-pinned: it was that
@@ -104,10 +102,8 @@ class MigrationPinTest {
 
     @Test
     fun `every migration is pinned and none has changed`() {
-        val found = chains.flatMap { root ->
-            root.walkTopDown().filter { it.isFile && it.extension == "sqm" }
-                .map { it.relativeTo(root).invariantSeparatorsPath to sha256(it) }.toList()
-        }.toMap()
+        val found = SourceScan.tree(chains, "sqm")
+            .associate { SourceScan.relative(it).removePrefix("$chains/") to sha256(it) }
         assertEquals(
             pins.keys.sorted(),
             found.keys.sorted(),

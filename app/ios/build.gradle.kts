@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.compose)
     // The rig switch, `rigEnabled` (`-Psnapsync.rig=true`).
     id("snapsync.rig")
+    // This module's simulator TEST binary links :adapter:generic:sentry and therefore Sentry's symbols.
+    id("snapsync.sentry-cocoa")
 }
 
 kotlin {
@@ -17,20 +19,6 @@ kotlin {
             // Static framework is the Compose-iOS norm: avoids dynamic-linking issues with the
             // bundled Skiko/Compose native libs.
             isStatic = true
-        }
-    }
-
-    // Sentry test-link: this module's simulator TEST binary links
-    // :adapter:generic:sentry and therefore Sentry symbols; reuse the Sentry-Dynamic framework that
-    // module provisions (see its build script for why the DYNAMIC variant) — same -F for the link,
-    // same -rpath for the simulator-process load.
-    val sentrySimulatorSlice = project(":adapter:generic:sentry").layout.buildDirectory
-        .dir("sentry-cocoa/${libs.versions.sentry.cocoa.get()}/Sentry-Dynamic.xcframework/ios-arm64_x86_64-simulator")
-        .get().asFile.toString()
-    iosSimulatorArm64().binaries.all {
-        if (this is org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable) {
-            linkTaskProvider.configure { dependsOn(":adapter:generic:sentry:provisionSentryCocoa") }
-            linkerOpts("-F$sentrySimulatorSlice", "-rpath", sentrySimulatorSlice)
         }
     }
 

@@ -3,7 +3,6 @@ package app.snapsync.architecture
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
  * **Extension-linked Kotlin references only permitted platform frameworks** (capability
@@ -47,10 +46,6 @@ import kotlin.test.fail
  */
 class ExtensionSafetyTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
     /** The extension binary. Its dependency closure is this gate's scope. */
     private val extensionModule = ":app:ios:extension"
 
@@ -71,7 +66,7 @@ class ExtensionSafetyTest {
         "Network", // nw_path_monitor (`IosNetworkMonitor`): the network the delivery context names
     )
 
-    private fun moduleDir(path: String): File = File(repoRoot, path.removePrefix(":").replace(':', '/'))
+    private fun moduleDir(path: String): String = path.removePrefix(":").replace(':', '/')
 
     /** The transitive `project(...)` closure of [extensionModule], read from the build scripts. */
     private fun linkedModules(): Set<String> {
@@ -80,7 +75,7 @@ class ExtensionSafetyTest {
         while (queue.isNotEmpty()) {
             val module = queue.removeFirst()
             if (!seen.add(module)) continue
-            val build = File(moduleDir(module), "build.gradle.kts")
+            val build = SourceScan.file(moduleDir(module) + "/build.gradle.kts")
             if (!build.isFile) continue
             val code = build.readLines().joinToString("\n") { it.substringBefore("//") }
             Regex("""project\(\s*"(:[^"]+)"\s*\)""").findAll(code)
@@ -101,19 +96,11 @@ class ExtensionSafetyTest {
      * reference to any pattern that does not know where it is looking.
      */
     private fun scanned(): List<File> = linkedModules()
-        .map { moduleDir(it) }
-        .filter { it.isDirectory }
-        .flatMap { root ->
-            File(root, "src").walkTopDown()
-                .filter { it.isFile && it.extension == "kt" && "/build/" !in it.path }
-                .filter { file ->
-                    val sourceSet = file.toRelativeString(root).replace('\\', '/')
-                        .removePrefix("src/").substringBefore('/')
-                    sourceSet.startsWith("ios") || sourceSet.startsWith("apple") ||
-                        sourceSet.startsWith("native")
-                }
-                .toList()
+        .flatMap { sources(it) }
+        .filter { (sourceSet, _) ->
+            sourceSet.startsWith("ios") || sourceSet.startsWith("apple") || sourceSet.startsWith("native")
         }
+        .map { (_, file) -> file }
 
     @Test
     fun `the extension's link closure is derived and non-empty`() {
@@ -146,7 +133,7 @@ class ExtensionSafetyTest {
                     ?: qualifiedForm.find(code)?.groupValues?.get(1)
                     ?: return@mapNotNull null
                 if (framework in permitted) return@mapNotNull null
-                "${file.toRelativeString(repoRoot)}:${i + 1} references platform.$framework"
+                "${SourceScan.relative(file)}:${i + 1} references platform.$framework"
             }
         }
         assertTrue(
@@ -179,7 +166,7 @@ class ExtensionSafetyTest {
         val files = modules.flatMap { productionSources(it) }
         assertTrue(files.size >= MIN_SCANNED, "scanned only ${files.size} shipped extension sources — the scope moved")
         val optingIn = files.filter { APP_PROCESS_ONLY_OPT_IN.containsMatchIn(it.readText()) }
-            .map { it.toRelativeString(repoRoot) }
+            .map { SourceScan.relative(it) }
         assertTrue(
             optingIn.isEmpty(),
             "a module the shipped extension links opts into @AppProcessOnly — the extension could build an app-only " +
@@ -192,7 +179,7 @@ class ExtensionSafetyTest {
     @Test
     fun `the app-only scan sees an opt-in`() {
         val app =
-            File(repoRoot, "core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/ServicesGraph.kt")
+            SourceScan.file("core/composition/app/src/commonMain/kotlin/app/snapsync/composition/app/ServicesGraph.kt")
         assertTrue(
             APP_PROCESS_ONLY_OPT_IN.containsMatchIn(app.readText()),
             "the app's services opt into @AppProcessOnly, and the scan does not see it — the pattern is broken",
@@ -200,12 +187,15 @@ class ExtensionSafetyTest {
     }
 
     /** [module]'s hand-written production Kotlin: every source set but a test's and the rig's. */
-    private fun productionSources(module: String): List<File> {
-        val src = File(moduleDir(module), "src")
-        if (!src.isDirectory) return emptyList()
-        return src.listFiles().orEmpty()
-            .filter { it.isDirectory && !it.name.endsWith("Test") && it.name != "rig" }
-            .flatMap { set -> set.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() }
+    private fun productionSources(module: String): List<File> = sources(module)
+        .filter { (sourceSet, _) -> !sourceSet.endsWith("Test") && sourceSet != "rig" }
+        .map { (_, file) -> file }
+
+    /** [module]'s hand-written Kotlin, each file with the source set it is in. */
+    private fun sources(module: String): List<Pair<String, File>> {
+        val src = moduleDir(module) + "/src"
+        return SourceScan.treeOrEmpty(src)
+            .map { SourceScan.relative(it).removePrefix("$src/").substringBefore('/') to it }
     }
 
     private companion object {

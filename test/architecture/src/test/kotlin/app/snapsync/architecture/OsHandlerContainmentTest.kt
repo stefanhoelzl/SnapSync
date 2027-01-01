@@ -69,12 +69,7 @@ class OsHandlerContainmentTest {
      *
      * Read as plain text: Swift is outside every Kotlin tool's reach.
      */
-    private fun swiftShellFiles(): List<File> {
-        val root = generateSequence(File(".").absoluteFile) { it.parentFile }
-            .firstOrNull { File(it, "settings.gradle.kts").isFile }
-            ?: fail("could not locate the repository root")
-        return File(root, "iosApp").walkTopDown().filter { it.isFile && it.extension == "swift" }.toList()
-    }
+    private fun swiftShellFiles(): List<File> = SourceScan.tree("iosApp", "swift")
 
     /**
      * The non-vacuity twin, in two halves — because "found no violations" and "looked at nothing" are

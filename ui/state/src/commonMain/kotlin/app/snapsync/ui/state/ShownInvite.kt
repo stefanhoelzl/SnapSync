@@ -23,5 +23,6 @@ annotation class ShowsInvite
 @Serializable
 @JvmInline
 value class ShownInvite @MintsShownInvite constructor(@property:ShowsInvite val raw: String) {
+    @Suppress("HardCodedUiText") // names code, in a log or a test failure
     override fun toString(): String = "ShownInvite(‹invite›)"
 }

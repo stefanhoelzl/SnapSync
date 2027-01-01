@@ -51,6 +51,29 @@ class HardCodedTextTest {
     }
 
     @Test
+    fun `what a log is given is not words, and a call of the same name elsewhere is`() {
+        val code = """
+            class Log(tag: String) {
+                val unlabelled = this
+                fun i(event: String, vararg fields: Any) = Unit
+            }
+            infix fun String.of(value: Any) = this
+            class Italic { fun i(text: String) = text }
+            fun say(words: String) = words
+            class Gate(private val italic: Italic) {
+                private val log = Log("JoinGate")
+                fun repeated() {
+                    log.i("repeated invite ignored", "because" of 1)
+                    log.unlabelled.i("details load did not succeed")
+                    italic.i("Join the event")
+                    log.i(say("Not a log's own argument"))
+                }
+            }
+        """.trimIndent()
+        assertEquals(2, ui(code).size, ui(code).toString())
+    }
+
+    @Test
     fun `a suppressed diagnostic label passes`() {
         val findings = ui(
             """

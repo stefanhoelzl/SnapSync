@@ -95,7 +95,7 @@ class ConfinementGateTest {
     @Test
     fun `every mutable field of an OS-callback class names its lane`() {
         val listed = receivers.flatMap { (path, name) ->
-            val file = SourceScan.repoRoot.resolve(path)
+            val file = SourceScan.file(path)
             assertTrue(file.isFile, "confinement gate: $path moved — re-point the entry for $name")
             val found = unconfined(file.readText(), name)
             assertTrue(found != null, "confinement gate: $name is no longer declared in $path")

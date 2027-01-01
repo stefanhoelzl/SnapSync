@@ -79,8 +79,8 @@ internal class JoinGate(
     }
 
     private suspend fun keyUnreadable(event: EventId) = when (event) {
-        pending.value?.eventId -> ignoreRepeat(event, "a pending join is open")
-        joinedId() -> ignoreRepeat(event, "already joined")
+        pending.value?.eventId -> ignoreRepeat(event, Repeat.PENDING_JOIN_OPEN)
+        joinedId() -> ignoreRepeat(event, Repeat.ALREADY_JOINED)
         else -> startUnreadable(event)
     }
 
@@ -88,7 +88,7 @@ internal class JoinGate(
         val joined = joinedId()
         when (link.event) {
             // The two DUPLICATE rungs, first because they outrank every other reading of the same link.
-            pending.value?.eventId -> ignoreRepeat(link.event, "a pending join is open")
+            pending.value?.eventId -> ignoreRepeat(link.event, Repeat.PENDING_JOIN_OPEN)
             joined -> reopened(link)
             // First join → JoiningEvent; a different event while joined → Joined.pendingSwitch (the same-event case is
             // the duplicate rung above).
@@ -102,7 +102,7 @@ internal class JoinGate(
         if (key != null && reads.keyPresence.value == KeyPresence.Lost) {
             restoreKey(link.event, key)
         } else {
-            ignoreRepeat(link.event, "already joined")
+            ignoreRepeat(link.event, Repeat.ALREADY_JOINED)
         }
     }
 
@@ -128,9 +128,12 @@ internal class JoinGate(
      * different answers with different causes (law "Absence is never silent"). A device log that could not tell them
      * apart is what made `SNAPSYNC-25` take a day to characterise.
      */
-    private fun ignoreRepeat(eventId: EventId, because: String) {
+    private fun ignoreRepeat(eventId: EventId, because: Repeat) {
         log.i("repeated invite ignored", "eventId" of eventId, "because" of because)
     }
+
+    /** Why a repeated invite changes nothing, as the log line says it. */
+    private enum class Repeat { PENDING_JOIN_OPEN, ALREADY_JOINED }
 
     /**
      * The joined event's reopened invite, offered to give its lost key back — kept only if it is the event's own. The

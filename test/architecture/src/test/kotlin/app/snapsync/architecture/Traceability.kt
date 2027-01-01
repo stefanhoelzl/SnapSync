@@ -1,6 +1,5 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.assertTrue
 
 /**
@@ -46,15 +45,10 @@ internal object Traceability {
      * with no edit here.
      */
     fun specs(): List<Spec> {
-        val dir = File(SourceScan.repoRoot, "openspec/specs")
-        val specs = dir.listFiles().orEmpty()
-            .filter { File(it, "spec.md").isFile }
+        val specs = SourceScan.tree("openspec/specs", "md")
+            .filter { it.name == "spec.md" }
+            .map { Spec(it.parentFile.name, requirementsOf(it.readLines())) }
             .sortedBy { it.name }
-            .map { Spec(it.name, requirementsOf(File(it, "spec.md").readLines())) }
-        assertTrue(
-            specs.isNotEmpty(),
-            "no spec found under $dir — the specs moved, and the traceability gates read nothing",
-        )
         specs.forEach {
             assertTrue(
                 it.requirements.isNotEmpty(),

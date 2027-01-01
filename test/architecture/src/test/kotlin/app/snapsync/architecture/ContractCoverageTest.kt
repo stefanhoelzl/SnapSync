@@ -1,6 +1,5 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -136,18 +135,18 @@ class ContractCoverageTest {
     fun `the scan finds recordings with blocks`() {
         assertTrue(
             recordings.values.any { it.isNotEmpty() },
-            "no recording with a [CLAUSE_ID] block under ${ContractCoverage.recordingsDir()} — a Replay binding covers nothing without one",
+            "no recording with a [CLAUSE_ID] block under ${ContractCoverage.RECORDINGS} — a Replay binding covers nothing without one",
         )
     }
 
     /** Every host a platform's `currentHost` actual can answer, read off its source. */
     private fun currentHostActuals(): Set<String> =
-        File(SourceScan.repoRoot, "test/contracts/src").walkTopDown()
-            .filter { it.isFile && it.name == "CurrentHost.kt" && "/commonMain/" !in it.path }
+        SourceScan.tree("test/contracts/src")
+            .filter { it.name == "CurrentHost.kt" && "/commonMain/" !in it.path }
             .flatMap { HOST_REF.findAll(it.readText()).map { m -> m.groupValues[1] } }
             .toSet()
 
-    private fun read(path: String) = File(SourceScan.repoRoot, path).readText()
+    private fun read(path: String) = SourceScan.text(path)
 
     private companion object {
         const val HOST_FILE = "test/contracts/src/commonMain/kotlin/app/snapsync/contracts/Host.kt"

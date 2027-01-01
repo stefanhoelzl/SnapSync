@@ -366,7 +366,9 @@ now (`DeletionLedgerTest` keeps it dead).
 | | a layer's permitted edges, `implementation()` only | the compiler + `ModuleSetTest` |
 | | the core is `commonMain` only, its libraries allowlisted per layer | `PlatformCodeContainmentTest` + the compiler |
 | | each core module in exactly one detekt tier | `DetektTierCoverageTest` |
-| | each tier's `includes` matches a file | the build-logic check (`QualityPlugin`) |
+| | each path filter of a tier, `includes` and `excludes`, matches a file | the build-logic check (`DetektGlobs`) |
+| | a gate reads only what its task declares as input | `SourceScan`, `SourceScanTest` |
+| | the UI modules' permitted edges | `ModuleSetTest` |
 | ports | interfaces, handlers and data vocabulary only | `PortsHoldInterfacesOnlyTest` |
 | | every port extends `Port`; bundles hold ports only | `PortBundleTest` |
 | | failures as values, no `@Throws` | `PortGridTest` + the contracts |
@@ -396,9 +398,12 @@ now (`DeletionLedgerTest` keeps it dead).
 | | one writer per store, one owner per write | `TransportLedgerGateTest`, `ReceivedPhotosReaderTest` |
 | logging & secrets | `Log` only, literal events | `EventNameLiteralTest` |
 | | everything but an event key reaches the crash channel | `CrashChannelTest`, `SinkLinesTest` |
+| the UI | what the screen shows is the reduced state's | `ScreenStateContainmentTest` |
+| | the app is a portrait app that follows the system appearance | `PortraitAndAppearanceTest` |
 | naming | answer suffixes, trigger and need names, enums for choices | **review** |
 | gates — new in phase 5 | `ConstructorsTouchNoPort`, `NoTopLevelFunctions`, `NoFunctionTypes` widened to every core module, `CatchSitesTest` as a named map | — |
 | gates — retired in phase 5 | `CompositionSeamTest` (→ `NoFunctionTypes`), `JvmRootBootsColdTest` (→ the eager graph and `ConstructorsTouchNoPort`), `KermitBridgeTest` (the bridge is gone) | `DeletionLedgerTest` |
+| gates — retired since | `SceneRecordCompletenessTest` (→ `SceneRecord.scene`, which installs and counts the placeholder) | `DeletionLedgerTest` |
 | gates — kept | `LambdaSeamShapeTest`, `ScreensTakeNoSuspendSeamTest` (outside the core, which no detekt rule scans) | — |
 
 ### The ports, the entries and the state, in detail
@@ -564,9 +569,10 @@ integration measurement's exceptions are one.
 ### Complexity ceilings (fall only)
 
 - The detekt tier tasks gate `build`, one per scope, registered by build-logic's `snapsync.quality` plugin
-  (`QualityPlugin`): `detektShellTier`, `detektComposeTier`, `detektEntryPointsTier`, `detektSchedulingTier`,
-  `detektDomainTier`, `detektDataTier`, `detektApplicationTier`, `detektCoreTier`, `detektUiTier`, `detektHarnessTier`,
-  `detektTestsTier`, `detektBuildScriptsTier`. There is one task per scope because a detekt 1.x rule carries one threshold
+  (`QualityPlugin`): `detektShellTier`, `detektCompositionTier`, `detektEntryPointsTier`, `detektSchedulingTier`,
+  `detektDomainTier`, `detektPortsTier`, `detektDataTier`, `detektQueryTier`, `detektApplicationTier`,
+  `detektPresentationTier`, `detektCoreTier`, `detektUiTier`, `detektHarnessTier`, `detektTestsTier`,
+  `detektBuildScriptsTier`. There is one task per scope because a detekt 1.x rule carries one threshold
   per config.
 - Every tier layers `config/detekt/_base.yml` (readings of a rule, uniform everywhere, **never** a
   number) under its own `config/detekt/<tier>.yml` (ceilings). A tier's own file is **optional**, and
@@ -576,7 +582,7 @@ integration measurement's exceptions are one.
 - Tier membership is derived from the live Gradle model (the plugin's tier map).
   `DetektTierCoverageTest` fails if a subproject is in zero or two tiers, or if a config file belongs to
   no tier. Each task fails if it scanned zero files.
-- Each layer has its own tier (`inbound`, `wire`, `format` and `ports` share `core`); the composition modules share
+- Each layer has its own tier (`inbound`, `wire` and `format` share `core`; `ports` claims that it never branches); the composition modules share
   `composition`. `entrypoints/` and `scheduling/`
   and their files are the first that state a **claim**, written with the code, rather than debt measured after it:
   an entry point orders steps and decides nothing (cyclomatic and cognitive 4), and the runtime stays small enough to
@@ -799,7 +805,8 @@ compiles off a Mac, the Kotlin/Native backend threads, dependency-analysis, and 
 - `snapsync.diagrams` — the diagrams (below).
 
 The plugins a module applies itself, by what it is: `snapsync.targets` / `snapsync.layer` / `snapsync.android` (the
-targets a layer may compile for), `snapsync.wire`, `snapsync.native-strings`, `snapsync.rig`, and the rest under
+targets a layer may compile for), `snapsync.wire`, `snapsync.native-strings`, `snapsync.rig`, `snapsync.sentry-cocoa` (the
+framework a simulator test links), and the rest under
 `build-logic/src`. A task that needs a library the build itself must not load runs it in a Gradle worker with
 classloader isolation, the library `compileOnly` in build-logic (`snapsync.wire`'s generator).
 
@@ -873,8 +880,9 @@ code change. Which languages SnapSync speaks, and what follows them, is capabili
   `values-<lang>/strings.xml` with the same names. A screen's words live in `:ui:screens`, the design
   system's own (the status line, the calendar) in `:ui:components`. Gate: the `HardCodedUiText` detekt
   rule (build-logic's `:detekt-rules`, scoped in `config/detekt/_base.yml`) fails on a letter-bearing string
-  literal in either module's main code. A string nobody reads (a bug report's screen label) says so with
-  `@Suppress("HardCodedUiText")`.
+  literal in either module's main code, in the screen's vocabulary (`:ui:state`) and in the reduction into it
+  (`:core:presentation`). What a `Log` is given is no such string; another one nobody reads (a bug report's screen
+  label) says so with `@Suppress("HardCodedUiText")`.
 - **Only `ui/` turns state into words.** The domain carries facts: `UiState` holds a typed
   `ScreenMessage` where it once held an English sentence, and `CutoffFormatter.coarseDuration` answers a
   `CoarseDuration`, not "2 weeks". So `:core:*` has no resources dependency, and a message nobody
