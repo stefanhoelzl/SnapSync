@@ -1,6 +1,5 @@
 package app.snapsync.data.receiving
 
-import app.snapsync.data.Parsed
 import app.snapsync.data.gallery.GalleryTranslation.assetId
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.held
 import app.snapsync.data.receiving.DownloadDatabaseFile.Companion.refOf
@@ -11,7 +10,6 @@ import app.snapsync.data.receiving.MarkerStatements.recordMarker
 import app.snapsync.domain.album.ImportAlbumVerdict
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.CaptureDate
-import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.receiving.AssetRef
 import app.snapsync.domain.receiving.ImportReport
 import app.snapsync.domain.receiving.ReceivedMedia
@@ -21,7 +19,6 @@ import app.snapsync.domain.receiving.StagedDownload
 import app.snapsync.domain.receiving.StagedResource
 import app.snapsync.domain.receiving.UnconfirmedImport
 import app.snapsync.domain.store.GuardedWrite
-import app.snapsync.format.ResourceRoleText
 import app.snapsync.inbound.Field.Companion.of
 import app.snapsync.inbound.Log
 import app.snapsync.ports.DbResult
@@ -136,21 +133,12 @@ class LibraryImport(private val gallery: GalleryImport, private val staging: Sta
         }
 
         /** What a staged resource is to the library, or `null` when it is nothing the library takes. */
-        private fun StagedResource.kind(): ResourceKind? = when (media()) {
+        private fun StagedResource.kind(): ResourceKind? = when (ReceivedMedia.of(role, contentType)) {
             ReceivedMedia.PHOTO -> ResourceKind.PHOTO
             ReceivedMedia.VIDEO -> ResourceKind.VIDEO
             ReceivedMedia.PAIRED_VIDEO -> ResourceKind.PAIRED_VIDEO
             ReceivedMedia.NONE -> null
         }
-
-        /** What the library takes this resource as — nothing, for a role no build names. */
-        private fun StagedResource.media(): ReceivedMedia = when (val named = roleOf(role)) {
-            is Parsed.Ok -> ReceivedMedia.of(named.value, contentType)
-            is Parsed.Refused -> ReceivedMedia.NONE
-        }
-
-        private fun roleOf(text: String): Parsed<ResourceRole> =
-            ResourceRoleText.parse(text)?.let { Parsed.Ok(it) } ?: Parsed.Refused("no build names the role $text")
 
         private fun StagedResource.marked(ref: AssetRef): String = ReceivedPhotoName.mark(originalFilename, ref)
 

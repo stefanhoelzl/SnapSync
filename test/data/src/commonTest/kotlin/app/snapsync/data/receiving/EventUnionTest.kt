@@ -90,7 +90,7 @@ class EventUnionTest {
             assertEquals(captured(), photo.captured)
             val resource = photo.resources.single()
             assertEquals("A-live.mov", resource.key)
-            assertEquals("live", resource.role)
+            assertEquals(ResourceRole.LIVE, resource.role)
             assertEquals("video/quicktime", resource.contentType)
             assertEquals("IMG_1.MOV", resource.originalFilename.value)
             assertEquals(true, resource.url.startsWith(BASE), resource.url)

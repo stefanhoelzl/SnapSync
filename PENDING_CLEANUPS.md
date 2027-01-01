@@ -390,6 +390,17 @@ build in use keys a photo by the name it holds, and puts no names in its manifes
   `key`/`filename` from `ManifestResource`; regenerate the wire; drop the older-builds contract clause.
 - **Record:** `openspec/changes/archive/2026-11-09-seal-file-names` (design D4, D5).
 
+### Received resources of a role no build names (app)
+- **What:** the two statements of downloads.db's `14.sqm` that judge a photo of such resources alone `UNIMPORTABLE`, and
+  the `role IN ('primary', 'live')` its copy of `downloadResource` keeps. `ResourceRoleColumnAdapter`
+  (`core/data/.../store/DomainColumnAdapters.kt`) reads a role column as total because of them.
+- **Why:** builds up to 0.6 planned a received resource with whatever role text the event's union served. 0.7 is the
+  first that refuses a role it cannot name, so an update from 0.6 or older may find such a row.
+- **Covered by:** the update test's downloads.db v3–v5 cases, which hold one beside every resource still to download
+  (`OlderInstalls.kt`, `resourcesOfAnUnknownRole`), and `DownloadMigrationTest`, v14 to v15.
+- **Remove:** squash the downloads chain to a v15 baseline, which drops `14.sqm`; then delete `resourcesOfAnUnknownRole`,
+  that migration test, and this entry. The adapter stays: this build writes only roles it names.
+
 ## Once `MIN_APP_VERSION` ≥ the release that re-enables encrypted creation, and no plain event is open
 
 **Unlock condition:**

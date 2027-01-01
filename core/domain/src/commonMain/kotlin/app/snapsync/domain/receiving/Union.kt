@@ -2,6 +2,7 @@ package app.snapsync.domain.receiving
 
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.CaptureDate
+import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.device.DeviceId
 import app.snapsync.domain.time.Timestamp
 
@@ -15,7 +16,7 @@ data class AssetRef(val sourceDeviceId: DeviceId, val sourceAssetId: AssetId)
 class UnionResource(
     val key: String,
     val url: String,
-    val role: String,
+    val role: ResourceRole,
     val contentType: String,
     val originalFilename: SenderFilename,
 )

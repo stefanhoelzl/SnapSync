@@ -1,5 +1,6 @@
 package app.snapsync.data.receiving
 
+import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.receiving.AssetPresence
 import app.snapsync.domain.receiving.ImportedAsset
 import app.snapsync.domain.receiving.InterruptedImportVerdict
@@ -48,7 +49,12 @@ class ImportedReleasesTest {
 
     @Test
     fun `a photo adopted while one of its resources was still on its way releases what was staged`() = runTest {
-        val a = photo(ref("A"), captured(), resource("a-primary.heic"), resource("a-live.mov", role = "live"))
+        val a = photo(
+            ref("A"),
+            captured(),
+            resource("a-primary.heic"),
+            resource("a-live.mov", role = ResourceRole.LIVE),
+        )
         device.planned(page(a))
         device.stagedAll(photo(a.ref, captured(), a.resources[0]))
         device.records.adopt(

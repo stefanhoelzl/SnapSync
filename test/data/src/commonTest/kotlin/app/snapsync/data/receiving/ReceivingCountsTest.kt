@@ -1,5 +1,6 @@
 package app.snapsync.data.receiving
 
+import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.receiving.StillWaiting
 import app.snapsync.domain.wake.StagedImports
 import app.snapsync.testids.testAssetId
@@ -42,7 +43,12 @@ class ReceivingCountsTest {
     @Test
     fun `a photo whose every file is here is importing until it is in the library`() = runTest {
         val whole = photo(ref("WHOLE"))
-        val half = photo(ref("HALF"), captured(), resource("h-primary.heic"), resource("h-live.mov", role = "live"))
+        val half = photo(
+            ref("HALF"),
+            captured(),
+            resource("h-primary.heic"),
+            resource("h-live.mov", role = ResourceRole.LIVE),
+        )
         device.planned(page(whole, half))
         device.stagedAll(whole)
         val at = app.snapsync.domain.receiving.StagedPath("download-staging/x/h")

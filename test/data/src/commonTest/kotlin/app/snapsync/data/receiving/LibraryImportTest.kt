@@ -4,6 +4,7 @@ import app.snapsync.data.receiving.LibraryImport.Companion.reportOf
 import app.snapsync.domain.album.EventAlbumId
 import app.snapsync.domain.album.ImportAlbumVerdict
 import app.snapsync.domain.asset.CaptureDate
+import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.receiving.ImportReport
 import app.snapsync.domain.receiving.MintsStagedDownload
 import app.snapsync.domain.receiving.ReceivedPhotoName
@@ -43,7 +44,12 @@ class LibraryImportTest {
     private fun download(vararg resources: StagedResource, captured: CaptureDate = captured()) =
         StagedDownload(a, captured, resources.toList())
 
-    private fun staged(key: String, role: String = "primary", type: String = "image/heic", name: String = "IMG_1.HEIC") =
+    private fun staged(
+        key: String,
+        role: ResourceRole = ResourceRole.PRIMARY,
+        type: String = "image/heic",
+        name: String = "IMG_1.HEIC",
+    ) =
         StagedResource(
             key,
             role,
@@ -59,8 +65,7 @@ class LibraryImportTest {
         val report = import.import(
             download(
                 staged("a-primary.heic"),
-                staged("a-live.mov", role = "live", type = "video/quicktime", name = "IMG_1.MOV"),
-                staged("a-unknown.bin", role = "thumbnail"),
+                staged("a-live.mov", role = ResourceRole.LIVE, type = "video/quicktime", name = "IMG_1.MOV"),
                 staged("a-doc.pdf", type = "application/pdf"),
             ),
             album = ImportAlbumVerdict.Into(EventAlbumId("album-1")),
@@ -101,13 +106,16 @@ class LibraryImportTest {
     fun `a photo with nothing the library takes is refused for good, and an unreachable area submits nothing`() =
         runTest {
             val camera = ImportAlbumVerdict.CameraFolder
-            val thumbnail = download(staged("a-x.bin", role = "thumbnail"))
-            val none = assertIs<ImportReport.Failed>(import.import(thumbnail, camera))
+            val document = download(staged("a-doc.pdf", type = "application/pdf"))
+            val none = assertIs<ImportReport.Failed>(import.import(document, camera))
             assertEquals(StagedBytesLeft.CONSUMED, none.bytes, "no later pass could import it")
 
             files.locate = FileResult.AreaUnavailable
             val unreachable = assertIs<ImportReport.Failed>(
-                import.import(download(staged("a-primary.heic"), staged("a-live.mov", role = "live")), camera),
+                import.import(
+                    download(staged("a-primary.heic"), staged("a-live.mov", role = ResourceRole.LIVE)),
+                    camera,
+                ),
             )
             assertEquals(StagedBytesLeft.LEFT, unreachable.bytes, "a later pass imports it again")
             assertEquals(emptyList(), library.requests)

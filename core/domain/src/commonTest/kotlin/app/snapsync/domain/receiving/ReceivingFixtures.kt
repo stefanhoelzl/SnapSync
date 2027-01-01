@@ -3,6 +3,7 @@ package app.snapsync.domain.receiving
 import app.snapsync.domain.album.AlbumChoice
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.CaptureDate
+import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.EventKeyId
 import app.snapsync.domain.event.anEvent
@@ -43,7 +44,7 @@ internal fun photo(
             UnionResource(
                 "$asset-primary.heic",
                 "https://e/$asset",
-                "primary",
+                ResourceRole.PRIMARY,
                 "image/heic",
                 checkNotNull(SenderFilename.parse("IMG.HEIC")),
             ),

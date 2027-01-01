@@ -147,6 +147,49 @@ class DownloadMigrationTest {
             ),
         )
     }
+
+    /**
+     * v14 → v15 (a planned resource's role is the domain's): a row whose role no build names is dropped, as the import
+     * left it out. A photo still holding a role the library takes waits for that alone; one holding nothing else is
+     * judged unimportable, as its import was; one that held no resource, and one whose marker says an asset was created,
+     * are left as they were.
+     */
+    @Test
+    fun `v14 to v15 drops a resource of a role no build names, and judges a photo of nothing else unimportable`() = runTest {
+        fun asset(id: String, state: String = "PENDING", marker: String = "NULL") =
+            "INSERT INTO downloadAsset (sourceDeviceId, sourceAssetId, state, creationDate, createdLocalId) " +
+                "VALUES ('$DEV_A', '$id', '$state', '2026-08-08T12:00:00Z', $marker)"
+
+        fun resource(id: String, role: String, staged: String = "NULL") =
+            "INSERT INTO downloadResource VALUES ('$DEV_A', '$id', '$id-$role', 'https://x.invalid/$id', '$role', " +
+                "'image/heic', 'P.HEIC', $staged, 1, '$E1')"
+        val store = storeAt(
+            14,
+            asset("MIXED"),
+            resource("MIXED", "primary", staged = "'download-staging/m'"),
+            resource("MIXED", "live"),
+            resource("MIXED", "thumbnail"),
+            asset("ODD"),
+            resource("ODD", "thumbnail"),
+            asset("BARE"),
+            asset("MADE", marker = "'LOCAL-MADE'"),
+            resource("MADE", "thumbnail"),
+            asset("IMP", state = "IMPORTED", marker = "'LOCAL-IMP'"),
+            resource("IMP", "thumbnail"),
+        )
+
+        assertEquals(
+            listOf("BARE|PENDING", "IMP|IMPORTED", "MADE|PENDING", "MIXED|PENDING", "ODD|UNIMPORTABLE"),
+            store.strings("SELECT sourceAssetId || '|' || state FROM downloadAsset ORDER BY sourceAssetId"),
+        )
+        assertEquals(
+            listOf("MIXED-live||1|$E1", "MIXED-primary|download-staging/m|1|$E1"),
+            store.strings(
+                "SELECT resourceKey || '|' || IFNULL(stagedPath, '') || '|' || enqueued || '|' || eventId " +
+                    "FROM downloadResource ORDER BY resourceKey",
+            ),
+        )
+    }
 }
 
 /** The fixture's event and device, as the canonical ids a device stores. */

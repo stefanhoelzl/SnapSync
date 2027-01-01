@@ -201,7 +201,7 @@ internal class ServedPhotos(
                 dto.role.value,
             ),
         ),
-        dto.role.value,
+        role,
         dto.contentType,
         name,
     )
