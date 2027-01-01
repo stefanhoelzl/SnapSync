@@ -95,5 +95,7 @@ coverage {
     // → 92/76 in phase 43 (coverage to the goal): the file and Keychain faults, an Android phone's proof, and the id
     // columns' one empty text. Measured 92.23 / 76.31 %, three runs.
     // → 93/77 when its texts moved to `:core:format`. Measured 93.42 / 77.64 %.
-    integration(instructions = 93, branches = 77)
+    // Branches → 78 when its types ruled out what cannot be (phase 49): a role no build names, a job that
+    // did not end, a renewal that mints. Measured 93.35 / 78.01 %, four runs.
+    integration(instructions = 93, branches = 78)
 }

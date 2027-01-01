@@ -38,5 +38,7 @@ coverage {
     // were the data suites' while they stood in `:core:data`, and are this module's own now (`LegacyRecordsTextTest`,
     // `StagedTransferTextTest`): no member's day writes one. No test was lost, and `:core:data`, which
     // they left, rose to 93/77. Measured 92.96 / 79.41 %.
-    integration(instructions = 92, branches = 79)
+    // → 94/82 when an Android proof crossed as its certificates, and the DER splitting went (phase 49). Measured
+    // 94.47 / 82.19 %, four runs.
+    integration(instructions = 94, branches = 82)
 }
