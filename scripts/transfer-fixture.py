@@ -24,6 +24,7 @@ import argparse
 import json
 import os
 import re
+import socketserver
 import sys
 import threading
 import time
@@ -130,13 +131,23 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status)
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def server_bind(self):
+        # Without HTTPServer's own step, a reverse lookup of the address for a name nothing here reads. macOS sends it to
+        # mDNS, which can ask "Allow Python to find devices on local networks?" and wait: on CI nobody answers, and the
+        # port stays bound but never listens. Seen once `iosPlatformTest` has run on the same Mac (run 53196417908).
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--log", required=True)
     args = parser.parse_args()
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    server.daemon_threads = True
+    server = Server(("127.0.0.1", args.port), Handler)
     server.log = open(args.log, "a")
     server.serve_forever()
 
