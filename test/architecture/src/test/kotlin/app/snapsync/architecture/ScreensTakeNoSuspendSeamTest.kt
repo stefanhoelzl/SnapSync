@@ -5,13 +5,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **`:ui:screens` takes no `suspend` seam** (`docs/architecture.md`, presentation zone; decision record
+ * **`:ui:screens` takes no `suspend` seam** (`docs/architecture.md`, "Composition and shells"; decision record
  * `harden-seam-bug-classes`, G5).
  *
  * A composable that is handed a `suspend` function calls it from a `LaunchedEffect` — on the main thread, and outside
- * the container's lanes, the command door and its in-flight guards. That is how the shareable count ran a download
- * store read on the main thread (B6's thread half) while no lane gate could see it. Screens render state and fire
- * plain callbacks; anything that suspends belongs to the container, which reduces its result into state.
+ * the container's lanes, the command door and its in-flight guards. A store read there runs on the main thread, and
+ * no lane gate can see it. Screens render state and fire plain callbacks; anything that suspends belongs to the
+ * container, which reduces its result into state.
  *
  * So no `suspend` FUNCTION TYPE may appear in `:ui:screens`' production source — a parameter, a property, a type
  * alias. A `suspend fun` the screen declares for its own animation is not a seam and is not matched.

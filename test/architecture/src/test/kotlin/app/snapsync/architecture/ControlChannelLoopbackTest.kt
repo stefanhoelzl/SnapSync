@@ -8,11 +8,10 @@ import kotlin.test.assertTrue
  * **A dev/test control channel binds the loopback address only** (`docs/architecture.md`).
  *
  * The control channel forces operating-system entry points and exposes event state on its app host, and pulls
- * the world's failure levers on its JVM host. Widening its bind is a one-token edit that reads as fixing a
+ * the mocks' failure levers on its JVM host. Widening its bind is a one-token edit that reads as fixing a
  * connectivity problem and looks nothing like a security decision, so it is held here rather than by review.
  *
- * `RigServer` cited this guard for as long as the channel has existed, and it did not exist. The JVM host added a
- * second host serving the same routes, which is when it was written.
+ * Both hosts serve the same routes, so both are read.
  */
 class ControlChannelLoopbackTest {
 
@@ -33,8 +32,8 @@ class ControlChannelLoopbackTest {
             emptyList(),
             wide,
             "\nA control-channel server is bound to something other than the `LOOPBACK` constant.\n" +
-                "  The channel must be reachable only from the machine it runs on (capability\n" +
-                "  `docs/architecture.md`, \"Platform, runtime identity and containment\").\n",
+                "  The channel must be reachable only from the machine it runs on\n" +
+                "  (`docs/architecture.md`, \"Platform, runtime identity and containment\").\n",
         )
     }
 

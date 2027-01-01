@@ -5,12 +5,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **The catch gate** (`docs/architecture.md`; law `docs/architecture.md`, "Errors and containment").
+ * **The catch gate** (`docs/architecture.md`, "Errors and containment").
  *
  * `runCatching` and `catch (… : Throwable | Exception)` catch `CancellationException` — the way a cancelled
  * coroutine unwinds. Around a suspend call that turns "my caller gave up" into a failure value: a cancelled join
- * reported FAILED, a cancelled leave step posted an Error-severity crash event, and structured concurrency lost
- * the signal it runs on. About twenty sites did exactly that.
+ * reports FAILED, a cancelled leave step posts an Error-severity crash event, and structured concurrency loses the
+ * signal it runs on.
  *
  * So production source (under `core/`, `adapter/`, `app/`, `ui/`, outside test source sets) may not call
  * `runCatching`, and may catch `Throwable`/`Exception` only where the SAME `try` catches `CancellationException`
@@ -92,7 +92,7 @@ class CatchGateTest {
         }
         assertTrue(
             found.isEmpty(),
-            "these catch sites can swallow cancellation (law \"Catch sites keep cancellation\") or an " +
+            "these catch sites can swallow cancellation (`docs/architecture.md`, \"Errors and containment\") or an " +
                 "InvalidProgramState (`docs/patterns.md`, \"Invalid program state\"). Use " +
                 "`PlatformCalls.attempt` (:adapter:generic:app); a handler that must catch " +
                 "broadly either catches `CancellationException` and `InvalidProgramState` first in the same `try` " +

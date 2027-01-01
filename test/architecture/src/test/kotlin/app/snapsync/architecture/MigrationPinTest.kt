@@ -21,8 +21,8 @@ import kotlin.test.assertEquals
 class MigrationPinTest {
 
     /**
-     * The migration chains' root: `ledger.db`'s and `downloads.db`'s, both in the data layer (receiving moved the
-     * downloads chain there in phase 4.5, its files' bytes unchanged). A file's pin is keyed by its path under the root.
+     * The migration chains' root: `ledger.db`'s and `downloads.db`'s, both in the data layer. A file's pin is keyed
+     * by its path under the root.
      */
     private val chains = "core/data/src/commonMain/sqldelight"
 

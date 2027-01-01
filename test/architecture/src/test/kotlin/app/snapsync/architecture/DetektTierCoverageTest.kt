@@ -9,14 +9,14 @@ import kotlin.test.assertTrue
  * build resolves to exactly one complexity tier, so a module added to `settings.gradle.kts` is
  * measured without anyone remembering to add it — or fails HERE, by name, until a tier is chosen.
  *
- * This guard exists because the alternative already failed. `detektAppShell`'s roots are a hand list
- * mirrored in [KotlinShellGuardTest]; the mirror was faithful and BOTH copies were wrong, missing one shell, until
- * the tree was measured. The tier tasks therefore read each mapped subproject's own `src` directory out of the live
- * Gradle project model — this test guards the one thing the model cannot supply, which is the mapping itself.
+ * A hand-kept list of modules goes wrong without a word: one shell was once missing from `detektAppShell`'s roots,
+ * which are such a list, until the tree was measured. The tier tasks therefore read each mapped subproject's own
+ * `src` directory out of the live Gradle project model — this test guards the one thing the model cannot supply,
+ * which is the mapping itself.
  *
  * It does NOT check that a ceiling only ever falls. Nothing does: that is a ratchet carried by the
- * contract at the head of each tier config and by review, and the capability says so rather than
- * implying a guarantee it does not deliver. What is mechanical is coverage.
+ * contract at the head of each tier config and by review, and `docs/architecture.md` says so rather than implying a
+ * guarantee it does not deliver. What is mechanical is coverage.
  *
  * THE SUBPROJECT ASSERTION IS LOAD-BEARING FOR A REASON THAT IS EASY TO MISS. A tier's own config file
  * is optional, and its absence MEANS the scope sits at the shared baseline (`config/detekt/_base.yml`).
@@ -39,9 +39,8 @@ class DetektTierCoverageTest {
 
     /**
      * Tiers that scope by PATH rather than by module, so they appear in no module mapping:
-     * `compose` is a sub-scope of `:core` carved out of `core`, and `buildscripts`
-     * is every `*.gradle.kts` in the build. They still need a config and a registered task, which
-     * is what the tests below assert about them.
+     * `buildscripts` is every `*.gradle.kts` in the build and the build-logic sources. It still needs a config and a
+     * registered task, which is what the tests below assert about it.
      */
     private val pathScopedTiers = setOf("buildscripts")
 
@@ -107,10 +106,9 @@ class DetektTierCoverageTest {
     }
 
     /**
-     * The assertion runs ONE WAY ONLY: every config file must belong to a tier. The reverse — every
-     * tier must have a config — was true while a tier's numbers were mandatory, and is now false by
-     * design: a scope that deviates from the baseline on nothing has nothing to write down, and its
-     * missing file is the record of that (`docs/architecture.md`).
+     * The assertion runs ONE WAY ONLY: every config file must belong to a tier. The reverse does not hold, by design:
+     * a scope that deviates from the baseline on nothing has nothing to write down, and its missing file is the
+     * record of that (`docs/architecture.md`).
      *
      * What remains worth catching is a file that governs nothing. It measures no scope while sitting
      * in the directory looking like it does, so a reader counting files to see which scopes carry debt

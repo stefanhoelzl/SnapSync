@@ -4,9 +4,9 @@
 # (capability `localization`); the headlines and the opening graphic are the locale's own.
 #
 # The raws are the SINGLE SOURCE OF TRUTH (`docs/deployment.md`); this script is the App
-# Store's rendering of them, and the backend's `deno task shots` is the landing page's. Compositing here —
-# rather than baking frames in the capture workflow — is what lets a headline change re-render on ubuntu in
-# seconds instead of costing a 10-20 minute macOS run.
+# Store's rendering of them, and the site's build makes the landing page's. Compositing here — rather than baking
+# frames in the capture workflow — is what lets a headline change re-render on ubuntu in seconds instead of costing a
+# 10-20 minute macOS run.
 #
 # NO DEVICE FRAME, deliberately: Apple's Guidelines for Third Parties permit a depiction of Apple hardware
 # only when it is "an actual photograph of the genuine Apple product and not an artist's rendering" — which
@@ -76,13 +76,11 @@ esac
 [ -f "$HEADLINES" ] || { echo "::error::$HEADLINES not found"; exit 1; }
 [ -f "$CANVAS_BG" ] || { echo "::error::missing $CANVAS_BG — run metadata/graphic/render.py"; exit 1; }
 
-# ImageMagick cannot resolve font ALIASES; it needs a font FILE path. This runs on UBUNTU (the composite
-# moved off the macOS capture runner), so the macOS system fonts the capture workflow used are gone.
-# Liberation Sans is metric-compatible with Arial; DejaVu ships on every ubuntu image as the backstop.
-# ImageMagick 6 vs 7. Ubuntu's `imagemagick` package is **6** (6.9.x), whose binaries are `convert` and
-# `identify`; the unified `magick` is ImageMagick **7** and does NOT exist there — apt offers no IM7 at all.
-# macOS/brew and most container images ship 7. Support both rather than pinning the environment: the syntax
-# below is common to both.
+# ImageMagick cannot resolve font ALIASES; it needs a font FILE path. This runs on UBUNTU, which has none of the macOS
+# system fonts. Liberation Sans is metric-compatible with Arial; DejaVu ships on every ubuntu image as the backstop.
+# ImageMagick 6 vs 7. Ubuntu's `imagemagick` package is **6** (6.9.x), whose binaries are `convert` and `identify`;
+# the unified `magick` is ImageMagick **7** and does NOT exist there — apt offers no IM7 at all. macOS/brew and most
+# container images ship 7. Support both rather than pinning the environment: the syntax below is common to both.
 if command -v magick >/dev/null 2>&1; then
   IM="magick"; IDENTIFY="magick identify"
 elif command -v convert >/dev/null 2>&1; then

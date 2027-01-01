@@ -5,7 +5,7 @@
 # stays at most 4 paths and 4 cognitive points. A function that needs more is two concerns. It is Compose-free, so
 # none of Compose's structural inflation applies to it. detekt fails AT the threshold, so each is one above the claim:
 # do not "correct" it.
-# Every other number starts at the core tier's, which this module met while it was part of it.
+# Every other number starts at the core tier's.
 complexity:
   CyclomaticComplexMethod:
     active: true

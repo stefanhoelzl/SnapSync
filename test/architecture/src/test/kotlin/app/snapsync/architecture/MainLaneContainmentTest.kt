@@ -7,11 +7,9 @@ import kotlin.test.assertTrue as assertTrueKt
  * **The main lane is contained to platform UI** (`docs/architecture.md`; law:
  * `docs/architecture.md`, "Steps and scheduling").
  *
- * Whether a blocking platform call lands on the main thread used to be a property of *who called it* —
- * not decidable where the call is written, and duly not decided: 21 of 23 iOS adapter files touching a
- * blocking platform API hopped nowhere, and the two that did were both written after an incident. The
- * fix moved the decision to the composition scope, which runs on a dedicated non-UI lane. This gate is
- * what stops it moving back.
+ * Whether a blocking platform call lands on the main thread depends on *who called it*, so it cannot be decided where
+ * the call is written. The composition scope decides it: it runs on a dedicated non-UI lane. This gate is what stops
+ * the decision moving into the adapters.
  *
  * **It contains a lane; it does not decide whether a call blocks.** That question is undecidable from
  * source — the same adapter is safe in the extension (whose cycle runs under `runBlocking` on the
@@ -45,8 +43,8 @@ class MainLaneContainmentTest {
         // main-thread-only, and the seam names the lane so a synchronous replay never waits on it.
         "/adapter/ios/app-only/src/iosMain/kotlin/app/snapsync/link/UrlOpenerApi.kt" to
             "UIApplication.openURL",
-        // Presents the limited-library picker (`choosePhotos`, absorbed from the former top-level
-        // PresentLimitedLibraryPicker.kt), and observes UIApplication notifications; both main-thread-only.
+        // Presents the limited-library picker (`choosePhotos`), and observes UIApplication notifications; both
+        // main-thread-only.
         "/adapter/ios/app-only/src/iosMain/kotlin/app/snapsync/permission/PhotoLibraryPermission.kt" to
             "presentLimitedLibraryPicker + a UIApplication notification observer",
         // Releases `handleEventsForBackgroundURLSession`'s completion handler, which is part of UIKit and must be
@@ -105,10 +103,10 @@ class MainLaneContainmentTest {
         "/adapter/ios/ext-safe/src/rig/kotlin/app/snapsync/contract/extension/ContractRunningExtensionHost.kt",
     )
 
-    // Production source only: the spec exempts TEST SOURCE SETS, which a path names as `src/<name>Test/`
-    // (`commonTest`, `jvmTest`, `iosSimulatorArm64Test`, …) or, for a JVM-only module, `src/test/`. A file-name
-    // match alone missed a helper in a test source set not named `*Test.kt` — the backend contracts' `LiveEdge`
-    // in `:adapter:generic:app` jvmTest, whose setup must block because `Binding.create` does.
+    // Production source only: the rule exempts TEST SOURCE SETS, which a path names as `src/<name>Test/`
+    // (`commonTest`, `jvmTest`, `iosSimulatorArm64Test`, …) or, for a JVM-only module, `src/test/`. A file-name match
+    // alone would miss a helper in a test source set not named `*Test.kt` — the backend contracts' `LiveEdge` in
+    // `:adapter:generic:app` jvmTest, whose setup must block because `Binding.create` does.
     private fun productionFiles() = SourceScan.kotlinFiles()
         .filterNot { it.path.contains("/test/") } // test source sets, incl. this file, name the forms
         .filterNot { testSourceSet.containsMatchIn(it.path) }
@@ -131,9 +129,8 @@ class MainLaneContainmentTest {
 
     @Test
     fun `runBlocking appears only where an answered delivery is answered`() {
-        // Code forms only. The bare word is legitimate in prose — `Reconciler`, for one, explains
-        // the extension's OS-imposed `runBlocking` cap — and a gate that policed comments would
-        // be answered by rewording rather than by fixing anything.
+        // Code forms only. The bare word is legitimate in prose — and a gate that policed comments would be answered
+        // by rewording rather than by fixing anything.
         val offenders = productionFiles()
             .filterNot { file -> runBlockingAllowed.any { file.path.endsWith(it) } }
             .flatMap { file -> runBlockingCallForms.filter { it in file.text }.map { "${file.path} calls $it" } }
@@ -145,14 +142,10 @@ class MainLaneContainmentTest {
     }
 
     /**
-     * The Swift half — and it did not exist until it was measured.
+     * The Swift half.
      *
-     * This guard's rule has always named both languages, and its own documentation said "a gate watching
-     * only the Kotlin forms would have missed the Swift shell". It was watching only the Kotlin forms:
-     * the scan covered KOTLIN files only, so `DispatchQueue.main`
-     * in `iosApp/**/*.swift` was never read. Measured 2026-08-28 — appending `DispatchQueue.main.async {}`
-     * to `iosApp/iosApp/iOSApp.swift` and forcing a rerun left the build GREEN, while the same rule in
-     * Kotlin correctly failed.
+     * The rule names both languages, and the Kotlin scan reads no Swift: without this test `DispatchQueue.main.async
+     * {}` in `iosApp/iosApp/iOSApp.swift` passes (measured 2026-08-28), while the same line in Kotlin fails.
      *
      * Read as plain text, for the reason `SwiftShellGuardTest` gives: nothing in the Kotlin toolchain
      * parses Swift at all. The build file already declares `iosApp/**/*.swift` as a task input, so this

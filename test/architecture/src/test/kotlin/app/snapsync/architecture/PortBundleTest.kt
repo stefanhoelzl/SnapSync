@@ -13,16 +13,15 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **A composition bundle holds ports and nothing else** (`docs/architecture.md`, "Composition and shells"; law "Ports
- * are the I/O boundary named for the need").
+ * **A composition bundle holds ports and nothing else** (`docs/architecture.md`, "Ports" and "Composition and
+ * shells").
  *
  * The roots hand their compositions ports — [AppPorts], [ExtensionPorts], [ProcessPorts], [AppDevicePorts],
  * [ExtensionDevicePorts] — and the
- * compositions build every service, read every build constant from the `BuildInfo` port, and leave the main thread to
- * the platform-UI adapters. A service, a constant, a lambda or a dispatcher in a bundle is something a root decided for
- * the core, and the drift this gate exists to end: `AppPorts` once carried a dozen root-built services, the build's
- * constants, two coordination lambdas and the main lane beside its ports, so each root assembled a slightly different
- * graph and nothing said so.
+ * compositions build every repository, use case and query, read every build constant from the `BuildInfo` port, and
+ * leave the main thread to the platform-UI adapters. A service, a constant, a lambda or a dispatcher in a bundle is
+ * something a root decided for the core, and each root then assembles a slightly different graph with nothing to say
+ * so.
  *
  * Read by reflection over the compiled bundles, so what it checks is what the compiler built: each constructor
  * parameter is a [Port], a `List` of ports (a process's log sinks), a `Lazy` port (the device bundles' first-use adapters),
@@ -92,8 +91,8 @@ class PortBundleTest {
         }
         assertTrue(
             offenders.isEmpty(),
-            "a composition bundle carries something that is not a port. Build a service inside the composition " +
-                "(`AppServices`, the extension's services), read a build constant from `BuildInfo`, let the adapter " +
+            "a composition bundle carries something that is not a port. Build it inside the composition " +
+                "(its graph classes), read a build constant from `BuildInfo`, let the adapter " +
                 "that needs the main thread reach it itself — or, if it really is a seam, declare it in :core:ports " +
                 "extending `Port`.\n" + offenders.joinToString("\n"),
         )

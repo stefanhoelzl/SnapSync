@@ -6,8 +6,8 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /**
- * The allowed targets, declared once (`docs/architecture.md`, "The core and its layers"): every core zone and
- * every `:ui:*` module compiles for exactly `jvm`, `iosArm64`, `iosSimulatorArm64` and `android` (the last through
+ * The allowed targets, declared once (`docs/architecture.md`, "The core and its layers"): every core module and every
+ * `:ui:*` module compiles for exactly `jvm`, `iosArm64`, `iosSimulatorArm64` and `android` (the last through
  * [AndroidTargetPlugin], which the modules outside the core apply on their own), and declares no target list of its
  * own. A module MAY still configure a target this plugin declared (its test runtime, say).
  *

@@ -10,7 +10,7 @@ import org.gradle.api.plugins.BasePluginExtension
  *
  * Two modules may share a last segment — `:adapter:generic:app` and `:core:composition:app` — and a program installed
  * with `installDist` copies every runtime jar into one `lib/`, where two `app-jvm.jar`s collide and one is silently
- * dropped (measured: the journeys runner lost `KtorHttpTransport`, phase 5). A name built from the path cannot collide.
+ * dropped (measured: the journeys runner lost `KtorHttpTransport`). A name built from the path cannot collide.
  */
 class ArchiveNamesPlugin : Plugin<Project> {
     override fun apply(root: Project) {

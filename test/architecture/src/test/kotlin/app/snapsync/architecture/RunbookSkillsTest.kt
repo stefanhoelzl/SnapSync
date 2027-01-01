@@ -5,12 +5,11 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * **The runbook pointers resolve, and the launch-trigger index agrees with source**
- * (`docs/architecture.md`; decision record: `move-runbooks-behind-skills`).
+ * **The runbook pointers resolve, and production Kotlin reads no launch trigger** (`docs/architecture.md`; decision
+ * record: `move-runbooks-behind-skills`).
  *
- * The operator runbooks moved out of the root agent file (`AGENTS.md`, then `CLAUDE.md`) into `.claude/skills/`,
- * leaving one imperative pointer line per skill. That buys ~15k tokens off every session and costs two new ways
- * to rot, both of which this guard closes.
+ * The operator runbooks live in `.claude/skills/`, with one imperative pointer line per skill in the root agent file
+ * (`AGENTS.md`). That saves ~15k tokens in every session and has two ways to rot, both of which this guard closes.
  *
  * 1. **A pointer that reaches nothing.** An agent reads "load the `snapsync-device` skill", finds no such
  *    skill, and proceeds **without** it — executing the very procedure the skill exists to make
@@ -23,12 +22,8 @@ import kotlin.test.fail
  *    purpose: a remote-control affordance present in every binary, inert only because a SpringBoard
  *    launch supplies no environment — a property of how the app is *started*, not of what it *contains*.
  *
- * The second half used to be the opposite assertion. It held the `ios-device` skill's operator index
- * EQUAL to the launch-trigger literals in production Kotlin, with a `>= 5` non-vacuity floor — which is
- * the exact negation of the invariant that now holds, so it could not be retuned and was replaced
- * (decision record: `…-retire-launch-env-triggers` D16). Deleting it outright was the alternative, and
- * was rejected: nothing would then be watching, which is how the index it guarded drifted in the first
- * place.
+ * The ban is outright: an operator index held EQUAL to the literals in production would assert the opposite (decision
+ * record: `…-retire-launch-env-triggers` D16).
  */
 class RunbookSkillsTest {
 
@@ -38,8 +33,7 @@ class RunbookSkillsTest {
 
     /**
      * The skills AGENTS.md's runbook block tells an agent to load. Derived from the file at runtime
-     * rather than compared against a maintained list ("Gates fail closed on novelty"): a sixth
-     * pointer is covered with zero guard edits.
+     * rather than compared against a maintained list so a new pointer is covered with zero guard edits.
      */
     private val pointedSkills: Set<String> = run {
         val agentsMd = read("AGENTS.md")
@@ -98,10 +92,9 @@ class RunbookSkillsTest {
         )
     }
 
-    // Deliberately NOT asserted: that every skill has a pointer. `bugsink` and the generated
-    // `openspec-*` skills are reachable by their own descriptions, and demanding a pointer for each
-    // would make `openspec update`'s regenerated output fail the build. Only the dangling direction
-    // can mislead an agent.
+    // Deliberately NOT asserted: that every skill has a pointer. The generated `openspec-*` skills are reachable by
+    // their own descriptions, and demanding a pointer for each would make `openspec update`'s regenerated output fail
+    // the build. Only the dangling direction can mislead an agent.
 
     // ---------------------------------------------------------------- no launch triggers
 

@@ -4,20 +4,20 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **The default data-protection class is never raised to `NSFileProtectionComplete`** (capability
- * `docs/architecture.md`).
+ * **The default data-protection class is never raised to `NSFileProtectionComplete`** (`docs/architecture.md`,
+ * "Platform, runtime identity and containment").
  *
  * This is the file-side twin of the Keychain guard, and the same invariant — *state read by background
  * work must survive a locked device* — with the opposite polarity: the Keychain accessibility class must
  * **be** set, and this entitlement must **not** be.
  *
- * Everything the background tier reads from disk — the SQL ledger, the download store, the discovery
- * cursor, the event-album map — lives in the App-Group container and relies on iOS's default protection
- * class, `NSFileProtectionCompleteUntilFirstUserAuthentication`, which is readable while the device is
- * locked (after the first unlock since boot). Ticking Xcode's "Data Protection" capability sets
- * `com.apple.developer.default-data-protection` to `NSFileProtectionComplete` and makes **every** file in
- * both containers unreadable while locked — disabling background upload and download entirely, silently,
- * and only on locked devices. It would be done by someone who believed they were improving security.
+ * Everything the background tier reads from disk — the shared database (`ledger.db`), the download store
+ * (`downloads.db`) — lives in the App-Group container and relies on iOS's default protection class,
+ * `NSFileProtectionCompleteUntilFirstUserAuthentication`, which is readable while the device is locked (after the
+ * first unlock since boot). Ticking Xcode's "Data Protection" capability sets
+ * `com.apple.developer.default-data-protection` to `NSFileProtectionComplete` and makes **every** file in both
+ * containers unreadable while locked — disabling background upload and download entirely, silently, and only on
+ * locked devices. It would be done by someone who believed they were improving security.
  *
  * Ten lines of test, then, for a one-checkbox catastrophe.
  */
@@ -35,7 +35,7 @@ class DataProtectionEntitlementTest {
             assertTrue(
                 !text.contains("NSFileProtectionComplete<"),
                 "$relative sets default-data-protection to NSFileProtectionComplete. That makes EVERY " +
-                    "App-Group file — the ledger, the download store, the discovery cursor, the album map " +
+                    "App-Group file — the shared database, the download store " +
                     "— unreadable while the device is locked, which silently kills background upload and " +
                     "download. The background tier depends on the iOS default, " +
                     "NSFileProtectionCompleteUntilFirstUserAuthentication.",

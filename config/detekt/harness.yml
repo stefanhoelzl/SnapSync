@@ -16,40 +16,36 @@
 # instead, because a ceiling tighter than the tool's default is a claim, and a claim has to be
 # argued rather than measured: `:ui:*` tolerates only ~15-line classes because Compose has almost no
 # classes, not because anyone decided that. The exceptions are the scopes that DO carry a claim —
-# the shells, `flow/` and `compose/` — where tightness on the DECISION measures (cyclomatic,
-# cognitive, `ComplexCondition`, `NestedBlockDepth`, `ReturnCount`) restates a written law, while
-# the SIZE measures (`LongMethod`, `LargeClass`, `TooManyFunctions`, `MaxLineLength`) stay at the
-# default because length is not a decision.
+# the shells and the core's layers (each in its own file) — where tightness on the DECISION measures (cyclomatic,
+# cognitive, `ComplexCondition`, `NestedBlockDepth`, `ReturnCount`) restates a written law, while the SIZE measures
+# (`LongMethod`, `LargeClass`, `TooManyFunctions`, `MaxLineLength`) stay at the default because length is not a
+# decision.
 #
 # `NestedBlockDepth` and `LargeClass` report no measured value in their findings, so their ceilings
 # were found by BINARY SEARCH at 10-line granularity rather than read off a report. Treat them as
 # search results: re-derive rather than adjust.
 #
 # THE ANALYSER LAGS THE LANGUAGE. detekt 1.23.8 — the latest stable — parses with
-# `kotlin-compiler-embeddable` 2.0.21, while this repo is on Kotlin 2.4.0 (`gradle/libs.versions.toml`).
-# All source parses today, verified when this gate landed, but syntax introduced after Kotlin 2.0 may
-# not. detekt 2.0.0-alpha.6 embeds Kotlin 2.4.10 and would erase the lag; it is an alpha and this gate
-# runs in everyone's `./gradlew build`, so it was not adopted. EXPIRY: revisit when detekt 2.0 reaches
-# stable, or at the first parse failure on newer syntax — whichever comes first.
+# `kotlin-compiler-embeddable` 2.0.21, while this repo is on Kotlin 2.4 (`gradle/libs.versions.toml`). All source
+# parses today, verified when this gate landed, but syntax introduced after Kotlin 2.0 may not. detekt 2.0.0-alpha.6
+# embeds Kotlin 2.4.10 and would erase the lag; it is an alpha and this gate runs in everyone's `./gradlew build`, so
+# it was not adopted. EXPIRY: revisit when detekt 2.0 reaches stable, or at the first parse failure on newer syntax —
+# whichever comes first.
 #
 # WHAT THIS TIER IS FOR. Code that is read once and never shipped: the two desktop harnesses, the
 # control channel, the contracts and the local backend fixture. These ceilings exist to
 # CATCH A REGRESSION, not to converge — nothing here is expected to fall, and that is stated rather
 # than left to be inferred from numbers that never move.
 #
-# Lowered when `:test:world` and its mini-edge were deleted (11g2b), re-measured the same way: cyclomatic 51 -> 38
-# (`miniEdgeClient` set the old number alone), cognitive 64 -> 49 and
-# `LongMethod` 171 -> 162 (`WorldInspector`, at 48 and 161). Cyclomatic 38 -> 27 when the diagram generators left the
-# tier for build-logic (phase 6): their `stripComments` had set it, at 37; the rig's `GalleryWiper.performWipe` sets it
-# now, at 26.
+# When code leaves this tier, re-measure and lower: a ceiling may only fall.
 #
 # `test/rig/src/hook` is excluded by the task: it is compiled INTO `:app:ios` and is held at cyclomatic
 # 2 by `detektAppShell`. Scanning it here too would subject shell source to a ceiling 25x looser.
 #
-# `buildUponDefaultConfig` is TRUE for the tier tasks (unlike `app-shell.yml`, which is a complete
-# statement of five rules). Listing all ~60 rules in eight files is not maintainable; the cost is that
-# a detekt upgrade activating a new rule starts firing here. That failure lands in the upgrade PR,
-# which is where you want to see it — the version is pinned, so an upgrade is always deliberate.
+# `buildUponDefaultConfig` is TRUE for the tier tasks (unlike `app-shell.yml`, which is a complete statement of its
+# one rule). Listing all ~60 rules in every tier's file is not maintainable; the cost is that a detekt upgrade
+# activating a new rule starts firing here. That failure lands in the upgrade PR, which is where you want to see it —
+# the version is pinned, so an upgrade is always deliberate.
 
 complexity:
   CyclomaticComplexMethod:
@@ -60,13 +56,12 @@ complexity:
     threshold: 49
   LongMethod:
     active: true
-    # RAISED by the ktlint reformat (detekt-formatting's adoption): layout only, no decision added; 162 -> 171.
+    # Set by ktlint's layout, not by decisions.
     threshold: 171
   LongParameterList:
     active: true
-    # 24, not the 17 a first pass read off detekt's finding message: that message truncates and its
-    # parameter list contains nested generic lambdas, so counting its commas undercounts. `StatusPane`
-    # (`:app:desktop`) has 23 parameters. Derived by binary search, like the two rules below.
+    # Derived by binary search, like the two rules below: detekt's finding message truncates, and counting its commas
+    # undercounts.
     functionThreshold: 24
     constructorThreshold: 24
   ComplexCondition:
@@ -76,8 +71,7 @@ complexity:
     active: true
     threshold: 8
   TooManyFunctions:
-    # 42, down from 43 by the same baseline reading — the storage contracts stopped being the largest
-    # measured type once their cases stopped counting. The binding site is now ordinary harness code.
+    # The `@Test` reading of the baseline applies: a case is not surface.
     active: true
     thresholdInFiles: 42
     thresholdInClasses: 42
@@ -88,7 +82,7 @@ complexity:
     # Default, consistent with `core`: this tier is documented as regression-detection only, so
     # inventing a size claim here would contradict its own framing.
     active: true
-    # RAISED by the ktlint reformat (detekt-formatting's adoption): layout only, no decision added; 600 -> 620.
+    # Set by ktlint's layout, not by decisions.
     threshold: 620
 style:
   ReturnCount:

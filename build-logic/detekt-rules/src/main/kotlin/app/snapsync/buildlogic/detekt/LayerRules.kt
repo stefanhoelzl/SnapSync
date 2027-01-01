@@ -110,15 +110,15 @@ abstract class BranchShape(config: Config, private val layer: String, private va
 }
 
 /**
- * An entry point orders steps and decides nothing (`docs/patterns.md`, "Entry points"): [BranchShape]. A decision that
- * needs more is a feature's. A `membership { }` block names at least one of its branches — one that names none would
- * read the membership and do nothing with it.
+ * An entry point orders steps and decides nothing (`docs/patterns.md`, "Entry points"): [BranchShape]. A decision
+ * that needs more is a use case's or a domain verdict's. A `membership { }` block names at least one of its branches
+ * — one that names none would read the membership and do nothing with it.
  */
-class EntryPointShape(config: Config = Config.empty) : BranchShape(config, "an entry point", "a feature") {
+class EntryPointShape(config: Config = Config.empty) : BranchShape(config, "an entry point", "a use case") {
     override val issue = Issue(
         javaClass.simpleName,
         Severity.Maintainability,
-        "An entry point orders steps; a decision belongs in a feature.",
+        "An entry point orders steps; a decision belongs in a use case or a domain verdict.",
         Debt.TWENTY_MINS,
     )
 

@@ -1,5 +1,5 @@
-# The shared baseline every complexity tier layers beneath its own config (capability
-# `docs/architecture.md`). Loaded first; a tier's own file overrides it.
+# The shared baseline every complexity tier layers beneath its own config (`docs/architecture.md`, "Complexity
+# ceilings (fall only)"). Loaded first; a tier's own file overrides it.
 #
 # THIS FILE CARRIES READINGS, NEVER CEILINGS. The two look alike in YAML and are not the same thing:
 #
@@ -10,8 +10,8 @@
 #
 #   A READING is an interpretation of what a rule MEANS, and it cannot sensibly differ per scope: if a
 #   named constant has satisfied a rule that exists to force naming, it has satisfied it in `:core`
-#   exactly as in `:ui:components`. Restating that argument in eight files would invite eight copies to
-#   drift, and a reader who found them disagreeing could not tell which was intended.
+#   exactly as in `:ui:components`. Restating that argument in every tier's file would invite the copies to drift, and
+#   a reader who found them disagreeing could not tell which was intended.
 #
 # So: a number does not belong in this file. If you are about to add one, it belongs to the scope it
 # measures.
@@ -59,7 +59,7 @@ complexity:
     # decision per case. Counted per entry (detekt's default), the exhaustive `when` the core's layers are required to
     # write (`EntryPointShape`, `DataShape`; `docs/patterns.md`) measures the fact's SIZE — a six-way reply would read
     # as six decisions — and no claim could hold for the very shape the layer rules demand. An entry with a block body
-    # still counts: that is a decision inside a case. It only ever relaxes, so no scope can be broken by it (phase 4.1).
+    # still counts: that is a decision inside a case. It only ever relaxes, so no scope can be broken by it.
     ignoreSimpleWhenEntries: true
   TooManyFunctions:
     # `TooManyFunctions` measures a type's SURFACE — how many things a caller must hold in their head to
@@ -67,26 +67,22 @@ complexity:
     # reached only by a runner. Counting them makes the rule measure how many behaviours a suite pins,
     # which points the ratchet the wrong way — the gate then resists exactly what it should invite.
     #
-    # Measured: `LedgerStoreContract` (then in `:test:world`; its scenarios are `LedgerServiceTest`'s since) was 46 functions, 44 of them
-    # `@Test` and the other two private builders. Its real surface was two. It crossed the `harness` ceiling by growing four
-    # test cases, and every future test would have cost another ceiling bump justified by this same
-    # paragraph — a ratchet that has to be re-argued on a schedule is not one.
+    # Measured: a store contract of 46 functions was 44 `@Test` cases and two private builders, so its real surface
+    # was two. Every further test case would cost another ceiling bump justified by this same paragraph — a ratchet
+    # that has to be re-argued on a schedule is not one.
     #
     # A reading and not a ceiling, by the test at the top of this file: if a test case is not surface in
     # `:test:contracts`, it is not surface in `:core`'s `commonTest` either.
     #
     # This is NOT detekt's own `**/test/**` path default, which the `FunctionNaming` note above rejects
     # for this repo and which is rejected here for the same reason: `test/` is a module prefix, so that
-    # default would switch the rule off for the world harness and the control channel — production-shaped
-    # code whose surface this rule is exactly right to measure. The annotation names the test; the path
-    # does not.
+    # default would switch the rule off for the desktop harness and the control channel — production-shaped code whose
+    # surface this rule is exactly right to measure. The annotation names the test; the path does not.
     ignoreAnnotatedFunctions: ['Test']
 
-    # The same path argument the `FunctionNaming` note above makes, and it was standing in all eight
-    # tier files before it stood here: detekt's default excludes `**/test/**`, which in this repo is a
-    # MODULE prefix, so the default hides `:test:contracts`' clauses and `:test:rig`'s control channel —
-    # production-shaped code — along with every `test/*/build.gradle.kts`. Eight copies of one argument
-    # is exactly the drift this file exists to prevent.
+    # The same path argument the `FunctionNaming` note above makes, so it stands here once: detekt's default excludes
+    # `**/test/**`, which in this repo is a MODULE prefix, so the default hides `:test:contracts`' clauses and
+    # `:test:rig`'s control channel — production-shaped code — along with every `test/*/build.gradle.kts`.
     excludes: []
 
 # The project's own rules (build-logic's `:detekt-rules`). A rule's SCOPE is a reading, not a ceiling: words are words in
@@ -106,7 +102,7 @@ snapsync:
     active: true
     includes:
       - '**/adapter/android/src/androidMain/**'
-  # The core's layers (`docs/patterns.md`). The old zones join each rule as phase 4 moves them underneath.
+  # The core's layers (`docs/patterns.md`).
   EntryPointShape:
     # An entry point orders steps and decides nothing.
     active: true
@@ -203,8 +199,7 @@ snapsync:
     includes:
       - '**/core/domain/src/commonMain/**'
   OnlyInvalidProgramStateThrows:
-    # The core's layers throw only an InvalidProgramState (`docs/patterns.md`, "Invalid program state"). The old zones
-    # join as phase 4 moves them underneath.
+    # The core's layers throw only an InvalidProgramState (`docs/patterns.md`, "Invalid program state").
     active: true
     includes:
       - '**/core/domain/src/commonMain/**'

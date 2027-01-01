@@ -9,11 +9,11 @@ import kotlin.test.assertTrue
  * `harden-seam-bug-classes`, D12).
  *
  * A class that receives OS callbacks is reached from threads it does not choose — a URLSession delegate queue, a
- * PhotoKit observer thread, a notification block. Two of its fields were races that shipped: the selection
- * snapshots emitted from a parallel dispatcher (B9), and the download jobs' outstanding-import list shared between
- * the delegate queue and the drain. So every mutable field such a class holds either names its lane —
- * `@ConfinedTo("lane")` — or is `@Volatile` (a single-writer cell); a thread-safe primitive (`MutableStateFlow`,
- * `Channel`, a `Mutex`) is not a `var` or a mutable collection, so it never needs either.
+ * PhotoKit observer thread, a notification block. A bare field there is a data race: a selection snapshot emitted
+ * from a parallel dispatcher, a list of outstanding imports shared between the delegate queue and the drain. So every
+ * mutable field such a class holds either names its lane — `@ConfinedTo("lane")` — or is `@Volatile` (a single-writer
+ * cell); a thread-safe primitive (`MutableStateFlow`, `Channel`, a `Mutex`) is not a `var` or a mutable collection,
+ * so it never needs either.
  *
  * **Which classes.** Every `NSObject()` subclass in the iOS source (a delegate, by construction), plus [receivers]:
  * the classes that take OS callbacks through a Kotlin interface, which no text scan can recognise by shape.
@@ -111,8 +111,8 @@ class ConfinementGateTest {
         val found = listed + delegates
         assertTrue(
             found.isEmpty(),
-            "these fields of classes that receive OS callbacks name no lane (law \"State reached from OS callbacks " +
-                "is confined\"). Confine each to one serial lane and say which — `@ConfinedTo(\"lane\")` — or hold " +
+            "these fields of classes that receive OS callbacks name no lane (`docs/architecture.md`, \"Steps and " +
+                "scheduling\"). Confine each to one serial lane and say which — `@ConfinedTo(\"lane\")` — or hold " +
                 "it in a thread-safe primitive (`MutableStateFlow`, `Channel`, an atomic, `@Volatile` for a " +
                 "single-writer cell).\n" + found.joinToString("\n") { "  $it" },
         )

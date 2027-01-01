@@ -7,8 +7,7 @@ import kotlin.test.assertTrue
  * **The OS upload-job subsystem is bound by compilation target, and the SIMULATOR actual is the one that
  * kills the process if it is wrong** (`docs/architecture.md`, "Platform, runtime identity and containment").
  *
- * Two seams, bound the same way for the same measured reason (`background-upload`, "The upload-job
- * subsystem binding is fixed by the compilation target"):
+ * Two seams, bound the same way for the same measured reason:
  *
  * - `uploadJobQueue` in `:adapter:ios:ext-safe` — fetch, create, retry, acknowledge;
  * - `uploadExtensionRegistry` in `:adapter:ios:app-only` — the registration record.
@@ -26,8 +25,8 @@ import kotlin.test.assertTrue
  * rather than ours.
  *
  * **What this does NOT establish:** that the PhotoKit subsystem accepts a registration on a device, or
- * refuses one on a simulator. Those are platform facts with their own forcing proofs and expiry triggers in
- * `background-upload`; a text gate that claimed them would be asserting what it cannot observe.
+ * refuses one on a simulator. Those are platform facts; a text gate that claimed them would be asserting what it
+ * cannot observe.
  */
 class UploadJobSubsystemBindingTest {
 
@@ -68,10 +67,9 @@ class UploadJobSubsystemBindingTest {
      * The file's **code**, with KDoc and comments stripped.
      *
      * Necessary, not tidy: a substitute's KDoc legitimately names the implementation it stands in for
-     * ("Discovery is not here, exactly as it is not in `IosPhotoKitUploadPlatform`"), and a substitute's rationale
-     * legitimately quotes the very selector its host refuses. A guard that read prose would forbid the
-     * documentation that makes these seams comprehensible, and would be silenced by deleting it — which is
-     * precisely backwards.
+     * (`IosPhotoKitUploadPlatform`), and a substitute's rationale legitimately quotes the very selector its host
+     * refuses. A guard that read prose would forbid the documentation that makes these seams comprehensible, and
+     * would be silenced by deleting it — which is precisely backwards.
      */
     private fun codeOf(text: String): String = text
         .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")

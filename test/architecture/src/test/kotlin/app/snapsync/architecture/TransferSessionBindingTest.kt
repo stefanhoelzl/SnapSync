@@ -8,24 +8,20 @@ import kotlin.test.assertTrue
  * **The transport binding is fixed by the compilation target, and the DEVICE actual is the one nothing can
  * run** (`docs/architecture.md`, "Platform, runtime identity and containment").
  *
- * `transferSessionConfiguration` is `expect`/`actual` across `iosArm64` and `iosSimulatorArm64`
- * (`background-upload`, "The transport binding is fixed by the compilation target"). The simulator
- * actual has an executable test beside it in `:adapter:ios:app-only`; the device actual has none and can
- * have none, because every iOS test in this repo runs on `iosSimulatorArm64`. A swap of the two actuals —
- * or a "simplification" giving both targets the default configuration — would ship a **foreground session
- * to real users**, and would pass the build, `codesign`, and the entire simulator test suite without a
- * murmur. Reading the source is the only mechanism left, which is the same reason
- * [KeychainContainmentTest] is a text guard.
+ * `transferSessionConfiguration` is `expect`/`actual` across `iosArm64` and `iosSimulatorArm64`. The simulator actual
+ * has an executable test beside it in `:adapter:ios:app-only`; the device actual has none and can have none, because
+ * every iOS test in this repo runs on `iosSimulatorArm64`. A swap of the two actuals — or a "simplification" giving
+ * both targets the default configuration — would ship a **foreground session to real users**, and would pass the
+ * build, `codesign`, and the entire simulator test suite without a murmur. Reading the source is the only mechanism
+ * left, which is the same reason [KeychainContainmentTest] is a text guard.
  *
  * Plain file reads: the property is about which *source set directory* a call appears in, which
- * `File.readText()` answers directly. Every guard in this module now reads source the same way — the one
- * Kotlin-parsing dependency was removed once it turned out no guard used anything but a file's path and
- * its text (see [SourceScan]).
+ * `File.readText()` answers directly. Every guard in this module reads source the same way (see [SourceScan]).
  *
  * **What this does NOT establish**, stated so nobody reads it as more than it is: that the device actual
  * *names* the background factory, never that the resulting session behaves. Whether a background
- * `URLSession` actually transfers on a device is a platform fact with its own forcing proof and expiry
- * trigger in `background-upload`; only a device run shows it, and this guard is blind to it.
+ * `URLSession` actually transfers on a device is a platform fact; only a device run shows it, and this guard is blind
+ * to it.
  */
 class TransferSessionBindingTest {
 
@@ -72,7 +68,7 @@ class TransferSessionBindingTest {
     /**
      * The seam is the single place either transport resolves its configuration. A call site that built its
      * own configuration would be target-blind — that is how the two transports could come to hold
-     * different bindings in one build, which the requirement forbids.
+     * different bindings in one build.
      */
     @Test
     fun `no transport builds its own session configuration`() {

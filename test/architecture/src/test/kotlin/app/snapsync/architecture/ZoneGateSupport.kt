@@ -17,16 +17,14 @@ internal object ZoneGates {
     )
 
     /**
-     * A layer's production sources — `core/<layer>/src/commonMain/kotlin/app/snapsync/<zone>`.
+     * A layer's production sources — `core/<layer>/src/commonMain/kotlin/app/snapsync/<layer>`.
      *
-     * The zone edges themselves are no longer text-gated: each zone is a Gradle module declaring only
-     * the zone dependency its law permits, so a forbidden reference does not resolve (spec
-     * `docs/architecture.md`). What remains here serves the two properties the module graph cannot
-     * express — feature mutual blindness, and a flow's inability to outlive its run.
+     * The edges between layers are not read here: each layer is a Gradle module declaring only the edges its law
+     * permits (`ModuleSetTest`), so a forbidden reference does not resolve.
      */
     fun zoneFiles(zone: String): List<File> = SourceScan.tree("core/$zone/src/commonMain/kotlin/app/snapsync/$zone")
 
-    /** Every zone's production sources, for the gates that scan the core as a whole. */
+    /** Every layer's production sources, for the gates that scan the core as a whole. */
     fun domainMainFiles(): List<File> = zoneTokens.flatMap(::zoneFiles)
 
     /**

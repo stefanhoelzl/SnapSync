@@ -12,15 +12,16 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The loopback peer the transfer and HTTP contracts exchange bytes with (`scripts/transfer-fixture.py`), served on the
- * HOST for the test tasks that ask for it (the Android device tests; `snapsync.transfer-fixture`) while they run —
- * started by the first device-test task that asks for it, stopped when the build ends. An emulator reaches the host's
- * loopback as `10.0.2.2`, so no `adb reverse` is needed, on a managed device or a connected one alike
- * ([emulatorAddress]).
+ * HOST for the test tasks that ask for it (the Android device tests; the JVM and simulator tests that apply
+ * `snapsync.transfer-fixture`) while they run — started by the first test task that asks for it, stopped when the
+ * build ends. An emulator reaches the host's loopback as `10.0.2.2`, so no `adb reverse` is needed, on a managed
+ * device or a connected one alike ([emulatorAddress]).
  *
  * Its port is a free one, chosen once per build ([freePort]) and handed to every consumer: the host and its emulators
- * are shared by every checkout's builds, and a fixed port let one build's tests exchange with another build's fixture
- * until that build ended and took it away. Only a fixture that answers `/_health` with this build's own process id
- * counts as started, so a port taken between configuration and the run fails here, never as the clauses' transfers.
+ * are shared by every checkout's builds, and a fixed port would let one build's tests exchange with another build's
+ * fixture until that build ended and took it away. Only a fixture that answers `/_health` with this build's own
+ * process id counts as started, so a port taken between configuration and the run fails here, never as the clauses'
+ * transfers.
  *
  * It is a service, not a script around the build, so `./gradlew androidPlatformTest` alone is the whole run — in CI
  * and on this box.

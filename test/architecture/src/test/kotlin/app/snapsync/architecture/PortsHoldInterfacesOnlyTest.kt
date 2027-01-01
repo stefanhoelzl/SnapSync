@@ -8,18 +8,16 @@ import kotlin.test.assertTrue
  *
  * A port is what the core uses of one external system: a declaration. Logic sitting beside it — a decision, a helper,
  * an inert implementation, a stateful holder — is code no adapter implements and no mock replaces, living in the one
- * zone whose content should be nothing but the seam. So the zone declares interfaces (plain, `fun` and sealed, with a
- * sealed interface's own cases), the `*Handlers` bundles its event ports are registered with, and the **data
+ * layer whose content should be nothing but the seam. So the layer declares interfaces (plain, `fun` and sealed, with
+ * a sealed interface's own cases), the `*Handlers` bundles its event ports are registered with, and the **data
  * vocabulary** the ports speak — value, data and enum classes that carry values, and objects that name constants of
- * them (`TrustSlots`), and nothing more: no function beyond a `toString`, no nested object. Decisions over that vocabulary are the core's.
+ * them (`TrustSlots`), and nothing more: no function beyond a `toString`, no nested object. Decisions over that
+ * vocabulary are the core's.
  *
- * The vocabulary lives here, beside the ports, so an adapter can depend on the ports alone (phase 2c of the core-layers
- * programme moved the gallery's and the transfers' vocabulary in, out of `model/`, where it sat beside the domain's).
+ * The vocabulary lives here, beside the ports, so an adapter can depend on the ports alone (`docs/architecture.md`,
+ * "The core and its layers").
  *
- * There is no allowlist. The port-adjacent code that predated the law left in two phases: 11g1 moved the extension's
- * raw-value mapping to `:adapter:ios:ext-safe` and the extension cycle's never-throw wrapper to `compose/`; the
- * feature → ports cut moved the store interfaces' helpers to `services/`, the pure vocabulary to `model/`, and the
- * inert bindings to `compose/`.
+ * There is no allowlist.
  */
 class PortsHoldInterfacesOnlyTest {
 
@@ -93,14 +91,13 @@ class PortsHoldInterfacesOnlyTest {
         assertTrue(
             found.isEmpty(),
             "`ports/` declares something other than an interface, a `*Handlers` bundle or data vocabulary — a decision " +
-                "or helper belongs in `services/` or `model/`, an implementation in an adapter:\n" +
+                "or helper belongs in the domain or the data layer, an implementation in an adapter:\n" +
                 found.joinToString("\n") { (name, path) -> "  $name — $path" },
         )
     }
 
     @Test
     fun `the scan is real (non-vacuity floor)`() {
-        // Lowered from 40 when the feature → ports cut took the store interfaces out (31 files remain).
         assertTrue(sources.size >= 25, "scanned only ${sources.size} files in core/ports — the scope is broken")
         val sample = """
             interface Port {

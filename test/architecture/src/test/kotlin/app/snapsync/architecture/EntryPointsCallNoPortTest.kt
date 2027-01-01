@@ -6,11 +6,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **The entry points call no port** (`docs/patterns.md`, "Entry points"). `:core:entrypoints` sees the ports zone for
- * one reason: the arguments its deliveries carry are the ports' vocabulary (`FinishedTransfer`, `SessionRelaunch`, …).
- * A port itself — an interface extending [Port] — is never named there: an entry point orders steps, and what a step
- * touches outside the process it reaches through a service. The compile edge cannot say "vocabulary only", so this
- * says it, by reading every import of the zone.
+ * **The entry points call no port** (`docs/patterns.md`, "Entry points"). `:core:entrypoints` sees `:core:ports` for
+ * one reason: the arguments its deliveries carry are the ports' vocabulary (`FinishedTransfer`, `SessionRelaunch`,
+ * …). A port itself — an interface extending [Port] — is never named there: an entry point orders steps, and what a
+ * step touches outside the process it reaches through a use case or a repository. The compile edge cannot say
+ * "vocabulary only", so this says it, by reading every import of that layer.
  */
 class EntryPointsCallNoPortTest {
 
@@ -30,7 +30,7 @@ class EntryPointsCallNoPortTest {
         }
         assertTrue(
             ports.isEmpty(),
-            "an entry point names a port — reach it through a service instead:\n  " +
+            "an entry point names a port — reach it through a use case or a repository instead:\n  " +
                 ports.joinToString("\n  ") { (path, name) -> "$path imports $name" },
         )
     }

@@ -16,21 +16,21 @@
 # instead, because a ceiling tighter than the tool's default is a claim, and a claim has to be
 # argued rather than measured: `:ui:*` tolerates only ~15-line classes because Compose has almost no
 # classes, not because anyone decided that. The exceptions are the scopes that DO carry a claim —
-# the shells, `flow/` and `compose/` — where tightness on the DECISION measures (cyclomatic,
-# cognitive, `ComplexCondition`, `NestedBlockDepth`, `ReturnCount`) restates a written law, while
-# the SIZE measures (`LongMethod`, `LargeClass`, `TooManyFunctions`, `MaxLineLength`) stay at the
-# default because length is not a decision.
+# the shells and the core's layers (each in its own file) — where tightness on the DECISION measures (cyclomatic,
+# cognitive, `ComplexCondition`, `NestedBlockDepth`, `ReturnCount`) restates a written law, while the SIZE measures
+# (`LongMethod`, `LargeClass`, `TooManyFunctions`, `MaxLineLength`) stay at the default because length is not a
+# decision.
 #
 # `NestedBlockDepth` and `LargeClass` report no measured value in their findings, so their ceilings
 # were found by BINARY SEARCH at 10-line granularity rather than read off a report. Treat them as
 # search results: re-derive rather than adjust.
 #
 # THE ANALYSER LAGS THE LANGUAGE. detekt 1.23.8 — the latest stable — parses with
-# `kotlin-compiler-embeddable` 2.0.21, while this repo is on Kotlin 2.4.0 (`gradle/libs.versions.toml`).
-# All source parses today, verified when this gate landed, but syntax introduced after Kotlin 2.0 may
-# not. detekt 2.0.0-alpha.6 embeds Kotlin 2.4.10 and would erase the lag; it is an alpha and this gate
-# runs in everyone's `./gradlew build`, so it was not adopted. EXPIRY: revisit when detekt 2.0 reaches
-# stable, or at the first parse failure on newer syntax — whichever comes first.
+# `kotlin-compiler-embeddable` 2.0.21, while this repo is on Kotlin 2.4 (`gradle/libs.versions.toml`). All source
+# parses today, verified when this gate landed, but syntax introduced after Kotlin 2.0 may not. detekt 2.0.0-alpha.6
+# embeds Kotlin 2.4.10 and would erase the lag; it is an alpha and this gate runs in everyone's `./gradlew build`, so
+# it was not adopted. EXPIRY: revisit when detekt 2.0 reaches stable, or at the first parse failure on newer syntax —
+# whichever comes first.
 #
 # WHAT THIS TIER IS FOR. Test code measured structurally SIMPLER than production (cyclomatic 23
 # against `harness`'s 50) and far WIDER (89 functions in one class against `core`'s 25). A single
@@ -40,10 +40,10 @@
 # It is a source-set dimension as well as a module bucket: this scope is every `*Test` directory in
 # every module, plus the two modules that contain nothing else.
 #
-# `buildUponDefaultConfig` is TRUE for the tier tasks (unlike `app-shell.yml`, which is a complete
-# statement of five rules). Listing all ~60 rules in eight files is not maintainable; the cost is that
-# a detekt upgrade activating a new rule starts firing here. That failure lands in the upgrade PR,
-# which is where you want to see it — the version is pinned, so an upgrade is always deliberate.
+# `buildUponDefaultConfig` is TRUE for the tier tasks (unlike `app-shell.yml`, which is a complete statement of its
+# one rule). Listing all ~60 rules in every tier's file is not maintainable; the cost is that a detekt upgrade
+# activating a new rule starts firing here. That failure lands in the upgrade PR, which is where you want to see it —
+# the version is pinned, so an upgrade is always deliberate.
 
 complexity:
   CyclomaticComplexMethod:
@@ -56,7 +56,7 @@ complexity:
     # Default. A test that builds a world is legitimately long, and 41 would be a length claim
     # about tests that nobody has made.
     active: true
-    # RAISED by the ktlint reformat (detekt-formatting's adoption): layout only, no decision added; 60 -> 80.
+    # Above the default because of ktlint's layout, not decisions.
     threshold: 80
   LongParameterList:
     active: true
@@ -70,16 +70,10 @@ complexity:
     active: true
     threshold: 5
   TooManyFunctions:
-    # 18, down from 90 — and the fall is the baseline's `@Test` reading, not a code change. The 90 was
-    # the largest test class in the tree; what it measured was how many behaviours that suite pinned.
-    # With test functions no longer counted as surface, the largest real surface here is 17.
+    # The `@Test` reading of the baseline applies: test functions are not surface.
     #
-    # RAISED to 19 (change `record-never-overwrites-settled-row`). FORCING PROOF: the `LedgerStore` port
-    # now declares 18 functions (`recordUnlessSettled` replaced `put`, and `markPresent` was added), and a
-    # test double of a Kotlin interface must implement every one of them — so no complete `LedgerStore`
-    # double can measure below 18, and the old ceiling rejected exactly the size the port forces. The two
-    # doubles it hit (`domain/feature` commonTest `InMemoryLedgerStore`, `FakeLedgerStore`) declare nothing
-    # beyond the port. Lower it again if the port shrinks.
+    # A test double of a Kotlin interface must implement every function it declares, so this cannot fall below the
+    # widest port a test doubles.
     active: true
     thresholdInFiles: 19
     thresholdInClasses: 19
@@ -88,7 +82,7 @@ complexity:
     thresholdInEnums: 19
   LargeClass:
     active: true
-    # RAISED by the ktlint reformat (detekt-formatting's adoption): layout only, no decision added; 1300 -> 1720.
+    # Set by ktlint's layout, not by decisions.
     threshold: 1720
 style:
   ReturnCount:

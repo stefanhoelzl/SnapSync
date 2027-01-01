@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# Upload the composited listing images to App Store Connect — main-only (capability
-# `docs/deployment.md`). The committed raws + headline file are the source of truth; `--replace` makes
-# the live set exactly what they compose to, so a screenshot added by hand in the console is removed.
+# Upload the composited listing images to App Store Connect — called by promote.yml only (`docs/deployment.md`). The
+# committed raws + headline file are the source of truth; `--replace` makes the live set exactly what they compose to,
+# so a screenshot added by hand in the console is removed.
 #
 # `upload`, NOT `apply`: `asc screenshots apply` is [experimental] and is the tail of a human review flow
 # (`review-generate` -> `review-open`, which opens a browser -> `review-approve`), which is useless
 # headless. `upload` is the stable App Store command.
 #
 # `--replace` and `--skip-existing` are MUTUALLY EXCLUSIVE by construction: replace empties the set, so
-# nothing survives for a checksum to dedupe against. Declarative wins; the caller's path gate (only run
-# when the inputs changed) is what keeps this from re-uploading on every merge.
+# nothing survives for a checksum to dedupe against. Declarative wins; it runs once per promote, never on a merge.
 #
 # The state gate is OURS, not the tool's — exactly as `asc_metadata_apply.sh` argues: `asc` takes an
 # explicit --version and its behaviour on an in-review version is undefined (upstream epic #587). That

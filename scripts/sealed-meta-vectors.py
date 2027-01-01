@@ -1,9 +1,9 @@
 #!/usr/bin/env -S uv run --quiet --with cryptography python
 # Regenerates test/vectors/sealed-meta.json — the reference vectors both halves of an encrypted event's SEALED
-# METADATA record are held to (`api/src/sealed-meta.ts`, `:domain:format`'s SealedMetaFormat and data's metadata
+# METADATA record are held to (`api/src/sealed-meta.ts`, `:core:format`'s SealedMetaFormat and data's metadata
 # cipher). Like `encrypted-file-vectors.py`, deliberately an implementation INDEPENDENT of both, over
-# pyca/cryptography. Deterministic: the nonces are fixed here (a real seal draws a fresh random one), so re-running
-# it rewrites the same file.
+# pyca/cryptography. Deterministic: the nonces are fixed here (a real seal draws a fresh random one), so re-running it
+# rewrites the same file.
 #
 # The record (decision record `changes/seal-event-name`, D2/D3):
 #   metaKey  = HKDF-SHA256(event key, salt = none, info = "snapsync/meta/v1"), 32 bytes

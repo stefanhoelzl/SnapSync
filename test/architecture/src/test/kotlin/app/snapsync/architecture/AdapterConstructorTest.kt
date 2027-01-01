@@ -14,13 +14,12 @@ import kotlin.test.assertTrue
  * ANY function type, on the primary constructor or a secondary one, of any class implementing a port interface.
  *
  * WHAT IT READS. Every class in the adapter modules' production AND rig source sets (a rig adapter is an adapter too)
- * — the honest in-memory doubles of `:adapter:generic:mock` included — whose supertypes name an interface
- * `core/ports` declares. The port set is derived from the ports module, never listed. Heuristic in one respect,
- * stated: a secondary constructor is attributed to the nearest preceding class, which is right for every file today.
+ * — the in-memory mocks of `:adapter:generic:mock` included — whose supertypes name an interface `core/ports`
+ * declares. The port set is derived from the ports module, never listed. Heuristic in one respect, stated: a
+ * secondary constructor is attributed to the nearest preceding class, which is right for every file today.
  *
- * THE EXEMPTIONS ARE EXACT. Each is an adapter-private bridge whose function IS the operating system's own block — a
- * completion handler the platform handed over, wrapped as a `Completion` so the core can release it once. That is the
- * platform's data, not a callback the composition wired.
+ * THE EXEMPTIONS ARE EXACT, and there is none. One would have to be an adapter-private bridge whose function IS the
+ * operating system's own block, never a callback the composition wired.
  */
 class AdapterConstructorTest {
 

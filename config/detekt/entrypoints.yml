@@ -10,7 +10,6 @@ complexity:
   CognitiveComplexMethod:
     threshold: 4
   LongParameterList:
-    # A SIZE measure, not a decision: an entry point's collaborators are its steps' callees, and while those steps
-    # call today's features directly (MIGRATING, `ModuleSetTest`) the work a wake shares names up to nine of them.
-    # Phase 4 moves the work under sequences, and this returns to the default.
+    # A SIZE measure, not a decision: an entry point's collaborators are its steps' callees, and an entry point names
+    # up to nine of them (`AfterSettings`, `PermissionSubscriptions`).
     constructorThreshold: 10

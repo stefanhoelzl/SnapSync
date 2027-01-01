@@ -4,8 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **No transport adapter holds the ledger store** (`docs/architecture.md`, "Data and cross-process"; law:
- * `photo-sharing`, "Reader and writer capability split").
+ * **No transport adapter holds the ledger store** (`docs/architecture.md`, "Data and cross-process").
  *
  * A transport — an implementation of an upload port (`OsUploadQueue`, `TransferSession`), or the target-bound
  * `uploadJobQueue` factory that picks one — holds no ledger at all; the data layer's upload tiers hold the rows (`JobRecord`: the guarded terminal writes and the one destination
@@ -30,8 +29,8 @@ class TransportLedgerGateTest {
         Regex("""\)\s*:\s*(?:OsUploadQueue|TransferSession)\s*\{|\bfun\s+uploadJobQueue\s*\(""")
 
     /**
-     * The ledger, in either width: since the transfer re-cut (11f) a transport is a thin upload port and records
-     * nothing — the data layer's tiers hold the upload rows (`OwnUploadRows`, `RowTransitions`, `JobRecord`).
+     * The upload rows, by each type that reaches them: a transport is a thin upload port and records nothing — the
+     * data layer's tiers hold the upload rows (`OwnUploadRows`, `RowTransitions`, `JobRecord`).
      */
     private val ledgerStore = Regex("""\b(?:OwnUploadRows|RowTransitions|JobRecord|WalkRecord|UploadRowsReset)\b""")
 
@@ -59,7 +58,7 @@ class TransportLedgerGateTest {
             offenders.isEmpty(),
             "these transport adapters reference the ledger:\n  ${offenders.joinToString("\n  ")}\n" +
                 "A transport is a thin upload port and records nothing: the data layer's tiers hold the upload rows " +
-                "and write through it (phase 11f). See `photo-sharing`, \"Reader and writer capability split\".",
+                "and write through it. See `docs/architecture.md`, \"Data and cross-process\".",
         )
     }
 

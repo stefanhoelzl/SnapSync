@@ -9,8 +9,8 @@ import kotlin.test.assertTrue
  * `docs/testing.md`, "Launch-time adapters").
  *
  * `:adapter:generic:mock` compiles for `iosArm64` so a RIG build of the app can hand a launch-time adapters' mocked
- * systems their mocks on a phone. Before that target existed, a device framework could not link it — the missing
- * target was the containment. Now the containment is the build-time switch alone, and this pins it:
+ * systems their mocks on a phone. So a device framework CAN link it: the containment is the build-time switch alone,
+ * and this pins it:
  *
  *  - the shipped roots, `:app:ios`, `:app:ios:extension` and `:app:android`, name the rig-only modules — the mocks, the launch
  *    adapters that load them (`:test:launch-adapters`), the control channel and its contracts — only on a line that is itself under
