@@ -100,20 +100,20 @@ class ExtensionPass(
 
     @OptIn(EntryPointCall::class)
     private suspend fun uploaded(run: UploadGate.Run, contribution: Contribution, on: Run): UploadPass = on.steps {
-        val settled = required { settle(run.membership.event.id, Presented.Judged(contribution.policy)) }
+        val settled = required { settle(Presented.Judged(run.contributor, contribution.policy)) }
         UploadPass.of(settled, required { uploads.run(run, contribution, on) })
     }
 
     @OptIn(EntryPointCall::class)
     private suspend fun declined(run: UploadGate.Run, contribution: Contribution, on: Run): UploadPass = on.steps {
-        required { settle(run.membership.event.id, Presented.Judged(contribution.policy)) }
+        required { settle(Presented.Judged(run.contributor, contribution.policy)) }
         isolated("publish") { publish(run, contribution.policy, SettlingLook.NothingToLook) }
         UploadPass.SKIPPED
     }
 
     @OptIn(EntryPointCall::class)
     private suspend fun withheld(event: EventId, on: Run): ExtensionAnswer = on.steps {
-        required { settle(event, Presented.Withheld) }
+        required { settle(Presented.Withheld(event)) }
         UploadPass.SKIPPED.extensionAnswer(inFlight = 0)
     }
 }
@@ -133,7 +133,7 @@ class ExtensionUploads(
     suspend fun run(run: UploadGate.Run, contribution: Contribution, on: Run): UploadPass = on.steps {
         val recorded = required { walk.run(run.membership, contribution, on) }
         val planned = required { plan(run.membership.event.id, contribution.policy) }
-        val created = required { creation.run(run.membership, planned, on) }
+        val created = required { creation.run(run, planned, on) }
         isolated("publish") { publish(run, contribution.policy, recorded.look) }
         created
     }

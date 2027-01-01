@@ -11,7 +11,6 @@ import app.snapsync.data.gallery.GrantRead
 import app.snapsync.data.sharing.Contribution
 import app.snapsync.data.upload.UploadGateRead
 import app.snapsync.data.wake.WakeArming
-import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.sharing.PhotoAccess
 import app.snapsync.domain.sharing.SettleNeed
 import app.snapsync.domain.sharing.SettlingLook
@@ -62,15 +61,15 @@ class TopUp(
     private suspend fun contributing(run: UploadGate.Run, on: Run) = on.steps {
         val contribution = required { contribute(run.membership) }
         when (contribution.policy.sharing) {
-            Sharing.SHARES -> required { created(run.membership, contribution, on) }
+            Sharing.SHARES -> required { created(run, contribution, on) }
             Sharing.SHARES_NOTHING -> UploadPass.SKIPPED
         }
     }
 
     @OptIn(EntryPointCall::class)
-    private suspend fun created(membership: Membership.Active, contribution: Contribution, on: Run) = on.steps {
-        val planned = required { plan(membership.event.id, contribution.policy) }
-        required { creation.run(membership, planned, on) }
+    private suspend fun created(run: UploadGate.Run, contribution: Contribution, on: Run) = on.steps {
+        val planned = required { plan(run.membership.event.id, contribution.policy) }
+        required { creation.run(run, planned, on) }
     }
 }
 

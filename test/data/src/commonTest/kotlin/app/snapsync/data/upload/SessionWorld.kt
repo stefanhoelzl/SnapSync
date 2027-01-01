@@ -28,6 +28,7 @@ import app.snapsync.domain.asset.ResourceRole
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.KeyToKeep
 import app.snapsync.domain.membership.Membership
+import app.snapsync.domain.upload.Contributor
 import app.snapsync.domain.upload.FoundResource
 import app.snapsync.domain.upload.RowDetail
 import app.snapsync.domain.upload.UploadKey
@@ -88,7 +89,7 @@ internal class SessionWorld(takesResources: Boolean = false) {
     val record = JobRecord(transitions)
     val staged = StagedFiles(files)
     val digests = StagedDigests(files, crypto, staged)
-    val sealing = UploadSealing(membership, keys, identity, FileCipher(crypto, files))
+    val sealing = UploadSealing(membership, keys, FileCipher(crypto, files))
     val export = UploadExport(library, files, sealing, staged)
     val standings = UploadStandings(BackendGateway(exchangeOver(transport), ScriptedCredential("T1")))
     val early = EarlyEnds()
@@ -100,7 +101,6 @@ internal class SessionWorld(takesResources: Boolean = false) {
         app.snapsync.data.FakeClient().exchange(),
         held.store,
         app.snapsync.data.trust.DropOnlyCredential(held.store),
-        identity,
         names,
         app.snapsync.data.walkClock,
     )
@@ -113,6 +113,9 @@ internal class SessionWorld(takesResources: Boolean = false) {
     val sweep = StagingSweep(files, staged, reads, session, fromFiles)
 
     val event = active().event.id
+
+    /** Whom a pass of this device uploads as. */
+    val contributor = Contributor(event, testDeviceId("D1"))
 
     /** The membership [joined] entered last — the one a foreground's settle and a listing read for. */
     lateinit var joinedAs: Membership.Active

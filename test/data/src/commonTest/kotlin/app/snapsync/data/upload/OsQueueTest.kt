@@ -1,6 +1,5 @@
 package app.snapsync.data.upload
 
-import app.snapsync.data.identity.DeviceIdRead
 import app.snapsync.domain.event.Encryption
 import app.snapsync.domain.event.SealVerdict
 import app.snapsync.domain.membership.LeftMembership
@@ -44,7 +43,7 @@ class OsQueueTest {
 
     /** [asset]'s row given a job, and that job's destination URL. */
     private suspend fun requested(asset: String = "A1"): String {
-        tier.create(world.event, world.discovered(asset), SessionWorld.From)
+        tier.create(world.contributor, world.discovered(asset), SessionWorld.From)
         return queue.created.last().second.url
     }
 
@@ -53,7 +52,7 @@ class OsQueueTest {
         world.joined()
         world.network = TransferNetwork.UNRESTRICTED_ONLY
 
-        val answer = tier.create(world.event, world.discovered(), SessionWorld.From)
+        val answer = tier.create(world.contributor, world.discovered(), SessionWorld.From)
 
         assertEquals(RowTransition.Transitioned, assertIs<CreateAnswer.Created>(answer).recorded)
         val (handle, target) = queue.created.single()
@@ -69,7 +68,7 @@ class OsQueueTest {
     @Test
     fun `an encrypted event's job carries the one file's key for the edge to seal with, or is withheld`() = runTest {
         world.joinedEncrypted()
-        tier.create(world.event, world.discovered(), SessionWorld.From)
+        tier.create(world.contributor, world.discovered(), SessionWorld.From)
         assertTrue(EncryptedFileFormat.FILE_KEY_HEADER in queue.created.single().second.headers)
 
         val unkeyed = SessionWorld()
@@ -82,7 +81,7 @@ class OsQueueTest {
                 mobileDataAnswering { unkeyed.network },
                 unkeyed.record,
             )
-        val withheld = other.create(unkeyed.event, unkeyed.discovered(), SessionWorld.From)
+        val withheld = other.create(unkeyed.contributor, unkeyed.discovered(), SessionWorld.From)
         assertEquals(SealVerdict.Withheld.Because.KEY_LOST, assertIs<CreateAnswer.Withheld>(withheld).because)
         assertEquals(1, queue.created.size)
     }
@@ -92,29 +91,10 @@ class OsQueueTest {
         world.joined()
         val row = world.discovered()
         queue.answer = CreateOutcome.LIMIT_EXCEEDED
-        assertEquals(CreateAnswer.Full, tier.create(world.event, row, SessionWorld.From))
+        assertEquals(CreateAnswer.Full, tier.create(world.contributor, row, SessionWorld.From))
         queue.answer = CreateOutcome.FAILED
-        assertIs<CreateAnswer.Failed>(tier.create(world.event, row, SessionWorld.From))
+        assertIs<CreateAnswer.Failed>(tier.create(world.contributor, row, SessionWorld.From))
         assertIs<UploadRow.Discovered>(world.row())
-    }
-
-    @Test
-    fun `nothing is made or re-pointed where this device cannot be addressed`() = runTest {
-        world.joined()
-        val url = requested()
-        queue.offered = listOf(queue.offer(url))
-        val offered = drain.offered(world.event).single()
-
-        world.identity.read = DeviceIdRead.Absent
-        assertIs<CreateAnswer.Unaddressed>(tier.create(world.event, world.discovered("A2"), SessionWorld.From))
-        assertIs<RetryAnswer.Unaddressed>(tier.retry(world.event, offered))
-        world.identity.read = DeviceIdRead.Unavailable("locked")
-        assertEquals(
-            CreateAnswer.Unaddressed("locked"),
-            tier.create(world.event, world.discovered("A2"), SessionWorld.From),
-        )
-        assertEquals(RetryAnswer.Unaddressed("locked"), tier.retry(world.event, offered))
-        assertEquals(emptyList(), queue.retried)
     }
 
     @Test
@@ -123,12 +103,12 @@ class OsQueueTest {
         queue.offered = listOf(queue.offer(requested()))
 
         val offered = drain.offered(world.event).single()
-        assertEquals(RetryAnswer.Repointed, tier.retry(world.event, offered))
+        assertEquals(RetryAnswer.Repointed, tier.retry(world.contributor, offered))
 
         assertSame(queue.offered.single(), queue.retried.single().first)
         assertIs<UploadRow.Requested>(world.row())
         queue.change = ChangeOutcome.Refused(3202, "no")
-        assertEquals(RetryAnswer.Refused("3202 no"), tier.retry(world.event, offered))
+        assertEquals(RetryAnswer.Refused("3202 no"), tier.retry(world.contributor, offered))
     }
 
     @Test
@@ -138,11 +118,11 @@ class OsQueueTest {
         val offered = drain.offered(world.event).single()
         world.unverified()
 
-        assertIs<CreateAnswer.Unverified>(tier.create(world.event, world.discovered("A2"), SessionWorld.From))
+        assertIs<CreateAnswer.Unverified>(tier.create(world.contributor, world.discovered("A2"), SessionWorld.From))
         assertEquals(1, queue.created.size, "no job for a photo the phone cannot prove it may send")
         assertIs<UploadRow.Discovered>(world.row("A2"))
 
-        assertIs<RetryAnswer.Unverified>(tier.retry(world.event, offered))
+        assertIs<RetryAnswer.Unverified>(tier.retry(world.contributor, offered))
         assertEquals(emptyList(), queue.retried, "the queue keeps the job, and offers it again once verified")
         assertIs<UploadRow.Requested>(world.row("A1"))
     }
@@ -153,7 +133,7 @@ class OsQueueTest {
         queue.offered = listOf(queue.offer(requested()))
         val offered = drain.offered(world.event).single()
 
-        assertEquals(RetryAnswer.Repointed, tier.retry(world.event, offered))
+        assertEquals(RetryAnswer.Repointed, tier.retry(world.contributor, offered))
 
         val target = queue.retried.single().second
         assertTrue(EncryptedFileFormat.FILE_KEY_HEADER in target.headers)
@@ -167,7 +147,7 @@ class OsQueueTest {
         val offered = drain.offered(world.event).single()
         world.keys.forget(LeftMembership(world.event))
 
-        assertIs<RetryAnswer.Withheld>(tier.retry(world.event, offered))
+        assertIs<RetryAnswer.Withheld>(tier.retry(world.contributor, offered))
         assertEquals(emptyList(), queue.retried)
     }
 

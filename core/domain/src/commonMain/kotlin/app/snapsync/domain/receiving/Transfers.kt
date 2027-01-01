@@ -62,31 +62,6 @@ sealed interface TransferVerdict {
     }
 }
 
-/**
- * Whether a download address is one a background session can fetch. `NSURL` parses a hostless or non-HTTP string, and
- * handing one to a background session raises an Objective-C exception nothing can catch — so it is judged here.
- */
-sealed interface FetchVerdict {
-    data object Fetchable : FetchVerdict
-
-    data object Unfetchable : FetchVerdict
-
-    companion object {
-        fun of(url: String): FetchVerdict = when (url.substringBefore("://", missingDelimiterValue = "").lowercase()) {
-            "http", "https" -> host(url)
-            else -> Unfetchable
-        }
-
-        private fun host(url: String): FetchVerdict {
-            val authority = url.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
-            return when (authority.substringAfterLast('@').substringBefore(':').isEmpty()) {
-                true -> Unfetchable
-                false -> Fetchable
-            }
-        }
-    }
-}
-
 /** How many transfers run at once (Apple: keep background tasks in the low hundreds; this stays well under). */
 object TransferSlots {
     const val MAX: Int = 24

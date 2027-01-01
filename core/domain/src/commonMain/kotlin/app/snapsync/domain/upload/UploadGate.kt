@@ -97,7 +97,10 @@ sealed interface UploadGate {
     }
 
     /** The pass may run for [membership], publishing as [device] with the [version] its entry read first. */
-    class Run(val membership: Membership.Active, val version: ManifestVersion, val device: DeviceId) : UploadGate
+    class Run(val membership: Membership.Active, val version: ManifestVersion, val device: DeviceId) : UploadGate {
+        /** Whom the pass's uploads are sent as. */
+        val contributor: Contributor get() = Contributor(membership.event.id, device)
+    }
 
     companion object {
         /** The entry, from what it [read], whether the build has a [host], the key's [presence] and the [admission]. */

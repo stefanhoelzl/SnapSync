@@ -1,6 +1,6 @@
 package app.snapsync.data.upload
 
-import app.snapsync.domain.event.EventId
+import app.snapsync.domain.upload.Contributor
 import app.snapsync.domain.upload.UploadRow
 
 /**
@@ -8,6 +8,6 @@ import app.snapsync.domain.upload.UploadRow
  * queue ([OsQueueTier]); both record a created job's row requested in the same step as the create.
  */
 interface UploadTier {
-    /** Make [row]'s upload into [event] a job sending the bytes [from] holds. */
-    suspend fun create(event: EventId, row: UploadRow.Discovered, from: SendFrom): CreateAnswer
+    /** Make [row]'s upload as [contributor] a job sending the bytes [from] holds. */
+    suspend fun create(contributor: Contributor, row: UploadRow.Discovered, from: SendFrom): CreateAnswer
 }

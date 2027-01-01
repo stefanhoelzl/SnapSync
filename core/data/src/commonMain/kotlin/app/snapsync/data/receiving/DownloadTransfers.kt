@@ -6,7 +6,6 @@ import app.snapsync.data.mobiledata.MobileDataStore
 import app.snapsync.data.receiving.MarkerStatements.clear
 import app.snapsync.data.receiving.RowStatements.pending
 import app.snapsync.data.time.WallClock
-import app.snapsync.domain.receiving.FetchVerdict
 import app.snapsync.domain.receiving.TransferSlots
 import app.snapsync.domain.receiving.TransferTag
 import app.snapsync.format.TimestampText
@@ -82,14 +81,7 @@ class DownloadTransfers(
 
     private suspend fun startNext(next: PendingResource) {
         queued.remove(next.tagText)
-        started(next, FetchVerdict.of(next.url))
-    }
-
-    /** An unfetchable address stays pending, not failed: a later read plans it again. */
-    private suspend fun started(next: PendingResource, verdict: FetchVerdict) = when (verdict) {
-        FetchVerdict.Fetchable -> started(next, start(next))
-        FetchVerdict.Unfetchable ->
-            log.w("an unfetchable download address is skipped", "resource" of next.tag.resourceKey)
+        started(next, start(next))
     }
 
     private suspend fun start(next: PendingResource): StartResult =

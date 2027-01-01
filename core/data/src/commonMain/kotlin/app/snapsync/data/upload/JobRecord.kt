@@ -51,9 +51,6 @@ sealed interface CreateAnswer {
     /** The event's key cannot seal it now: nothing goes up unencrypted, and the row waits. */
     class Withheld(val because: SealVerdict.Withheld.Because) : CreateAnswer
 
-    /** Nothing can be addressed to this device now — its id is not held here, or cannot be read. */
-    data class Unaddressed(val detail: String) : CreateAnswer
-
     /**
      * This phone holds no proof it is genuine, and could obtain none: nothing is sent, the row waits, and no later row
      * of the pass is tried — each would wait for the same reason. [detail] is diagnostics only.

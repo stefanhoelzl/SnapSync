@@ -1,18 +1,15 @@
 package app.snapsync.data.crypto
 
 import app.snapsync.data.crypto.UploadSealing.Companion.held
-import app.snapsync.data.identity.DeviceIdRead
-import app.snapsync.data.identity.DeviceIdentity
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.domain.asset.AssetId
 import app.snapsync.domain.asset.FileBinding
 import app.snapsync.domain.asset.ResourceRole
-import app.snapsync.domain.device.DeviceId
-import app.snapsync.domain.event.EventId
 import app.snapsync.domain.event.IdentifiedKey
 import app.snapsync.domain.event.SealVerdict
 import app.snapsync.domain.membership.Membership
 import app.snapsync.domain.membership.MembershipRead
+import app.snapsync.domain.upload.Contributor
 import app.snapsync.ports.FileArea
 
 /**
@@ -24,14 +21,12 @@ import app.snapsync.ports.FileArea
 class UploadSealing(
     private val membership: MembershipRepository,
     private val keys: EventKeyStore,
-    private val identity: DeviceIdentity,
     private val cipher: FileCipher,
 ) {
-    /** How [asset]'s [role] goes up to [event] — the event the cycle's requests address. */
-    fun sealFor(event: EventId, asset: AssetId, role: ResourceRole): UploadSeal {
-        val held = held(membership.state.value)
-        val verdict = SealVerdict.of(held, event, keys.state.value, device(identity.id()))
-        return sealed(verdict, event, asset, role)
+    /** How [asset]'s [role] goes up as [contributor] — whom the cycle's requests are sent as. */
+    fun sealFor(contributor: Contributor, asset: AssetId, role: ResourceRole): UploadSeal {
+        val verdict = SealVerdict.of(held(membership.state.value), contributor.event, keys.state.value)
+        return sealed(verdict, FileBinding(contributor.event, contributor.device, asset, role))
     }
 
     /** Seal [from] into [to] in the shared area — a platform that uploads files sends the sealed one. */
@@ -45,23 +40,15 @@ class UploadSealing(
     fun edgeSeal(order: SealOrder): EdgeSeal = cipher.edgeSeal(order.key, order.binding)
 
     companion object {
-        private fun sealed(verdict: SealVerdict, event: EventId, asset: AssetId, role: ResourceRole): UploadSeal =
-            when (verdict) {
-                is SealVerdict.Plain -> UploadSeal.Plain
-                is SealVerdict.Sealed -> UploadSeal.Sealed(
-                    SealOrder(verdict.key, FileBinding(event, verdict.device, asset, role)),
-                )
-                is SealVerdict.Withheld -> UploadSeal.Withheld(verdict.because)
-            }
+        private fun sealed(verdict: SealVerdict, binding: FileBinding): UploadSeal = when (verdict) {
+            is SealVerdict.Plain -> UploadSeal.Plain
+            is SealVerdict.Sealed -> UploadSeal.Sealed(SealOrder(verdict.key, binding))
+            is SealVerdict.Withheld -> UploadSeal.Withheld(verdict.because)
+        }
 
         internal fun held(read: MembershipRead): Membership? = when (read) {
             is MembershipRead.Joined -> read.membership
             is MembershipRead.NotJoined, is MembershipRead.Unreadable -> null
-        }
-
-        private fun device(read: DeviceIdRead): DeviceId? = when (read) {
-            is DeviceIdRead.Ok -> read.value
-            is DeviceIdRead.Absent, is DeviceIdRead.Unavailable -> null
         }
     }
 }

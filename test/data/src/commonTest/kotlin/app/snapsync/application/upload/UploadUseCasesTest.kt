@@ -107,7 +107,7 @@ class UploadUseCasesTest {
                 Located.Skipped -> Unit
                 is Located.Ready -> {
                     ready += located.row.key.asset
-                    when (val outcome = createJob(world.event, located)) {
+                    when (val outcome = createJob(world.contributor, located)) {
                         JobOutcome.GoesOn -> Unit
                         is JobOutcome.EndsPass -> return outcome.pass
                     }
@@ -345,26 +345,26 @@ class UploadUseCasesTest {
                 OsQueueTier(queue, world.requests, world.sealing, mobileDataAnswering { world.network }, world.record)
             val drain = OsQueueDrain(queue, JobOwners(world.reads), JobAcknowledgement(queue), world.record)
             val settle = SettlePresentedJobs(drain, tier, world.reads)
-            tier.create(world.event, shared("A1"), SessionWorld.From)
-            tier.create(world.event, shared("A2"), SessionWorld.From)
+            tier.create(world.contributor, shared("A1"), SessionWorld.From)
+            tier.create(world.contributor, shared("A2"), SessionWorld.From)
             val url = { i: Int -> queue.created[i].second.url }
             fun ended(i: Int, held: Boolean = true) =
                 queue.notLanded(url(i), if (held) SessionWorld.Handle else null)
 
             queue.offered = listOf(queue.offer(url(0)))
             queue.terminals = listOf(ended(1))
-            assertEquals(UploadPass.CAUGHT_UP, settle(world.event, Presented.Judged(sharing())))
+            assertEquals(UploadPass.CAUGHT_UP, settle(Presented.Judged(world.contributor, sharing())))
             assertEquals(1, queue.retried.size)
             assertEquals(3, queue.created.size, "the held failure is re-created at once")
 
             queue.terminals = listOf(ended(2, held = false))
-            assertEquals(UploadPass.CAUGHT_UP, settle(world.event, Presented.Judged(sharingNothing())))
+            assertEquals(UploadPass.CAUGHT_UP, settle(Presented.Judged(world.contributor, sharingNothing())))
             assertEquals(3, queue.created.size, "a retry-spent job waits for the top-up")
 
             queue.terminals = listOf(ended(1))
             queue.answer = CreateOutcome.LIMIT_EXCEEDED
-            tier.create(world.event, shared("A3"), SessionWorld.From)
-            assertEquals(UploadPass.CAUGHT_UP, settle(world.event, Presented.Withheld))
+            tier.create(world.contributor, shared("A3"), SessionWorld.From)
+            assertEquals(UploadPass.CAUGHT_UP, settle(Presented.Withheld(world.event)))
             assertEquals(1, queue.retried.size, "a withheld pass re-points nothing")
         }
 
@@ -380,16 +380,16 @@ class UploadUseCasesTest {
             world.walk.discover(world.event, listOf(FoundResource(world.key(asset), dated(BEFORE))))
             return world.row(asset) as UploadRow.Discovered
         }
-        tier.create(world.event, shared("IN"), SessionWorld.From)
-        tier.create(world.event, before("OUT"), SessionWorld.From)
-        tier.create(world.event, before("GONE"), SessionWorld.From)
+        tier.create(world.contributor, shared("IN"), SessionWorld.From)
+        tier.create(world.contributor, before("OUT"), SessionWorld.From)
+        tier.create(world.contributor, before("GONE"), SessionWorld.From)
         fun offer(i: Int) = queue.offer(queue.created[i].second.url)
         fun ended(i: Int) = queue.notLanded(queue.created[i].second.url, SessionWorld.Handle)
         val offeredOut = offer(1)
         queue.offered = listOf(offer(0), offeredOut)
         queue.terminals = listOf(ended(2))
 
-        assertEquals(UploadPass.CAUGHT_UP, settle(world.event, Presented.Judged(sharing())))
+        assertEquals(UploadPass.CAUGHT_UP, settle(Presented.Judged(world.contributor, sharing())))
 
         assertEquals(1, queue.retried.size, "only the photo still shared is re-pointed")
         assertTrue(offeredOut in queue.acknowledged, "the refused retry is let go")
@@ -409,14 +409,18 @@ class UploadUseCasesTest {
         val tier =
             OsQueueTier(queue, world.requests, world.sealing, mobileDataAnswering { world.network }, world.record)
         val drain = OsQueueDrain(queue, JobOwners(world.reads), JobAcknowledgement(queue), world.record)
-        tier.create(world.event, shared("A1"), SessionWorld.From)
-        tier.create(world.event, shared("A2"), SessionWorld.From)
+        tier.create(world.contributor, shared("A1"), SessionWorld.From)
+        tier.create(world.contributor, shared("A2"), SessionWorld.From)
         fun offer(i: Int) = queue.offer(queue.created[i].second.url)
         fun ended(i: Int) = queue.notLanded(queue.created[i].second.url, SessionWorld.Handle)
         queue.offered = listOf(offer(0))
         queue.terminals = listOf(ended(1))
 
-        val settled = SettlePresentedJobs(drain, tier, world.reads)(world.event, Presented.Judged(sharingNothing()))
+        val settled = SettlePresentedJobs(
+            drain,
+            tier,
+            world.reads,
+        )(Presented.Judged(world.contributor, sharingNothing()))
 
         assertEquals(UploadPass.CAUGHT_UP, settled)
         assertEquals(emptyList(), queue.retried)
@@ -431,7 +435,7 @@ class UploadUseCasesTest {
         val tier =
             OsQueueTier(queue, world.requests, world.sealing, mobileDataAnswering { world.network }, world.record)
         val drain = OsQueueDrain(queue, JobOwners(world.reads), JobAcknowledgement(queue), world.record)
-        tier.create(world.event, shared("A1"), SessionWorld.From)
+        tier.create(world.contributor, shared("A1"), SessionWorld.From)
         val failed = { queue.notLanded(queue.created[0].second.url, SessionWorld.Handle) }
         val elsewhere = SessionWorld().reads
         val locked = SessionWorld().also { it.databases.lock() }.reads
@@ -440,16 +444,16 @@ class UploadUseCasesTest {
         listOf(elsewhere, locked).forEach { rows ->
             assertEquals(
                 UploadPass.CAUGHT_UP,
-                SettlePresentedJobs(drain, tier, rows)(world.event, Presented.Judged(sharing())),
+                SettlePresentedJobs(drain, tier, rows)(Presented.Judged(world.contributor, sharing())),
             )
         }
         assertEquals(1, queue.created.size, "a row another process withdrew, or one that cannot be read")
 
-        tier.create(world.event, world.row("A1") as UploadRow.Discovered, SessionWorld.From)
+        tier.create(world.contributor, world.row("A1") as UploadRow.Discovered, SessionWorld.From)
         world.record.ended(world.event, world.key("A1"), app.snapsync.domain.upload.TransferEnd.LANDED)
         assertEquals(
             UploadPass.CAUGHT_UP,
-            SettlePresentedJobs(drain, tier, world.reads)(world.event, Presented.Judged(sharing())),
+            SettlePresentedJobs(drain, tier, world.reads)(Presented.Judged(world.contributor, sharing())),
         )
         assertEquals(2, queue.created.size, "a row a landing settled first is not re-created")
     }
@@ -461,7 +465,7 @@ class UploadUseCasesTest {
         val tier =
             OsQueueTier(queue, world.requests, world.sealing, mobileDataAnswering { world.network }, world.record)
         val drain = OsQueueDrain(queue, JobOwners(world.reads), JobAcknowledgement(queue), world.record)
-        tier.create(world.event, shared("A1"), SessionWorld.From)
+        tier.create(world.contributor, shared("A1"), SessionWorld.From)
         queue.terminals = listOf(
             queue.notLanded(queue.created[0].second.url, SessionWorld.Handle),
         )
@@ -469,7 +473,7 @@ class UploadUseCasesTest {
 
         assertEquals(
             UploadPass.WORK_LEFT,
-            SettlePresentedJobs(drain, tier, world.reads)(world.event, Presented.Judged(sharing())),
+            SettlePresentedJobs(drain, tier, world.reads)(Presented.Judged(world.contributor, sharing())),
         )
     }
 
@@ -479,7 +483,7 @@ class UploadUseCasesTest {
         assertEquals(FinishedAnswer.Unjoined, finished(SessionEnd("x", null)))
 
         world.joined()
-        world.tier.create(world.event, world.discovered(), SessionWorld.From)
+        world.tier.create(world.contributor, world.discovered(), SessionWorld.From)
         val answer = finished(SessionEnd(world.tag(), TransferFailure("cut")))
         assertEquals(RowTransition.Transitioned, assertIs<FinishedAnswer.Recorded>(answer).recorded)
 
@@ -492,7 +496,7 @@ class UploadUseCasesTest {
         val returnLost = ReturnLostUploads(world.lost)
         world.joined()
         world.session.beforeAnswering = { world.ends.finished(world.event, SessionEnd(it, TransferFailure("network"))) }
-        world.tier.create(world.event, world.discovered(), SessionWorld.From)
+        world.tier.create(world.contributor, world.discovered(), SessionWorld.From)
 
         returnLost(null)
         assertIs<UploadRow.Requested>(world.row())
@@ -516,11 +520,11 @@ class UploadUseCasesTest {
         settle(world.joinedAs)
         assertEquals(emptyList(), world.transport.calls)
 
-        world.tier.create(world.event, world.discovered(), SessionWorld.From)
+        world.tier.create(world.contributor, world.discovered(), SessionWorld.From)
         settle(world.joinedAs)
         assertIs<UploadRow.Completed>(world.row())
 
-        world.tier.create(world.event, world.discovered("A2"), SessionWorld.From)
+        world.tier.create(world.contributor, world.discovered("A2"), SessionWorld.From)
         world.transport.answer = { text(502, "down") }
         settle(world.joinedAs)
         assertIs<UploadRow.Requested>(world.row("A2"))
@@ -545,7 +549,7 @@ class UploadUseCasesTest {
     @Test
     fun `a listing that never answers is given up on, settling nothing`() = runTest {
         world.joined()
-        world.tier.create(world.event, world.discovered(), SessionWorld.From)
+        world.tier.create(world.contributor, world.discovered(), SessionWorld.From)
         val stuck = object : HttpTransport {
             override suspend fun send(request: HttpRequest): HttpResult = awaitCancellation()
         }
@@ -638,7 +642,7 @@ class UploadUseCasesTest {
     @Test
     fun `a membership's uploads end - the extension deregistered, the wakes and the transfers cancelled`() = runTest {
         world.joined()
-        world.tier.create(world.event, world.discovered(), SessionWorld.From)
+        world.tier.create(world.contributor, world.discovered(), SessionWorld.From)
         world.session.live = listOf(Transfer(app.snapsync.data.upload.RecordingSession.Handle, world.tag()))
         val registry = Registry()
         val wake = RecordingWake()
@@ -654,7 +658,7 @@ class UploadUseCasesTest {
     @Test
     fun `without a full grant uploads end with the OS never asked, the wakes and the transfers cancelled`() = runTest {
         world.joined()
-        world.tier.create(world.event, world.discovered(), SessionWorld.From)
+        world.tier.create(world.contributor, world.discovered(), SessionWorld.From)
         world.session.live = listOf(Transfer(app.snapsync.data.upload.RecordingSession.Handle, world.tag()))
         val registry = Registry()
         val wake = RecordingWake()

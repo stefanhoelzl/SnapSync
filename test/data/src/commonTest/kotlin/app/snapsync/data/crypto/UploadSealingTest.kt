@@ -1,7 +1,6 @@
 package app.snapsync.data.crypto
 
 import app.snapsync.application.membership.Device
-import app.snapsync.application.membership.FixedIdentity
 import app.snapsync.data.RecordingSecureStore
 import app.snapsync.data.identity.DeviceIdRead
 import app.snapsync.data.membership.EVENT
@@ -15,6 +14,7 @@ import app.snapsync.domain.event.EventId
 import app.snapsync.domain.event.KeyToKeep
 import app.snapsync.domain.event.SealVerdict
 import app.snapsync.domain.membership.Membership
+import app.snapsync.domain.upload.Contributor
 import app.snapsync.format.EncryptedFileFormat
 import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.fakeCrypto
@@ -35,15 +35,14 @@ class UploadSealingTest {
 
     private val device = Device()
 
-    /** Either process's identity: the upload extension's may hold no id. */
-    private val identity = FixedIdentity(device.identity.read)
     private val crypto = fakeCrypto()
     private val ids = EventKeyIds(crypto)
     private val keys = EventKeyStore(RecordingSecureStore(), ids)
     private val shared = mutableMapOf<String, ByteArray>()
     private val sealing =
-        UploadSealing(device.membership, keys, identity, FileCipher(crypto, inMemoryFiles(shared = shared)))
+        UploadSealing(device.membership, keys, FileCipher(crypto, inMemoryFiles(shared = shared)))
     private val event: EventId = testEventId(EVENT)
+    private val contributor = Contributor(event, (device.identity.read as DeviceIdRead.Ok).value)
     private val asset = testAssetId("ASSET1")
 
     private fun joined(encryption: Encryption) {
@@ -56,10 +55,10 @@ class UploadSealingTest {
         val key = ids.mint()
         joined(Encryption.Encrypted(key.id))
         keys.keep(KeyToKeep.Key(key), event)
-        val order = assertIs<UploadSeal.Sealed>(sealing.sealFor(event, asset, ResourceRole.LIVE)).order
+        val order = assertIs<UploadSeal.Sealed>(sealing.sealFor(contributor, asset, ResourceRole.LIVE)).order
         assertEquals(key.id, order.key.id)
         assertEquals(event, order.binding.event)
-        assertEquals((identity.read as DeviceIdRead.Ok).value, order.binding.device)
+        assertEquals(contributor.device, order.binding.device)
         assertEquals(asset, order.binding.asset)
         assertEquals(ResourceRole.LIVE, order.binding.role)
         assertEquals("SealOrder(ASSET1)", order.toString(), "a seal order renders its asset, never its key")
@@ -73,28 +72,23 @@ class UploadSealingTest {
     @Test
     fun `a plain event's upload goes up as it is`() {
         joined(Encryption.Plain)
-        assertEquals(UploadSeal.Plain, sealing.sealFor(event, asset, ResourceRole.PRIMARY))
+        assertEquals(UploadSeal.Plain, sealing.sealFor(contributor, asset, ResourceRole.PRIMARY))
     }
 
     @Test
-    fun `nothing goes up to an event this device is not a member of, or without the key or the device`() {
+    fun `nothing goes up to an event this device is not a member of, or without the key`() {
         assertEquals(
             SealVerdict.Withheld.Because.NOT_JOINED,
-            assertIs<UploadSeal.Withheld>(sealing.sealFor(event, asset, ResourceRole.PRIMARY)).because,
+            assertIs<UploadSeal.Withheld>(sealing.sealFor(contributor, asset, ResourceRole.PRIMARY)).because,
             "a leave mid-cycle: the bytes are still addressed to the event left",
         )
         val key = ids.mint()
         joined(Encryption.Encrypted(key.id))
         assertEquals(
             SealVerdict.Withheld.Because.KEY_LOST,
-            assertIs<UploadSeal.Withheld>(sealing.sealFor(event, asset, ResourceRole.PRIMARY)).because,
+            assertIs<UploadSeal.Withheld>(sealing.sealFor(contributor, asset, ResourceRole.PRIMARY)).because,
         )
         keys.keep(KeyToKeep.Key(key), event)
-        identity.read = DeviceIdRead.Absent
-        assertEquals(
-            SealVerdict.Withheld.Because.DEVICE_UNKNOWN,
-            assertIs<UploadSeal.Withheld>(sealing.sealFor(event, asset, ResourceRole.PRIMARY)).because,
-        )
         val unreadable = MembershipRepository(SharedDatabase(DatabasesMock().port(), legacy = null))
         assertEquals(
             SealVerdict.Withheld.Because.NOT_JOINED,
@@ -102,13 +96,10 @@ class UploadSealingTest {
                 UploadSealing(
                     unreadable,
                     keys,
-                    identity,
                     FileCipher(crypto, inMemoryFiles()),
-                ).sealFor(event, asset, ResourceRole.PRIMARY),
+                ).sealFor(contributor, asset, ResourceRole.PRIMARY),
             ).because,
             "a membership that cannot be read is none to seal for",
         )
-        identity.read = DeviceIdRead.Unavailable("locked")
-        assertIs<UploadSeal.Withheld>(sealing.sealFor(event, asset, ResourceRole.PRIMARY))
     }
 }

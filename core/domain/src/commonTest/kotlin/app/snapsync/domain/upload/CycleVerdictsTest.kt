@@ -168,6 +168,7 @@ class CycleVerdictsTest {
         val run = assertIs<UploadGate.Run>(entry(read, UploadHost.CARRIED, held, UploadAdmission.ADMIT))
         assertEquals(ManifestVersion(7), run.version)
         assertEquals(DEVICE, run.device, "the device the entry read, which the publish speaks for")
+        assertEquals(Contributor(active.event.id, DEVICE), run.contributor, "whom its uploads are sent as")
         assertSame(active, run.membership)
     }
 

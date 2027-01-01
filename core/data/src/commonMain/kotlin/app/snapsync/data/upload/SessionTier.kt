@@ -2,7 +2,7 @@ package app.snapsync.data.upload
 
 import app.snapsync.data.crypto.UploadSeal
 import app.snapsync.data.crypto.UploadSealing
-import app.snapsync.domain.event.EventId
+import app.snapsync.domain.upload.Contributor
 import app.snapsync.domain.upload.PlainSend
 import app.snapsync.domain.upload.UploadRow
 import app.snapsync.ports.TransferSession
@@ -24,25 +24,27 @@ class SessionTier(
     private val fromFiles: FileUploads,
 ) : UploadTier {
     /**
-     * Make [row]'s upload into [event] a transfer of [handle]'s bytes, and record its row requested once it exists. How
-     * its event seals it is asked first: an encrypted event's request carries the photo's name sealed with it.
+     * Make [row]'s upload as [contributor] a transfer of [from]'s bytes, and record its row requested once it exists.
+     * How its event seals it is asked first: an encrypted event's request carries the photo's name sealed with it.
      */
-    override suspend fun create(event: EventId, row: UploadRow.Discovered, from: SendFrom): CreateAnswer =
-        when (val seal = sealing.sealFor(event, row.key.asset, row.key.role)) {
-            is UploadSeal.Goes -> built(event, row, from, seal)
+    override suspend fun create(
+        contributor: Contributor,
+        row: UploadRow.Discovered,
+        from: SendFrom,
+    ): CreateAnswer =
+        when (val seal = sealing.sealFor(contributor, row.key.asset, row.key.role)) {
+            is UploadSeal.Goes -> built(contributor, row, from, seal)
             is UploadSeal.Withheld -> CreateAnswer.Withheld(seal.because)
         }
 
     private suspend fun built(
-        event: EventId,
+        contributor: Contributor,
         row: UploadRow.Discovered,
         from: SendFrom,
         seal: UploadSeal.Goes,
     ): CreateAnswer =
-        when (val built = requests.first(event, row.key, row.detail, seal)) {
-            is RequestBuilt.Built -> sent(SessionUpload(event, row.key, from.handle, built.request), seal)
-            RequestBuilt.NoIdentity -> CreateAnswer.Unaddressed("no device id is held here")
-            is RequestBuilt.IdentityUnreadable -> CreateAnswer.Unaddressed(built.detail)
+        when (val built = requests.first(contributor, row.key, row.detail, seal)) {
+            is RequestBuilt.Built -> sent(SessionUpload(contributor.event, row.key, from.handle, built.request), seal)
             is RequestBuilt.Unverified -> CreateAnswer.Unverified(built.detail)
         }
 

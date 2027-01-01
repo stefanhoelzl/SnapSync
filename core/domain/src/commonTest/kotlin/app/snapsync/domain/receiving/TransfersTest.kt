@@ -18,16 +18,6 @@ class TransfersTest {
     }
 
     @Test
-    fun only_an_http_address_with_a_host_is_fetchable() {
-        assertEquals(FetchVerdict.Fetchable, FetchVerdict.of("https://edge.example/x?y#z"))
-        assertEquals(FetchVerdict.Fetchable, FetchVerdict.of("HTTP://user@edge.example:8080/x"))
-        assertEquals(FetchVerdict.Unfetchable, FetchVerdict.of("ftp://edge.example/x"))
-        assertEquals(FetchVerdict.Unfetchable, FetchVerdict.of("edge.example/x"))
-        assertEquals(FetchVerdict.Unfetchable, FetchVerdict.of("https:///x"))
-        assertEquals(FetchVerdict.Unfetchable, FetchVerdict.of("https://user@:8080/x"))
-    }
-
-    @Test
     fun the_window_stays_well_under_the_platforms_limit() {
         assertEquals(24, TransferSlots.MAX)
     }
