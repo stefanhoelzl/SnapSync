@@ -116,6 +116,57 @@ val compiledCode = mapOf(
     ).builtBy(compilations)
 }
 
+// What the guards read of the repository, by its path from the root. `SourceScan` is their only way to a file and
+// refuses one no pattern here covers: a guard whose subject is undeclared leaves this task UP-TO-DATE while that
+// subject changes, which is a guard that fails open.
+val guardedSources = listOf(
+    "**/*.kt",
+    "**/*.kts",
+    // The backend's and the web pages' sources: the `@Verifies` comments, and the lists pinned to the client's.
+    "**/*.ts",
+    "**/*.astro",
+    "**/*.mjs",
+    // The Swift shells, which nothing in the Kotlin toolchain parses, and what signs and configures them.
+    "iosApp/**/*.swift",
+    "iosApp/**/*.entitlements",
+    "iosApp/**/*.plist",
+    "iosApp/**/*.xcconfig",
+    // The Android shell's: what the OS is told before any code runs.
+    "app/android/src/main/AndroidManifest.xml",
+    "app/android/src/main/res/**/*.xml",
+    // The deployment this build resolved (`EventLinkDomainTest`), written while the build is configured.
+    "build/deployment.properties",
+    // The contracts module, whose top level holds no list of exceptions (`ClauseCoversTest`), and its recordings.
+    "test/contracts/**",
+    // The migration chains (`MigrationPinTest`).
+    "core/data/src/commonMain/sqldelight/**/*.sqm",
+    "config/detekt/*.yml",
+    "gradle.properties",
+    // The Kotlin version fixes Apple's declared enum set too, which ships in the Kotlin/Native distribution.
+    "gradle/libs.versions.toml",
+    // The scripts a program replaced stay dead (`DeletionLedgerTest`), as do these three diagrams. The rest of
+    // `architecture/` is another task's output.
+    "scripts/**",
+    "architecture/zones.md",
+    "architecture/di.md",
+    "architecture/.modules-inputs.txt",
+    // The specs every `@Verifies` names a heading of.
+    "openspec/specs/*/spec.md",
+    // The runbook pointers and the skills they name (`RunbookSkillsTest`).
+    "AGENTS.md",
+    ".claude/skills/*/SKILL.md",
+)
+
+// Other tasks' outputs, and what a package manager installed: no guard reads them, wherever they are.
+val unguardedDirs =
+    listOf("build", ".git", ".gradle", ".kotlin", "node_modules", ".astro", "dist", "gen", ".localstore")
+
+// Handed to every JVM that reads the repository through `SourceScan`.
+val scanProperties = mapOf(
+    "snapsync.guardedSources" to guardedSources.joinToString(File.pathSeparator),
+    "snapsync.unguardedDirs" to unguardedDirs.joinToString(File.pathSeparator),
+)
+
 tasks.test {
     useJUnitPlatform()
     compiledCode.forEach { (target, code) ->
@@ -124,84 +175,15 @@ tasks.test {
             listOf("-Dsnapsync.code.$target=" + code.files.joinToString(File.pathSeparator) { it.absolutePath })
         }
     }
-    // The guards read the repository's SOURCE and entitlements, so they must re-run whenever those
-    // change — a guard that goes stale is a guard that fails open.
-    //
-    // Declared as a file tree over `src/` and the entitlements specifically, NOT as whole top-level
-    // directories: `core/`, `capability/` and `app/` also contain each module's `build/` output, and
-    // depending on those makes this task consume other tasks' outputs without a dependency edge (Gradle
-    // rejects it, and rightly — the guard's result would depend on task ordering).
     inputs.files(
         fileTree(rootDir) {
-            include("core/**/src/**/*.kt")
-            include("ui/**/src/**/*.kt")
-            include("capability/**/src/**/*.kt")
-            include("app/**/src/**/*.kt")
-            include("test/**/src/**/*.kt")
-            // The adapter tree. `PlatformEntryLoggingTest` derives the OS-callback population
-            // structurally from it (`: NSObject(), …Protocol` conformances), so without this an
-            // adapter-only edit — adding a delegate method, dropping an entry log — leaves this task
-            // UP-TO-DATE and the guard silently stops guarding. A guard that goes stale fails open,
-            // which is the one failure mode these tests may not have.
-            include("adapter/**/src/**/*.kt")
-            include("iosApp/**/*.entitlements")
-            // The contract-coverage gate's other subject: the committed recordings. Without them a
-            // recording-only change — a block deleted, a grant-suffixed file added — left this task
-            // UP-TO-DATE, so the gate reported coverage from a recording that no longer said so. Measured
-            // while adding grant-keyed recordings: a stray `.LIMITED.rec` passed until `--rerun`.
-            include("test/contracts/recordings/*.rec")
-            // ClauseCoversTest's shape check reads the contracts module's top level, so an exemption list added
-            // there under any name re-runs this task; a stale guard would pass a file it never saw.
-            include("test/contracts/*")
-            // MigrationPinTest's subject: the migration chains. Without them an edit to a shipped `.sqm` — the one
-            // change the pin exists to catch — leaves this task UP-TO-DATE and the pin silently stops pinning.
-            include("core/data/src/commonMain/sqldelight/**/*.sqm")
-            // The event-link domain guard's subjects. Without these the task
-            // reports UP-TO-DATE after a backend-only or xcconfig-only edit — and the domain drift it
-            // exists to catch is exactly the kind of edit that touches nothing else. Verified: changing
-            // `LINK_DOMAIN` alone left the task UP-TO-DATE until they were declared here.
-            include("gradle.properties")
-            // The platform-vocabulary pin's subject is Apple's declared enum set, which ships inside
-            // the Kotlin/Native distribution — so it changes with the KOTLIN VERSION, declared here.
-            // Without this, the one edit that can move that vocabulary (a Kotlin bump) leaves this task
-            // UP-TO-DATE and the pin silently stops pinning, which is the failure mode it exists for.
-            include("gradle/libs.versions.toml")
-            include("api/src/config.ts")
-            // GatedPathPinTest reads the backend gate's closed ungated list, so a route the backend opens re-runs it.
-            include("api/src/app.ts")
-            // `AGENTS.md` is declared for `RunbookSkillsTest` (below), its ONLY reader here: the runbook
-            // pointers depend on it.
-            include("AGENTS.md")
-            // The specs: `VerifiesGateTest` holds every `@Verifies` to a heading here, and `NoSpecCitationTest`
-            // derives the capability names it forbids from the directory. Without them a requirement renamed by an
-            // OpenSpec change leaves this task UP-TO-DATE, and the claims that now point nowhere pass.
-            include("openspec/specs/*/spec.md")
-            // `NoSpecCitationTest` also reads every build script.
-            include("**/*.kts")
-            // `ModuleSetTest`'s subjects: the include set it compares against its in-code groups, and
-            // the core zones' build files whose project edges it pins. Without them an include-only or
-            // edge-only edit leaves this task UP-TO-DATE.
-            include("settings.gradle.kts")
-            include("core/*/build.gradle.kts")
-            // `RunbookSkillsTest`'s subjects (`docs/architecture.md`): AGENTS.md's runbook
-            // pointers must resolve to these files. Without them declared, renaming or
-            // deleting a skill leaves this task UP-TO-DATE — a dangling pointer is invisible by
-            // construction, so a guard that stops re-running is the same as no guard at all.
-            include(".claude/skills/*/SKILL.md")
-            include("iosApp/Configuration/Config.xcconfig")
-            include("iosApp/iosApp/Info.plist")
-            // The Swift shell. It is wiring-only and UNTESTED by the project's hard rule — which is
-            // exactly how it shipped an app that silently dropped every event link (2026-07-16): no
-            // guard had ever read it. We do not test its behaviour here (only a device can); we pin the
-            // STRUCTURE that behaviour depends on.
-            include("iosApp/**/*.swift")
-            // `**` also matches GENERATED sources under each module's `build/` directory (e.g.
-            // `app/desktop/build/generated/.../src/…`), which are other tasks' outputs. Guards read
-            // hand-written source only.
-            exclude("**/build/**")
+            include(guardedSources)
+            exclude(unguardedDirs.map { "**/$it/**" })
         },
+        rootDir.resolve("build/deployment.properties"),
     ).withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("guardedSources")
+    systemProperties(scanProperties)
 }
 
 // `./gradlew :test:architecture:verifiesReport` — which requirements a test claims with `@Verifies`, and which none
@@ -213,6 +195,7 @@ tasks.register<JavaExec>("verifiesReport") {
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("app.snapsync.architecture.VerifiesReportKt")
     workingDir = rootDir
+    systemProperties(scanProperties)
     val out = layout.buildDirectory.file("reports/verifies.md")
     args(out.get().asFile.absolutePath)
     outputs.upToDateWhen { false }

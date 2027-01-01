@@ -49,6 +49,7 @@ data class MobileDataState(val on: Boolean = true, val notSaved: Boolean = false
 @Serializable
 data class BuildLine(val version: String, val buildNumber: String) {
     companion object {
+        @Suppress("HardCodedUiText") // no build a person holds: a shipped one knows both
         val UNKNOWN: BuildLine = BuildLine(version = "unknown", buildNumber = "unknown")
     }
 }
@@ -436,18 +437,21 @@ sealed interface JoinPhase {
     /** Fetching `GET /event/:id` details ("Loading event details…"). */
     @Serializable
     data object Loading : Eventless {
+        @Suppress("HardCodedUiText") // names code
         override val screenName: String get() = "Loading"
     }
 
     /** The event does not exist (404) — an invalid/expired invite; no confirm offered. */
     @Serializable
     data object NotFound : Eventless {
+        @Suppress("HardCodedUiText") // names code
         override val screenName: String get() = "NotFound"
     }
 
     /** The details fetch failed transiently (network/5xx); a Retry re-runs it. */
     @Serializable
     data object LoadFailed : Eventless {
+        @Suppress("HardCodedUiText") // names code
         override val screenName: String get() = "LoadFailed"
     }
 
@@ -458,6 +462,7 @@ sealed interface JoinPhase {
      */
     @Serializable
     data object Closed : Eventless {
+        @Suppress("HardCodedUiText") // names code
         override val screenName: String get() = "Closed"
     }
 
@@ -468,6 +473,7 @@ sealed interface JoinPhase {
      */
     @Serializable
     data object WrongLink : Eventless {
+        @Suppress("HardCodedUiText") // names code
         override val screenName: String get() = "WrongLink"
     }
 
@@ -487,6 +493,7 @@ sealed interface JoinPhase {
         /** How many members the event has now — joined and not left — as the details read served; `null` if not. */
         val members: Int? = null,
     ) : JoinPhase {
+        @Suppress("HardCodedUiText") // names code
         override val screenName: String get() = "Detailed"
 
         /**

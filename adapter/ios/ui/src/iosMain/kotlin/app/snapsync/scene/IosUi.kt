@@ -64,21 +64,18 @@ class IosUi(
     /** The scene SwiftUI asked for: a placeholder while the process has never been active, else a live screen. */
     @PlatformEntry
     fun viewController(): UIViewController {
-        val mode = record.resolve(UIApplication.sharedApplication.applicationState.value)
-        return run {
-            if (mode == SceneMode.Deferred) {
-                placeholder()
-            } else {
-                // The composition registers at launch, before SwiftUI's first pull; a pull before it is a wiring
-                // fault, logged and answered with the placeholder rather than a throw across the ObjC boundary.
-                handlers.orNull("a live scene's pull")?.let(::liveScreen) ?: placeholder()
-            }
-        }.also {
-            log.unlabelled.i(
-                "MainViewController(mode=<mode.diagnosticName>)",
-                "mode.diagnosticName" of mode.diagnosticName,
-            )
-        }
+        val handedOut = record.scene(
+            UIApplication.sharedApplication.applicationState.value,
+            // The composition registers at launch, before SwiftUI's first pull; a pull before it is a wiring fault,
+            // logged and answered with the placeholder rather than a throw across the ObjC boundary.
+            live = { handlers.orNull("a live scene's pull")?.let(::liveScreen) },
+            placeholder = ::placeholder,
+        )
+        log.unlabelled.i(
+            "MainViewController(mode=<mode.diagnosticName>)",
+            "mode.diagnosticName" of handedOut.mode.diagnosticName,
+        )
+        return handedOut.scene
     }
 
     /**

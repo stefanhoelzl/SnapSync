@@ -1,9 +1,7 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
  * **The Swift shell keeps the event link's delivery seam** (`docs/architecture.md`).
@@ -37,17 +35,9 @@ import kotlin.test.fail
  */
 class EventLinkDeliveryTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
     private val shellPath = "iosApp/iosApp/iOSApp.swift"
 
-    private val rawShell: String by lazy {
-        val file = File(repoRoot, shellPath)
-        assertTrue(file.isFile, "guard is scanning nothing — $shellPath not found from $repoRoot")
-        file.readText()
-    }
+    private val rawShell: String by lazy { SourceScan.text(shellPath) }
 
     /**
      * The shell with **full-line comments stripped**, so the guard matches CODE and not prose.

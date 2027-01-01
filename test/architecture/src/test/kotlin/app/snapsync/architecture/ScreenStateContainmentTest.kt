@@ -1,6 +1,5 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -36,20 +35,16 @@ import kotlin.test.fail
  */
 class ScreenStateContainmentTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
     /**
      * Each scanned source set and the files in it permitted to hold Compose-remembered state, each with the reason it is
      * not "what is shown". Keyed by file name because the reason is a property of the surface, not of the line.
      */
     private val allowed = mapOf(
-        File(repoRoot, "ui/screens/src/commonMain") to mapOf(
+        "ui/screens/src/commonMain" to mapOf(
             "CreateEventScreen.kt" to "the name field's edit buffer — input mechanics, like the cursor: a field fed " +
                 "from the reduction a frame late loses keystrokes; the name that decides is the reduction's",
         ),
-        File(repoRoot, "ui/components/src/commonMain") to mapOf(
+        "ui/components/src/commonMain" to mapOf(
             "AppJoinGate.kt" to "whether the access explainer's sheet is open — a dialog's visibility, raising nothing",
             "AppEventRangePicker.kt" to "which month the calendar shows — a scroll, not a choice",
             "AppSettlingWheels.kt" to "a wheel's drag and tap in progress — a gesture, reported when it settles",
@@ -60,10 +55,7 @@ class ScreenStateContainmentTest {
     @Test
     fun `each scanned module holds no state outside its named allowlist`() {
         allowed.forEach { (src, permitted) ->
-            val sources = src.walkTopDown()
-                .filter { it.isFile && it.extension == "kt" && "/build/" !in it.path }
-                .toList()
-            assertTrue(sources.isNotEmpty(), "screen-state gate scanned zero sources — $src moved")
+            val sources = SourceScan.tree(src)
 
             val holders = sources.filter { file ->
                 file.readLines().any { line ->
@@ -88,7 +80,7 @@ class ScreenStateContainmentTest {
         // it as a standing exemption rather than a spent one.
         allowed.forEach { (src, permitted) ->
             permitted.forEach { (name, reason) ->
-                val file = src.walkTopDown().firstOrNull { it.name == name }
+                val file = SourceScan.tree(src).firstOrNull { it.name == name }
                     ?: fail("allowlisted `$name` no longer exists — drop the entry ($reason)")
                 assertTrue(
                     file.readText().contains("mutableStateOf"),

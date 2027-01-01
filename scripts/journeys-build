@@ -45,9 +45,23 @@ case "$platform" in
         mkdir -p build/ios-journeys
         # arm64 only: the generic simulator destination also builds an x86_64 slice (the Swift sources and the SwiftPM
         # packages twice) that an Apple-silicon simulator never loads; the Kotlin framework is iosSimulatorArm64 alone.
-        xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO ARCHS=arm64 \
-            build > build/ios-journeys/xcodebuild.log 2>&1 || { tail -40 build/ios-journeys/xcodebuild.log; exit 1; }
+        LOG=build/ios-journeys/xcodebuild.log
+        build_app() {
+            xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator \
+                -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO \
+                ARCHS=arm64 build > "$LOG" 2>&1
+        }
+        # Kotlin/Native's incremental link fails over a cache whose untouched modules still name a source file that was
+        # since renamed or moved ("File … is not found in cache", run 53151404732). CI restores main's caches, so such a
+        # change would fail on its branch and then on main. Only that failure is built again, once, without the caches.
+        build_app_without_link_caches() {
+            grep -q '^error: Failed to build cache for ' "$LOG" || return 1
+            echo "journeys-build: the incremental-link caches do not fit these sources; linking without them" >&2
+            mv "$LOG" build/ios-journeys/xcodebuild-stale-link-cache.log
+            rm -rf app/ios/build/kotlin-native-ic-cache app/ios/extension/build/kotlin-native-ic-cache
+            build_app
+        }
+        build_app || build_app_without_link_caches || { tail -40 "$LOG"; exit 1; }
         # The program, on the daemon the xcodebuild's Gradle left running, for the same deployment as the app.
         ./gradlew -q :test:journeys:installDist -Psnapsync.deployment=local
         APP="$(find build/ios/Build/Products -maxdepth 2 -name '*.app' -path '*-iphonesimulator*' | head -1)"

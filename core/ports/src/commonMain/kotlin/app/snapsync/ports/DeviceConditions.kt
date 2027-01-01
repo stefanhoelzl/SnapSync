@@ -6,9 +6,9 @@ package app.snapsync.ports
  * context every request carries. The upload extension reads what a process without UIKit can: a field it cannot read
  * answers `Reading.Unsupported`, as one the platform has no notion of does.
  *
- * iOS answers with `NSProcessInfo`, `UIDevice` and `UIApplication`; Android with `PowerManager`, `UsageStatsManager` and
- * the battery's sticky broadcast. A field the platform has no notion of answers `Reading.Unsupported`, and one whose read
- * fails answers `Reading.Failed` with why — [read] itself never throws for one field's sake.
+ * iOS answers with `NSProcessInfo`, `UIDevice` and `UIApplication`; Android with `PowerManager`, `UsageStatsManager`
+ * and the battery's sticky broadcast. A field the platform has no notion of answers `Reading.Unsupported`, and one
+ * whose read fails answers `Reading.Failed` with why — [read] itself never throws for one field's sake.
  */
 interface DeviceConditions : Port {
     /** One reading of every field. May hop to whatever thread the platform requires. */

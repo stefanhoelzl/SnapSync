@@ -9,6 +9,7 @@ import io.gitlab.arturbosch.detekt.api.Rule
 import io.gitlab.arturbosch.detekt.api.Severity
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtEscapeStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtLiteralStringTemplateEntry
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
@@ -19,12 +20,13 @@ import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 /**
  * Words in a UI module's code (`docs/architecture.md`, "Localization"): every string a person reads comes from
  * `strings.xml`, so a translation is a file and never a code change. A string literal with a letter in it is
- * therefore a finding — in the scope this rule is configured for, the screens and the design system.
+ * therefore a finding — in the scope this rule is configured for: the screens, the design system, and what names what
+ * they show (the screen's vocabulary and the reduction into it).
  *
  * What is NOT words, and passes: a literal with no letter (`" · "`, `"--"`), an annotation's argument, a message
- * for a developer (`error`, `require`, `check` and kin), a test tag, an animation's debug label, and a date
- * skeleton handed to `format`. Anything else that is not read by a person — a diagnostic label, say — says so
- * with `@Suppress("HardCodedUiText")` where it is written.
+ * for a developer (`error`, `require`, `check` and kin), what a `Log` is given, a test tag, an animation's debug label,
+ * and a date skeleton handed to `format`. Anything else that is not read by a person — a diagnostic label, say — says
+ * so with `@Suppress("HardCodedUiText")` where it is written.
  */
 class HardCodedUiText(config: Config = Config.empty) : Rule(config) {
     override val issue = Issue(
@@ -49,13 +51,22 @@ class HardCodedUiText(config: Config = Config.empty) : Rule(config) {
     /** Whether no person reads this string: an annotation's argument, or written in a [isDeveloperCall]. */
     private fun KtStringTemplateExpression.isForDevelopers(): Boolean =
         getParentOfType<KtAnnotationEntry>(true) != null ||
-            enclosingCall()?.calleeName()?.let(::isDeveloperCall) == true
+            enclosingCall()?.let { it.isLogCall() || it.calleeName()?.let(::isDeveloperCall) == true } == true
+
+    /** A `Log` made for its tag, or a line written to one (`log.i("…", "field" of value)`, `log.unlabelled.w(…)`). */
+    private fun KtCallExpression.isLogCall(): Boolean {
+        val name = calleeName()
+        val receiver = (parent as? KtDotQualifiedExpression)?.receiverExpression?.text.orEmpty()
+        return name == "Log" || name in LOG_LEVELS && LOG_RECEIVER.containsMatchIn(receiver)
+    }
 
     /** A message for a developer, a test tag, an animation's debug label or a date skeleton: see the class KDoc. */
     private fun isDeveloperCall(name: String): Boolean =
         name in DEVELOPER_CALLS || name.startsWith("animate") || name.endsWith("Transition")
 
     private companion object {
+        val LOG_LEVELS = setOf("d", "i", "w", "e")
+        val LOG_RECEIVER = Regex("""(^|\.)(log|unlabelled)$""")
         val DEVELOPER_CALLS = setOf(
             "error", "require", "requireNotNull", "check", "checkNotNull", "TODO", "assert",
             "testTag", "format",

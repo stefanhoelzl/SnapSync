@@ -26,8 +26,8 @@ interface Wake : EventPort<WakeHandlers> {
      * it rather than stacking a second one.
      *
      * Suspending, because an answer may take the platform a while: Android's is only true once WorkManager or the
-     * job scheduler has registered the request, and an Android caller is often on the main thread, where waiting by blocking froze the
-     * app (SNAPSYNC-40). An adapter suspends for that answer and never blocks its caller's thread.
+     * job scheduler has registered the request, and an Android caller is often on the main thread, where waiting by
+     * blocking froze the app (SNAPSYNC-40). An adapter suspends for that answer and never blocks its caller's thread.
      */
     suspend fun schedule(id: WakeId, trigger: WakeTrigger): ScheduleResult
 

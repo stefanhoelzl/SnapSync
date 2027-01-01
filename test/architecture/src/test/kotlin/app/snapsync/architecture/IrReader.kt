@@ -406,7 +406,7 @@ internal object IrReader {
 /** The Kotlin/Native distribution the build compiled against: where `klib` lives (`PlatformVocabularyPinTest`). */
 internal object KonanDistribution {
     fun home(): File {
-        val version = File(SourceScan.repoRoot, "gradle/libs.versions.toml").readLines()
+        val version = SourceScan.file("gradle/libs.versions.toml").readLines()
             .first { it.startsWith("kotlin = ") }.substringAfter('"').substringBefore('"')
         val root = System.getenv("KONAN_DATA_DIR")?.let(::File) ?: File(System.getProperty("user.home"), ".konan")
         return root.listFiles().orEmpty().firstOrNull { f ->

@@ -64,7 +64,7 @@ interface BuildInfo : Port {
     val newEvents: NewEvents
 }
 
-/** A build's page in the store it ships through: the store's [name] and the page's [url], never one without the other. */
+/** A build's page in the store it ships through: the store's [name] and the page's [url], never one alone. */
 data class StoreListing(val name: String, val url: String)
 
 /** The platform a build is for. No JVM value: the JVM world plays a phone. */

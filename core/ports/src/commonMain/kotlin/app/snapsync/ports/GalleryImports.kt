@@ -4,8 +4,8 @@ import kotlin.time.Instant
 
 /**
  * One asset to create in the library from files already on this device: its [files], captured at [created] (`null`: the
- * platform's own default), filed into [album] in the same transaction (`null`: no album). [correlation] is opaque to the
- * platform and handed back with both of the import's deliveries ([GalleryHandlers]).
+ * platform's own default), filed into [album] in the same transaction (`null`: no album). [correlation] is opaque to
+ * the platform and handed back with both of the import's deliveries ([GalleryHandlers]).
  */
 class GalleryImportRequest(
     val correlation: String,

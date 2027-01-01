@@ -22,10 +22,10 @@ sealed interface EntryEvent {
     val entry: String
     val run: Long
 
-    /** The operating system handed the delivery over; [about] says which of its kind it is — a tap's intent — if told. */
+    /** The operating system handed the delivery over; [about] says which of its kind it is (a tap's intent). */
     data class Delivered(override val entry: String, override val run: Long, val about: String? = null) : EntryEvent
 
-    /** The operating system got its answer back — its completion, or the delivering call's return — [after] delivery. */
+    /** The operating system got its answer — its completion, or the delivering call's return — [after] delivery. */
     data class Answered(override val entry: String, override val run: Long, val after: Duration) : EntryEvent
 
     /**

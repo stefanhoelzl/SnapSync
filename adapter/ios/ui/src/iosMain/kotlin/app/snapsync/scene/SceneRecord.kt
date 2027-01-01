@@ -10,13 +10,11 @@ package app.snapsync.scene
  * `didBecomeActive` call — and never reset, because a scene once composed is kept.
  *
  * [generation] is the value SwiftUI binds to `.id(…)`: it counts **placeholders retired**, never activations, and
- * never decreases — the pure [sceneGenerationAfter] advances it each time a scene is handed out, and [resolve] is the
- * only writer. It is independent of the mode handed out, so a process whose first pull is already live — Kotlin's
+ * never decreases — the pure [sceneGenerationAfter] advances it as [scene] hands a scene out, the one way to get one, so
+ * the count is complete by construction. It is independent of the mode handed out, so a process whose first pull is already live — Kotlin's
  * `didBecomeActive` observer ran before SwiftUI first evaluated its body — stays at `0` with a live scene, which is
  * correct: nothing needs rebuilding. An earlier revision that answered from the mode instead left a rebuild armed
  * but unfired, which the next ordinary foreground fired, blanking the screen (Bugsink SNAPSYNC-15, SNAPSYNC-24).
- * `SceneRecordCompletenessTest` pins [resolve]'s single caller: every scene handed out passes through it, which is
- * what makes the count complete.
  */
 class SceneRecord {
     var everActive: Boolean = false
@@ -31,13 +29,21 @@ class SceneRecord {
     }
 
     /**
-     * Whether a scene is composed right now, from the platform's current application state (its raw value) and
-     * [everActive] — resolved by the pure [resolveScene], and recorded: the generation advances as the scene is
-     * handed out.
+     * The scene to install now, built by [live] or by [placeholder], and counted in [generation]. Which one the
+     * platform's current application state (its raw value) and [everActive] decide ([resolveScene]). A [live] that
+     * answers `null` cannot build its screen yet: the placeholder is installed instead, and counted as one, so the next
+     * activation replaces it.
      */
-    fun resolve(rawApplicationState: Long): SceneMode {
-        val mode = resolveScene(appVisibilityFrom(rawApplicationState), everActive)
+    fun <S : Any> scene(rawApplicationState: Long, live: () -> S?, placeholder: () -> S): HandedOutScene<S> {
+        val screen = when (resolveScene(appVisibilityFrom(rawApplicationState), everActive)) {
+            SceneMode.Live -> live()
+            SceneMode.Deferred -> null
+        }
+        val mode = if (screen == null) SceneMode.Deferred else SceneMode.Live
         generation = sceneGenerationAfter(generation, mode)
-        return mode
+        return HandedOutScene(mode, screen ?: placeholder())
     }
 }
+
+/** A [scene] to install, and the [mode] it was built in — what the device log names. */
+class HandedOutScene<S : Any>(val mode: SceneMode, val scene: S)

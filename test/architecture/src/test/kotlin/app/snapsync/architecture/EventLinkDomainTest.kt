@@ -1,6 +1,5 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -38,15 +37,7 @@ import kotlin.test.fail
  */
 class EventLinkDomainTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
-    private fun read(relative: String): String {
-        val file = File(repoRoot, relative)
-        assertTrue(file.isFile, "guard is scanning nothing — $relative not found from $repoRoot")
-        return file.readText()
-    }
+    private fun read(relative: String): String = SourceScan.text(relative)
 
     /** The one source: the deployment this build resolved, rendered by the resolver. */
     private val domain: String = Regex("""^domain=(.+)$""", RegexOption.MULTILINE)

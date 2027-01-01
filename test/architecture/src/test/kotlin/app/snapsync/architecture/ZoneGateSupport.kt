@@ -2,40 +2,19 @@ package app.snapsync.architecture
 
 import java.io.File
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
- * Shared scanning for the zone gates (`docs/architecture.md`, "The zone gates"; decision record:
- * `pin-runtime-identity-and-zone-gates`). Law semantics: `docs/architecture.md` "The core and its layers" /
- * "Commands cross one door".
- *
- * SELF-ARMING (the `FakeHonestyTest` pattern): each gate's zone does not exist yet — it is created
- * by a later migration step (3a: model/ports, 5/6: feature, 7: compose, 8: flow, 9: presentation).
- * Until the zone's directory exists the gate reports itself pending — visibly, never vacuously —
- * and arms on the zone's first file with zero gate edits. A zone directory that exists but scans
- * empty FAILS: a layout drift must surface as red, not as a gate that passes forever.
- *
- * SCOPE ASSUMPTION (design D6, named here so a deviation is a conscious edit): the `:core` module
- * roots at `core/` with `src/` beside the legacy submodule directories until they empty — zones
- * live at `domain/<zone>/src/commonMain/kotlin/…/<zone>/` — the presentation zone and the host
- * (`app.snapsync.host`) included. If migration step 3a/9 picks a different root, these gates go
- * pending-forever (the PENDING line names the absent scope); that step's diff must then edit these
- * paths, reviewed against D6.
+ * What the gates over the core's layers share (`docs/architecture.md`, "The zone gates"): each layer's production
+ * sources, and Kotlin source with its comments blanked. A layer whose directory moved fails every gate that scans it
+ * ([SourceScan.tree]).
  */
 internal object ZoneGates {
 
-    val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
     /** The core's layers, each its own Gradle module under `core/`. */
-    val zoneTokens = listOf(
-        "domain", "inbound", "ports", "scheduling", "entrypoints", "presentation", "data", "application", "format",
+    private val zoneTokens = listOf(
+        "domain", "wire", "inbound", "ports", "scheduling", "entrypoints", "presentation", "data", "application", "format",
         "query", "composition/process", "composition/extension", "composition/app",
     )
-
-    /** The core's tree root. Each layer is its own module beneath it: `core/<layer>/`. */
-    val domainSrc = File(repoRoot, "core")
 
     /**
      * A layer's production sources — `core/<layer>/src/commonMain/kotlin/app/snapsync/<zone>`.
@@ -45,62 +24,10 @@ internal object ZoneGates {
      * `docs/architecture.md`). What remains here serves the two properties the module graph cannot
      * express — feature mutual blindness, and a flow's inability to outlive its run.
      */
-    fun zoneFiles(root: File, zone: String): List<File>? {
-        val dir = File(root, "$zone/src/commonMain/kotlin/app/snapsync/$zone")
-        if (!dir.isDirectory) return null
-        return dir.walkTopDown()
-            .onEnter { it.name != "build" }
-            .filter { it.isFile && it.extension == "kt" }
-            .toList()
-    }
+    fun zoneFiles(zone: String): List<File> = SourceScan.tree("core/$zone/src/commonMain/kotlin/app/snapsync/$zone")
 
     /** Every zone's production sources, for the gates that scan the core as a whole. */
-    fun domainMainFiles(): List<File> =
-        zoneTokens.flatMap { zoneFiles(domainSrc, it).orEmpty() }
-
-    /**
-     * A zone's sources, or a FAILURE — never a pass.
-     *
-     * This replaced a `pendingOrEmpty` helper that printed "PENDING" and returned green when a zone
-     * directory was absent. That was for the migration, which is finished; afterwards it was purely a
-     * way for a gate to fail open, because renaming a zone directory disarmed its gate silently.
-     */
-    fun requireZone(gate: String, zone: String): List<File> {
-        val files = zoneFiles(domainSrc, zone)
-        assertTrue(
-            files != null,
-            "$gate gate: no `$zone` zone at core/$zone/src/commonMain — the core's layout moved; " +
-                "re-point the scan rather than letting this gate pass on an absent scope",
-        )
-        assertTrue(
-            files.isNotEmpty(),
-            "$gate gate: the `$zone` zone exists but the scan matched no sources — layout changed; " +
-                "fix the scan or this gate fails open forever",
-        )
-        return files
-    }
-
-    /**
-     * Project-internal references of a file: every `app.snapsync.*` dotted path outside line
-     * comments, KDoc bodies, string literals, and the file's own `package` line. Matching source
-     * text (not the import list) is what catches a fully-qualified sidestep.
-     */
-    fun projectRefs(file: File): List<Pair<Int, String>> {
-        val refPattern = Regex("""app\.snapsync(\.[A-Za-z0-9_]+)+""")
-        return file.readText().lineSequence().withIndex()
-            .filterNot { (_, line) ->
-                val t = line.trimStart()
-                t.startsWith("//") || t.startsWith("*") || t.startsWith("package ")
-            }
-            .flatMap { (i, line) ->
-                val withoutStrings = line.replace(Regex("\"[^\"]*\""), "\"\"")
-                refPattern.findAll(withoutStrings).map { (i + 1) to it.value }
-            }
-            .toList()
-    }
-
-    /** The zone a reference lands in: its first zone-named segment, or null for zone-less (legacy) code. */
-    fun zoneOf(ref: String): String? = ref.split('.').firstOrNull { it in zoneTokens }
+    fun domainMainFiles(): List<File> = zoneTokens.flatMap(::zoneFiles)
 
     /**
      * Kotlin source with comments blanked out, newlines preserved so line numbers survive — for a gate that must read
@@ -191,9 +118,6 @@ internal object ZoneGates {
         }
         return out.toString()
     }
-
-    fun violation(file: File, line: Int, ref: String, law: String): String =
-        "${file.toRelativeString(repoRoot)}:$line references $ref — $law"
 
     fun assertNoViolations(gate: String, violations: List<String>) {
         assertTrue(

@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 class CompositionIsWiringTest {
 
     private fun sources(zone: String): List<Pair<File, String>> =
-        ZoneGates.requireZone("composition-is-wiring", zone).map { it to code(it.readText()) }
+        ZoneGates.zoneFiles(zone).map { it to code(it.readText()) }
 
     /** [source] with comments dropped and every string literal blanked, so prose and messages are never read. */
     private fun code(source: String): String =
@@ -39,7 +39,7 @@ class CompositionIsWiringTest {
             sources(zone).flatMap { (file, code) ->
                 code.lines().withIndex().flatMap { (i, line) ->
                     FORBIDDEN.filter { (_, pattern) -> pattern.containsMatchIn(line) }
-                        .map { (what, _) -> "${file.toRelativeString(ZoneGates.repoRoot)}:${i + 1} — $what" }
+                        .map { (what, _) -> "${SourceScan.relative(file)}:${i + 1} — $what" }
                 }
             }
         }

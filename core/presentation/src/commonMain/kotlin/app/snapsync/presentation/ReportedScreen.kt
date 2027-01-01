@@ -11,6 +11,7 @@ import app.snapsync.ui.state.UiState
  * Deliberately coarse. It carries no event id or user data — those are already in the state section, in a field that
  * says what they are — and it names code, so it is never shown on a screen and never translated.
  */
+@Suppress("HardCodedUiText") // names code, in a bug report
 internal object ReportedScreen {
     fun of(state: UiState): String = when (val layer = state.layer) {
         is Layer.JoiningEvent -> "JoiningEvent:${layer.phase.screenName}"

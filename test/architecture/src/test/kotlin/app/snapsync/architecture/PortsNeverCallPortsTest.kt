@@ -1,6 +1,5 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -95,7 +94,7 @@ class PortsNeverCallPortsTest {
             listOf("Probe.http"),
             KotlinDecls.constructorParams(sample).filter { it.type in ports }.map { "${it.owner}.${it.name}" },
         )
-        assertTrue(File(SourceScan.repoRoot, "core/ports/src/commonMain").isDirectory)
+        assertTrue(SourceScan.exists("core/ports/src/commonMain"))
     }
 
     private companion object {

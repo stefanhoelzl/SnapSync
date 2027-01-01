@@ -4,7 +4,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
  * **Swift is a transcriber — its decisions are pinned, exactly** (`docs/architecture.md`;
@@ -34,10 +33,6 @@ import kotlin.test.fail
  * the table read zero while fallbacks accumulate.
  */
 class SwiftShellGuardTest {
-
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
 
     /**
      * Every decision form, with the pattern that recognises it.
@@ -77,9 +72,7 @@ class SwiftShellGuardTest {
             allZero("??" to 1),
     )
 
-    private fun swiftFiles(): List<File> = File(repoRoot, "iosApp").walkTopDown()
-        .filter { it.isFile && it.extension == "swift" }
-        .toList()
+    private fun swiftFiles(): List<File> = SourceScan.tree("iosApp", "swift")
 
     private fun decisionCounts(file: File): Map<String, Int> {
         val code = file.readText().lineSequence()
@@ -90,7 +83,7 @@ class SwiftShellGuardTest {
 
     @Test
     fun `the guard actually scanned the Swift shells`() {
-        val files = swiftFiles().map { it.toRelativeString(repoRoot) }.toSet()
+        val files = swiftFiles().map { SourceScan.relative(it) }.toSet()
         assertTrue(files.isNotEmpty(), "Swift guard scanned nothing — iosApp/ has moved")
         assertEquals(
             pins.keys,
@@ -103,7 +96,7 @@ class SwiftShellGuardTest {
     @Test
     fun `every Swift decision is pinned, exactly`() {
         swiftFiles().forEach { file ->
-            val relative = file.toRelativeString(repoRoot)
+            val relative = SourceScan.relative(file)
             val expected = pins[relative] ?: return@forEach // file-set drift is the other test's job
             assertEquals(
                 expected,
@@ -141,7 +134,7 @@ class SwiftShellGuardTest {
         )
         var checked = 0
         swiftFiles().forEach { file ->
-            val relative = file.toRelativeString(repoRoot)
+            val relative = SourceScan.relative(file)
             val lines = file.readText().lines()
             lines.forEachIndexed { index, line ->
                 if (!Regex(
@@ -182,7 +175,7 @@ class SwiftShellGuardTest {
     @Test
     fun `SwiftUI pulls the scene once and binds only the generation`() {
         // Code only: the file's comments explain `.id(…)` and name the entry point in prose.
-        val text = File(repoRoot, "iosApp/iosApp/ContentView.swift").readLines()
+        val text = SourceScan.file("iosApp/iosApp/ContentView.swift").readLines()
             .joinToString("\n") { it.substringBefore("//") }
         assertEquals(
             1,

@@ -5,7 +5,9 @@
 // A build WITHOUT `-Psnapsync.rig=true` composes every real Android adapter (`src/prod`), with no crash reporter until
 // phase 5. A rig build composes over an adapter choice of real and mocked systems, with the control channel served
 // in-process (`test/rig/src/android-hook`), reached over `adb forward`.
+import app.snapsync.buildlogic.DirectBootTask
 import app.snapsync.buildlogic.EntryNamesTask
+import app.snapsync.buildlogic.JavaLiteral
 import app.snapsync.buildlogic.rigEnabled
 import com.android.build.api.artifact.ScopedArtifact
 import com.android.build.api.artifact.SingleArtifact
@@ -34,12 +36,6 @@ val deployment: Map<String, String> = rootProject.layout.projectDirectory.file("
 val unreviewed: Map<String, String> = rootProject.layout.projectDirectory.file("build/deployment.json").asFile
     .let { groovy.json.JsonSlurper().parse(it) as Map<*, *> }
     .entries.associate { (key, value) -> key.toString() to value.toString() }
-
-/** [value] as a Java string literal — escaped, since a `buildConfigField` is pasted into generated source as it is. */
-fun javaString(value: String): String {
-    require(value.none { it < ' ' }) { "a deployment value carries a control character" }
-    return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-}
 
 // The version this build declares to the backend and to the store: a delivering
 // run's `-Psnapsync.versionName`, the marketing version `scripts/marketing-version.py` computes for BOTH stores;
@@ -86,8 +82,12 @@ android {
         buildConfigField("String", "PLAY_STORE_URL", "\"$playStoreUrl\"")
         // Where this build reports crashes: empty on every build but a distributed
         // one, and then nothing starts. The environment its reports are filed under, derived from the same channel.
-        buildConfigField("String", "SENTRY_DSN", javaString(unreviewed["sentryDsn"].orEmpty()))
-        buildConfigField("String", "SENTRY_ENVIRONMENT", javaString(requireNotNull(unreviewed["sentryEnvironment"])))
+        buildConfigField("String", "SENTRY_DSN", JavaLiteral.of(unreviewed["sentryDsn"].orEmpty()))
+        buildConfigField(
+            "String",
+            "SENTRY_ENVIRONMENT",
+            JavaLiteral.of(requireNotNull(unreviewed["sentryEnvironment"])),
+        )
         // The event link's host — the resolved deployment's domain without a port (an intent filter with no port
         // matches any, and LINK_ORIGIN carries the local rig's).
         manifestPlaceholders["linkHost"] = requireNotNull(deployment["domain"]).substringBefore(':')
@@ -197,27 +197,16 @@ tasks.named("check") {
     setDependsOn(dependsOn.filterNot { it == "lint" || (it as? Named)?.name == "lint" })
 }
 
-// No component of the merged app starts before the device's first unlock (`AndroidManifest.xml`): the `ProcessInfo`
-// adapter answers protected data available on that ground, so a library update that brings a direct-boot-aware
-// component back must fail here rather than make that answer untrue.
-val verifyNoDirectBoot = tasks.register("verifyNoDirectBoot") {
+// No component of the merged app starts before the device's first unlock (`AndroidManifest.xml`).
+val verifyNoDirectBoot = tasks.register<DirectBootTask>("verifyNoDirectBoot") {
     group = "verification"
     description = "Fails when the merged release manifest declares a direct-boot-aware component."
-    val merged = layout.buildDirectory.file(
-        "intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml",
-    )
     dependsOn("processReleaseMainManifest")
-    inputs.file(merged)
-    doLast {
-        val text = merged.get().asFile.readText()
-        val aware = Regex("""<(\w+)\b[^>]*android:name="([^"]+)"[^>]*android:directBootAware="true"""")
-            .findAll(text).map { "${it.groupValues[1]} ${it.groupValues[2]}" }.toList()
-        check(aware.isEmpty()) {
-            "the merged manifest declares direct-boot-aware components; declare each otherwise in " +
-                "AndroidManifest.xml:\n  " +
-                aware.joinToString("\n  ")
-        }
-    }
+    manifest.set(
+        layout.buildDirectory.file(
+            "intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml",
+        ),
+    )
 }
 tasks.named("check") { dependsOn(verifyNoDirectBoot) }
 

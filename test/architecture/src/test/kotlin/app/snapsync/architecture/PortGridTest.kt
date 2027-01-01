@@ -138,15 +138,12 @@ class PortGridTest {
     }
 
     /** Every contract source, paired with whether its subject is a service (`Contract<S, X>`/`ClauseList<S, X>`, X from services). */
-    private fun contractSources(): List<Pair<SourceScan.Source, Boolean>> {
-        val dir = File(SourceScan.repoRoot, CONTRACTS_DIR)
-        assertTrue(dir.isDirectory, "port grid: $dir is gone — re-point the estimate")
-        return dir.walk().filter { it.extension == "kt" }.map(SourceScan::Source).map { src ->
+    private fun contractSources(): List<Pair<SourceScan.Source, Boolean>> =
+        SourceScan.tree(CONTRACTS_DIR).map(SourceScan::Source).map { src ->
             val subjects = SUBJECT.findAll(src.text).map { it.groupValues[1] }.toList()
             val services = SERVICE_IMPORT.findAll(src.text).map { it.groupValues[1] }.toSet()
             src to (subjects.isNotEmpty() && subjects.all { it in services })
-        }.toList()
-    }
+        }
 
     private companion object {
         const val CONTRACTS_DIR = "test/contracts/src/commonMain/kotlin/app/snapsync/contracts"

@@ -1,7 +1,5 @@
 package app.snapsync.architecture
 
-import java.io.File
-
 /**
  * **Which clauses run against a real implementation on some host** (`docs/architecture.md`, "The contract-coverage
  * gate"): the one reading [ContractCoverageTest] fails on and [ClauseCoversTest] counts a cell COVERED through
@@ -78,7 +76,7 @@ internal object ContractCoverage {
     }
 
     val recordings: Map<String, Set<String>> by lazy {
-        recordingsDir().listFiles { f -> f.extension == "rec" }.orEmpty().associate { f ->
+        SourceScan.tree(RECORDINGS, "rec").associate { f ->
             f.nameWithoutExtension to f.readLines().mapNotNull { BLOCK.matchEntire(it)?.groupValues?.get(1) }.toSet()
         }
     }
@@ -167,7 +165,7 @@ internal object ContractCoverage {
     fun recordingKey(contract: String, b: BindingDecl): String =
         "$contract@${b.host?.removePrefix("Host.")}" + (b.grant?.let { ".$it" } ?: "")
 
-    fun recordingsDir() = File(SourceScan.repoRoot, "test/contracts/recordings")
+    const val RECORDINGS = "test/contracts/recordings"
 
     /** Hosts CI runs inside the app, where only the in-app registry proves a binding is run at all. */
     val IN_APP_CI_HOSTS = setOf("Host.IOS_SIM_APP")

@@ -4,7 +4,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
  * **The retired dead weight stays dead** (promoted from the migration beacon's deletion-ledger
@@ -19,35 +18,24 @@ import kotlin.test.fail
  */
 class DeletionLedgerTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
     private fun sources(): List<File> = listOf("adapter", "core", "app", "test", "ui").flatMap { root ->
-        File(repoRoot, root).walkTopDown()
-            .filter { it.isFile && it.extension == "kt" && "/build/" !in it.path && "/src/" in it.path }
-            .filterNot { it.name == "DeletionLedgerTest.kt" }
-            .toList()
+        SourceScan.tree(root).filter { "/src/" in it.path && it.name != "DeletionLedgerTest.kt" }
     }
 
     private fun declared(files: List<File>, pattern: String): List<String> = files
         .filter { Regex(pattern).containsMatchIn(it.readText()) }
-        .map { it.toRelativeString(repoRoot) }
+        .map { SourceScan.relative(it) }
 
     @Test
     fun `the deletion ledger's retired items stay dead`() {
         val files = sources()
         assertTrue(files.isNotEmpty(), "deletion-ledger gate scanned zero sources — the roots moved")
-        val toml = File(repoRoot, "gradle/libs.versions.toml").readText()
+        val toml = SourceScan.file("gradle/libs.versions.toml").readText()
 
         val resurrections = buildList {
             if ("zxing" in toml) add("zxing catalog entries (QR is the OS camera's job — delete-dead-weight)")
             if ("kotlincrypto" in toml) add("kotlincrypto catalog entries (no client-side crypto — delete-dead-weight)")
-            if (File(
-                    repoRoot,
-                    "capability",
-                ).exists()
-            ) {
+            if (SourceScan.exists("capability")) {
                 add("a capability/ tree (the zone died with the migration — features are :domain packages)")
             }
             // RETIRED ROWS — `LedgerReader`, `LoggingPushReceiver`, `EventMetadataSource`.
@@ -89,11 +77,7 @@ class DeletionLedgerTest {
             // second backend, beside the real `api/` and the backend mock — each one more answer to keep in step with
             // the first, and the world's operator faces reached past the protocol into the composed core. The JVM root
             // (`:app:jvm`) over the mocks is the one off-device composition; its tests are rig tests (11g2b).
-            if (File(
-                    repoRoot,
-                    "test/world/build.gradle.kts",
-                ).exists()
-            ) {
+            if (SourceScan.exists("test/world/build.gradle.kts")) {
                 add("a :test:world module (the JVM root over the mocks replaced it — 11g2b)")
             }
             declared(files, """(class|object) (MiniEdge|BackendStore)\b""").forEach {
@@ -102,18 +86,10 @@ class DeletionLedgerTest {
             // The forge: a status screen over canned inputs, as a binary for the marketing screenshots and a desktop
             // harness for review. It could show a frame the app never reached, and it rotted between dispatches. The
             // raws come from the real app over launch adapters, and review is the world harness's (12).
-            if (File(
-                    repoRoot,
-                    "app/ios/forge",
-                ).exists()
-            ) {
+            if (SourceScan.exists("app/ios/forge")) {
                 add("an :app:ios:forge module (the raws come from the real app — 12)")
             }
-            if (File(
-                    repoRoot,
-                    "iosApp/SnapSyncForge",
-                ).exists()
-            ) {
+            if (SourceScan.exists("iosApp/SnapSyncForge")) {
                 add("a SnapSyncForge Xcode target (the raws come from the real app — 12)")
             }
             declared(files, """fun (forgeStatusHost|ForgeHarnessRoot)\b""").forEach {
@@ -167,7 +143,7 @@ class DeletionLedgerTest {
     @Test
     fun `the open-cells list stays dead`() {
         val resurrections = buildList {
-            if (File(repoRoot, "test/contracts/open-" + "cells.txt").exists()) add("test/contracts/open-cells.txt")
+            if (SourceScan.exists("test/contracts/open-" + "cells.txt")) add("test/contracts/open-cells.txt")
             declared(sources(), """\b(open""" + "Cells|OPEN_" + "CELLS)" + "\\w*\\b").forEach {
                 add("an open-cells exemption in $it")
             }
@@ -203,7 +179,7 @@ class DeletionLedgerTest {
             declared(files, """\bfallback""" + "Bearer\\b").forEach {
                 add("a fallback bearer in $it (every test host attests — 4.1)")
             }
-            if (File(repoRoot, "api/src/dev/fallback.ts").exists()) {
+            if (SourceScan.exists("api/src/dev/fallback.ts")) {
                 add("api/src/dev/fallback.ts (the dev server attaches no token — 4.1)")
             }
         }
@@ -252,7 +228,7 @@ class DeletionLedgerTest {
             declared(files, """/os/(app|photo""" + "kit-ext)/|device/os-" + "record").forEach {
                 add("a string route in $it (`os`, `played-os`, `extension-host` and the typed reads — 3g-a)")
             }
-            if (File(repoRoot, "test/rig/src/commonMain/kotlin/app/snapsync/rig/Mock" + "Levers.kt").exists()) {
+            if (SourceScan.exists("test/rig/src/commonMain/kotlin/app/snapsync/rig/Mock" + "Levers.kt")) {
                 add("MockLevers.kt (the levers are the typed services' — 3g-a)")
             }
         }
@@ -280,7 +256,7 @@ class DeletionLedgerTest {
             }
             val legacy = listOf("Rig", "RigEvents", "RigOs", "RigTraffic", "RigUploaders")
                 .map { "test/integration/src/test/kotlin/app/snapsync/integration/$it.kt" }
-                .filter { File(repoRoot, it).exists() }
+                .filter { SourceScan.exists(it) }
             addAll(legacy.map { "$it (the legacy harness's helpers — 3g-b)" })
         }
         assertTrue(resurrections.isEmpty(), "retired items came back: $resurrections")
@@ -431,7 +407,7 @@ class DeletionLedgerTest {
                 "Union|Download" + "Service|Suppression" + "Service|Download" + "Jobs|Staging" + "Service|Gallery" +
                 "Importer|GalleryAsset" + "Presence|OthersDeclared" + "Union|EventUnion" + "Source)\\b"
             declared(files, pre).forEach { add("receiving's pre-layer types in $it (the layers' — 4.5)") }
-            if (File(repoRoot, "core/services/src/commonMain/kotlin/app/snapsync/services/downloads").exists()) {
+            if (SourceScan.exists("core/services/src/commonMain/kotlin/app/snapsync/services/downloads")) {
                 add("a services/downloads package (the download store is the data layer's — 4.5)")
             }
             val reset = """class (OnDev""" + "Reset|ForgetMem" + "bership|Dev" + "Reset|Dev" + "Handlers)\\b"
@@ -558,7 +534,7 @@ class DeletionLedgerTest {
             ).forEach {
                 add("a scrub in $it (ids ride in full; a key leaves no line by type — 4.10)")
             }
-            if (File(repoRoot, "core/" + "feature").exists()) {
+            if (SourceScan.exists("core/" + "feature")) {
                 add("core/feature (the last feature became a use case; the zone went with it — 4.10)")
             }
         }
@@ -576,19 +552,22 @@ class DeletionLedgerTest {
     fun `the old zones and the lazy app composition stay dead`() {
         val files = sources()
         val resurrections = buildList {
-            listOf("model", "services", "compose", "host").filter { File(repoRoot, "core/" + it).exists() }
+            listOf("model", "services", "compose", "host").filter { SourceScan.exists("core/" + it) }
                 .forEach { add("core/$it (the layers' — phase 5)") }
             val retired = """\b(class App""" + "Core|fun snapSync" + "App|fun snapSync" + "Host|class App" + "Services|" +
                 "class App" + "Work|class App" + "Uploader|class Receiving" + "Layers|class Album" + "Layers)\\b"
             declared(files, retired).forEach { add("the lazy app composition in $it (`AppGraph` — phase 5)") }
             val coldBoot = "test/architecture/src/test/kotlin/app/snapsync/architecture/JvmRoot" + "BootsColdTest.kt"
-            if (File(repoRoot, coldBoot).exists()) {
+            if (SourceScan.exists(coldBoot)) {
                 add("JvmRoot" + "BootsColdTest (an eager graph has no warm or cold — phase 5)")
             }
             // The composition seam gate pinned every function-typed field of the bundles and every function-typed constructor
             // parameter the composition built; detekt's NoFunctionTypes refuses both in every core module now.
             val seam = "test/architecture/src/test/kotlin/app/snapsync/architecture/Composition" + "SeamTest.kt"
-            if (File(repoRoot, seam).exists()) add("Composition" + "SeamTest (NoFunctionTypes holds it — phase 5)")
+            if (SourceScan.exists(seam)) add("Composition" + "SeamTest (NoFunctionTypes holds it — phase 5)")
+            // The scene gate read `IosUi`'s text for a placeholder nobody counted; the record installs and counts it itself.
+            val scene = "test/architecture/src/test/kotlin/app/snapsync/architecture/SceneRecord" + "CompletenessTest.kt"
+            if (SourceScan.exists(scene)) add("SceneRecord" + "CompletenessTest (`SceneRecord.scene` counts it)")
         }
         assertTrue(resurrections.isEmpty(), "retired items came back: $resurrections")
     }
@@ -602,8 +581,8 @@ class DeletionLedgerTest {
     @Test
     fun `Kermit stays gone - every line goes through Log`() {
         val kermit = "co.touchlab." + "kermit"
-        val users = sources().filter { kermit in it.readText() }.map { it.path.substringAfter(repoRoot.path) }
-        val catalog = File(repoRoot, "gradle/libs.versions.toml").readText()
+        val users = sources().filter { kermit in it.readText() }.map(SourceScan::relative)
+        val catalog = SourceScan.file("gradle/libs.versions.toml").readText()
         assertEquals(
             emptyList(),
             users + listOfNotNull("gradle/libs.versions.toml".takeIf { kermit in catalog }),
@@ -624,7 +603,7 @@ class DeletionLedgerTest {
             "scripts/await" + "-photo-migration.py" to "`PhotoMigrations`, tested in `build`",
             "scripts/await_photo" + "_migration_test.py" to "`PhotoMigrationsTest`",
         )
-        val resurrections = retired.filter { (path, _) -> File(repoRoot, path).exists() }
+        val resurrections = retired.filter { (path, _) -> SourceScan.exists(path) }
             .map { (path, now) -> "$path ($now — phase 13)" }
         assertTrue(resurrections.isEmpty(), "retired items came back: $resurrections")
     }
@@ -637,7 +616,7 @@ class DeletionLedgerTest {
             "architecture/di" + ".md" to "the composition's graph classes read plainly (`docs/architecture.md`)",
             "architecture/.modules" + "-inputs.txt" to "the module graph renders from the project model, during `build`",
         )
-        val resurrections = retired.filter { (path, _) -> File(repoRoot, path).exists() }
+        val resurrections = retired.filter { (path, _) -> SourceScan.exists(path) }
             .map { (path, now) -> "$path ($now — phase 6)" }
         assertTrue(resurrections.isEmpty(), "retired items came back: $resurrections")
     }
@@ -650,7 +629,7 @@ class DeletionLedgerTest {
      */
     @Test
     fun `the root build file holds only its buildscript and plugins blocks`() {
-        val script = File(repoRoot, "build.gradle.kts").readLines()
+        val script = SourceScan.file("build.gradle.kts").readLines()
         val topLevel = script.filter { it.isNotBlank() && !it.first().isWhitespace() && !it.startsWith("//") }
         val foreign = topLevel.filterNot { it == "}" || it == "buildscript {" || it == "plugins {" }
         assertEquals(

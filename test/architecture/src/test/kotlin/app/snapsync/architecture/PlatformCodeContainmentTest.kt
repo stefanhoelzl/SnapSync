@@ -1,6 +1,5 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -18,11 +17,9 @@ import kotlin.test.assertTrue
  */
 class PlatformCodeContainmentTest {
 
-    private val repoRoot = SourceScan.repoRoot
-
     /** The `:core:*` and `:ui:*` modules the build includes. */
     private val guarded: List<String> = Regex("""include\("([^"]+)"\)""")
-        .findAll(File(repoRoot, "settings.gradle.kts").readText())
+        .findAll(SourceScan.file("settings.gradle.kts").readText())
         .map { it.groupValues[1] }
         .filter { it.startsWith(":core:") || it.startsWith(":ui:") }
         .toList()
@@ -30,7 +27,7 @@ class PlatformCodeContainmentTest {
     @Test
     fun `the core and the UI hold no main source set but commonMain`() {
         val offenders = guarded.flatMap { module ->
-            platformSourceSets(File(repoRoot, module.removePrefix(":").replace(':', '/'))).map { "  $module: src/$it" }
+            platformSourceSets(sources(module)).map { "  $module: src/$it" }
         }
         assertTrue(
             offenders.isEmpty(),
@@ -42,9 +39,7 @@ class PlatformCodeContainmentTest {
     @Test
     fun `the gate scanned every module (non-vacuity floor)`() {
         assertTrue(guarded.size >= 10, "platform-code gate: found only ${guarded.size} :core:/:ui: modules")
-        val unscanned = guarded.filterNot {
-            File(repoRoot, it.removePrefix(":").replace(':', '/') + "/src/commonMain").isDirectory
-        }
+        val unscanned = guarded.filterNot { module -> sources(module).any { it.startsWith("commonMain/") } }
         assertTrue(
             unscanned.isEmpty(),
             "platform-code gate: these modules have no src/commonMain — re-point it: $unscanned",
@@ -53,26 +48,20 @@ class PlatformCodeContainmentTest {
 
     @Test
     fun `the scan sees a platform source set and passes tests`() {
-        val module = File.createTempFile("module", "").apply {
-            delete()
-            mkdirs()
-        }
-        try {
-            listOf("commonMain", "commonTest", "jvmTest", "androidDeviceTest", "jvmMain", "iosArm64Main", "empty")
-                .forEach { File(module, "src/$it").mkdirs() }
-            listOf("commonMain", "commonTest", "jvmTest", "androidDeviceTest", "jvmMain", "iosArm64Main")
-                .forEach { File(module, "src/$it/A.kt").writeText("") }
-            assertEquals(listOf("iosArm64Main", "jvmMain"), platformSourceSets(module))
-        } finally {
-            module.deleteRecursively()
-        }
+        val sources = listOf("commonMain", "commonTest", "jvmTest", "androidDeviceTest", "jvmMain", "iosArm64Main")
+            .map { "$it/kotlin/A.kt" }
+        assertEquals(listOf("iosArm64Main", "jvmMain"), platformSourceSets(sources))
     }
 
-    /** [module]'s main source sets other than `commonMain` that hold a file. */
-    private fun platformSourceSets(module: File): List<String> =
-        module.resolve("src").listFiles().orEmpty()
-            .filter { it.isDirectory && it.name != "commonMain" && !it.name.endsWith("Test") }
-            .filter { dir -> dir.walk().any { it.isFile } }
-            .map { it.name }
+    /** [module]'s Kotlin files, by their path under its `src/`. */
+    private fun sources(module: String): List<String> {
+        val src = module.removePrefix(":").replace(':', '/') + "/src"
+        return SourceScan.treeOrEmpty(src).map { SourceScan.relative(it).removePrefix("$src/") }
+    }
+
+    /** The main source sets other than `commonMain` among [sources], paths under a module's `src/`. */
+    private fun platformSourceSets(sources: List<String>): List<String> =
+        sources.map { it.substringBefore('/') }.distinct()
+            .filter { it != "commonMain" && !it.endsWith("Test") }
             .sorted()
 }

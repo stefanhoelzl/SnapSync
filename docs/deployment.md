@@ -502,7 +502,8 @@ what `ios-build`'s cache cannot hold: the rig app `journeys (ios)` builds compil
 (the `local` deployment's domain is generated into `:core:model`, so every module above it differs, and the rig
 adds its own), so that cell keeps the rig app's Gradle build-cache entries and its two frameworks' Kotlin/Native
 incremental-link caches (`kotlin.incremental.native`, `gradle.properties`) as one `journeys-ios-build-` entry of
-~150 MB, restored over `ios-build`'s, saved by `main` only on success, superseded entries reclaimed.
+~150 MB, restored over `ios-build`'s, saved by `main` only on success, superseded entries reclaimed. A link cache
+that names a source file since renamed or moved fails the link; `scripts/journeys-build` then links once more without it.
 
 **Archive verification** (delivering runs): read the bundle id, `uploadBase`, APNs environment,
 crash-reporting environment and DSN back out of **both** the app and the nested `.appex`, and compare

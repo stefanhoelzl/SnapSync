@@ -1,6 +1,5 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -60,10 +59,7 @@ class PhotoKitAbiContainmentTest {
     /** Vacuity check: the interpretation must actually exist where the guard says it does. */
     @Test
     fun `the iOS adapter holds the interpretation`() {
-        val file = File(
-            ZoneGates.repoRoot,
-            "adapter/ios/ext-safe/src/iosMain/kotlin/app/snapsync/gallery/PhotoKitAssetFacts.kt",
-        )
+        val file = SourceScan.file("adapter/ios/ext-safe/src/iosMain/kotlin/app/snapsync/gallery/PhotoKitAssetFacts.kt")
         assertTrue(file.isFile, "PhotoKitAssetFacts.kt not found at $file — has the interpretation moved?")
         val text = file.readText()
         assertTrue(

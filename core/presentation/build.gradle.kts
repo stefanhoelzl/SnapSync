@@ -1,7 +1,6 @@
 plugins {
-    alias(libs.plugins.kotlin.multiplatform)
-    // The allowed targets, declared once (`docs/architecture.md`, "The core and its layers").
-    id("snapsync.targets")
+    // A core layer (`snapsync.layer`): targets, the shared test dependencies.
+    id("snapsync.layer")
     // `UiState` is `@Serializable` so the dev/test control channel can serve the REAL reduced state
     // rather than a hand-written mirror of it (`:test:rig`). Annotations only — the encoder is
     // compiler-generated, so there is no projection that could drift from what the screen renders,
@@ -29,9 +28,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
-            implementation(kotlin("test"))
             implementation(libs.orbit.test)
-            implementation(libs.coroutines.test)
             // `@Verifies`: a scenario the presentation layer's own state decides (the create form's draft) is claimed
             // here, by the test that reduces it.
             implementation(project(":test:verifies"))

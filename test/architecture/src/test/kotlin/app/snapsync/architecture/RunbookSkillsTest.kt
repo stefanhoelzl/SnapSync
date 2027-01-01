@@ -1,6 +1,5 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -33,15 +32,7 @@ import kotlin.test.fail
  */
 class RunbookSkillsTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
-    private fun read(relative: String): String {
-        val file = File(repoRoot, relative)
-        assertTrue(file.isFile, "guard is scanning nothing — $relative not found from $repoRoot")
-        return file.readText()
-    }
+    private fun read(relative: String): String = SourceScan.text(relative)
 
     // ---------------------------------------------------------------- pointer integrity
 
@@ -76,7 +67,7 @@ class RunbookSkillsTest {
 
     @Test
     fun `every runbook pointer resolves to a skill that exists`() {
-        val dangling = pointedSkills.filterNot { File(repoRoot, skillPath(it)).isFile }
+        val dangling = pointedSkills.filterNot { SourceScan.file(skillPath(it)).isFile }
         if (dangling.isEmpty()) return
         fail(
             buildString {
@@ -93,7 +84,7 @@ class RunbookSkillsTest {
     @Test
     fun `each pointed skill declares the name it is invoked by`() {
         val mismatched = pointedSkills
-            .filter { File(repoRoot, skillPath(it)).isFile }
+            .filter { SourceScan.file(skillPath(it)).isFile }
             .mapNotNull { skill ->
                 val declared = Regex("""^name:\s*(\S+)\s*$""", RegexOption.MULTILINE)
                     .find(read(skillPath(skill)))
@@ -122,20 +113,14 @@ class RunbookSkillsTest {
      * construction** rather than by a runtime check. `SNAPSYNC_RIG_PORT` lives there.
      */
     private val sourceTriggers: Map<String, String> = run {
-        val roots = listOf("core", "app", "adapter", "ui").map { File(repoRoot, it) }
-        roots.forEach { assertTrue(it.isDirectory, "guard is scanning nothing — ${it.name}/ not found") }
-        val files = roots.asSequence()
-            .flatMap { it.walkTopDown().asSequence() }
-            .filter { it.isFile && it.extension == "kt" }
-            .filterNot { it.path.contains("/build/") }
+        val files = listOf("core", "app", "adapter", "ui").flatMap { SourceScan.tree(it) }
             .filterNot { it.path.contains("/commonTest/") || it.path.contains("/jvmTest/") }
             .filterNot { it.path.contains("Test/") || it.path.contains("/test/") }
-            // The build-property-gated tree is under `test/`, outside these roots: absent from a build without
-            // its property, so a variable read there (`SNAPSYNC_RIG_PORT`) is inert BY CONSTRUCTION.
-            .toList()
+        // The build-property-gated tree is under `test/`, outside these roots: absent from a build without
+        // its property, so a variable read there (`SNAPSYNC_RIG_PORT`) is inert BY CONSTRUCTION.
         scannedFileCount = files.size
         files.flatMap { file ->
-            TRIGGER_LITERAL.findAll(file.readText()).map { it.groupValues[1] to file.relativeTo(repoRoot).path }
+            TRIGGER_LITERAL.findAll(file.readText()).map { it.groupValues[1] to SourceScan.relative(file) }
         }.toMap()
     }
 

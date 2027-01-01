@@ -1,7 +1,6 @@
 package app.snapsync.architecture
 
 import app.snapsync.control.Verifies
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -22,13 +21,7 @@ import kotlin.test.fail
  */
 class PortraitAndAppearanceTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
-    private fun read(path: String): String = File(repoRoot, path).also {
-        assertTrue(it.isFile, "$path is missing — the shell moved and this guard is stale")
-    }.readText()
+    private fun read(path: String): String = SourceScan.text(path)
 
     @Test
     @Verifies(

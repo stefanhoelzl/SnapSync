@@ -1,7 +1,7 @@
 package app.snapsync.architecture
 
-import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -40,15 +40,7 @@ import kotlin.test.fail
  */
 class ModuleSetTest {
 
-    private val repoRoot: File = generateSequence(File(".").absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "settings.gradle.kts").isFile }
-        ?: fail("could not locate the repository root")
-
-    private fun read(relative: String): String {
-        val file = File(repoRoot, relative)
-        assertTrue(file.isFile, "guard is scanning nothing — $relative not found from $repoRoot")
-        return file.readText()
-    }
+    private fun read(relative: String): String = SourceScan.text(relative)
 
     private val withholding get() = WITHHOLDING
     private val contained get() = CONTAINED
@@ -134,7 +126,7 @@ class ModuleSetTest {
         // each zone declares only the edge its law permits (so `ports` cannot reach `data`), and that
         // it declares it with `implementation()` — an `api()` edge would republish the zone to every
         // downstream consumer, dissolving the boundary the split exists to create. The one edge outside a zone's law is
-        // its tests' `:test:verifies`, inside `commonTest.dependencies`: an annotation that depends on nothing.
+        // its tests' `:test:verifies`, inside a test source set's `dependencies`: an annotation that depends on nothing.
         val permitted = mapOf(
             // The domain layer: values and pure policy, depending on nothing.
             "domain" to emptySet<String>(),
@@ -192,18 +184,19 @@ class ModuleSetTest {
             // project-internal, so none of the four hands it a platform.
             "presentation" to setOf(":core:domain", ":core:query", ":core:inbound", ":ui:state"),
         )
+        val ruled = permitted.keys.map { ":core:" + it.replace("/", ":") }.toSet()
+        val core = includes.filter { it.startsWith(":core:") }.toSet()
+        assertEquals(core, ruled, "every core module states the edges its law permits — add the newcomer's above")
         val problems = permitted.flatMap { (zone, allowed) ->
-            val build = File(repoRoot, "core/$zone/build.gradle.kts")
-            assertTrue(build.isFile, "core/$zone/build.gradle.kts is missing — the core moved")
             val module = ":core:" + zone.replace("/", ":")
-            val text = build.readText()
-            val tests = commonTestBlock(text)
+            val text = ZoneGates.stripComments(read("core/$zone/build.gradle.kts"))
+            val tests = testBlocks(text)
             Regex("""(\w+)\(project\(\s*"([^"]+)"\s*\)\)""").findAll(text).mapNotNull { m ->
                 val (configuration, target) = m.destructured
                 when {
                     // A test claims the scenario its zone decides (`@Verifies`). `:test:verifies` depends on nothing,
                     // so it hands the zone no platform, and only the zone's tests see it.
-                    target == VERIFIES && m.range.first in tests && configuration == "implementation" -> null
+                    target == VERIFIES && tests.any { m.range.first in it } && configuration == "implementation" -> null
                     target !in allowed ->
                         "$module declares project(\"$target\"), which is not a permitted zone edge. " +
                             "A core module may depend only on ${allowed.ifEmpty { "nothing" }} — an edge out " +
@@ -220,21 +213,38 @@ class ModuleSetTest {
         assertTrue(problems.isEmpty(), "core zone dependency violations:\n  " + problems.joinToString("\n  "))
     }
 
+    @Test
+    fun `the UI declares only permitted edges`() {
+        // The screens see the screen's vocabulary and the design system, so no domain type resolves there; the vocabulary
+        // references nothing of ours. What a module's tests are built over is theirs.
+        val permitted = mapOf(
+            ":ui:state" to emptySet<String>(),
+            ":ui:components" to setOf(":ui:state"),
+            ":ui:screens" to setOf(":ui:state", ":ui:components"),
+        )
+        val ui = includes.filter { it.startsWith(":ui:") }.toSet()
+        assertEquals(ui, permitted.keys, "every UI module states the edges its law permits — add the newcomer's above")
+        val problems = permitted.flatMap { (module, allowed) ->
+            val text = ZoneGates.stripComments(read(module.removePrefix(":").replace(':', '/') + "/build.gradle.kts"))
+            val tests = testBlocks(text)
+            Regex("""project\(\s*"([^"]+)"\s*\)""").findAll(text)
+                .filterNot { m -> tests.any { m.range.first in it } }
+                .map { it.groupValues[1] }
+                .filterNot { it in allowed }
+                .map { "$module declares project(\"$it\"); it may depend only on ${allowed.ifEmpty { "nothing of ours" }}" }
+        }
+        assertTrue(problems.isEmpty(), "UI module dependency violations:\n  " + problems.joinToString("\n  "))
+    }
+
     private companion object {
         const val VERIFIES = ":test:verifies"
 
-        /** The character range of [build]'s `commonTest.dependencies { … }` block, or an empty range if it has none. */
-        fun commonTestBlock(build: String): IntRange {
-            val open = Regex("""commonTest\.dependencies\s*\{""").find(build) ?: return IntRange.EMPTY
-            var depth = 0
-            for (i in open.range.last until build.length) {
-                when (build[i]) {
-                    '{' -> depth++
-                    '}' -> if (--depth == 0) return open.range.last..i
-                }
-            }
-            return IntRange.EMPTY
-        }
+        /** The character ranges of [build]'s `…Test.dependencies { … }` blocks. */
+        fun testBlocks(build: String): List<IntRange> =
+            Regex("""\w+Test\.dependencies\s*(\{)""").findAll(build).map { open ->
+                val from = open.groups[1]!!.range.first
+                from..checkNotNull(KotlinDecls.closing(build, from)) { "a test block that never closes" }
+            }.toList()
 
         /** Each withholds a dependency (third-party, platform, or another core zone) by compile error. */
         val WITHHOLDING = setOf(

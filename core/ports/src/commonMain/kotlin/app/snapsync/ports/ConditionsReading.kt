@@ -2,8 +2,8 @@ package app.snapsync.ports
 
 /**
  * What the operating system says about the device's power and background allowance — one answer of
- * [DeviceConditions.read]. Each field is a [Reading]: a platform answers [Reading.Unsupported] for what it has no notion
- * of, so neither adapter invents a value.
+ * [DeviceConditions.read]. Each field is a [Reading]: a platform answers [Reading.Unsupported] for what it has no
+ * notion of, so neither adapter invents a value.
  */
 data class ConditionsReading(
     /** Low Power Mode on iOS, Battery Saver on Android. */
