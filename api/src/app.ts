@@ -1,6 +1,5 @@
-// Hono app for the backend: the whole device API, composed here (`docs/architecture.md` for the route
-// shapes, `db.ts` for what each one reads and writes, and the gate below, over the
-// shared `docs/deployment.md`).
+// Hono app for the backend: the whole device API, composed here (`docs/architecture.md` for the route shapes,
+// `db.ts` for what each one reads and writes, `docs/deployment.md` for how it ships).
 //
 // THIS FILE holds the three gates (maintenance, version, token) and the composition; the routes live in
 // `routes/*.ts` as factories over one set of dependencies — `site.ts` (the root routes), `attest.ts` (the
@@ -9,9 +8,9 @@
 //
 // VERSIONED PREFIX (`docs/deployment.md`): every device-API route below is served under the
 // prefix `/api/v2` — the paths are written that way here, and that is the one shape they answer at. No other
-// version is served: `/api/v1`, what builds below 0.4 spoke, is gone. The web/link routes (`/`, `/join`, the
-// AASA, the event page's read) stay at the ROOT only, never under `/api/vN`. The routing is
-// version-parametric: a future `/api/v3` is one more mount in `createApp`.
+// version is served. The web/link routes (`/`, `/join`, the AASA, the event page's read) stay at the ROOT
+// only, never under `/api/vN`. The routing is version-parametric: a future `/api/v3` is one more mount in
+// `createApp`.
 //
 // ── WHERE STATE LIVES ─────────────────────────────────────────────────────────────────────────────
 //
@@ -35,7 +34,8 @@
 //
 //   * the three `/attest/*` issuers — self-authenticating; they cannot require the token they mint.
 //   * `OPTIONS` on any path — the pull zone may answer the preflight itself, so the script cannot gate it.
-//   * `GET`/`HEAD` on exactly `/`, `/join`, `/join/<id>` and the AASA — the site's pages.
+//   * `GET`/`HEAD` on exactly `/`, `/join`, `/join/<id>`, the AASA and `assetlinks.json`, and on `/_astro/*`
+//     — the site's pages and assets.
 //   * `GET`/`HEAD` on exactly `/web/events/<id>/photos` — the event page's read: a browser cannot attest,
 //     and possession of the eventId IS the read capability.
 //   * `GET`/`HEAD` on `/health` — the post-deploy probe runs before any credential exists.
@@ -71,15 +71,15 @@
 //
 //   POST /api/v2/events
 //     → mints an event: INSERTs the `events` row, stamping the `capacity` placeholder and the `lifetimeSeconds` DURATION
-//       and validating the creator's `endsAt` against the configured window maximum; returns {eventId,name,createdAt,startsAt,endsAt,capacity,deletesAt}.
+//       and validating the creator's `endsAt` against the configured window maximum; returns the event's
+//       metadata, as the read below does.
 //   GET /api/v2/events/:eventId
 //     → the event row with the DERIVED `deletesAt`; 404 when absent. Never deletes on touch, even past
 //       the deadline. UNGATED (GET/HEAD only).
 //   PATCH /api/v2/events/:eventId
-//     → renames: the ONLY write to an existing event row, and it sets `name`
-//       ALONE — every other column is write-once, which is why the statement is spelled out in `db.ts`
-//       rather than composed. No ownership check (there is no owner); the token gate is the whole
-//       authorization.
+//     → renames: it writes the name ALONE (`name`, or `sealed_meta` on an encrypted event) — what the creator
+//       set is otherwise write-once, which is why the statement is spelled out in `db.ts` rather than
+//       composed. No ownership check (there is no owner); the token gate is the whole authorization.
 //   PUT /api/v2/devices/:deviceId
 //     → the push registration: UPDATEs the device's push columns and
 //       NEVER inserts. 401 when it affects no row — the token verified, but we hold no attestation for
@@ -87,8 +87,9 @@
 //       creates the row), and re-sends the registration when the new credential arrives. A 201 here would
 //       be a silent absence — the device would believe it is reachable while no push could reach it.
 //   PUT /api/v2/events/:eventId/devices/:deviceId · PUT …/manifest · the byte PUTs · the device listings
-//     → `routes/v2.ts`: enrolment (any device, while the event is open), the ordered manifest publish, the byte uploads and the
-//       per-device listings — each explained where it is defined, and tabled in `docs/architecture.md`.
+//     → `routes/v2.ts`: enrolment (any device, until the event is completed), the ordered manifest publish, the
+//       byte uploads and the per-device listings — each explained where it is defined, and tabled in
+//       `docs/architecture.md`.
 //   DELETE /api/v2/events/:eventId/devices/:deviceId
 //     → LEAVE: the membership becomes `done` or `left` (`?received=true`
 //       is the device's word that it holds every photo of the others). GATED on the event row (404/502),
@@ -104,23 +105,21 @@
 //       (GET/HEAD only). Identity-blind: own-vs-foreign skip is the client's concern.
 //       `Cache-Control: no-store, no-cache, max-age=0`.
 //   GET /health
-//     → the post-deploy boot probe (`docs/deployment.md`): this bundle's stamped SHA and
-//       the store's foreign-key posture, reported SEPARATELY so a misprovisioned store is distinguishable
-//       from one that is merely still starting.
+//     → the post-deploy boot probe (`docs/deployment.md`): this bundle's stamped SHA
+//       and whether it serves a maintenance window; `503` when the store or the storage zone does not answer.
 //
 // ── EVENT LIFECYCLE ───────────────────────────────────────────────────
 //
-// Every event-scoped route resolves its event through ONE gate (`gateEvent`), and the lifecycle is
-// BINARY — the event exists, or the sweep has deleted it. `endsAt` is NOT a lifecycle input: it bounds
-// only which captures may be UPLOADED, so nothing closes when the window does (in particular, JOINING IS
-// NEVER CLOSED BY TIME — a guest who scans days late still holds in-window captures that belong in the
-// event).
+// Every event-scoped route resolves its event through ONE gate (`gateEvent`), and an event is there,
+// completed (its photos gone, its row kept until the deadline), or deleted by the sweep. `endsAt` is NOT a
+// lifecycle input: it bounds only which captures may be UPLOADED, so nothing closes when the window does (in
+// particular, JOINING IS NEVER CLOSED BY TIME — a guest who scans days late still holds in-window captures
+// that belong in the event).
 //
 // The nightly sweep (run out-of-edge from GitHub Actions) is the ONLY
-// deleter. It reclaims an event past its derived delete-by (`deleteByMs` in `lifecycle.ts` — the guarantee) or EMPTY (ever joined, no member still present — opportunistic, since a leave whose
-// DELETE never landed keeps a membership present). No route reaps on touch, even past the deadline: that
-// is what makes a 404 a REAL deletion, and therefore safe as one of the two witnesses the client's
-// self-leave requires.
+// deleter. It drops an event past its derived delete-by (`deleteByMs` in `lifecycle.ts` — the guarantee) and
+// completes one that is finished, empty or past its clock (`sweepVerdict`). No route reaps on touch, even
+// past the deadline: that is what makes a 404 a REAL deletion.
 //
 // The token check ALWAYS runs before the existence gate, so an unauthenticated caller cannot tell an
 // existing event from a missing one — except on the two routes the closed list deliberately opens, where
@@ -216,11 +215,11 @@ export type Deps = {
 // is worth asking again", never "how long will this last".
 //
 // That framing is what keeps it robust to a window whose length nobody can predict. The MIGRATION is not
-// the term that sets the duration — v1–v3 are small DDL batches, milliseconds against the remote store.
-// What dominates is TWO publishes and their propagation, which `probe.ts` polls at 5 s intervals with a
-// 120 s deadline apiece. So the window plausibly runs anywhere from ~10 s (propagation instant, each
-// probe satisfied on its first request) to ~250 s (both probes near their deadlines). A single constant
-// cannot name that range; a poll interval does not have to.
+// the term that sets the duration — a migration is a small DDL batch, milliseconds against the remote store.
+// What dominates is TWO publishes and their propagation, which `probe.ts` polls at 5 s intervals with a 120 s
+// deadline apiece. So the window plausibly runs anywhere from ~10 s (propagation instant, each probe
+// satisfied on its first request) to ~250 s (both probes near their deadlines). A single constant cannot name
+// that range; a poll interval does not have to.
 //
 // UNDER-ESTIMATING IS THE SAFER ERROR, which is why this sits below even the fast case. Too low costs a
 // few wasted requests during the window. Too high keeps a caller that honours it away AFTER the service
@@ -257,8 +256,8 @@ export function createApp(
   });
 
   // The silent-wake sender: each token through the push service its kind names —
-  // APNs for an iPhone, FCM for an Android phone — each memoizing its own credential across sends. Every wake goes
-  // through it: the notify fan-out and the close.
+  // APNs for an iPhone, FCM for an Android phone — each memoizing its own credential across sends. Every wake
+  // goes through it.
   const pushSender = createPushSender(config, fetchImpl);
   const deps: RouteDeps = { fetchImpl, revocationFetch, config, db, now, aws, pushSender };
 
@@ -274,34 +273,34 @@ export function createApp(
 
   // ── THE MAINTENANCE GATE (`docs/deployment.md`) ──────────────────────────────────────
   //
-  // While this bundle carries the maintenance flag, every route under `/api/` answers `503` and touches
-  // neither storage nor the database. It exists to close the one interval the deploy pipeline could not:
-  // between a migration landing and the bundle written against it serving, the PREVIOUS bundle answers
+  // While this bundle carries the maintenance flag, every route under `/api/` and `/web/` answers `503` and
+  // touches neither storage nor the database. It exists to close the one interval the deploy pipeline could
+  // not: between a migration landing and the bundle written against it serving, the PREVIOUS bundle answers
   // requests against the MIGRATED store, with statements written for a shape that no longer exists.
   //
-  // REGISTERED FIRST — ahead of the token gate below — so maintenance wins over `401`. That is cheaper (no
-  // HMAC verification) and truthful: the service is unavailable, and the caller's credentials are not what
-  // is wrong. It discloses nothing `/health` does not already disclose publicly.
+  // REGISTERED AHEAD OF THE VERSION AND TOKEN GATES, so maintenance wins over `401`. That is cheaper (no HMAC
+  // verification) and truthful: the service is unavailable, and the caller's credentials are not what is
+  // wrong. It discloses nothing `/health` does not already disclose publicly.
   //
   // MATCHED AS A PREFIX, NEVER AS A LIST OF ROUTES, and that is the whole design rather than a shortcut.
   // A closed list can be omitted from — a route added later lands ungated by nobody's decision — whereas
-  // a prefix cannot be, and a future `/api/v2` mount inherits this by construction. It is also why the
-  // gate is here rather than wrapped around the `Db` and storage ports: port decoration would gate by
-  // USAGE, which is the better property on paper, but this file's best-effort `catch` blocks deliberately
-  // swallow (`markUploaded` logs and still answers `201`), so a thrown maintenance error would let a byte
-  // upload stream to storage, silently lose its `resources` row, and report success — after which the
-  // device never retries. Decision record: `changes/add-deploy-maintenance-mode/design.md` D1.
+  // a prefix cannot be, and a future `/api/v3` mount inherits this by construction. It is also why the gate
+  // is here rather than wrapped around the `Db` and storage ports: port decoration would gate by USAGE, which
+  // is the better property on paper, but a route's best-effort `catch` blocks deliberately swallow, so a
+  // thrown maintenance error would let a request do half its work and report success. Decision record:
+  // `changes/add-deploy-maintenance-mode/design.md` D1.
   //
   // ROOT ROUTES ARE NOT GATED: `/`, `/join`, `/_astro/*` and the AASA read only the public storage `site/`
-  // prefix or nothing at all, so a schema migration has no bearing on them — and `/health` is how the
-  // deploy learns the window's state, so gating it would blind the step that lifts the window.
+  // prefix or nothing at all, so a schema migration has no bearing on them; `/join/<id>` reads the store and
+  // may answer `502` during one — and `/health` is how the deploy learns the window's state, so gating it
+  // would blind the step that lifts the window.
   //
   // `NO_CACHE` IS LOAD-BEARING HERE, not decoration: the pull zone caches on the origin's directives, and
   // a cached `503` would outlive the window — turning a bounded, deliberate outage into an unbounded
   // accidental one. CI cannot configure the pull zone (that needs the account key), so this header is the
   // only lever, and its behaviour is verified THROUGH the pull zone rather than at the origin.
   //
-  // Downloads now pass through here (decision record `changes/incremental-union`, D1): each starts at the
+  // Downloads pass through here (decision record `changes/incremental-union`, D1): each starts at the
   // redirect route, which reads the store, so a maintenance window answers it `503` too. A download that
   // already took its redirect is unaffected — its presigned URL goes straight to bunny's S3 endpoint — and
   // one refused here is retried (Android) or re-enqueued by the next reconcile (iOS).
@@ -356,13 +355,12 @@ export function createApp(
 
   // ── THE GATE ──────────────────────────────────────────────────
   //
-  // Every route requires a device token, obtainable ONLY by completing App Attest — so the API is
-  // callable by a genuine, unmodified SnapSync on a genuine Apple device, and by nothing else. What this
-  // closes is bill/storage abuse: the byte route resolves no event, the device id is self-asserted, and the
-  // host ships in plaintext in every IPA, so before this an unbounded write to the zone was available to
-  // anyone who read the binary.
+  // Every route requires a device token, obtainable ONLY by completing App Attest or an Android key
+  // attestation — so the API is callable by a genuine, unmodified SnapSync on a genuine device, and by
+  // nothing else. What this closes is bill/storage abuse: the host ships in plaintext in every build, so
+  // without it anyone who read the binary could mint events and write to the zone without bound.
   //
-  // Registered FIRST, as one middleware, which gives three properties for free:
+  // Registered before every route, as one middleware, which gives three properties for free:
   //   * it runs BEFORE every event-existence gate, so an unauthenticated caller cannot even probe which
   //     events exist (a 404-vs-401 difference would leak that);
   //   * the ungated set is a CLOSED LIST in one readable place, so a future route cannot land ungated by
@@ -392,27 +390,22 @@ export function createApp(
     // EXACTLY `/`, and the event link's two public routes — the AASA, which Apple's CDN and the device fetch with no Authorization header and
     // cannot be made to send one, and `/join`, whose entire audience is people who have no app and so no
     // attestation. These three (`/`, `/join`, the AASA) are exact-path and GET/HEAD-only — never a prefix,
-    // never a mutating method — and read no storage, so serving them unauthenticated grows neither the bill
-    // nor the storage this gate protects. They are served at the ROOT only, never under `/api/vN`; the
-    // normalization above is what lets `/attest/*` (a device route, so it arrives prefixed) AND the two
-    // event READS added below — also device routes — be matched here on the normalized `path`.
-    // `/` and the site's fingerprinted assets under `/_astro/*` are the browser-facing site,
-    // proxied by the api from the PUBLIC storage `site/` prefix. Unlike the other public GETs
-    // they DO read storage — but only the public `site/` prefix, never the bill-/photo-protected user data
-    // this gate guards, so serving them unauthenticated is safe. GET/HEAD only.
-    // `/health` is the third reason a path is ungated, and a different one from the two above: it is
+    // never a mutating method. They are served at the ROOT only, never under `/api/vN`; the normalization
+    // above is what lets `/attest/*` (a device route, so it arrives prefixed) AND the two event READS added
+    // below — also device routes — be matched here on the normalized `path`. `/` and the site's fingerprinted
+    // assets under `/_astro/*` are the browser-facing site, proxied by the api from the PUBLIC storage
+    // `site/` prefix. They read storage (as `/join` does) — but only the public `site/` prefix, never the
+    // bill-/photo-protected user data this gate guards, so serving them unauthenticated is safe. GET/HEAD
+    // only. `/health` is the third reason a path is ungated, and a different one from the two above: it is
     // OPERATIONAL. It exists so the deploy workflow can tell a booted script serving THIS bundle from a
-    // corpse or a previous deployment (`docs/deployment.md`), and it is the cheapest route in
-    // the backend — no storage read, no crypto, one constant string. Serving it unauthenticated
-    // discloses only the commit of a PUBLIC repository, and costs strictly less than `/join` or the two
-    // public event reads below, which are already ungated and uncacheable and do touch storage.
-    // `/join/<eventId>` is the event's own page: the same audience as `/join`, and it
-    // reads only what the two public event reads below already serve to anyone holding the identifier. One
-    // segment exactly, so it is never a prefix into anything else.
-    // `/web/events/<id>/photos` is the event page's own read (`routes/web.ts`): a
-    // browser surface at the root, authorized by event-id possession because a browser cannot attest
-    // (decision record `changes/separate-event-page-from-device-api`, D1). Exact shape, GET/HEAD only, never
-    // a prefix — any other method on it, and any deeper path, stays gated.
+    // corpse or a previous deployment (`docs/deployment.md`), before any credential exists. Serving it
+    // unauthenticated discloses only the commit of a PUBLIC repository and whether the store and the zone
+    // answer. `/join/<eventId>` is the event's own page: the same audience as `/join`, and it reads only what
+    // the two public event reads below already serve to anyone holding the identifier. One segment exactly,
+    // so it is never a prefix into anything else. `/web/events/<id>/photos` is the event page's own read
+    // (`routes/web.ts`): a browser surface at the root, authorized by event-id possession because a browser
+    // cannot attest (decision record `changes/separate-event-page-from-device-api`, D1). Exact shape,
+    // GET/HEAD only, never a prefix — any other method on it, and any deeper path, stays gated.
     const publicGet = path === "/" || path === "/join" || /^\/join\/[^/]+$/.test(path) ||
       WEB_PHOTOS_PATH.test(path) ||
       path === "/health" ||
@@ -421,19 +414,18 @@ export function createApp(
       path.startsWith("/_astro/");
     // The DEVICE API's ungated operations are not listed here: `openapi.yaml` declares each operation's `security`,
     // and `isUngatedOperation` reads it — the `/attest/…` token issuers (open: they issue the token they cannot
-    // require), the download redirect (open), and the two event READS the no-app download page once fetched
-    // (optional, legacy — `PENDING_CLEANUPS.md`, "Anonymous event reads"): the event
-    // metadata `/events/<id>` and the photo union `/events/<id>/files`. These are authorized by
-    // eventId-possession alone — the eventId IS the read capability — so a browser that holds no attestation
-    // can fetch them. This narrows the gate's READ posture (attestation never proved who may read whose
-    // photos, and the presigned bytes it fronts were always ungated); it does NOT open any WRITE. The match
-    // is GET/HEAD-only and shape-anchored to exactly these two paths, so every mutating `/events/<id>/…`
-    // method (device manifest, leave, notify), `POST /events`, and — landing on the SAME path shape as
-    // the read below, which makes it the closest call here — `PATCH /events/<id>` (the rename)
-    // all stay gated. The method check is the ONLY thing separating the rename from the
-    // ungated read; `attest.test.ts` pins both directions. Decision record:
-    // `changes/web-event-download`. This is an accepted, eyes-open widening: a leaked eventId becomes a
-    // perpetual read grant (no per-event opt-in, no rate limit).
+    // require), the download redirect (open), and the two event READS that older app builds send without a
+    // token (optional, legacy — `PENDING_CLEANUPS.md`, "Anonymous event reads"): the event metadata
+    // `/events/<id>` and the photo union `/events/<id>/files`. These are authorized by eventId-possession
+    // alone — the eventId IS the read capability — so a caller that sends no token can fetch them. This
+    // narrows the gate's READ posture (attestation never proved who may read whose photos, and the presigned
+    // bytes it fronts were always ungated); it does NOT open any WRITE. The match is GET/HEAD-only and
+    // shape-anchored to exactly these two paths, so every mutating `/events/<id>/…` method (device manifest,
+    // leave), `POST /events`, and — landing on the SAME path shape as the read below, which makes it the
+    // closest call here — `PATCH /events/<id>` (the rename) all stay gated. The method check is the ONLY
+    // thing separating the rename from the ungated read; `attest.test.ts` pins both directions. Decision
+    // record: `changes/web-event-download`. This is an accepted, eyes-open widening: a leaked eventId becomes
+    // a perpetual read grant (no per-event opt-in, no rate limit).
     if (
       method === "OPTIONS" ||
       ((method === "GET" || method === "HEAD") && publicGet) ||
@@ -446,10 +438,7 @@ export function createApp(
     const token = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length).trim() : "";
 
     // A valid device token is the ONLY credential this backend accepts. There is no admin key, master
-    // key, or route-scoped bypass: the former notify-only ADMIN_NOTIFY_KEY existed solely so the
-    // out-of-edge sweep could announce an expiring event before deleting it, and that announcement is
-    // gone — so the credential is retired rather than left standing as
-    // an authorization path with no caller.
+    // key, or route-scoped bypass.
     const tokenDeviceId = token ? await verifyToken(config, token, now()) : null;
     if (!tokenDeviceId) {
       return c.text("unattested", 401);
@@ -475,8 +464,8 @@ export function createApp(
   // routes above stay at the ROOT.
   //
   // The gate (`app.use("*")`) runs for the mount (verified: Hono runs parent middleware for mounted
-  // sub-apps) and normalizes the `/api/vN` prefix. v1 is retired (answered `426` above, never routed), so there is
-  // one mount today; a further version is one more.
+  // sub-apps) and normalizes the `/api/vN` prefix. Only v2 is mounted (any other version is answered `404`,
+  // or `401` without a token); a further version is one more.
   const v2 = new Hono();
   registerRoutes(
     v2,

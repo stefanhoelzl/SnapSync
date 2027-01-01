@@ -1,7 +1,7 @@
 // The INCREMENTAL union read and the DOWNLOAD REDIRECT (decision record `changes/incremental-union`,
 // D1–D5; capability `privacy-security`): `/files`' additive parameters (`urls=false`, `cursor`), the
-// position header, the optional token and the `fetch` row each read leaves, and the stable per-resource
-// address that answers `302` to a presign. What the log records for a gain or a removal is
+// position header, the optional token and the record each read leaves in the request log, and the stable
+// per-resource address that answers `302` to a presign. What the union log records for a gain is
 // `union-log.test.ts`'s.
 //
 // Paths are literal per version, like every version test file.

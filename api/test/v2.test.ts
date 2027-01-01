@@ -87,7 +87,7 @@ async function memberStore() {
   return db;
 }
 
-/** Join, then publish — the v2 order, since a manifest no longer enrolls anyone. */
+/** Join, then publish — the v2 order, since a manifest enrolls nobody. */
 async function joinAndPublish(
   db: Awaited<ReturnType<typeof storeWithEvent>>,
   assets: { assetId: string; creationDate: string; resources: Record<string, unknown>[] }[],
@@ -188,7 +188,7 @@ Deno.test("v1 is gone → no path is routed, nothing is touched", async () => {
 Deno.test("closed table → a path no v2 router serves is 404", async () => {
   const db = await storeWithEvent();
   const app = v2({ config: CONFIG, db, fetch: recorder().fetchImpl });
-  // `notify` was v1's alone, and went with it.
+  // There is no notify route: a wake is an effect of a write.
   assertEquals((await app.request(`/api/v2/events/${E}/notify`, { method: "POST" })).status, 404);
   db.close();
 });
@@ -306,8 +306,8 @@ Deno.test("byte PUT → a missing or empty filename → 400 on both routes, and 
 });
 
 Deno.test("byte PUT → a filename needing no path-safety check: separators never reach the key", async () => {
-  // The value travels in the QUERY, so it cannot traverse the storage path — the v1 rule is not relaxed
-  // but made unnecessary. It is metadata: it shapes only the extension and the stored capture name.
+  // The value travels in the QUERY, so it cannot traverse the storage path. It is metadata: it shapes only
+  // the extension and the stored capture name.
   const db = await memberStore();
   const { calls, fetchImpl } = recorder();
   const res = await v2({ config: CONFIG, db, fetch: fetchImpl }).request(
@@ -341,9 +341,8 @@ Deno.test("byte PUT → a re-upload with a different filename updates metadata, 
 });
 
 Deno.test("byte PUT → a database failure FAILS the request (nothing repairs it under v2)", async () => {
-  // The inverse of v1, and deliberately: v1's manifest publish re-creates a missing row, which is what
-  // makes swallowing the failure safe there. v2's manifest writes no resource row, so a swallowed failure
-  // would leave stored bytes the backend never learns about, and the device would never re-upload them.
+  // The manifest publish writes no resource row, so a swallowed failure would leave stored bytes the backend
+  // never learns about, and the device would never re-upload them.
   const broken = {
     execute: () => Promise.reject(new Error("store down")),
     batch: () => Promise.reject(new Error("store down")),
@@ -534,7 +533,7 @@ Deno.test("manifest → an omitted asset is RETRACTED, not merged", async () => 
 });
 
 Deno.test("manifest → does not reactivate a departed membership", async () => {
-  // Only join and leave write membership state under v2. In v1, publishing WAS enrolling.
+  // Only a join brings a departed member back.
   const db = await storeWithEvent();
   const app = v2({ config: CONFIG, db, fetch: recorder().fetchImpl });
   await app.request(JOIN_PATH, { method: "PUT" });
@@ -727,8 +726,8 @@ Deno.test("union → an asset is served only when every DECLARED role has arrive
 });
 
 Deno.test("union → an EXTRA held role does not make an asset incomplete (count equality would)", async () => {
-  // THE case set-inclusion exists for. `resources` is device-scoped and `roles` is event-scoped, so a
-  // device may hold a role this event does not declare. Comparing COUNTS would read 2 ≠ 1 and drop the
+  // THE case set-inclusion exists for. `roles` is what the manifest declares and `resources` is what arrived,
+  // so a device may hold a role this event does not declare. Comparing COUNTS would read 2 ≠ 1 and drop the
   // asset from an event it belongs in; comparing SETS asks the right question — is every DECLARED role
   // present — and serves it.
   const db = await storeWithEvent();
@@ -784,8 +783,7 @@ Deno.test("union → a resource declared but never uploaded does not silently sh
 // `receiving-photos`). Under a manifest that declares INTENT most publishes name assets whose
 // bytes have not arrived, so the byte route carries the announcement and the manifest route fires only
 // for the widening case. These tests read the recorder's APNs calls, because a fan-out that stopped
-// happening is invisible in a status code — the reason the previous version of the first test below
-// still passed while exercising nothing.
+// happening is invisible in a status code.
 
 /**
  * A second member holding a registered push token, over a config whose ES256 key really signs — see
@@ -949,8 +947,8 @@ Deno.test("fan-out → a retraction wakes nobody, and a widening that re-admits 
 
 Deno.test("fan-out → a completed-only manifest behaves as it did before intent", async () => {
   // The compatibility property the backend half rests on: a device that still publishes only what it has
-  // uploaded declares nothing whose bytes are absent, so the conditional publish rule fires exactly where
-  // the unconditional one used to.
+  // uploaded declares nothing whose bytes are absent, so the conditional publish rule fires exactly where an
+  // unconditional one would.
   const db = await storeWithEvent();
   const { app, pushed } = await withRecipient(db);
   await app.request(BYTE_PATH, { method: "PUT", body: "x" });

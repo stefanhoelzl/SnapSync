@@ -2,8 +2,7 @@
 // (`docs/deployment.md`).
 //
 // Both middlewares need to know which version a request is for, and Hono does NOT strip a mount's prefix
-// from its path accessors — so the resolution lives here, once. It used to be a regex literal inside the
-// auth gate; a second copy in the version gate is exactly the kind of duplication that drifts silently,
+// from its path accessors — so the resolution lives here, once. A copy in each gate would drift silently,
 // because nothing fails when two copies disagree about what counts as a version prefix — a request simply
 // gets gated by one and not the other.
 
@@ -46,8 +45,7 @@ export function splitVersion(pathname: string): { version: ApiVersion | null; pa
  *
  * NOT a string comparison, and the difference is not academic: `"0.10" < "0.9"` lexicographically, so a
  * string compare admits builds the gate exists to refuse and refuses builds it exists to admit — silently,
- * and only from the tenth release onward. This codebase already carries one bug of that family, recorded
- * in `db.ts`: `…+00:00` sorts before `…Z` for the same instant.
+ * and only from the tenth release onward.
  */
 export function compareVersions(a: string, b: string): number {
   const parts = (v: string): number[] | null => {

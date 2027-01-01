@@ -24,8 +24,7 @@ interface Props {
 }
 // The canonical origin comes from the RESOLVED DEPLOYMENT (`docs/deployment.md`), the
 // same value the backend serves its AASA for and the app bakes as its upload host — so the site cannot
-// advertise a host the rest of the system has moved off. It used to be a literal here, and in join.astro,
-// and neither was checked by anything. The rendering is generated, never committed: run
+// advertise a host the rest of the system has moved off. The rendering is generated, never committed: run
 // `python3 scripts/resolve-deployment.py <deployment>` before building.
 const ORIGIN = `https://${deployment.domain}`;
 
@@ -40,8 +39,7 @@ const {
 // invariant holds). Two derived sizes from the one committed source of truth (Icon-1024.png): a 192px
 // webp drives the on-page .brandmark (rendered ≤96px, so 2× for retina) via the --appicon CSS var set on
 // <body>; a 64px png is the browser-tab favicon (a raster tab icon is wanted, and png is accepted where
-// a webp favicon is not). The port had replaced the brandmark with a flat green gradient and dropped the
-// favicon entirely — this restores both.
+// a webp favicon is not).
 const brandmark = await getImage({ src: appIcon, width: 192, height: 192, format: "webp" });
 const favicon = await getImage({ src: appIcon, width: 64, height: 64, format: "png" });
 // The link preview's image (`og:image`): the app icon, never anything per-event — on the event page a photo

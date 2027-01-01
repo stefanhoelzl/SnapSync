@@ -9,8 +9,8 @@
 // cropped. Imported, so it is emitted same-origin under _astro/ (the self-containment invariant).
 //
 // On /join the island rewrites this link's href to carry the invite as the install referrer — only the one inside
-// the event view, only for a valid invite (`playHrefFor`, `src/lib/invite.ts`). The markup itself never carries one: the page
-// is byte-identical for every event. target=_blank for the same reason as the App Store button's.
+// the event view, only for a valid invite (`playHrefFor`, `src/lib/invite.ts`). The markup itself never carries one:
+// the build emits one page for every event. target=_blank for the same reason as the App Store button's.
 import badge from "../assets/google-play-badge.png";
 import deployment from "../deployment.json";
 ---

@@ -2,8 +2,8 @@
 //
 // Source: veehaitch/devicecheck-appattest (Apache-2.0), src/test/resources/ios-14.4.yaml — the fixture
 // set the Go/Kotlin/Rust App Attest libraries all verify against. Kept as a TS module rather than a JSON
-// file on purpose: `deno test` runs WITHOUT filesystem permissions (and CI invokes it bare), so a fixture
-// that had to be read from disk would pass locally and fail in CI.
+// file on purpose: an import needs no filesystem permission, so the fixture loads however `deno test` is
+// invoked.
 //
 // Its leaf certificate expired long ago, so the certificate chain must be verified AT `timestamp` — which
 // is exactly why `verifyAttestation` takes the verification instant as a parameter.

@@ -4,32 +4,29 @@
 // sweep beside it.
 //
 // WHY IT EXISTS. `POST /code` + `POST /publish` succeed whether or not the deployed bundle can BOOT, so a
-// green deploy step is not evidence that the script serves. That is how the previous runtime stayed
-// fail-closed for two weeks with CI green throughout. The `migrate-runtime-to-bunny` record declined a
-// probe CONDITIONALLY — config in source made that failure class impossible, so prevention replaced
-// detection — and wrote the trigger down: "Anything that reintroduces platform-side required config
-// reintroduces the silent-corpse failure with nothing watching." Deployment-resolved config plus the
-// database credentials landing next reintroduce exactly that, so the condition has fired.
+// green deploy step is not evidence that the script serves. That is how the script once stayed fail-closed
+// for two weeks with CI green throughout. Its secrets are platform-side required config, so a missing one
+// boots nothing and, without this, nothing notices.
 //
 // WHAT GREEN PROVES: the script booted (module top-level ran, `readConfig` did not throw), THIS bundle is
 // the one answering, it is the publish of that commit the caller asked for (a migrating deploy publishes
 // the same commit twice — see `expectMaintenance`), both dependencies are reachable, and the whole
 // device-facing chain — DNS, certificate, pull zone, script — is intact.
 // WHAT IT DOES NOT PROVE: that any configured value is CORRECT beyond being addressable. `BUNNY_STORAGE_ZONE`
-// naming a zone that does not exist is now covered — that was the half of the 2026-07 outage nothing
-// watched — but a value that is present, wrong, and still resolves boots and probes green.
+// naming a zone that does not exist is covered (the 2026-07 outage), but a value that is present, wrong, and
+// still resolves boots and probes green.
 //
 // WHAT IT CANNOT SEE AT ALL: the other ~118 points of presence. This polls ONE hostname, which resolves to
 // ONE PoP, and no propagation contract is published (the vendor's own statements range from seconds to
 // minutes). So a green probe before a migration means "very likely every PoP is serving the maintenance
 // bundle", never "certainly". That residual is stated in `docs/deployment.md` rather than implied here.
 //
-// WHY THERE IS NO ROLLBACK. Bunny does support re-publishing a previous release — but MEASURED (run
-// 32748912239), the script-scoped deploy key returns 401 on both `GET /compute/script/<id>/releases` and
-// `GET /compute/script/<id>`. `DeploymentKey` reaches `/code` and `/publish` and nothing else; rollback
-// needs the ACCOUNT key, which owns every user's photos and our DNS and which CI is forbidden to hold.
-// The same 401 is why the probe cannot discover the script's own hostname either. Expiry trigger:
-// re-measure if bunny issues compute-scoped subuser keys.
+// WHY A ROLLBACK REPUBLISHES OUR OWN ARCHIVED BUNDLE. Bunny does support re-publishing a previous release —
+// but MEASURED (run 32748912239), the script-scoped deploy key returns 401 on both `GET
+// /compute/script/<id>/releases` and `GET /compute/script/<id>`. `DeploymentKey` reaches `/code` and
+// `/publish` and nothing else; that needs the ACCOUNT key, which owns every user's photos and our DNS and
+// which CI is forbidden to hold. The same 401 is why the probe cannot discover the script's own hostname
+// either. Expiry trigger: re-measure if bunny issues compute-scoped subuser keys.
 //
 // The decision table below is pure and injected-fetch driven, so `probe.test.ts` covers every cell with
 // NO `--allow-net` — the absence that guarantees no test reaches a real host.
@@ -50,9 +47,8 @@ export type Cause =
 /** Causes time can fix. Everything else fails at once: retrying a terminal cause only hides it. */
 const RETRYABLE: ReadonlySet<Cause> = new Set<Cause>([
   "unreachable",
-  // `server-error` now covers a dependency the health route could not reach, which used to be its own
-  // `store-unreachable` cell. It stays retryable for the same reason that one was: a store or a zone that
-  // does not answer at this instant may simply be waking.
+  // `server-error` covers a dependency the health route could not reach. It is retryable: a store or a zone
+  // that does not answer at this instant may simply be waking.
   "server-error",
   "not-found",
   "stale-sha",
@@ -117,10 +113,8 @@ export function classify(
   // This IS the commit we deployed — but a migrating deploy publishes that commit TWICE, so identity is
   // no longer enough. Ask which of the two is answering (`docs/deployment.md`).
   //
-  // The store and the zone need no cell here any more: the health route reaches both itself and answers a
-  // non-success status when either is unreachable, which lands in `server-error` above. That collapse is
-  // safe because only ONE condition remains and it is retryable — the terminal one (foreign keys off) was
-  // removed with the assertion behind it (`docs/architecture.md`).
+  // The store and the zone need no cell here: the health route reaches both itself and answers a non-success
+  // status when either is unreachable, which lands in `server-error` above and is retryable.
   let field: unknown;
   try {
     field = (JSON.parse(body) as { maintenance?: unknown }).maintenance;

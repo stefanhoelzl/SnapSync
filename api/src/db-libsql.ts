@@ -14,8 +14,7 @@ import type { Db, Row, Statement } from "./db.ts";
 
 /**
  * Build the deployed `Db`. Constructing the client performs no I/O, so a bad URL surfaces on the first
- * statement — which the boot probe issues before the deploy is called green (capability
- * `docs/deployment.md`).
+ * statement — which the boot probe issues before the deploy is called green (`docs/deployment.md`).
  */
 export function libsqlDb(url: string, authToken: string): Db {
   // No `PRAGMA foreign_keys = ON` here, unlike `dev/db-sqlite.ts`: measured on the deployed

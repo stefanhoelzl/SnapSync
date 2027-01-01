@@ -1,9 +1,8 @@
 // THE SCHEMA GATES (`docs/architecture.md`).
 //
 // Two things live here. First, THE VERIFY PROPERTY: the committed `api/schema.sql` is exactly what
-// replaying `api/migrations/*.sql` produces. That pair used to be two HAND-WRITTEN forms kept honest by a
-// test; the created form is now generated from the ordered one, so they cannot disagree — this asserts the
-// committed copy is current, which is the only way they now can.
+// replaying `api/migrations/*.sql` produces. The snapshot is generated from the migrations, so the two can
+// disagree in one way only: a committed copy that is not current, which this asserts against.
 //
 // Second, THE AUTHORING GATES, which catch the mistakes that are invisible in a migration's diff:
 //
@@ -42,8 +41,9 @@
 // fails with "table already exists" instead of the message it was written to deliver.
 //
 // ⚠️ THE MESSAGE NAMES A QUERY, NOT A COUNT. `RAISE(ABORT, …)` takes a string LITERAL — SQL cannot
-// interpolate the number of offending rows into it. `database` requires a refusal to name what would
-// satisfy it, so the message hands the operator the query that lists them instead.
+// interpolate the number of offending rows into it. A refusal must name what would satisfy it
+// (`docs/deployment.md`, "Schema migrations and their safety rules"), so the message hands the operator the
+// query that lists them instead.
 //
 // ⚠️ IT MUST PRECEDE THE REBUILD. Placed after, it inspects the store the migration already produced and
 // passes trivially.

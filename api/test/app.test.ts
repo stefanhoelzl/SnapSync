@@ -231,8 +231,8 @@ Deno.test("health → the window field appears only when the window is OPEN", as
 });
 
 Deno.test("health → it reaches BOTH dependencies, not just the store", async () => {
-  // The storage call is the new coverage: a BUNNY_STORAGE_ZONE that is present but names a zone that
-  // does not exist used to boot and probe green.
+  // The storage call is what catches a wrong zone: a BUNNY_STORAGE_ZONE that is present but names a zone that
+  // does not exist would otherwise boot and probe green.
   const db = await store();
   const { calls, fetchImpl } = recorder();
   await createRealApp({ config: CONFIG, db, fetch: fetchImpl }).request("/health");

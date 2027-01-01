@@ -6,7 +6,7 @@
 // (a `404` meaning "absent", the `BunnyEntry` field set, a byte-exact filename round trip).
 //
 // WHAT THIS PROVES, AND WHAT IT DOES NOT. It proves the shim agrees with the same assumptions about bunny
-// that the mocks in `test/app.test.ts` encode, so a failure in the local device loop means YOUR change
+// that the mocks in `test/support/harness.ts` encode, so a failure in the local device loop means YOUR change
 // broke rather than the rig. It does NOT prove either matches bunny — nothing in this repo does, beyond the
 // directory-listing behaviour measured in `listDir`'s doc. Recorded here rather than implied.
 
@@ -61,8 +61,7 @@ Deno.test("round trip: PUT then LIST then GET then DELETE", async () => {
     assertEquals(entries![0].ObjectName, "IMG_0001.HEIC");
     assertEquals(entries![0].IsDirectory, false);
     assertEquals(entries![0].Length, "photo-bytes".length);
-    // `LastChanged` is the last-write-wins tiebreak and the sweep's upload-time floor; both parse it
-    // with `Date.parse`, so an unparseable value would silently degrade to epoch 0.
+    // `LastChanged` is an instant, as bunny sends one.
     assert(!Number.isNaN(Date.parse(entries![0].LastChanged)));
 
     assertEquals(await readObjectText(f, CONFIG, key), "photo-bytes");
@@ -102,8 +101,7 @@ Deno.test("a directory emptied by deletes lists as an empty array", async () => 
 
 Deno.test("a percent-encoded filename round-trips byte-exact", async () => {
   await withStore(async (f) => {
-    // The upload route stores `encodeURIComponent(filename)`, and `decodeObjectName` decodes it back —
-    // so the stored object name IS the encoded form and the shim must not decode on the way in.
+    // The stored object name is the raw path segment, so the shim must not decode on the way in.
     const filename = "a b+c&d.HEIC";
     await putObject(
       f,
@@ -121,7 +119,7 @@ Deno.test("a percent-encoded filename round-trips byte-exact", async () => {
 Deno.test("deleting an absent object succeeds (cascades stay re-runnable)", async () => {
   await withStore(async (f) => {
     // `deleteObject` treats bunny's 404 as success; this asserts the shim produces that 404 rather than
-    // some other status that would throw and abort a leave/sweep cascade midway.
+    // some other status that would throw and abort a deletion midway.
     await deleteObject(f, CONFIG, `files/devices/${D}/never-existed.jpg`);
   });
 });

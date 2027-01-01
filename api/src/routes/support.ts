@@ -1,7 +1,7 @@
 // What every route of the device API shares (`docs/architecture.md`): the device binding, the path and body
 // readers, the faithful-outcome refusals, the event gate, the streaming byte PUT and the presigned download
-// URL. Each helper keeps the status and body text its routes answered with before it existed — a route's
-// wire answer is its contract, and a shared helper must not move it.
+// URL. A route's wire answer is its contract, so a change to a helper's status or body text changes every
+// route that uses it.
 //
 // NO HELPER SEES THE REQUEST'S CONTEXT (decision record `changes/api-request-log`, D2). A handler reads what a
 // helper needs — a path parameter, the token's device, the declared version, the body — and passes it as a
@@ -70,8 +70,8 @@ export function actsFor(tokenDeviceId: string | undefined, deviceId: string): bo
 
 /**
  * Refuse a request naming a device its token was not minted for. `403`, not `401`: the credential is valid
- * and is NOT the problem — a `401` from a gated route makes the shipped client drop its token and re-attest
- * (`withCredentialInterceptor`), which would loop forever without changing the answer.
+ * and is NOT the problem — a `401` from a gated route makes the shipped client drop its token and re-attest,
+ * which would loop forever without changing the answer.
  */
 export function notThisDevice(): never {
   refuse(403, "not this device");
@@ -145,8 +145,8 @@ function watchedBody(body: ReadableStream<Uint8Array> | null) {
   return watch;
 }
 
-// 7 days — the S3 presign maximum. The device re-presigns (re-reads the union) on every foreground well
-// within this window, so a queued background download that outlives one URL self-heals with a fresh one.
+// 7 days — the S3 presign maximum. An iOS background session resumes a download from the redirect's target
+// and never asks the redirect again, so the link must outlive a queued transfer.
 export const PRESIGN_EXPIRY_SECONDS = 604800;
 
 // 1 hour — the EVENT PAGE's links (`/web/events/<id>/photos`, decision record
@@ -159,7 +159,7 @@ export const WEB_PRESIGN_EXPIRY_SECONDS = 3600;
 // The listing routes' cache header. All three directives are deliberate: the Edge Script is fronted by a
 // bunny CDN pull zone, and bunny documents `no-cache` — NOT `no-store` — as the origin directive that
 // suppresses its cache. `no-store` alone would rest the listings' cacheability on undocumented behavior,
-// and a cached listing serves stale, expiring presigned URLs.
+// and a cached listing would hide every photo that arrived since.
 export const NO_CACHE = "no-store, no-cache, max-age=0";
 
 /**
@@ -211,9 +211,8 @@ export async function streamPut(
  * key segment percent-encoded (deviceId is a UUID → identity), `X-Amz-Expires` 7 days unless
  * [expirySeconds] says otherwise. The zone name is
  * the S3 Access Key ID and `accessKey` the secret. The device fetches this URL DIRECTLY from bunny's S3
- * endpoint with no credential — the query signature is the sole authorization. A fresh URL is minted on
- * every listing response, so each read yields one valid for a further 7 days. Both list routes use this
- * single builder, so per-device list and union agree by construction.
+ * endpoint with no credential — the query signature is the sole authorization. Minted once per download
+ * started (the download redirect) and per photo of the event page's read, both through this one builder.
  */
 export async function presignDownloadUrl(
   aws: AwsClient,
@@ -260,23 +259,21 @@ export function downloadPath(
 
 // ── THE EVENT-LIMITS GATE ───────────────────────────────────────────
 //
-// Every event-scoped route resolves its event through `gateEvent` below: one row read. The lifecycle
-// is BINARY — an event exists, or the sweep has deleted it. `endsAt` is NOT
-// consulted: it bounds only which captures may be UPLOADED, and closes nothing. In particular JOINING
-// IS NEVER CLOSED BY TIME, because a guest who scans days late still holds in-window captures that
-// belong in the event. There is no on-touch reap: deleting is the nightly sweep's alone,
-// including for an event already past its derived delete-by.
+// Every event-scoped route resolves its event through `gateEvent` below: one row read. An event is there,
+// completed (its row kept until the deadline), or deleted by the sweep. `endsAt` is NOT consulted: it bounds
+// only which captures may be UPLOADED, and closes nothing. In particular JOINING IS NEVER CLOSED BY TIME,
+// because a guest who scans days late still holds in-window captures that belong in the event. There is no
+// on-touch reap: deleting is the nightly sweep's alone, including for an event already past its derived
+// delete-by.
 
 /**
  * Resolve an event for a route: ONE row read (`docs/architecture.md`). An event exists exactly when its
- * row does, so `absent` now means precisely "never created, or the sweep deleted it" — the INCOMPLETE
- * case the marker era had to carry is unstateable, because `startsAt`, `endsAt`, `capacity` and
- * `lifetimeSeconds` are `NOT NULL` columns.
+ * row does, so `absent` means precisely "never created, or the sweep deleted it".
  *
  * Returns the row; refused `404 event not found` when absent, and on a store failure `502` (recorded as
  * `<route>: event read failed for <id>`), so the route never mistakes a transient fault for absence. That
- * distinction is load-bearing beyond this file: a `404` here is a SEALED deletion, and
- * the sweep's two-witness teardown acts on it.
+ * distinction is load-bearing beyond this file: past the membership's own deadline, the app takes a `404` as
+ * the event's deletion.
  */
 export async function gateEvent(db: Db, eventId: string, route: string): Promise<EventRow> {
   const event = await tryUpstream(
@@ -360,15 +357,13 @@ const FANOUT_TIMEOUT_MS = 4000;
 export const FANOUT_MAX_RECIPIENTS = 40;
 
 /**
- * The fan-out: wake the event's other PRESENT members (`sharing` or `settled`) so they read the union — after a
- * publish or a byte that made something fetchable (`gain`), and after the publish or leave that closed the event
- * (`close`, which carries no union position).
+ * The fan-out: wake the event's other PRESENT members (`sharing` or `settled`) so they read the union — after
+ * a publish or a byte that made something fetchable.
  *
  * BEST-EFFORT inside a faithful write. The caller's response is its transaction's outcome and is never
- * changed by a push that failed, was skipped for a member with no token, or timed out — the same split
- * the byte route already draws for its database write. A failed notification costs one member a delayed
- * download, which the next foreground read repairs; failing the publish would cost the manifest itself,
- * and the device's skip-if-unchanged would then not retry it.
+ * changed by a push that failed, was skipped for a member with no token, or timed out. A failed notification
+ * costs one member a delayed download, which the next foreground read repairs; failing the publish would cost
+ * the manifest itself, and the device's skip-if-unchanged would then not retry it.
  *
  * BOUNDED in time, because a bounded recipient count does not bound a stalled socket. The publish runs synchronously
  * inside the device's own upload cycle under an OS deadline, so a hung APNs connection here would make
@@ -385,7 +380,7 @@ export async function notifyMembers(
     if (tokens.length === 0) return { recipients: 0, pushed: 0, unsent: "", errors };
     // A wake for a gain names the union position it announces (decision record
     // `changes/incremental-union`, D6), read AFTER the commit: the event's last gain, at or past the one
-    // this caller logged. A failed read sends the wake without one, which the device reads as before.
+    // this caller logged. A failed read sends the wake without one, which the device answers with a read.
     let seq: number | undefined;
     try {
       seq = await unionPosition(db, eventId);
@@ -434,12 +429,12 @@ export function recordNotify(
 }
 
 /**
- * The `closedAt` an event read serves (decision record `changes/back-dated-events`, D5). Events no longer close;
- * the field survives for the builds that predate open-until dates, which treat a non-null value as "closed" and
- * leave once they hold everything. So it is the stored stamp where there is one — an event closed before events
- * stopped closing, or a completed one — and otherwise the open-until date once it has passed and everyone still
- * in the event has shared everything ([sharedByEveryone]): exactly when such a build can leave without missing a
- * photo still on its way. `null` before that, and again if a late guest joins.
+ * The `closedAt` an event read serves (decision record `changes/back-dated-events`, D5). Events do not close;
+ * the field is for the builds that predate open-until dates, which treat a non-null value as "closed" and
+ * leave once they hold everything. So it is the stored stamp where there is one — an event closed before
+ * events stopped closing, or a completed one — and otherwise the open-until date once it has passed and
+ * everyone still in the event has shared everything ([sharedByEveryone]): exactly when such a build can leave
+ * without missing a photo still on its way. `null` before that, and again if a late guest joins.
  * `PENDING_CLEANUPS.md`, "Derived closedAt".
  */
 export async function closedForOldBuilds(

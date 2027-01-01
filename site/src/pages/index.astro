@@ -45,10 +45,10 @@ const screens = [
     title: shotCopy.headlines.in_sync,
   },
 ];
-// One <picture> per screenshot, exactly as the original landing page did: the browser serves ONE image
-// per the prefers-color-scheme media query — never a CSS display toggle, which lost the specificity fight
-// with `.shots img{display:block}` and rendered both themes at once. The light capture is the <img>
-// fallback (astro:assets-optimized); the dark one is a same-origin <source> (getImage → _astro/…webp).
+// One <picture> per screenshot: the browser serves ONE image per the prefers-color-scheme media query — never a CSS
+// display toggle, which loses the specificity fight with `.shots img{display:block}` and renders both themes at once.
+// The light capture is the <img> fallback (astro:assets-optimized); the dark one is a same-origin <source> (getImage
+// → _astro/…webp).
 const shots = await Promise.all(
   screens.map(async (s) => ({
     ...s,

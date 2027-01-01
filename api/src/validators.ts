@@ -26,8 +26,8 @@ export function canonicalPlusSeconds(canonical: string, seconds: number): string
 /**
  * Render an epoch-ms instant in the canonical shape, rounding DOWN to the second — the ONE time shape on the
  * wire (`openapi.yaml`, `Timestamp`): every instant the backend mints and serves (`createdAt`, `closedAt`,
- * `completedAt`, `deletesAt`) is rendered here. Rounding down rather than to nearest keeps a served deadline at
- * or before the real one — an early self-leave is recoverable by re-scanning, a late one is a phantom.
+ * `completedAt`, `deletesAt`) is rendered here. Rounding down rather than to nearest keeps a served deadline
+ * at or before the real one, so the app never promises a date past the deletion.
  */
 export function canonicalFromMs(ms: number): string {
   return new Date(Math.floor(ms / 1000) * 1000).toISOString().replace(".000Z", "Z");

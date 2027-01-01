@@ -2,11 +2,9 @@
 // GENERATE THE SCHEMA SNAPSHOT (`docs/architecture.md`): replay every migration into an empty store, dump
 // what SQLite says the schema is, and write it to `api/schema.sql`.
 //
-// WHY GENERATED RATHER THAN WRITTEN. This file replaces a hand-maintained `SCHEMA` constant that stated
-// the same shape a second time. Two hand-written forms can disagree, and the only thing standing between
-// them was a test asserting they did not; deriving one from the other removes the possibility instead of
-// policing it. It also needs no SQL parser — SQLite does the parsing, and `sqlite_master` reports what it
-// actually built, comments and all.
+// WHY GENERATED RATHER THAN WRITTEN. Two hand-written forms of one shape can disagree; deriving one from the
+// other removes the possibility instead of policing it. It also needs no SQL parser — SQLite does the
+// parsing, and `sqlite_master` reports what it actually built, comments and all.
 //
 // WHAT THE SNAPSHOT IS FOR. Two readers:
 //   1. a HUMAN, reviewing a migration — the diff shows what the migration did to the schema, including
@@ -39,8 +37,7 @@ const HEADER =
 -- Nothing applies this file; to build a store, replay the migrations.
 --
 -- Do NOT confuse it with \`api/migrations/0001_baseline.sql\`, which is a FROZEN INPUT: that file is
--- checksummed and never changes, this one moves with every migration. On the day they were introduced
--- the two were near-identical text, which is why both say which they are.
+-- checksummed and never changes, this one moves with every migration.
 --
 -- ⚠️ A DELETION IN THIS FILE'S DIFF IS THE POINT. A rebuild drops the table's indexes and its table
 -- options with it, and a migration that forgets to restore them says nothing about it — the absence IS

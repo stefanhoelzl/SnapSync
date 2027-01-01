@@ -2,11 +2,11 @@
 // against (`docs/architecture.md`). Dev infrastructure: `main.ts` never imports `src/dev/`, and
 // `deno bundle` roots the deployed bundle at `main.ts`, so none of this can ship.
 //
-// WHY A REAL SQLITE RATHER THAN A FAKE. Every invariant this change moves into the database — the
-// two-level cascade, the atomic publish, the conditional enrollment, `uploaded`'s monotonicity — is a
-// property of SQL, not of our code. A hand-written in-memory double would assert our understanding of
-// those statements rather than their behaviour, which is precisely the thing worth testing. `node:sqlite`
-// is in-process: no network (the test task deliberately withholds `--allow-net`), no FFI flag, no server.
+// WHY A REAL SQLITE RATHER THAN A FAKE. Every invariant the database holds — the two-level cascade, the
+// atomic publish, the conditional enrollment, the received position's monotonicity — is a property of SQL,
+// not of our code. A hand-written in-memory double would assert our understanding of those statements rather
+// than their behaviour, which is precisely the thing worth testing. `node:sqlite` is in-process: no network
+// (the test task deliberately withholds `--allow-net`), no FFI flag, no server.
 //
 // It is NOT the deployed engine, so it settles semantics and not platform behaviour: whether bunny
 // Database enforces foreign keys by default, accepts `STRICT`, or holds a batch atomic are questions only

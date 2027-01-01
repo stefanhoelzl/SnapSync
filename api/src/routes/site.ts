@@ -2,10 +2,9 @@
 // `site/` prefix, the two link-association documents, and the deploy's boot probe. Never under `/api/vN`,
 // and never gated by the maintenance window.
 
-// The browser-facing pages (the landing page at `/` and the event page at `/join`) are
-// no longer embedded here — they are built by the `site/` Astro module and served by proxying the storage
-// `site/` prefix (see `serveSiteObject` + the `/`, `/join`, and `/_astro/*` routes
-// below). The `shots` pipeline that inlined the landing screenshots is gone with them.
+// The browser-facing pages (the landing page at `/` and the event page at `/join`) are built by the `site/`
+// Astro module and served by proxying the storage `site/` prefix (see `serveSiteObject` + the `/`, `/join`,
+// and `/_astro/*` routes below).
 
 import { Hono } from "hono";
 import type { Config } from "../config.ts";
@@ -18,8 +17,8 @@ import { canonicalFromMs, validateUUID } from "../validators.ts";
 import { eventFilling, fill, type Filling, invalidFilling, pendingFilling } from "./event-page.ts";
 
 // PUBLIC and static — the deliberate inverse of the listings' NO_CACHE. A `public` directive lets the
-// bunny pull zone serve it from the edge, keeping the Edge Script off the request hot path. Still used by
-// the AASA and (until Phase 2) the `/join` page.
+// bunny pull zone serve it from the edge, keeping the Edge Script off the request hot path. Used by the AASA
+// and the asset links.
 const PUBLIC_CACHE = "public, max-age=300";
 
 // Cache policy for the proxied `site/` objects. HTML entry points are the
@@ -258,12 +257,12 @@ export function siteRoutes({ fetchImpl, config, db, now }: RouteDeps, buildSha: 
   );
 
   // The EVENT'S OWN PAGE: an invite of the path form, opened where
-  // no app claims it — or a fragment invite, which the constant page above moves here. Here the server DOES read the
-  // event: its name, dates, phase and member counts are rendered into the page, so a link preview and a browser
-  // running no script both see the event (`event-page.ts`).
+  // no app claims it — or a fragment invite, which the page above moves here. Here the server DOES read the
+  // event: its name, dates, phase and member counts are rendered into the page, so a link preview and a
+  // browser running no script both see the event (`event-page.ts`).
   //
   // An unknown or malformed identifier is `404`, a completed event (its photos deleted) `410` — both the invalid
-  // view, naming no event. A CLOSED event still has its photos until the sweep completes it, so it renders as
+  // view, naming no event. An ENDED event still has its photos until the sweep completes it, so it renders as
   // ended. A read failure is `502` and never the invalid view: a fault must not claim the link is dead.
   app.on(["GET", "HEAD"], "/join/:eventId", async (c) => {
     const eventId = c.req.param("eventId");
@@ -311,10 +310,9 @@ export function siteRoutes({ fetchImpl, config, db, now }: RouteDeps, buildSha: 
   // `POST /code` + `POST /publish` succeed whether or not the bundle can boot, and a bare `200` cannot
   // distinguish a new deployment from an old corpse still being served.
   //
-  // TOTAL BY CONSTRUCTION: it returns 200 or it did not run. `readConfig` is called at module top level in
-  // `main.ts`, OUTSIDE this app, so a configuration failure means the script never serves at all rather
-  // than that this route answers with an error — a `503` branch here would be dead code. Distinguishing
-  // causes is the probe's job, from the combination of status and body.
+  // A CONFIGURATION FAILURE NEVER REACHES IT: `readConfig` is called at module top level in `main.ts`,
+  // OUTSIDE this app, so a misconfigured script never serves at all rather than answering here with an error.
+  // Distinguishing causes is the probe's job, from the combination of status and body.
   //
   // `NO_CACHE` because the pull zone must never answer a probe from the PREVIOUS deploy's copy — which is
   // exactly the false green this exists to prevent. Root-mounted, never under `/api/vN`: no device calls
@@ -333,22 +331,17 @@ export function siteRoutes({ fetchImpl, config, db, now }: RouteDeps, buildSha: 
   // this backend fails the `sha` check first, and this commit's own bundle always carries the field when
   // the window is open.
   //
-  // IT IS NO LONGER INERT, and that is a deliberate trade. It now reaches BOTH dependencies this
-  // deployment has — the relational store and the storage zone — because a bundle identifier alone cannot
-  // say whether either is addressable. The storage half is new coverage and closes the documented half of
-  // the 2026-07 outage that the probe could not previously see: a `BUNNY_STORAGE_ZONE` that is present but
-  // names a zone that does not exist boots and probes green. Serving this unauthenticated is still the
-  // right call, and the reason has changed: it is no longer "the cheapest route in the backend" but "the
-  // probe carries no credential this backend accepts, so any route it can reach is equally ungated" —
-  // moving the checks behind another path would relocate the exposure, not remove it.
+  // IT IS NOT INERT, and that is a deliberate trade. It reaches BOTH dependencies this deployment has — the
+  // relational store and the storage zone — because a bundle identifier alone cannot say whether either is
+  // addressable. The storage half covers what a boot cannot show (the 2026-07 outage): a zone name that is
+  // present but names a zone that does not exist still boots. It is served unauthenticated because the probe
+  // carries no credential this backend accepts, so any route it can reach is equally ungated — moving the
+  // checks behind another path would relocate the exposure, not remove it.
   //
-  // AN UNREACHABLE DEPENDENCY IS A BARE NON-SUCCESS, not a `200` describing itself. The route used to
-  // report the store's state in the body so the probe could split a TERMINAL cause (foreign keys off) from
-  // a RETRYABLE one (unreachable); with the foreign-key assertion gone (`docs/architecture.md` — the
-  // measurement is now trusted, and what would falsify it is recorded there) the only condition left is
-  // unreachability, which is retryable, and a non-success status already carries that. The cost, accepted:
-  // a red probe says `server-error` rather than naming which dependency was unreachable — so the causes
-  // are logged here, where a human reading the script's output can still tell them apart.
+  // AN UNREACHABLE DEPENDENCY IS A BARE NON-SUCCESS, not a `200` describing itself: unreachability is the
+  // only condition, it is retryable, and a non-success status already carries that. The cost, accepted: a red
+  // probe says `server-error` rather than naming which dependency was unreachable — so the causes are logged
+  // here, where a human reading the script's output can still tell them apart.
   //
   // BOTH CHECKS RUN, always, even when the first fails: a deploy that has broken both should not need two
   // rounds to find out.

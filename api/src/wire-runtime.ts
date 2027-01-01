@@ -6,7 +6,7 @@
 // Inputs are validated in DECLARATION ORDER — the path item's parameters, the operation's, then the body's
 // properties — and the first failure answers with the refusal the operation declares for that input
 // (`x-snapsync-refusals`). That order is the contract's, not an accident of the code: a request wrong in two ways
-// is answered for the first, as the routes always answered.
+// is answered for the first.
 
 import type { Context } from "hono";
 import type { z } from "zod";

@@ -11,16 +11,16 @@
 // It inherits every non-storage value — the window maximum, the lifetime, the attest TTL,
 // the Apple identity — from the SAME resolved deployment the Edge Script uses, so a change to any of them
 // is exercised by the rig for free and the rig cannot silently diverge from the values it exists to test.
-// What it supplies itself is exactly what a filesystem deployment does not declare: the four secrets (a
+// What it supplies itself is exactly what a filesystem deployment does not declare: the secrets (a
 // `filesystem` kind requires none) and the zone/host pair the shim intercepts.
 //
-// `s3Host` is the one field the rig must move at RUN TIME. In production the union and per-device listing
-// embed presigned S3 GET URLs pointing at bunny, and the device fetches bytes DIRECTLY from there, never
-// through the api. Pointing `s3Host` at whatever host the rig is reachable on makes `presignDownloadUrl`
-// mint a REAL SigV4 signature in the IDENTICAL URL shape, just aimed home — so the download half is
-// exercised rather than stubbed. The dev entry then serves those paths off disk and ignores the
-// signature (bunny's exact acceptance semantics are not reproducible, so validating locally would pin
-// our guess rather than their behavior).
+// `s3Host` is the one field the rig must move at RUN TIME. In production the download redirect and the event
+// page's photo list hand out presigned S3 GET URLs pointing at bunny, and the bytes are fetched DIRECTLY from
+// there, never through the api. Pointing `s3Host` at whatever host the rig is reachable on makes
+// `presignDownloadUrl` mint a REAL SigV4 signature in the IDENTICAL URL shape, just aimed home — so the
+// download half is exercised rather than stubbed. The dev entry then serves those paths off disk and ignores
+// the signature (bunny's exact acceptance semantics are not reproducible, so validating locally would pin our
+// guess rather than their behavior).
 //
 // The host cannot come from the deployment at all: `dev:tunnel`'s hostname is minted by cloudflared INSIDE
 // the running process (`serve.ts`), after every static import has been evaluated, and is random per
@@ -36,9 +36,8 @@ const DEV_ACCESS_KEY = "dev-access-key";
 const DEV_ATTEST_TOKEN_KEY = "dev-attest-token-key";
 
 /**
- * The zone and native host the shim intercepts. Deliberately NOT the production pair: the rig used to
- * borrow `snap-sync-dev` / `storage.bunnycdn.com` from the source constants, so a mistyped shim fell
- * through to the zone holding real users' photos. These name nothing that exists.
+ * The zone and native host the shim intercepts. Deliberately NOT the production pair, so a mistyped shim
+ * cannot fall through to the zone holding real users' photos. These name nothing that exists.
  */
 const DEV_ZONE = "dev-zone";
 const DEV_HOST = "storage.invalid";
@@ -73,8 +72,8 @@ export function devConfig(publicHost: string, s3Scheme: string): Config {
     s3Host: publicHost,
     s3Scheme,
     // Left blank deliberately. `createApnsSender` imports the key lazily and catches a signing failure
-    // PER TOKEN, so `/events/<id>/notify` still answers 202 with every token reported failed — which is
-    // exactly the route's best-effort contract, not a local fake of it.
+    // PER TOKEN, so an upload or a publish still succeeds with every APNs token reported failed — the wake's
+    // own best-effort contract, not a local imitation of it.
     apnsPrivateKey: "",
     // The local rig sends FCM pushes only when a developer runs it with the key in its environment
     // (`secrets-env` injects it); without one the FCM sender skips every token — the same best-effort
@@ -90,10 +89,9 @@ export function devConfig(publicHost: string, s3Scheme: string): Config {
     databaseToken: "",
     ...deploymentFields(d),
     // Never on, and not read from the deployment. The maintenance window exists to bound the interval
-    // between a migration landing and the bundle written against it serving (capability
-    // `docs/deployment.md`) — and the rig has no publish, no probe and no such interval. Reading `d`
-    // here would let a `local` deployment that set the flag produce a rig that refuses every device
-    // request, with no pipeline able to lift it.
+    // between a migration landing and the bundle written against it serving (`docs/deployment.md`) — and the
+    // rig has no publish, no probe and no such interval. Reading `d` here would let a `local` deployment that
+    // set the flag produce a rig that refuses every device request, with no pipeline able to lift it.
     maintenance: false,
   };
 }

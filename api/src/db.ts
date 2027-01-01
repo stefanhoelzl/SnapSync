@@ -1,13 +1,10 @@
 // The backend's RELATIONAL STORE (`docs/architecture.md`): the schema, the one narrow port every caller
 // speaks, and the statements that express this backend's invariants.
 //
-// WHY A DATABASE AT ALL. Until this change every relational fact was encoded in the shape of an S3 key
-// namespace: an event existed iff `events/<id>/metadata.json` was present; a device was an active member
-// iff its `<id>.json` was newer than its `<id>.left.json`; the union was assembled by listing one
-// directory per member and cross-checking a second listing. Storage has no referential integrity, no
-// atomic multi-key write and no compare-and-set, so each invariant was re-implemented by every consumer
-// that needed it — and two whole classes of sweep logic existed only to repair states a foreign key
-// forbids. See `openspec/changes/record-uploads-in-database/design.md`.
+// WHY A DATABASE AT ALL. Storage has no referential integrity, no atomic multi-key write and no
+// compare-and-set, so facts kept in the shape of its key namespace make every consumer re-implement each
+// invariant, and need a sweep that repairs states a foreign key forbids. See
+// `openspec/changes/archive/2026-08-25-record-uploads-in-database/design.md`.
 //
 // WHY `resources` IS UNDER THE MEMBERSHIP CASCADE. A resource row bears its event (migration 0010,
 // `changes/per-event-storage-layout`): the byte route `/api/v2/events/<eventId>/files/devices/<deviceId>/…`
@@ -62,14 +59,9 @@ export interface Db {
 
 // ── Where the schema lives ────────────────────────────────────────────────────────────────────────
 //
-// NOT HERE ANY MORE. The statements in this file are written against **`api/schema.sql`**, which is
-// GENERATED (`deno task schema`) by replaying **`api/migrations/*.sql`** — the ordered files that are the
-// only thing able to change a store that already holds rows.
-//
-// This file used to carry a `SCHEMA` constant stating the same shape a second time, by hand, kept honest
-// by a test asserting the two agreed. Deriving one from the other removes the possibility of disagreement
-// rather than policing it, and the prose that annotated those tables moved with them into
-// `migrations/0001_baseline.sql`, where SQLite preserves it verbatim into the generated snapshot.
+// NOT HERE. The statements in this file are written against **`api/schema.sql`**, which is GENERATED (`deno
+// task schema`) by replaying **`api/migrations/*.sql`** — the ordered files that are the only thing able to
+// change a store that already holds rows.
 //
 // To read the current shape: open `api/schema.sql`. To change it: add a migration.
 
@@ -101,14 +93,13 @@ export type EventRow = {
   capacity: number;
   lifetimeSeconds: number;
   /**
-   * When the event CLOSED: no join, no rename, no change to a member's
-   * asset set from then on. Final — nothing clears it. Absent/null on a row that never closed, and on
-   * every row a caller builds before inserting (the columns are written only by the transitions below).
+   * When the event was completed ([completeEvent]), or an earlier stamp on a row from before events stayed
+   * open. Only the served `closedAt` reads it (`closedForOldBuilds`). Absent/null otherwise.
    */
   closedAt?: string | null;
   /** When the sweep COMPLETED the event: memberships and assets gone, the row kept until the deadline. */
   completedAt?: string | null;
-  /** The last time a byte landing completed an asset of this event — the clock's second anchor. */
+  /** The last time a byte landing completed an asset of this event — one of the clock's three anchors. */
   lastLandedAt?: string | null;
   /**
    * The host's IANA time zone (`Europe/Berlin`; migration 0009): the zone the event
@@ -167,8 +158,8 @@ export async function insertEvent(db: Db, e: EventRow): Promise<void> {
 
 /**
  * Read one event, or `null` when it does not exist. An event EXISTS exactly when this row does — the
- * whole existence gate, and the reason a `404` is a SEALED absence that the sweep's two-witness
- * teardown can act on. A transport failure THROWS, so a transient fault is never mistaken for absence.
+ * whole existence gate, and the reason a `404` is a real absence. A transport failure THROWS, so a transient
+ * fault is never mistaken for absence.
  */
 export async function readEvent(db: Db, eventId: string): Promise<EventRow | null> {
   const { rows } = await db.execute(`SELECT * FROM events WHERE id = ?`, [eventId]);
@@ -180,12 +171,11 @@ export type NameChange = { name: string } | { sealedMeta: string };
 
 /**
  * Rename. The ONLY write to an existing event, and it writes the name ALONE — `name` for a plain event, `sealed_meta`
- * for an encrypted one (migration 0017) — every other column is write-once. Under an object store violating that
- * meant rewriting a whole document; here it is one careless `SET` away, which is why each statement is spelled out
- * in one place rather than composed.
+ * for an encrypted one (migration 0017) — every other column is write-once. Violating that is one careless
+ * `SET` away, which is why each statement is spelled out in one place rather than composed.
  *
  * A sealed rename also clears `name`: renaming a LEGACY encrypted event (a readable name, no record) moves it to the
- * sealed shape, so its readable name leaves the row with the first rename after this change.
+ * sealed shape, so its readable name leaves the row with its first sealed rename.
  */
 export async function renameEvent(
   db: Db,
@@ -223,23 +213,23 @@ function landed(alias: string): string {
 }
 
 /**
- * The enrollment, as ONE conditional statement: it admits any device while the event exists and carries no close
- * stamp. There is no device limit (decision record `changes/remove-event-device-cap`, D3); the `events.capacity`
- * column it once compared against is a placeholder nothing reads (D4).
+ * The enrollment, as ONE conditional statement: it admits any device while the event exists and is not
+ * completed. There is no device limit (decision record `changes/remove-event-device-cap`, D3); the
+ * `events.capacity` column is a placeholder nothing reads (D4).
  *
- * ⚠️ `rowsAffected === 0` CONFLATES TWO ANSWERS — closed (`410`) and no such event (`404`) — because the existence
- * test also requires the event to carry no close stamp. Callers MUST disambiguate with `readEvent` rather than pick
- * one; see `enroll`. Events no longer close (decision record `changes/back-dated-events`, D2): the stamp is carried
- * by a COMPLETED event, whose photos are gone, and by an event closed before that change, which keeps the old
- * rules until the sweep drops it (`PENDING_CLEANUPS.md`). Either admits nobody, a returning device included.
+ * ⚠️ `rowsAffected === 0` CONFLATES TWO ANSWERS — completed (`410`) and no such event (`404`) — because the
+ * existence test also requires the event not to be completed. Callers MUST disambiguate with `readEvent`
+ * rather than pick one; see `enroll`. A COMPLETED event's photos are gone, so it admits nobody, a returning
+ * device included.
  *
  * A (re)join puts the membership back to `sharing` and CLEARS `manifest_version`. `sharing` because a rejoined
- * device has settled nothing yet for its new membership. `manifest_version` — the one column the join writes that the manifest publish owns, and
- * the named one-writer exception in `database`. A join starts a new sequence of manifests: the device's
- * version counter lives in its local ledger database while its identity (a Keychain item) outlives that
- * database, so a re-joined device whose counter restarted would otherwise have every publish refused as
- * older, forever. The write is a lifecycle reset, not a second source for the version — nothing merges it
- * with the publish's (decision record `changes/manifest-versions`, D7). A first join inserts NULL anyway.
+ * device has settled nothing yet for its new membership. `manifest_version` — the one column the join writes
+ * that the manifest publish owns, and the named exception to one writer per table (`docs/architecture.md`,
+ * "Database"). A join starts a new sequence of manifests: the device's version counter lives in its local
+ * ledger database while its identity (a Keychain item) outlives that database, so a re-joined device whose
+ * counter restarted would otherwise have every publish refused as older, forever. The write is a lifecycle
+ * reset, not a second source for the version — nothing merges it with the publish's (decision record
+ * `changes/manifest-versions`, D7). A first join inserts NULL anyway.
  */
 const ENROLL = `
   INSERT INTO memberships (event_id, device_id, state, joined_at)
@@ -278,7 +268,7 @@ export async function enroll(
  *
  * Only a PRESENT membership moves, so a repeated leave keeps the state its first one recorded, and a leave naming
  * a membership that never existed changes nothing; neither is an error. The membership's assets are RETAINED,
- * so the union keeps serving what the device shared before it left. A leave closes nothing: events no longer
+ * so the union keeps serving what the device shared before it left. A leave closes nothing: events do not
  * close (decision record `changes/back-dated-events`, D2).
  */
 export function leaveStatements(
@@ -389,8 +379,7 @@ export function publishStatements(
     args: [eventId, deviceId, ...gateArgs],
   });
   for (const a of assets) {
-    // `INSERT … SELECT … WHERE` rather than `VALUES`, so the insert can carry the gate. With no gate the
-    // `WHERE 1` makes it the plain insert it always was.
+    // `INSERT … SELECT … WHERE` rather than `VALUES`, so the insert can carry the gate.
     out.push({
       sql: `INSERT INTO event_assets (event_id, device_id, asset_id, creation_date, roles)
             SELECT ?, ?, ?, ?, ? WHERE 1${gate}`,
@@ -559,9 +548,9 @@ export type ResourceRecord = {
 };
 
 /**
- * Record that a resource's bytes landed, as a statement. The row's EXISTENCE is the record — there is no
- * upload flag, because the only writer of this table is the route that watched the bytes arrive (capability
- * `database`), and it reads the resource's identity from its path.
+ * Record that a resource's bytes landed, as a statement. `landed_at` is the record: NULL means the first
+ * upload is still under way (`landed`). The only writer of this table is the route that watched the bytes
+ * arrive, and it reads the resource's identity from its path.
  *
  * A statement rather than a call, so the byte route can commit the record and the union log's `gained` rows it
  * causes as ONE batch: a log row for bytes the backend never recorded would announce an asset no read can
@@ -797,11 +786,10 @@ export async function eventsCompletedBy(db: Db, r: {
  * and its union-log rows) and the servable assets it stops declaring or leaves incomplete (`removed` — the
  * delivery record's `withdrawn`, never served).
  *
- * The manifest publish is no longer the moment the union grows: under a manifest that declares INTENT, its
- * content changes when discovery changes, and the assets it names are usually incomplete. The one case
- * where a publish alone makes something fetchable is a **widening** — a membership re-admits assets whose
- * bytes it uploaded under an earlier, broader range, so no byte
- * moves and only the declaration changed.
+ * The manifest publish is not the moment the union grows: under a manifest that declares INTENT, its content
+ * changes when discovery changes, and the assets it names are usually incomplete. The one case where a
+ * publish alone makes something fetchable is a **widening** — a membership re-admits assets whose bytes it
+ * uploaded under an earlier, broader range, so no byte moves and only the declaration changed.
  *
  * Asked BEFORE the replace, for the same reason as [eventsCompletedBy]: afterwards, "complete" cannot be
  * told from "was already complete and still is".
@@ -863,7 +851,7 @@ export async function publishUnionChanges(
 
 /**
  * The union-log rows ONE gained asset causes, one per event (decision record `changes/incremental-union`,
- * D4) — the byte route's half; the publish writes its own inside its batch (`publishStatements`'s `log`).
+ * D4) — the byte route's half; the publish writes its own inside its batch (`publishStatements`'s `gained`).
  */
 export function gainedStatements(
   eventIds: readonly string[],
@@ -985,8 +973,8 @@ export function completeAssets(rows: UnionResourceRow[]): UnionResourceRow[][] {
 
 /**
  * The stored object a download of ONE resource of an event's union resolves to (decision record
- * `changes/incremental-union`, D1): its storage path when the event still declares that asset with that role (in a
- * membership of either state, as the union does) and its bytes are recorded; `null` otherwise.
+ * `changes/incremental-union`, D1): its storage path when the event still declares that asset with that role
+ * (in a membership of any state, as the union does) and its bytes are recorded; `null` otherwise.
  *
  * Narrower than the union on purpose: it asks about one role, so a photo whose OTHER role has not landed
  * still serves the role that has. Nothing hands out such a link — the union serves only complete assets —
@@ -1035,11 +1023,11 @@ export async function unionPosition(db: Db, eventId: string): Promise<number> {
 }
 
 /**
- * The event's DECLARED total: every asset the whole union serves — complete, in a
- * membership of either state, exactly as `unionRows` + `completeAssets` keep it — plus every asset a member still
- * in the event declares that is not complete yet. What a member's "received" total counts, before subtracting its
- * own declaration: a photo still uploading is on its way, while one declared by a member who has left never lands
- * and so is not counted.
+ * The event's DECLARED total: every asset the whole union serves — complete, in a membership of any state,
+ * exactly as `unionRows` + `completeAssets` keep it — plus every asset a member still in the event declares
+ * that is not complete yet. What a member's "received" total counts, before subtracting its own declaration:
+ * a photo still uploading is on its way, while one declared by a member who has left never lands and so is
+ * not counted.
  */
 export async function declaredTotal(db: Db, eventId: string): Promise<number> {
   const { rows } = await db.execute(
@@ -1130,13 +1118,6 @@ export async function readAttestation(
   // NO NULL CHECK ON THE COLUMNS, and that is the schema's guarantee rather than an omission: the
   // attestation group is `NOT NULL`, so a row exists if and only if the device has attested. Absence is
   // therefore expressed by the ABSENT ROW above and by nothing else.
-  //
-  // It was not always so. During the relational cutover a row could exist with the attestation columns
-  // still NULL — migration v2 carried every legacy row across before their values, which lived in the
-  // storage zone, could be backfilled — and this function guarded against handing renewal `String(null)`,
-  // the literal "null", which fails to verify and reads as a REFUSED ASSERTION blaming the device's
-  // Secure Enclave for something the backend never had. v3 tightened the columns and the cutover is long
-  // finished; the guard outlived the state it was written for.
   const { attest_key: key, attest_platform: platform, attest_env: env } = rows[0];
   if (platform !== "ios" && platform !== "android") {
     throw new Error(`device ${deviceId} has an attestation of unknown platform '${platform}'`);
@@ -1211,9 +1192,8 @@ export async function readDeviceRecord(
 // ── The nightly sweep's queries ───────────────────────────────────
 //
 // The sweep runs its EVENT phase first and deletes stale rows; every query below then reads the store
-// as it stands, so "the surviving events" needs no id list threaded through — it is simply what is left.
-// That is the relational form of the phase ordering the sweep has always had, and the reason the order
-// still matters.
+// as it stands, so "the surviving events" needs no id list threaded through — it is simply what is left. That
+// is why the order matters.
 
 /**
  * Every event, with what the staleness decision reads about its members (`MembershipCounts` in `lifecycle.ts`) —
@@ -1253,19 +1233,17 @@ export async function eventsWithCounts(
 
 /**
  * Delete one event. The `ON DELETE CASCADE` takes its memberships and their assets with it, in ONE
- * statement — so there is no ordering to get right and no partially-deleted event to observe. The
- * marker-last ordering the object store needed, and the "incomplete" state it existed to survive, are
- * both retired by this.
+ * statement — so there is no ordering to get right and no partially-deleted event to observe.
  */
 export async function deleteEvent(db: Db, eventId: string): Promise<void> {
   await db.execute(`DELETE FROM events WHERE id = ?`, [eventId]);
 }
 
 /**
- * COMPLETE one event: close it if it had not closed, stamp it completed,
- * and delete every membership — the cascade takes their assets and resources, and the byte phase then
- * deletes the event's folder exactly as for a deleted event. The ROW stays, name and range included, until the deadline drops
- * it, so a device still joined is told "completed" rather than a "not found" it would disbelieve.
+ * COMPLETE one event: stamp it completed (and closed, where no older stamp stands), and delete every
+ * membership — the cascade takes their assets and resources, and the byte phase then deletes the event's
+ * folder exactly as for a deleted event. The ROW stays, name and range included, until the deadline drops it,
+ * so a device still joined is told "completed" rather than a "not found" it would disbelieve.
  */
 export async function completeEvent(tx: Db, eventId: string, at: string): Promise<void> {
   // Separate statements, not a batch: the sweep calls this INSIDE its interactive transaction (which
@@ -1275,7 +1253,7 @@ export async function completeEvent(tx: Db, eventId: string, at: string): Promis
     [at, at, eventId],
   );
   await tx.execute(`DELETE FROM memberships WHERE event_id = ?`, [eventId]);
-  // The union log goes with the photos: the row outlives them, the record of who read them must not.
+  // The union log goes with the photos: its rows name photos that are gone.
   await tx.execute(`DELETE FROM union_log WHERE event_id = ?`, [eventId]);
 }
 
@@ -1302,8 +1280,8 @@ export async function liveEventIds(db: Db): Promise<Set<string>> {
  * so EVERY user is orphaned between events: this is the common path, not an edge case. Past the expiry it
  * costs nothing — the device cannot make a gated call anyway.
  *
- * `excludeEvents` mirrors every other sweep query: in a dry run nothing was deleted, so the stale ids must
- * be excluded explicitly for both modes to evaluate the identical surviving world.
+ * `excludeEvents` is for a dry run: nothing was deleted there, so the stale ids must be excluded explicitly
+ * for both modes to evaluate the identical surviving world.
  */
 export async function collectableDevices(
   db: Db,
@@ -1330,8 +1308,8 @@ export async function collectableDevices(
 }
 
 /**
- * Collect a fully-orphaned device's row — its whole global record, attestation included. There is no
- * second object beside it any more; the row IS the record.
+ * Collect a fully-orphaned device's row — its whole global record, attestation included. The row IS the
+ * record.
  */
 export async function deleteDevice(db: Db, deviceId: string): Promise<void> {
   await db.execute(`DELETE FROM devices WHERE device_id = ?`, [deviceId]);
@@ -1446,14 +1424,12 @@ export async function isMember(db: Db, eventId: string, deviceId: string): Promi
 }
 
 /**
- * The push tokens of an event's ACTIVE members, optionally excluding one device — the recipient set of a
+ * The push tokens of an event's PRESENT members, optionally excluding one device — the recipient set of a
  * silent-push fan-out, resolved in ONE query.
  *
- * The shape it replaces — enumerate the members, then read each member's record — is a fossil of the
- * object store, where one document per device was the only way to ask. Under a relational store it is a
- * join, and the per-member form cost a round-trip per member on a path that now runs INSIDE a request the
- * caller times out. A member with no registered token is excluded by the query rather than by a later
- * filter, so "has no token" and "is not a member" stop being two passes over the same rows.
+ * One join, because reading each member's record would cost a round-trip per member INSIDE a request the
+ * caller times out. A member with no registered token is excluded by the query rather than by a later filter,
+ * so "has no token" and "is not a member" stop being two passes over the same rows.
  *
  * At most [limit] of them, picked at RANDOM on every call (decision record `changes/remove-event-device-cap`,
  * D1): each push is an Edge subrequest, so the fan-out's cost is bounded here rather than by the event's size.

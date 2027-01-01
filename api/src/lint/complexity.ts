@@ -38,8 +38,7 @@
 
 /**
  * The ceiling. detekt's thresholds are the first value that FAILS; this one is the largest value that
- * PASSES, because that is how the rest of `deno lint` reads. Seeded at the tree's measured maximum
- * when the gate landed: `attest.ts` `verifyAssertion`, `app.ts`'s two largest handlers.
+ * PASSES, because that is how the rest of `deno lint` reads.
  */
 const MAX_COMPLEXITY = 19;
 

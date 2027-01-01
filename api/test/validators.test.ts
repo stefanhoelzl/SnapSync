@@ -59,9 +59,9 @@ Deno.test("event name: empty, whitespace-only and non-string are refused", async
   for (const name of ["", "   ", 42]) {
     assertEquals(await create(named({ name })), "400 invalid name", String(name));
   }
-  // An absent name — and a `null` one, which the runtime reads as absent — is no longer the schema's to refuse: an
-  // encrypted event carries a sealed record instead, and which of the two a create needs is the route's pairing rule
-  // (`test/sealed-event-name.test.ts`).
+  // An absent name — and a `null` one, which the runtime reads as absent — is not the schema's to refuse: an
+  // encrypted event carries a sealed record instead, and which of the two a create needs is the route's
+  // pairing rule (`test/sealed-event-name.test.ts`).
 });
 
 Deno.test("event name: the length boundary, measured after trimming", async () => {
@@ -162,8 +162,8 @@ Deno.test("canonicalPlusSeconds: adds whole seconds and stays in the canonical s
 Deno.test("canonicalFromMs: renders the canonical shape, rounding DOWN to the second", () => {
   const at = Date.parse("2026-07-27T18:00:00Z");
   assertEquals(canonicalFromMs(at), "2026-07-27T18:00:00Z");
-  // Truncated, not rounded: a served deadline lands at or before the real one, so a self-leave can only fire
-  // slightly early (recoverable by re-scanning) and never slightly late (a phantom membership).
+  // Truncated, not rounded: a served deadline lands at or before the real one, so the app never promises a
+  // date past the deletion.
   assertEquals(canonicalFromMs(at + 999), "2026-07-27T18:00:00Z");
   assertEquals(canonicalFromMs(at + 1000), "2026-07-27T18:00:01Z");
   assertEquals(Timestamp.safeParse(canonicalFromMs(at + 1)).success, true);

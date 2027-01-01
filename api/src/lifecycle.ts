@@ -1,6 +1,6 @@
-// Event lifecycle — pure functions over event rows. Extracted from app.ts so
-// the Edge Script AND the out-of-edge nightly sweep decide an event's
-// fate by the SAME rules. Depends only on the row shape in db.ts — never on Hono, never on storage.
+// Event lifecycle — pure functions over event rows. A module of its own so the Edge Script AND the
+// out-of-edge nightly sweep decide an event's fate by the SAME rules. Depends only on the row shape in db.ts
+// — never on Hono, never on storage.
 //
 // Its fate is decided by its DEADLINE (`deleteByMs`, the guarantee: 30 days after its open-until date, and never
 // later than 60 days after its start or creation), by whether
@@ -35,8 +35,8 @@ export type LifecycleFields = Pick<
  * back-dated one is not born expired. `createdAt` stays an anchor only for a row whose open-until date is earlier
  * than its creation, which no create admits.
  *
- * ⚠️ Both anchors are parsed to absolute instants rather than compared as strings: a row written before 0013
- * carries a `createdAt` WITH fractional seconds, and a lexicographic comparison would pick the wrong anchor.
+ * ⚠️ Both anchors are parsed to absolute instants rather than compared as strings: two spellings of one
+ * instant do not sort as equal, and a lexicographic comparison would then pick the wrong anchor.
  *
  * Stamping the DURATION rather than the instant is what keeps the per-event value immutable against a
  * later configuration change while leaving this anchor policy in shared code, correctable without

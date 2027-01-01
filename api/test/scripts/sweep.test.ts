@@ -35,7 +35,7 @@ const LIFETIME = 30 * 24 * 60 * 60;
 // NOW → STALE) and one of 2026-07-13 lands it on 2026-08-12 (after NOW → LIVE, and its 3-day clock not yet due
 // either). An ordinary event is open until
 // its range end, so the fixture's range ends on its open-until date unless a test says otherwise; `startsAt`
-// participates in staleness NOT AT ALL any more (decision record `changes/back-dated-events`, D2).
+// enters staleness only through the storage cap (`deleteByMs`).
 const STALE_STARTS = "2026-06-10T00:00:00Z";
 const LIVE_STARTS = "2026-07-13T00:00:00Z";
 
@@ -259,8 +259,8 @@ Deno.test("event phase → deleting an event leaves the delivery record of its r
 });
 
 Deno.test("event phase → deleting an event CASCADES to its memberships, assets and resources", async () => {
-  // The invariant the object store could not express. Resources are the event's own now (change
-  // `per-event-storage-layout`), so their rows go with it — before the byte phase deletes the bytes.
+  // Resources are the event's own (change `per-event-storage-layout`), so their rows go with it — before the
+  // byte phase deletes the bytes.
   const d = await db();
   const STALE = "aaaaaaaa-0000-4000-8000-000000000001";
   await insertEvent(d, event(STALE, STALE_STARTS));
@@ -629,7 +629,7 @@ Deno.test("devices → a device in NO surviving event, whose token expired, lose
   const d = await db();
   await enrolDevice(d, ORPHAN, DEAD_TOKEN);
   await run(d, fake({}));
-  // One row, attestation included — there is no second object beside it any more.
+  // One row, attestation included.
   assertEquals((await d.execute(`SELECT * FROM devices`)).rows.length, 0);
   d.close();
 });

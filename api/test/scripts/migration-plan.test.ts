@@ -1,4 +1,4 @@
-// THE WINDOW DECISION (capabilities `docs/architecture.md`, `docs/deployment.md`).
+// THE WINDOW DECISION (`docs/architecture.md`, `docs/deployment.md`).
 //
 // What deploy.yml's `api` job branches a production outage on. Wrong in either direction is expensive: a false
 // "none" publishes new code onto an un-migrated store, and a false "pending" imposes a 503 window on a
@@ -45,8 +45,7 @@ Deno.test("a store behind the files reports exactly what is missing, in order", 
 Deno.test("a store that has never migrated has every file pending", () => {
   const plan = planFrom(listing(["0001_baseline.sql", "pending"]));
   assertEquals(plan.pending, ["0001_baseline.sql"]);
-  // This is the cutover's own position: `__bunny_migrations` is empty, so the baseline reports as
-  // pending even though applying it changes nothing. The window opens for an inert migration, once.
+  // `__bunny_migrations` is empty, so the baseline reports as pending.
   assertEquals(plan.applied, []);
 });
 

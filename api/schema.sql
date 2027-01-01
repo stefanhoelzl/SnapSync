@@ -9,8 +9,7 @@
 -- Nothing applies this file; to build a store, replay the migrations.
 --
 -- Do NOT confuse it with `api/migrations/0001_baseline.sql`, which is a FROZEN INPUT: that file is
--- checksummed and never changes, this one moves with every migration. On the day they were introduced
--- the two were near-identical text, which is why both say which they are.
+-- checksummed and never changes, this one moves with every migration.
 --
 -- ⚠️ A DELETION IN THIS FILE'S DIFF IS THE POINT. A rebuild drops the table's indexes and its table
 -- options with it, and a migration that forgets to restore them says nothing about it — the absence IS

@@ -1,10 +1,10 @@
 // How a byte route STORES a body, so that a dropped upload resumes where it stopped (`docs/architecture.md`,
 // "Resumable uploads"; Bugsink SNAPSYNC-54). On a slow link the pull zone ends a request after 60 s without
-// progress, and each retry used to start again from byte 0.
+// progress, and a retry that starts again from byte 0 may never finish.
 //
 //   * A body is cut into parts and each FULL part is stored as one S3 multipart part as soon as it fills (at
-//     most one part in flight while the next fills). A body smaller than one part is one plain write, as
-//     before. The last part lands with Complete, and only then is the resource recorded.
+//     most one part in flight while the next fills). A body smaller than one part is one plain write. The
+//     last part lands with Complete, and only then is the resource recorded.
 //   * A device that declares its file's SHA-256 (`x-snapsync-sha256`) gets a SESSION on the resource's row
 //     (`db.ts`, migration 0015). When its connection drops, the bytes received past the last stored part are
 //     kept as one TAIL object — the script keeps running after the client is gone (measured: ≥10 s, the
@@ -81,9 +81,9 @@ export function parseContentRange(header: string | undefined): ByteRange | null 
 }
 
 /**
- * Store the request's body for `t` and answer how it landed — or {@link ALREADY_LANDED}. Refused as the byte
- * route always was (`400 upload aborted` for a client that broke off), plus `409` + `Upload-Offset` for
- * a resume from the wrong place or one a newer request took over, and `400` for a body shorter than declared.
+ * Store the request's body for `t` and answer how it landed — or {@link ALREADY_LANDED}. Refused `400 upload
+ * aborted` for a client that broke off, `409` + `Upload-Offset` for a resume from the wrong place or one a
+ * newer request took over, and `400` for a body shorter than declared.
  */
 export async function storeBody(
   deps: Deps,
@@ -360,7 +360,7 @@ async function feed(
   }
 }
 
-/** The client broke off: keep what arrived when it can resume, otherwise drop the parts; then `502`. */
+/** The client broke off: keep what arrived when it can resume, otherwise drop the parts; then `400`. */
 async function dropped(deps: Deps, t: Target, sink: PartSink, plan: PumpPlan): Promise<never> {
   if (plan.session !== null) {
     await keepTail(deps, t, sink, plan);

@@ -486,7 +486,7 @@ paths:
       summary: The event-wide union of complete assets, or what was gained after a cursor.
       description: |
         Public: the event id is the read capability. A token, when sent, is verified and names the reader in the
-        read log. The anonymous half is legacy (`PENDING_CLEANUPS.md`, "Anonymous event reads"); the app always
+        request log. The anonymous half is legacy (`PENDING_CLEANUPS.md`, "Anonymous event reads"); the app always
         sends its token here.
       security:
         - deviceToken: []
