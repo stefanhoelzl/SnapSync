@@ -1,21 +1,18 @@
 package app.snapsync.domain.crash
 
 /**
- * What one event may weigh, and the cuts that keep it under: every part carries a cap, and the caps sum below
- * [MAX_EVENT_BYTES] (the sum is on `DiagnosticDump.LOG_BUDGET_BYTES`).
+ * The cuts that keep one event under the reporting channel's ceiling: every part carries a cap, and the caps sum below
+ * it (the sum is on `DiagnosticDump.LOG_BUDGET_BYTES`).
+ *
+ * The ceiling is 1 MiB of the event's **decoded** body, measured against the real Bugsink instance on 2026-07-29. The
+ * compressed wire size says nothing about it: a 1.5 MB event went over the wire as 3.8 KB.
+ *
+ * ⚠️ Crossing it does not lose one event, it blocks the queue. sentry-cocoa deletes a cached envelope only on a `200`
+ * and always sends the oldest first, so a refused one is re-sent on every trigger and holds back every later report
+ * from its process, across launches, until 30 newer envelopes evict it (`SentryHttpTransport.m` at 8.58.2). That is why
+ * every event is bounded **by construction**.
  */
 object EventBounds {
-    /**
-     * The reporting channel's ceiling on one event's **decoded** body, measured against the real Bugsink instance on
-     * 2026-07-29. The compressed wire size says nothing about it: a 1.5 MB event went over the wire as 3.8 KB.
-     *
-     * ⚠️ Crossing it does not lose one event, it blocks the queue. sentry-cocoa deletes a cached envelope only on a
-     * `200` and always sends the oldest first, so a refused one is re-sent on every trigger and holds back every later
-     * report from its process, across launches, until 30 newer envelopes evict it (`SentryHttpTransport.m` at 8.58.2).
-     * That is why every event is bounded **by construction**.
-     */
-    const val MAX_EVENT_BYTES: Int = 1_048_576
-
     /**
      * How many breadcrumbs an event carries. This is the SDK's default, set explicitly so the sum does not rest on a
      * default a later SDK may change.

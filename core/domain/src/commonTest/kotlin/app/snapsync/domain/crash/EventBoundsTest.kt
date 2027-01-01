@@ -88,6 +88,11 @@ class EventBoundsTest {
         val logs = DiagnosticDump.LOG_BUDGET_BYTES * 101 / 100
         // A crumb of quotes doubles when escaped.
         val crumbs = EventBounds.MAX_BREADCRUMBS * (2 * EventBounds.BREADCRUMB_TEXT_BYTES + 300)
-        assertTrue(logs + 4_000 + crumbs + 8_000 + 100_000 < EventBounds.MAX_EVENT_BYTES)
+        assertTrue(logs + 4_000 + crumbs + 8_000 + 100_000 < CEILING_BYTES)
+    }
+
+    private companion object {
+        /** The largest decoded event the reporting channel takes ([EventBounds]). */
+        const val CEILING_BYTES = 1_048_576
     }
 }
