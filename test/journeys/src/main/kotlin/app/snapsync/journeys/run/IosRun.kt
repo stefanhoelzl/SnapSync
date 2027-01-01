@@ -141,7 +141,7 @@ class IosRun(
         // for each. A refused or partial grant is already decided, so nothing they run asks the member anything; a
         // never-asked launch runs only reads.
         for ((access, grant) in SHORT_OF_FULL) {
-            simulators.terminate(device, BUNDLE)
+            stop(device)
             simulators.grantPhotos(device, BUNDLE, access)
             launch(device)
             evidence.stage("app: relaunched under $grant")
@@ -150,6 +150,27 @@ class IosRun(
         }
         evidence.result("journeys: every registered contract passed under every grant, and the journeys passed")
         return true
+    }
+
+    /**
+     * Ends the app, and returns only once its process is gone: a launch over a running app starts none, so it would
+     * never publish its rig port, and the run would fail minutes later naming the wrong thing (run 53135710921, whose
+     * runner stalled as the app was being stopped). Not repeated: a stop that fails is the finding, and what held it up
+     * is kept beside it.
+     */
+    private suspend fun stop(device: String) {
+        val asked = simulators.terminate(device, BUNDLE)
+        val why = runCatching {
+            until(STOPPED, "its process is still running") { simulators.running(device, BUNDLE) == null }
+        }.exceptionOrNull() ?: return
+        simulators.screenshot(device, evidence.file("not-stopped.png"))
+        simulators.explainStall(
+            device,
+            PROCESS,
+            stacks = evidence.file("not-stopped.spindump.txt"),
+            log = evidence.file("not-stopped.log"),
+        )
+        error("the app was not stopped: ${why.message}; `simctl terminate` exited ${asked.exit}: ${asked.err.trim()}")
     }
 
     /**
@@ -304,6 +325,7 @@ class IosRun(
 
     companion object {
         const val BUNDLE = "app.snapsync"
+        private const val PROCESS = "SnapSync"
         private const val SETTINGS = "com.apple.Preferences"
         private const val IN_BACKGROUND = "IN_BACKGROUND"
 
@@ -312,6 +334,7 @@ class IosRun(
         private val BAD_OUTCOMES = listOf(" Failed(", " Diverged(", " NotWithin(")
         private val BACKEND_START = 3.minutes
         private val PORT_PUBLISHED = 3.minutes
+        private val STOPPED = 10.seconds
         private val MIGRATION = 15.minutes
         private val CONTRACT = 5.minutes
         private val FIXTURE_UP = 30.seconds

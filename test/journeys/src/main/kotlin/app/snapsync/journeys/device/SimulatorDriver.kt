@@ -65,13 +65,45 @@ class SimulatorDriver(private val shell: Shell) {
         simctl(LONG, "install", udid, app.path)
     }
 
-    /** Launches [bundle] on [udid], its process's environment carrying [env] (as `SIMCTL_CHILD_<name>`). */
+    /**
+     * Launches [bundle] on [udid], its process's environment carrying [env] (as `SIMCTL_CHILD_<name>`). Over an app
+     * already RUNNING it only brings that process forward: no new process starts, and [env] reaches none (measured).
+     */
     fun launch(udid: String, bundle: String, env: Map<String, String> = emptyMap()) {
         shell.ok(listOf("xcrun", "simctl", "launch", udid, bundle), LONG, env.mapKeys { "SIMCTL_CHILD_${it.key}" })
     }
 
-    fun terminate(udid: String, bundle: String) {
+    /**
+     * Asks [udid] to end [bundle], and answers what `simctl` said. That is no proof either way — it fails for an app
+     * that was not running, and can be killed at its bound — so a caller that needs the app gone reads [running].
+     */
+    fun terminate(udid: String, bundle: String): Answer =
         shell.run(listOf("xcrun", "simctl", "terminate", udid, bundle), SHORT)
+
+    /** The process [bundle] runs as on [udid], as the simulator's own launchd lists it; `null` when it is not running. */
+    fun running(udid: String, bundle: String): Int? {
+        val job = "UIKitApplication:$bundle["
+        return simctl(SHORT, "spawn", udid, "launchctl", "list").lines().map { it.trim().split(WHITESPACE) }
+            .firstOrNull { it.size > LABEL && it[LABEL].startsWith(job) }?.first()?.toIntOrNull()
+    }
+
+    /**
+     * What held a command up, kept for a person to read: what the simulator's launcher and [process] logged in the last
+     * minutes into [log], then every process's stacks on the host over one second (`spindump`, where `sudo` asks no
+     * password, as on a CI runner) into [stacks]. Never fatal: it explains a failure already there. Writing the stacks
+     * takes minutes on a loaded runner (226 s measured at a load of 190-320, and longer with `-noIPC` left out), which
+     * only a run that has failed pays.
+     */
+    fun explainStall(udid: String, process: String, stacks: File, log: File) {
+        shell.runInto(
+            listOf(
+                "xcrun", "simctl", "spawn", udid, "log", "show", "--style", "compact", "--last", "3m", "--predicate",
+                "process IN {\"SpringBoard\", \"runningboardd\", \"$process\"}",
+            ),
+            log,
+            SHORT,
+        )
+        shell.run(listOf("sudo", "-n", "spindump", "-notarget", "1", "50", "-noIPC", "-file", stacks.path), LONG)
     }
 
     /** [bundle]'s data container on [udid]: where the app's `Documents/` — its log, its published rig port — lives. */
@@ -109,6 +141,10 @@ class SimulatorDriver(private val shell: Shell) {
 
     companion object {
         const val IPHONE = "iPhone 17"
+
+        /** `launchctl list`'s columns: the process (or `-`), its last exit, the job's label. */
+        private const val LABEL = 2
+        private val WHITESPACE = Regex("\\s+")
         private val SHORT = 60.seconds
         private val LONG = 5.minutes
         private val BOOT = 10.minutes

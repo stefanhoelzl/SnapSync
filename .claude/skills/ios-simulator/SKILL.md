@@ -264,7 +264,7 @@ simulator on purpose: a second fresh one's first-boot work swamped the hosted ru
 through the rig, is its own `photo library: ready` stage before the contracts; and the system library's BACKGROUND
 migration, a system task that holds every write while it runs (96–184 s measured), is awaited as `photo library:
 migrated` on its completion event in `assetsd`'s or the scheduler's log (`PhotoMigrations`; the events land in `photo-migration.log`).
-Everything lands in `build/ios-journeys/`: `stages`, `resources.log` (load and memory every 10 s, and the program's own
+Everything lands in `build/ios-journeys/`: `stages`, `commands.log` (every `simctl` call, its duration and exit), `resources.log` (load and memory every 10 s, and the program's own
 JVM), the backend's output with a line per request, the app's `debug.log`, the outcome tables, and `crash/`.
 
 ## ⚠️ Photo permission: use `applesimutils`, NOT `simctl privacy`

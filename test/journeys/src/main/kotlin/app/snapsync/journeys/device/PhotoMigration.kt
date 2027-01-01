@@ -172,7 +172,9 @@ fun awaitPhotoMigration(
         }
         verdict
     } finally {
-        stream.destroyForcibly()
+        // SIGTERM, which `simctl` passes on. Killed outright it cannot, and the simulator's `log stream` outlives it
+        // (measured, iOS 27.2), keeping `diagnosticd` serving it for the rest of the run.
+        stream.destroy()
     }
 }
 

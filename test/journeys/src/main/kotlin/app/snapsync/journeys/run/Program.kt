@@ -2,6 +2,7 @@ package app.snapsync.journeys.run
 
 import app.snapsync.journeys.device.AndroidDriver
 import app.snapsync.journeys.device.ProcessShell
+import app.snapsync.journeys.device.RecordedShell
 import app.snapsync.journeys.device.SimulatorDriver
 import app.snapsync.journeys.device.settle
 import java.io.File
@@ -40,9 +41,10 @@ fun program(
                     ).run()
                 }
                 "ios" -> device(flags, out) { evidence ->
+                    val shell = RecordedShell(ProcessShell, evidence.file("commands.log"))
                     IosRun(
-                        SimulatorDriver(ProcessShell),
-                        ProcessShell,
+                        SimulatorDriver(shell),
+                        shell,
                         app = flags.optional("app")?.let(::File) ?: simulatorApp(),
                         udid = flags.optional("udid"),
                         api = File(flags.optional("api") ?: "api"),
