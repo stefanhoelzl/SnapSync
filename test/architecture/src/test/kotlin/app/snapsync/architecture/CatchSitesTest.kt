@@ -147,7 +147,6 @@ class CatchSitesTest {
             "$ANDROID/work/AndroidWake.kt" to Named(1, "WorkManager's enqueue"),
             "$GENERIC/app/src/commonMain/kotlin/app/snapsync/http/KtorHttpTransport.kt" to
                 Named(1, "one exchange over the engine: IO, timeouts and the engine's own failures"),
-            "$GENERIC/app/src/jvmMain/kotlin/app/snapsync/databases/JdbcDatabases.kt" to Named(1, "JDBC's SQLite open"),
             "$GENERIC/mock/src/commonMain/kotlin/app/snapsync/mock/InMemoryDatabases.kt" to
                 Named(1, "the in-memory SQLite open, each platform's driver throwing its own type"),
             "$IOS_APP/device/IosDeviceConditions.kt" to Named(1, "each device fact's platform read"),

@@ -14,7 +14,7 @@ differs.
 | `Clock` | `:adapter:generic:app` SystemClock | ClockMock.Face |
 | `CrashReporter` | `:adapter:generic:sentry` SentryCrashReporter | InMemoryCrashReporter |
 | `Crypto` | `:adapter:android` AndroidCrypto<br>`:adapter:generic:app` JcaCrypto<br>`:adapter:ios:ext-safe` IosCrypto | FakeCrypto |
-| `Databases` | `:adapter:android` AndroidDatabases<br>`:adapter:generic:app` JdbcDatabases<br>`:adapter:ios:ext-safe` IosDatabases | Process |
+| `Databases` | `:adapter:android` AndroidDatabases<br>`:adapter:ios:ext-safe` IosDatabases | Process |
 | `DateFormatting` | `:adapter:android` AndroidDateFormatting<br>`:adapter:generic:app` JvmDateFormatting<br>`:adapter:ios:app-only` IosDateFormatting | — |
 | `DeviceConditions` | `:adapter:android` AndroidDeviceConditions<br>`:adapter:ios:app-only` IosDeviceConditions<br>`:adapter:ios:ext-safe` IosProcessConditions | InMemoryDeviceConditions |
 | `DeviceIntegrity` | `:adapter:android` AndroidDeviceIntegrity<br>`:adapter:ios:ext-safe` IosDeviceIntegrity | InMemoryDeviceIntegrity |
@@ -22,7 +22,7 @@ differs.
 | `EntryEvents` | `:adapter:generic:app` NoEntryEvents | TellingEntryEvents |
 | `ExtensionHost` | `:adapter:ios:ext-safe` ContractRunningExtensionHost<br>`:adapter:ios:ext-safe` IosExtensionHost | ExtensionHostMock.Face |
 | `ExtensionRegistry` | `:adapter:android` AndroidExtensionRegistry<br>`:adapter:ios:app-only` PhotoKitExtensionRegistry<br>`:adapter:ios:app-only` SimulatorExtensionRegistry | InMemoryExtensionRegistry |
-| `Files` | `:adapter:android` AndroidFiles<br>`:adapter:generic:app` JvmFiles<br>`:adapter:ios:ext-safe` IosFiles | InMemoryFiles |
+| `Files` | `:adapter:android` AndroidFiles<br>`:adapter:ios:ext-safe` IosFiles | InMemoryFiles |
 | `Gallery` | `:adapter:android` AndroidGallery<br>`:adapter:ios:app-only` IosGallery | InMemoryGallery |
 | `GalleryImport` | `:adapter:android` AndroidGallery<br>`:adapter:ios:app-only` IosGallery | InMemoryGallery |
 | `GalleryReader` | `:adapter:android` AndroidGallery<br>`:adapter:android` AndroidGalleryReader<br>`:adapter:ios:app-only` IosGallery<br>`:adapter:ios:ext-safe` IosGalleryReader | InMemoryGallery |

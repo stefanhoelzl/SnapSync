@@ -80,6 +80,7 @@ flowchart LR
   adapter_android --> ui_components
   adapter_android --> ui_screens
   adapter_android --> ui_state
+  adapter_generic_app --> adapter_generic_mock
   adapter_generic_app --> core_data
   adapter_generic_app --> core_domain
   adapter_generic_app --> core_format
@@ -193,7 +194,6 @@ flowchart LR
   core_composition_app --> core_data
   core_composition_app --> core_domain
   core_composition_app --> core_entrypoints
-  core_composition_app --> core_format
   core_composition_app --> core_inbound
   core_composition_app --> core_ports
   core_composition_app --> core_presentation
@@ -274,7 +274,6 @@ flowchart LR
   test_contracts --> core_wire
   test_contracts --> ui_state
   test_control --> core_domain
-  test_control --> core_presentation
   test_control --> test_client
   test_control --> test_levers
   test_control --> test_rig

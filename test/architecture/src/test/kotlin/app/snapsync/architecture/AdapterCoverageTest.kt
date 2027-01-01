@@ -24,7 +24,6 @@ class AdapterCoverageTest {
             setOf(
                 "app.snapsync.files.IosFiles",
                 "app.snapsync.android.storage.AndroidFiles",
-                "app.snapsync.files.JvmFiles",
             )
         assertTrue(
             adapters.map {

@@ -24,7 +24,6 @@ import app.snapsync.logging.IosThreadLabel
 import app.snapsync.logging.PublicNSLogSink
 import app.snapsync.logging.extensionLogDestination
 import app.snapsync.logging.neverBlockOnStdio
-import app.snapsync.logging.removeStaleExtensionDocumentsLog
 import app.snapsync.membership.darwinHttpClient
 import app.snapsync.metrics.NoProcessMetrics
 import app.snapsync.network.IosNetworkMonitor
@@ -152,9 +151,6 @@ object UploadExtensionRoot {
         // no dump will carry it (the sentence is the adapter's). Only this root knows it, so it is logged right after
         // the composition's boot banner.
         Log("UploadExtensionRoot").unlabelled.i("log destination", "line" of logDestination.bannerLine)
-        // The pre-relocation file at the old path would otherwise keep answering pulls with frozen
-        // content forever. Idempotent, and a no-op while the sink is itself falling back there.
-        removeStaleExtensionDocumentsLog(logDestination)
     }
 
     /**

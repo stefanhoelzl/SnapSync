@@ -16,12 +16,6 @@ import kotlin.test.assertTrue
  * On a healthy device the fallback never runs, so without this it is code that has never executed
  * anywhere, guarding the failure mode ("no log at all, indistinguishable from a process that never
  * ran") that is hardest to diagnose after the fact.
- *
- * **Deliberately not covered here**: `removeStaleExtensionDocumentsLog`. It *deletes* files under this
- * process's `Documents/`, and a bundle-less Kotlin/Native binary resolves that to the real home
- * directory of whoever is running the tests — a CI runner or a developer's Mac. A test that removes
- * `~/Documents/debug.log` to prove a removal works is not a test worth having. Its argument is a pure
- * branch on an input this file does assert (`fellBackToDocuments`).
  */
 class LogDestinationsTest {
 

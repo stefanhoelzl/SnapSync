@@ -2,8 +2,6 @@ package app.snapsync.logging
 
 import app.snapsync.engine.LEDGER_APP_GROUP
 import app.snapsync.format.DeviceLogText
-import app.snapsync.objc.checkedObjC
-import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
@@ -71,24 +69,4 @@ fun extensionLogDestination(): LogDestination {
     val group = appGroupDirectory()
     if (group != null) return LogDestination("$group/${DeviceLogText.EXTENSION_LOG}", fellBackToDocuments = false)
     return LogDestination(documentsDirectory()?.let { "$it/${DeviceLogText.APP_LOG}" }, fellBackToDocuments = true)
-}
-
-/**
- * Remove the extension's pre-relocation `Documents/`[DeviceLogText.APP_LOG] (and its rolled sibling), once.
- *
- * Idempotent by construction — after the removal there is nothing to remove. It matters because that
- * path keeps *succeeding* for `pymobiledevice3 apps pull app.snapsync.BackgroundUpload
- * Documents/debug.log` while returning a file frozen at the last pre-update run: silent staleness,
- * read as current, in the middle of a debugging session. A pull that returns nothing is honest.
- *
- * No-op while the writer is itself falling back to `Documents/` — that file is then the live log.
- */
-@OptIn(ExperimentalForeignApi::class)
-fun removeStaleExtensionDocumentsLog(destination: LogDestination) {
-    if (destination.fellBackToDocuments) return
-    val docs = documentsDirectory() ?: return
-    val mgr = NSFileManager.defaultManager
-    // Results dropped deliberately: this runs while the logger is being set up, and either file may be absent.
-    checkedObjC("removeItemAtPath") { mgr.removeItemAtPath("$docs/${DeviceLogText.APP_LOG}", error = it) }
-    checkedObjC("removeItemAtPath") { mgr.removeItemAtPath("$docs/${DeviceLogText.APP_LOG}.1", error = it) }
 }
