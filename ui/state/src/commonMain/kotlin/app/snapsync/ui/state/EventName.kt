@@ -8,9 +8,7 @@ package app.snapsync.ui.state
  * an over-long name unreachable rather than rejected on a round trip. `EventNameLimitTest` asserts the
  * two agree, because a mirror nobody checks is just a second rule with a shared value today.
  *
- * It lives in `model/` for the reason [Arrow] and the range presets do: both surfaces that collect a
- * name — the create form and the rename dialog — need it, and they are in different modules. Before
- * this it was a private constant in one screen and a bare `100` in the other, which is how one of them
- * could have drifted with nothing to say so.
+ * One constant, because both surfaces that collect a name — the create form and the rename dialog — cap at it: a copy
+ * in each could drift with nothing to say so.
  */
 const val EVENT_NAME_MAX_LENGTH = 100

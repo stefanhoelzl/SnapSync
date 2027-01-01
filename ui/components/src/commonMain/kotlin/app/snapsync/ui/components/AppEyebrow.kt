@@ -10,9 +10,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 /**
- * The **one letter-spacing** the eyebrow idiom uses everywhere. The idiom had drifted to three tracks
- * (1.1 / 1.4 / 1.5sp) across the summary-card section labels, the header eyebrows, and [AppEyebrow]; they
- * are now a single value routed through [eyebrowTextStyle] so the treatment reads as one voice.
+ * The **one letter-spacing** the eyebrow idiom uses everywhere. One value, routed through [eyebrowTextStyle], so the
+ * treatment reads as one voice and cannot drift from surface to surface.
  */
 val EyebrowTracking: TextUnit = 1.4.sp
 

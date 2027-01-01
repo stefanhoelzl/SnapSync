@@ -252,15 +252,14 @@ internal fun CreatingEventScreen() {
  *
  * [Layer.UpdateRequired.minimumVersion] is named only when the backend sent one — a refusal that
  * carried no version still shows this screen, without inventing a number. The store button appears only
- * when this build carries a store URL, for the reason the layer's own doc gives: a composed
- * country-less URL is measurably a 404 while availability is limited, and a button that lands nowhere
- * is worse than no button on the screen a member reaches because something is already wrong.
+ * when this build carries a store page: a button that lands nowhere is worse than no button on the screen a member
+ * reaches because something is already wrong.
  */
 @Composable
 internal fun UpdateRequiredScreen(layer: Layer.UpdateRequired, onOpenStore: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
-        // Its OWN eyebrow. Reaching for `AppEventHeaderHost` here put "HOST AN EVENT" above this screen
-        // on a real device — a surface borrowing another's verb, which no state assertion could see.
+        // Its OWN eyebrow. `AppEventHeaderHost` here would be a surface borrowing another's verb, which no state
+        // assertion can see.
         AppIdentityHeader(
             eyebrow = stringResource(Res.string.update_eyebrow),
             title = stringResource(Res.string.update_title),

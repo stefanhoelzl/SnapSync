@@ -23,10 +23,9 @@ private val GreenDark = Color(0xFF2FD69B)
 // 9:1 as text, so it is reused there unchanged — this token only splits the *light* value.
 private val AccentTextLight = Color(0xFF0A7A53)
 
-// The rest of the palette, one NAME PER DISTINCT VALUE. Naming these is not decoration: seven of them
-// were written twice, once in each scheme, where changing a value and forgetting its twin is silent —
-// `GreenContainerLight` was `primaryContainer` and `secondaryContainer` spelled out separately, and so
-// were their `on*` partners in both schemes. A duplicated literal cannot drift once it has one home.
+// The rest of the palette, one NAME PER DISTINCT VALUE. Naming these is not decoration: one value can fill several
+// slots (`GreenContainerLight` is both `primaryContainer` and `secondaryContainer`), where changing one literal and
+// forgetting its twin would be silent. A value with one home cannot drift.
 //
 // Named for the ROLE in the palette rather than the hue, because that is what a reader is looking for
 // when they arrive here: the schemes below read as a mapping from M3 slot to palette role, and a slot
@@ -70,9 +69,9 @@ private val OutlineVariantDark = Color(0xFF2B313C)
 // Amber is not an M3 `colorScheme` token, so its light/dark split is picked by hand via [appIsDark] —
 // the same rule the scheme itself is chosen by.
 //
-// Light was failing WCAG: #E8820C text on a 0x22 amber pill measured ~2.24:1 (needs 4.5:1 at 16sp), and
-// the pill barely separated from the page (1.13:1). Light now uses a dark amber for text/icons (5.0:1 on
-// the pill) over a stronger 0x3D fill (pill/page ~1.25:1). Dark already passed (5.2-6.0:1) and is kept.
+// Light uses a dark amber for text/icons (5.0:1 on the pill) over a 0x3D fill (pill/page ~1.25:1): #E8820C text on a
+// 0x22 amber pill measures ~2.24:1 (needs 4.5:1 at 16sp), and that pill barely separates from the page (1.13:1). Dark
+// measures 5.2-6.0:1.
 private val AmberTextLight = Color(0xFF8A4B00)
 private val AmberTextDark = Color(0xFFE8820C)
 private val AmberContainerLight = Color(0x3DE8820C)
@@ -100,10 +99,10 @@ private val LightColors = lightColorScheme(
     onBackground = OnSurfaceLight,
     onSurface = OnSurfaceLight,
     onSurfaceVariant = OnSurfaceVariantLight,
-    // The text-field outline: darkened from the old #9BA4B2 (2.5:1 on surface, below the 3:1 floor for a
-    // component boundary) to 3.6:1 on surface / 3.4:1 on background, so an unfocused field reads as a
-    // bordered control rather than a ghost. Only OutlinedTextField (and any M3 default reaching for
-    // `outline`) consumes this token; card/divider hairlines use the fainter `outlineVariant` below.
+    // The text-field outline: 3.6:1 on surface / 3.4:1 on background (#9BA4B2 is 2.5:1 on surface, below the 3:1
+    // floor for a component boundary), so an unfocused field reads as a bordered control rather than a ghost. Only
+    // OutlinedTextField (and any M3 default reaching for `outline`) consumes this token; card/divider hairlines use
+    // the fainter `outlineVariant` below.
     outline = OutlineLight,
     outlineVariant = OutlineVariantLight,
 )
@@ -123,8 +122,8 @@ private val DarkColors = darkColorScheme(
     onBackground = OnSurfaceDark,
     onSurface = OnSurfaceDark,
     onSurfaceVariant = OnSurfaceVariantDark,
-    // Raised from #5B6472 (2.9:1 on surface, under the 3:1 boundary floor) to 3.7:1 on surface, so the
-    // text-field outline clears the same threshold in dark as in light.
+    // 3.7:1 on surface (#5B6472 is 2.9:1, under the 3:1 boundary floor), so the text-field outline clears the same
+    // threshold in dark as in light.
     outline = OutlineDark,
     outlineVariant = OutlineVariantDark,
 )

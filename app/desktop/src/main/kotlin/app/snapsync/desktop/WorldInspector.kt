@@ -198,10 +198,10 @@ fun WorldInspector(
                     // The membership read's THIRD state. Not a mood: an
                     // unreadable read must skip — touching no ledger, no manifest, no job — where an
                     // absent one reads as not joined. It is a switch because it is otherwise unreachable by a
-                    // reviewer: the config cell has only joined/absent, and the dev SE2 has no passcode, so
-                    // no data protection, so it cannot enter this state at all.
-                    // Tagged so `:test:harness-driver` can drive it headlessly: a Switch carries no text,
-                    // and its label is a sibling node, so `text=` cannot reach it.
+                    // reviewer: the other controls reach only joined and absent, and the dev SE2 has no passcode, so
+                    // no data protection, so it cannot enter this state at all. Tagged so `:test:harness-driver` can
+                    // drive it headlessly: a Switch carries no text, and its label is a sibling node, so `text=`
+                    // cannot reach it.
                     Switch(
                         modifier = Modifier.testTag("membership-unreadable"),
                         checked = snap.membershipUnreadable,

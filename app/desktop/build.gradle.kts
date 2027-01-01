@@ -17,19 +17,19 @@ dependencies {
     api(project(":core:domain"))
     implementation(project(":core:format"))
     api(project(":core:ports"))
-    // The screen pane and the mirror take the screen's `CutoffFormatter`.
     implementation(project(":core:presentation"))
     implementation(project(":ui:state"))
     implementation(project(":ui:screens"))
-    // `StatusPane` provides the design-system's test-only `LocalDarkThemeOverride` around the phone
-    // pane, so the components module is a direct dependency rather than transitive through `:ui:screens`.
+    // `ScreenPane` provides the design-system's test-only `LocalDarkThemeOverride` around the phone pane, so the
+    // components module is a direct dependency rather than transitive through `:ui:screens`.
     implementation(project(":ui:components"))
     // The generic adapters (`KtorHttpTransport`, the system clock) the JVM root composes the app over.
     implementation(project(":adapter:generic:app"))
     // The full-stack harness: the JVM root, whose app IS the shared `composeApp` composition over the mocks.
     implementation(project(":app:jvm"))
-    // The inspector's policy badge reads the library mock through the same gallery services the cycle composes.
-    // The inspector's "forget the event key" lever addresses the key's slot, which the data layer names.
+    // The inspector's policy badge reads the library mock for denylisted albums as the cycle does
+    // (`DenylistedAlbums`). The inspector's "forget the event key" lever addresses the key's slot, which the data
+    // layer names.
     implementation(project(":core:data"))
     // The inspector's policy badge reads the membership as the screen's query shows it.
     implementation(project(":core:query"))
@@ -37,8 +37,8 @@ dependencies {
     implementation(project(":test:control"))
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
-    // The panels are deliberately raw Material 3, never App* (specs: full-stack-harness,
-    // desktop-test-harness); the applications need the desktop window/runtime.
+    // The panels are deliberately raw Material 3, never App* (`docs/testing.md`, "The desktop harness
+    // (`:app:desktop`)"); the applications need the desktop window/runtime.
     implementation(libs.compose.material3)
     implementation(compose.desktop.currentOs)
 }

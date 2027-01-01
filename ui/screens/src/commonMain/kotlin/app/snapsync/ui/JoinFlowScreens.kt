@@ -49,11 +49,11 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The full-screen "Join event" surface: the event summary is the hero, the
  * participation choices beneath it (share and receive, which photos, the album), with Join / Cancel pinned
- * to the bottom. Renders each [JoinPhase]: loading details, ready-to-join, blocked (invalid invite, full
- * event), a retryable load/commit failure.
+ * to the bottom. Renders each [JoinPhase]: loading details, ready-to-join, blocked (an invalid or incomplete invite,
+ * a closed event), a retryable load/commit failure.
  *
- * Nothing is held here: the choices are reduced state ([Layer.JoiningEvent.form]) and survive
- * Ready → Committing → CommitFailed, so a retry commits what the member picked.
+ * Nothing is held here: the choices are reduced state ([Layer.JoiningEvent.range]) and survive Ready → Committing →
+ * CommitFailed, so a retry commits what the member picked.
  */
 @Composable
 internal fun JoiningEventScreen(
@@ -279,10 +279,9 @@ private fun ColumnScope.CenteredBody(content: @Composable () -> Unit) {
 /**
  * What the Ready surface displays, assembled from the phase and the member's live picks.
  *
- * A plain function and not a composable — it reads nothing but its arguments. Pulled out for the reason
- * `reconfigureNotes` was on the other surface: the assembly is bulk, it answers "what does Ready show"
- * rather than "what does this screen draw", and burying it in a `when` branch made the dispatcher above
- * unreadable as a dispatcher.
+ * A plain function and not a composable — it reads nothing but its arguments. Its own function because the assembly
+ * is bulk, it answers "what does Ready show" rather than "what does this screen draw", and in a `when` branch it
+ * would bury the dispatcher above.
  */
 @Composable
 private fun readyState(
@@ -306,9 +305,8 @@ private fun readyState(
 /**
  * Everything the join gate can ask for: the two ways to commit, the ways out, and the member's edits.
  *
- * The five callbacks were loose parameters interleaved with the two values the screen renders from, which
- * is the shape `ReadyLayout` was cured of — a surface's inputs and its outputs read better separated than
- * alternating.
+ * One bundle, apart from the values the screen renders from: a surface's inputs and its outputs read better separated
+ * than alternating.
  *
  * [onRetryJoin] is distinct from [onConfirm] because a retry commits WITHOUT passing back through the
  * loaded phase, and [onCancel] is the one every phase pins.

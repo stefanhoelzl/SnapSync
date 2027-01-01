@@ -60,39 +60,36 @@ import app.snapsync.ios.registry.extensionRegistry as platformExtensionRegistry
 
 /**
  * The iOS composition root (D7): a single app-lifetime singleton that assembles the real live
- * stack. It owns a `SupervisorJob` scope on the main dispatcher so the source's collector and the
- * Orbit container outlive Compose recomposition (not a `rememberCoroutineScope`, which dies with
- * the view). The app has exactly one root screen, so process-lifetime ownership is correct; the
- * Swift entry point stays untouched. Move ownership to Swift only if scene-aware lifecycle or
- * scope recreation (multi-window, reset/logout) is ever needed.
+ * stack. It owns a `SupervisorJob` scope on its own composition lane so the app's collectors and the Orbit container
+ * outlive Compose recomposition (not a `rememberCoroutineScope`, which dies with the view). The app has exactly one
+ * root screen, so process-lifetime ownership is correct; the Swift entry point stays untouched. Move ownership to
+ * Swift only if scene-aware lifecycle or scope recreation (multi-window, reset/logout) is ever needed.
  *
- * Assembly is lazy so it runs once on first view creation, and it goes through the SHARED
- * composition (`composeApp`, `docs/architecture.md` "Composition and shells"): this root
- * constructs the platform adapters and hands them as [AppPorts]; the feature graph — status
- * sources, attestation, join/leave/create, downloads, the upload arm — is composed in
- * `:core:composition:app` as [app]. `permission` and `config` are each passed as both their ports (one
- * adapter implements both).
+ * Assembly is lazy and runs once, at launch ([onLaunch]), and it goes through the SHARED composition (`composeApp`,
+ * `docs/architecture.md` "Composition and shells"): this root constructs the platform adapters and hands them as
+ * [AppPorts]; the app's graph — status sources, attestation, join/leave/create, downloads, the upload arm — is
+ * composed in `:core:composition:app` as [app].
  *
  * **Upload lifecycle lives elsewhere.** This root constructs the mechanisms this OS can carry (the PhotoKit
  * extension registration on iOS ≥26.1, the in-app URLSession engine everywhere) and the composed, stateless
  * entry points (`OnUploaderChange`, the membership transitions') decide what each transition does to them. The
  * *decision* — which verb fires on join / reconfigure / grant / launch / leave — is not made here, because
  * this module is wiring-only and
- * untested by the project's hard rule, and parking that decision here is precisely how the app-driven tier
- * shipped a provision path that destroyed its ledger and started nothing.
+ * untested by the project's hard rule, and parking that decision here is how a provision path destroys the ledger and
+ * starts nothing with no test to see it.
  *
  * **The OS entries are the adapters'.** Every callback the Swift shell forwards reaches an entry port's adapter in
  * one line — `Lifecycle`, `Links`, `PushNotifications`, `Ui` (`docs/architecture.md`, "Inbound and entry") — and what a
  * delivery runs is the composition's handler, registered as the graph is composed. So which own work an entry runs, how
- * its completion is held and when the tail runs are written once, in `compose/`, and pinned by the world's entry tests.
- * What stays here is what only a root can do: build the adapters and the build's adapter set (`platformAdapters()`),
- * and compose at launch (`onLaunch`).
+ * its completion is held and when the wake's work runs are written once, in `:core:entrypoints`, and pinned by the
+ * integration tests. What stays here is what only a root can do: build the adapters and the build's adapter set
+ * (`platformAdapters()`), and compose at launch (`onLaunch`).
  */
 object SnapSyncRoot {
 
     init {
         // First, before anything logs: a DVT- or Xcode-launched process writes NSLog's stderr copy (and Ktor's stdout)
-        // into a pipe the host drains, and an undrained one used to wedge every logging thread (see the KDoc).
+        // into a pipe the host drains, and an undrained one wedges every logging thread (see the KDoc).
         neverBlockOnStdio()
     }
 
@@ -139,12 +136,11 @@ object SnapSyncRoot {
     // while this object initializes (it quiets the real wake an adapter choice mocks), and a property further down would
     // not be initialized yet. Every one is `by lazy`, so declaring it builds nothing. ──
 
-    // The photo-library permission adapter, hoisted so the grant collector and a (re)provision share one
-    // instance (both enable the extension; a provision must re-enable a producer a prior leave disabled).
-    // `internal`, not `private`, for the same single reason as [app]: the rig's contributed hook
-    // needs the photo-access port to drive the gallery wipe, which must ask for access before fetching or
-    // its empty result is indistinguishable from an empty library. Module-wide, not exported to the ObjC
-    // header, and absent from any build without `-Psnapsync.rig=true`.
+    // The photo-library permission adapter, hoisted so the gallery and the rig share one instance. `internal`, not
+    // `private`, for the same single reason as [app]: the rig's contributed hook needs the photo-access port to drive
+    // the gallery wipe, which must ask for access before fetching or its empty result is indistinguishable from an
+    // empty library. Module-wide, not exported to the ObjC header, and absent from any build without
+    // `-Psnapsync.rig=true`.
     internal val permission: PhotoLibraryPermission by lazy { PhotoLibraryPermission() }
 
     /** The process's date formatting as the screen renders through it — over the `DateFormatting` port. */
@@ -170,7 +166,7 @@ object SnapSyncRoot {
     /**
      * The operating system's scheduled wakes — one per process, since its `listen` registers the `BGTask` launch
      * handler and a second registration raises. `internal` so the control channel can deliver a task it plays the OS
-     * for (`os.backgroundTask`) until the entry surface becomes event ports (11g).
+     * for (`os.backgroundTask`).
      */
     internal val wakeAdapter: IosWake by lazy { rootWake(log) }
 
@@ -231,7 +227,7 @@ object SnapSyncRoot {
         // base, the declared version, the credential and its verdicts — is the core's gateway (`AppGraph.exchange`).
         http = lazy { KtorHttpTransport(darwinHttpClient()) },
         // The process's background time (`beginBackgroundTask`): what a push or a transfer wake holds across its own
-        // work and its tail, and the only "time is up" those wakes get.
+        // work and the wake's work, and the only "time is up" those wakes get.
         backgroundTime = lazy { IosBackgroundTime(log) },
         wake = lazy { wakeAdapter },
         extensionRegistry = lazy { extensionRegistry },
@@ -290,8 +286,8 @@ object SnapSyncRoot {
     // App-Group read, a deprecated PhotoKit selector on a newer iOS) takes the whole app down at launch.
     // The `SupervisorJob` already isolates SIBLING coroutines from each other's failures; this makes an
     // otherwise-unhandled failure land in `debug.log` (the un-redacted channel) instead of aborting the
-    // process, honouring the rule that errors reduce into state and never crash the shell. Every feature
-    // reduces its own domain errors into `UiState`; this catches only what nothing else did — except an
+    // process, honouring the rule that errors reduce into state and never crash the shell. Each expected failure is
+    // reduced into `UiState` where it happens; this catches only what nothing else did — except an
     // `InvalidProgramState`, which ends the process with its crash report (`RootScopeFailures`).
     private val scope = CoroutineScope(SupervisorJob() + compositionLane + RootScopeFailures())
 
@@ -338,10 +334,9 @@ object SnapSyncRoot {
 
     /**
      * A restored/continued `NSUserActivity` arrived (both halves of Universal-Link delivery —
-     * forwarded **whole** from the Swift scene delegate, which decides nothing). The tested `model/`
-     * filter-and-dispatch keeps only a browsing-web activity with a URL and forwards the **complete**
-     * `absoluteString` — the fragment carries the whole payload; this wiring transcribes the activity's
-     * fields and branches on nothing.
+     * forwarded **whole** from the Swift scene delegate, which decides nothing). The links adapter ([IosLinks]) keeps
+     * only a browsing-web activity with a URL and forwards the **complete** `absoluteString` — the fragment carries
+     * the whole payload; this wiring transcribes the activity's fields and branches on nothing.
      */
     @PlatformEntry
     fun onLaunchActivity(activity: NSUserActivity) = links.deliverUserActivity("onLaunchActivity", activity)
@@ -361,11 +356,10 @@ object SnapSyncRoot {
      * Restoring SwiftUI's `.onOpenURL` delivered the link on that same OS build (687), which is why both
      * paths are wired. **Why that works is unexplained**, and is not asserted here: July's matrix
      * measured the modifier as failing with SwiftUI's own delegate in place, and it fires now with a
-     * custom one installed, so "our delegate starves SwiftUI's" predicts the reverse. An earlier
-     * revision of this KDoc said "on 18.7.9 the platform activates the app for a universal link and does
-     * not call this hook" — a claim about the PLATFORM, and false as stated. Scope such claims to the
-     * build and configuration measured, and prefer recording the outcome to explaining it. Expiry:
-     * re-measure at the next iOS major, and whenever a delivery hook is added or removed.
+     * custom one installed, so "our delegate starves SwiftUI's" predicts the reverse. "On 18.7.9 the platform does
+     * not call this hook" would be a claim about the PLATFORM, and false: scope such claims to the build and
+     * configuration measured, and prefer recording the outcome to explaining it. Expiry: re-measure at the next iOS
+     * major, and whenever a delivery hook is added or removed.
      *
      * Its name is distinct from every other delivery entry's because a dump must be able to COUNT
      * deliveries: both paths are live, they overlap, and the gate absorbs the duplicate. Collapsed names
@@ -379,12 +373,11 @@ object SnapSyncRoot {
      * The scene connected, carrying [activities] restored/continued `NSUserActivity` values —
      * recorded **unconditionally, zero included** (`docs/architecture.md`, "Errors and containment").
      *
-     * The Swift cold hook's only Kotlin call used to sit *inside* its `forEach` over
-     * `connectionOptions.userActivities`, so a scene connecting with an empty array recorded
-     * nothing whatsoever — and `SwiftShellGuardTest`'s forwarding rule cannot see that, because the
-     * call is lexically present and merely never runs. The cost is measured: on `SNAPSYNC-25` a
-     * delegate that was installed and handed nothing was indistinguishable from a delegate that was
-     * never installed, and that ambiguity was the whole investigation.
+     * A Kotlin call only *inside* the Swift cold hook's `forEach` over `connectionOptions.userActivities` records
+     * nothing when a scene connects with an empty array — and `SwiftShellGuardTest`'s forwarding rule cannot see
+     * that, because the call is lexically present and merely never runs. The cost is measured: on `SNAPSYNC-25` a
+     * delegate that was installed and handed nothing was indistinguishable from a delegate that was never installed,
+     * and that ambiguity was the whole investigation.
      *
      * It records and does nothing else. Doing no work can be right here; recording nothing never is.
      */
@@ -413,8 +406,7 @@ object SnapSyncRoot {
      * of leaving an absence to interpret (law "Absence is never silent" — "nothing" and "couldn't tell"
      * are different answers). Measured never to fire on iOS 18.7.9: UIKit announces a continuation via
      * [onSceneWillContinueActivity] and then abandons it without reporting failure, so "UIKit refused"
-     * and "UIKit never tried" were one observation for the length of the investigation. It is wired so
-     * that they are two from now on.
+     * and "UIKit never tried" are one observation without this hook. It is wired so that they are two.
      *
      * The error is rendered by the platform and forwarded as a string: formatting it in Swift would be
      * an untested decision under the shell gates, and `localizedDescription` is an encoding.
@@ -429,10 +421,10 @@ object SnapSyncRoot {
     /**
      * The scene is entering the foreground, from its own delegate.
      *
-     * Distinct from [onForeground], which Kotlin drives off the application-wide
-     * `UIApplicationDidBecomeActive` notification: that one fires whether or not our scene delegate
-     * is live, so it cannot answer "is the delegate being talked to?". This one can, and that is the
-     * question a failed warm delivery leaves open.
+     * Distinct from the foreground entry [IosLifecycle] drives off the application-wide
+     * `UIApplicationDidBecomeActive` notification: that one fires whether or not our scene delegate is live, so it
+     * cannot answer "is the delegate being talked to?". This one can, and that is the question a failed warm delivery
+     * leaves open.
      */
     @PlatformEntry
     fun onSceneWillEnterForeground() = lifecycle.deliverSceneEvent("onSceneWillEnterForeground")
@@ -454,8 +446,8 @@ object SnapSyncRoot {
      *
      * The `snapsync` scheme is retired and the Info.plist declares no `CFBundleURLTypes`, so this
      * should never fire. Forwarding it anyway is the point: if iOS 18 turns out to route a universal
-     * link here, the log says so rather than the URL vanishing. It records only — it does NOT route
-     * to `onOpenUrl`, because re-opening a second URL form is a behaviour change, not a diagnostic.
+     * link here, the log says so rather than the URL vanishing. It records only — it does NOT deliver the URL as a
+     * link, because re-opening a second URL form is a behaviour change, not a diagnostic.
      */
     @PlatformEntry
     fun onSceneOpenUrlContexts(urls: List<String>) =
@@ -471,9 +463,9 @@ object SnapSyncRoot {
      * deliveries on iOS 26.6 — which is why the scene delegate stays and why both are wired.
      *
      * SwiftUI hands the modifier a resolved `URL`, not an `NSUserActivity`, so this does NOT go through
-     * [deliverUserActivity]: there is no activity type to filter and nothing to widen. The
-     * `absoluteString` goes to the same door every other path uses, so the tested `InviteLinkText` decides what the
-     * URL is — a foreign origin is rejected there.
+     * [IosLinks.deliverUserActivity]: there is no activity type to filter and nothing to widen. The `absoluteString`
+     * goes to the same door every other path uses, so the tested `InviteLinkText` decides what the URL is — a foreign
+     * origin is rejected there.
      *
      * Its own entry name matters more here than anywhere: this path and [onLaunchActivity] both fire on
      * a cold launch, so a dump has to be able to COUNT deliveries. The gate absorbs the duplicate;
@@ -488,8 +480,8 @@ object SnapSyncRoot {
      * The operating system is handing back finished background transfers for the session [channel] — forwarded whole
      * from the Swift `AppDelegate`'s `handleEventsForBackgroundURLSession`. Routed by the adapter module's
      * [BackgroundSessions] to the session it names, whose handlers (registered as the graph is composed) hold
-     * [completion] across the wake. A session's events arrive through the `Upload` and `Download` event ports; this is
-     * the shell's reach to their adapters' shared relaunch dispatcher.
+     * [completion] across the wake. A session's events arrive through its adapter's port; this is the shell's reach
+     * to their adapters' shared relaunch dispatcher.
      */
     @PlatformEntry
     fun onBackgroundTransfers(channel: String, completion: () -> Unit) =
@@ -500,10 +492,9 @@ object SnapSyncRoot {
      * AppDelegate's `didFailToRegisterForRemoteNotificationsWithError` with the error already
      * rendered to a string (an encoding, not a decision).
      *
-     * It reaches Kotlin because the Swift side used to `NSLog` it — and os_log redacts an
-     * interpolated format string wholesale, so the line appeared **nowhere**: not in
-     * `idevicesyslog`, not in `debug.log`. A device with no push token silently never receives a
-     * silent push, and nothing said why. Warn, not error: registration failure is expected on a
+     * It reaches Kotlin because an `NSLog` in Swift would say it **nowhere**: os_log redacts an interpolated format
+     * string wholesale, in `idevicesyslog` too, and `debug.log` never sees it. A device with no push token silently
+     * never receives a silent push, and nothing else says why. Warn, not error: registration failure is expected on a
      * build with no APNs entitlement and on a device with no network, and the app runs on without it.
      */
     @PlatformEntry
@@ -521,11 +512,10 @@ object SnapSyncRoot {
     fun onSilentPush(payload: Map<Any?, *>, completion: () -> Unit) =
         pushNotifications.deliverMessage(payload, completion)
 
-    // The permission-grant subscriptions (upload-arm start + event-album ensure) live in `compose/`
-    // (`AppGraph.installPermissionSubscriptions`) and are installed ONLY from the [host] assembly above — never on mere
-    // [AppGraph] construction, so a cold background wake starts no producer off the StateFlow's replay. Both fire only
-    // on a *transition* to GRANTED; a membership entered while access was already granted is armed by the join's own
-    // steps (`AfterJoin`).
+    // The photo-grant subscriptions (the uploaders, what is received, the event album) are the core's
+    // `PermissionSubscriptions`, installed ONLY as the status host is assembled — never on mere [AppGraph]
+    // construction, so a cold background wake starts no producer off the StateFlow's replay. A membership entered
+    // while access was already granted is armed by the join's own steps (`AfterJoin`).
 
     /**
      * Where `handleEventsForBackgroundURLSession` goes: routed by the identifier the OS named, in the adapter module.
@@ -542,17 +532,14 @@ object SnapSyncRoot {
  * composition"): the one thread every live-core coroutine in this process runs on.
  *
  * **Why not the main thread.** Whether a port call blocks *the main thread* is a property of the
- * caller's dispatcher, not of the adapter — so it cannot be judged where the call is written, and it
- * was not: 21 of 23 iOS adapter files touching a blocking platform API hop nowhere. Owning the
- * decision here makes a blocking call off-main by construction. Forcing proof: build 521 died on an
- * iPhone11,2 / iOS 18.7.9 with `assetsd` wedged inside `fetchPersistentChangesSinceToken`, 0.071 s of
- * app CPU across the whole watchdog allowance — blocked, not busy (`IosGalleryReader`).
+ * caller's dispatcher, not of the adapter — so it cannot be judged where the call is written. Owning the decision
+ * here makes a blocking call off-main by construction. Forcing proof: build 521 died on an iPhone11,2 / iOS 18.7.9
+ * with `assetsd` wedged inside `fetchPersistentChangesSinceToken`, 0.071 s of app CPU across the whole watchdog
+ * allowance — blocked, not busy (`IosGalleryReader`).
  *
- * **Why exactly one thread.** The main dispatcher is single-threaded and core code relies on that for
- * mutual exclusion — the selection observer's lock-free register/unregister says
- * so, and whatever else assumes it cannot be
- * enumerated. One thread changes which thread and nothing else; a pool would silently turn every
- * un-enumerated assumption into a race.
+ * **Why exactly one thread.** The main dispatcher is single-threaded and core code may rely on that for mutual
+ * exclusion, and what assumes it cannot be enumerated. One thread changes which thread and nothing else; a pool would
+ * silently turn every un-enumerated assumption into a race.
  *
  * **Why its own thread rather than a slice of [Dispatchers.Default].** Orbit's event loop reduces
  * presentation state on `Default`. A blocked platform call parked in that pool would stall the UI's

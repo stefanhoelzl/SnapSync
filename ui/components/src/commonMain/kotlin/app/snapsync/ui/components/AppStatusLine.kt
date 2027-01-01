@@ -116,9 +116,8 @@ sealed interface AppSyncStatus {
     data object KeyLost : AppSyncStatus
 
     /**
-     * Photo access is off — the sole attention state; the only one with a background, tappable.
-     * [prompt] distinguishes the never-asked case (tap requests) from the denied case (tap → Settings),
-     * so the copy matches the action.
+     * Photo access is off: an attention line with a background, tappable. [prompt] distinguishes the never-asked case
+     * (tap requests) from the denied case (tap → Settings), so the copy matches the action.
      */
     data class NeedsAccess(val prompt: AccessPrompt) : AppSyncStatus
 
@@ -167,11 +166,10 @@ private const val STATIC_ALPHA = 0.38f
 
 /**
  * Renders the one-line sync health. `InSync`/`Syncing`/`Loading`/`NotStarted` are flat text-with-glyph
- * (no background — e.g. a bare green check for `InSync`, a clock for `NotStarted`); `NeedsAccess` and
- * `CannotVerifyDevice` carry a background, and only `NeedsAccess` is tappable ([onAttentionClick]) —
- * `CannotVerifyDevice` offers the user no action, because there is none. A `Pulsing` arrow animates its
- * opacity; a `Static` arrow is shown dimmed without motion. `NoNetwork` is [AppNetworkNotice]: tappable only when
- * blocked.
+ * (no background — e.g. a bare green check for `InSync`, a clock for `NotStarted`); the attention lines carry a
+ * background, and `NeedsAccess` is tappable ([onAttentionClick]) — `KeyLost`, `CannotVerifyDevice` and
+ * `ServiceFailing` offer the user no action, because there is none. A `Pulsing` arrow animates its opacity; a
+ * `Static` arrow is shown dimmed without motion. `NoNetwork` is [AppNetworkNotice]: tappable only when blocked.
  */
 @Composable
 fun AppStatusLine(
@@ -236,7 +234,7 @@ private fun StatusBody(status: AppSyncStatus, onAttentionClick: () -> Unit) {
 
 /**
  * An icon and a word: the shape **In sync** and **Not started** both are, differing only in which icon,
- * which tint and which words. They were written out twice.
+ * which tint and which words.
  */
 @Composable
 private fun IconLine(icon: ImageVector, tint: Color, text: String) {
@@ -387,14 +385,12 @@ private fun AttentionLine(title: StringResource, detail: StringResource) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(IconSize))
-            // Headline plus a reassurance — NOT a button, because neither attention line here has an
-            // action in the app to offer. Cannot-verify's detail line used to read "Reopen the app or
-            // check your connection", which failed twice over: reopening the app is what fired
-            // the re-verify the member is already waiting on, and "your connection" is one of
-            // two causes this single state absorbs — a member whose device the backend is
-            // refusing was being told to check a connection that was fine. One state may
-            // collapse several causes, but then it may only say what is true of every one of
-            // them: the app keeps trying, and no photo is lost. (Colour is inherited
+            // Headline plus a reassurance — NOT a button, because no attention line here has an action in the app to
+            // offer. A cannot-verify detail like "Reopen the app or check your connection" fails twice over:
+            // reopening the app is what fires the re-verify the member is already waiting on, and "your connection"
+            // is one of two causes this single state absorbs — a member whose device the backend is refusing would be
+            // told to check a connection that is fine. One state may collapse several causes, but then it may only
+            // say what is true of every one of them: the app keeps trying, and no photo is lost. (Colour is inherited
             // contentColor; no scheme line is touched here.)
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(text = stringResource(title), style = MaterialTheme.typography.titleMedium)

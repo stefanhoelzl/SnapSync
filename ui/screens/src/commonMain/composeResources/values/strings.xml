@@ -87,8 +87,8 @@
     <string name="keep_open_body">Others can still join and share the photos they took. To keep your photos private, SnapSync holds them only for a limited time. How long should others be able to join?</string>
     <!-- One choice: "7 days · until Mon, Oct 19". -->
     <string name="keep_open_choice">%1$s · until %2$s</string>
-    <!-- The create form's question of how long others may still join, below the date range. Its preset keeps today's
-         behaviour: others join until the event ends. -->
+    <!-- The create form's question of how long others may still join, below the date range. Its preset: others join
+         until the event ends. -->
     <string name="keep_open_question">How long can others join?</string>
     <string name="keep_open_when_it_ends">Until it ends</string>
     <!-- One choice on the form, compact: "7 days · Oct 18"; the day only once the end time is set. -->
@@ -152,7 +152,8 @@
     <string name="mobile_data_toggle">Use mobile data for photos</string>
     <string name="mobile_data_on_note">Photos are shared and received on any network.</string>
     <string name="mobile_data_off_note">Photos are shared and received only on Wi-Fi.</string>
-    <!-- The app menu's mobile-data switch, when a flip could not be saved: the switch shows the setting still in effect. -->
+    <!-- The app menu's mobile-data switch, when a flip could not be saved: the switch shows the setting still in
+         effect. -->
     <string name="mobile_data_not_saved">The change could not be saved. Try again.</string>
     <string name="share_off_note">Nothing of yours leaves this phone.</string>
     <string name="share_zero_note">New photos you take will be shared as you go.</string>

@@ -2,29 +2,26 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Shared keychain group: the config Keychain item lands here (it is the only/default group),
-	     so the future background upload extension — declaring the same group — reads the same S3
-	     credentials. KeychainConfigStore omits kSecAttrAccessGroup and relies on this default.
-	     Keychain groups need no portal registration (just the team prefix), so this entitlement
-	     adds no manual App Store / Developer-portal step. -->
+	<!-- Shared keychain group: the items the background-upload extension also reads live here, since it declares the
+	     same group. The device id names this group explicitly; the attestation token names none, so it lands in the
+	     default group (`IosSecureStore`). Keychain groups need no portal registration (just the team prefix), so this
+	     entitlement adds no manual App Store / Developer-portal step. -->
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)app.snapsync.shared</string>
 	</array>
-	<!-- App Group: the shared on-disk container for the ledger DB the background-upload extension
-	     writes and the app reads (LedgerService over IosDatabases). Unlike keychain groups, an App Group MUST be
-	     registered in the Developer portal and enabled on the app.snapsync App ID, or signed builds
-	     fail to provision (see the ios-background-upload change, task 2.x). -->
+	<!-- App Group: the shared on-disk container for the databases both processes write (`IosDatabases`). Unlike
+	     keychain groups, an App Group MUST be registered in the Developer portal and enabled on the app.snapsync App
+	     ID, or signed builds fail to provision. -->
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.app.snapsync</string>
 	</array>
-	<!-- APNs environment for remote notifications (capability `delivery`). Driven by the
-	     APS_ENVIRONMENT build setting (the generated Deployment.xcconfig): `development` (APNs
-	     sandbox) for dev/sideloaded builds, `production` for TestFlight/App Store — kept in lockstep
-	     with the compile-time APNS_ENV the app reports in its device config. Push Notifications must
-	     be enabled on the app.snapsync App ID in the Developer portal, or signed builds fail to
-	     provision. -->
+	<!-- APNs environment for remote notifications (capability `delivery`). Driven by the APS_ENVIRONMENT build
+	     setting (the generated Deployment.xcconfig): `development` (APNs sandbox) for dev/sideloaded builds,
+	     `production` for TestFlight/App Store — kept in lockstep with the APNS_ENV of the generated Deployment.plist,
+	     which the app reports with its push token. Push Notifications must be enabled on the app.snapsync App ID in
+	     the Developer portal, or signed builds fail to provision. -->
 	<key>aps-environment</key>
 	<string>$(APS_ENVIRONMENT)</string>
 	<!-- Associated domain for the event link's Universal Link (capability `invite-link`). Driven by the

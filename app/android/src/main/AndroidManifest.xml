@@ -59,17 +59,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!--
-              The event link (capability `invite-link`): https://<the resolved deployment's domain>/join, exactly (the
-              fragment form), and /join/<eventId> (the path form) — the same narrow claim the AASA makes, so the
-              marketing page and the device API keep opening in a browser. autoVerify asks Android to check the domain's /.well-known/assetlinks.json; until that names
-              this app's signing certificate (phase 5), the link is unverified and opens in the browser.
-            -->
+            <!-- The event link (capability `invite-link`): https://<the resolved deployment's domain>/join, exactly
+                 (the fragment form), and /join/<eventId> (the path form) — the same narrow claim the AASA makes, so
+                 the marketing page and the device API keep opening in a browser. autoVerify asks Android to check the
+                 domain's /.well-known/assetlinks.json; where that does not name this app's signing certificate, the
+                 link is unverified and opens in the browser. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <!-- One attribute per tag: Android merges every <data> of a filter into one scheme × host × path match. -->
+                <!-- One attribute per tag: Android merges every <data> of a filter into one scheme × host × path
+                     match. -->
                 <data android:scheme="https" />
                 <data android:host="${linkHost}" />
                 <data android:path="/join" />
@@ -87,11 +87,9 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
-        <!--
-          Firebase starts only by hand, from the resolved deployment's values (`AndroidPushNotifications`): its auto-start
-          provider would look for a google-services.json this build does not carry, and would start Firebase in a rig
-          launch whose push service is mocked.
-        -->
+        <!-- Firebase starts only by hand, from the resolved deployment's values (`AndroidPushNotifications`): its
+             auto-start provider would look for a google-services.json this build does not carry, and would start
+             Firebase in a rig launch whose push service is mocked. -->
         <provider
             android:name="com.google.firebase.provider.FirebaseInitProvider"
             android:authorities="${applicationId}.firebaseinitprovider"

@@ -77,7 +77,7 @@ internal fun JoinedLayer(
         verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
     ) {
         // A rejected event link, if one just arrived. First because it is about what the member JUST DID, and it
-        // self-clears on its own; without it a bad scan while joined said nothing at all.
+        // self-clears on its own; without it a bad scan while joined would say nothing at all.
         state.notice?.let { AppPassingBanner(it.text()) }
         if (state.deleted) {
             // Over for good: what it was is all there is left to say — no explanation of a sharing that has ended.
@@ -160,7 +160,7 @@ private fun SyncHealth.toAppSyncStatus(): AppSyncStatus = when (this) {
     is SyncHealth.ServiceFailing -> AppSyncStatus.ServiceFailing(notice)
     SyncHealth.Loading -> AppSyncStatus.Loading
     SyncHealth.InSync -> AppSyncStatus.InSync
-    // Since the step-9 Arrow/ArrowLevel unification both sides speak `model/`'s Arrow — no mapping.
+    // Both sides speak `:ui:state`'s `Arrow` — no mapping.
     is SyncHealth.Syncing -> AppSyncStatus.Syncing(upload, download, waitingForWifi, waitingForOthers)
 }
 
@@ -238,7 +238,7 @@ internal fun JoinedHeadingDetails(state: Layer.Joined) {
     }
 }
 
-/** "starts in 2 days", "ends in 5 hours", "ended" — or nothing, for a membership with no stored end. */
+/** "starts in 2 days", "ends in 5 hours", "ended" — or nothing, while the time left is not known. */
 internal fun EventTiming.phrase(): Phrase? = when (this) {
     is EventTiming.Upcoming -> Phrase.Of(Res.string.timing_starts_in, listOf(remaining.phrase()))
     is EventTiming.Running -> remaining?.let { Phrase.Of(Res.string.timing_ends_in, listOf(it.phrase())) }

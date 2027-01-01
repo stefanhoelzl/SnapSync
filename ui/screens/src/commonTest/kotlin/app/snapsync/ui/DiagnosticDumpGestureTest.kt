@@ -38,9 +38,8 @@ import kotlin.test.assertEquals
  * reached by an accessibility traversal, and does not exist at all on a build with nothing to send.
  * The *required-description* half: a report cannot be sent without an account of the problem, and what
  * is sent is trimmed — the description titles the issue in the reporting channel, so whitespace must
- * never become a title. Both are only observable from a test like this one. Headless on both targets:
- * `:ui:screens:jvmTest` renders offscreen (no display needed) and `:ui:screens:iosSimulatorArm64Test`
- * renders into the simulator's own offscreen scene. CI runs the JVM one only.
+ * never become a title. Both are only observable from a test like this one. Headless: `:ui:screens:jvmTest` renders
+ * offscreen (no display needed), and the suite runs on the JVM only.
  */
 class DiagnosticDumpGestureTest {
 
@@ -279,8 +278,8 @@ class DiagnosticDumpGestureTest {
     }
 }
 
-// The membership and invite URL live inside the joined state now (capability `sync-status`), so
-// these tests build the state that carries them instead of passing them beside it.
+// The membership and invite URL live inside the joined state (capability `sync-status`), so these tests build the
+// state that carries them instead of passing them beside it.
 private val SWITCH_MEMBERSHIP = joinedEvent(
     eventId = "E1",
     name = "Anna's Birthday",

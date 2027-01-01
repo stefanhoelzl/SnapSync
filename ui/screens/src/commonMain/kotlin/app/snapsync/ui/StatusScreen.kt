@@ -80,15 +80,11 @@ import org.jetbrains.compose.resources.stringResource
 internal const val NO_CEILING_YEARS = 100
 
 /**
- * The status screen's own visibility flags.
+ * The status screen: it draws [state] and hands every tap to [actions].
  *
- * Screen-local navigation, every one of them: opening a confirm dialog, a rename sheet, a bug-report
- * sheet or the reconfigure surface touches no port and is not a state of the sync, so none belongs in
- * `UiState` or in the reduction: it is local Compose navigation, and the report and rename sheets
- * make the same call.
+ * It holds no visibility flag: which dialog, sheet or settings surface is open is part of [state].
  *
- * A holder rather than four separate `var`s because the overlays that read them are a composable of
- * their own: four flags would otherwise cross that boundary as four values and four setters.
+ * So what is on screen is always what the reduction says.
  */
 
 @Composable
@@ -133,8 +129,8 @@ fun StatusScreen(
                     // The rename pen rides with the heading it edits. Unlike the hidden double-tap below, it is a
                     // real control and appears in the accessibility tree. Not suppressed during a pending switch,
                     // for the same reasons the settings gear is not: `RenameEvent` guards the `eventId` itself,
-                    // and suppressing here also hid the pen for the whole of a join's own commit.
-                    // Beneath it, that this device has joined and the event's dates.
+                    // and suppressing here would also hide the pen for the whole of a join's own commit. Beneath it,
+                    // that this device has joined and the event's dates.
                     heading = (state.layer as? Layer.Joined)?.let { joined ->
                         ScreenHeading(
                             text = joined.membership.name,
@@ -235,13 +231,12 @@ private fun statusChrome(state: UiState): StatusChrome {
 }
 
 /**
- * Everything that renders ON TOP of the current screen: the leave confirmation, the rename sheet, the
- * bug-report sheet, and the switch confirmation.
+ * Everything that renders ON TOP of the current screen: the confirmations and the sheets.
  *
- * They have nothing in common as features — they belong to four different capabilities — and that is
- * deliberate: what groups them is the only thing the layout cares about, which is that each is drawn
- * over whatever the dispatcher rendered rather than inside it. Keeping them together also keeps
- * [StatusScreen] readable as what it is, a dispatcher: state in, one surface out.
+ * They have nothing in common as features — they belong to different capabilities — and that is deliberate: what
+ * groups them is the only thing the layout cares about, which is that each is drawn over whatever the dispatcher
+ * rendered rather than inside it. Keeping them together also keeps [StatusScreen] readable as what it is, a
+ * dispatcher: state in, one surface out.
  */
 // The QR code is the one place the screen reads the invite's text: it draws it.
 @OptIn(ShowsInvite::class)
@@ -324,8 +319,8 @@ private fun RenameSheet(
     renameState: RenameState,
     actions: StatusActions,
 ) {
-    // Success closes the sheet; either terminal value clears the latch, so the next rename starts
-    // from a clean sequence rather than re-reading this one's outcome.
+    // Success closes the sheet and clears the latch, so the next rename starts from a clean sequence rather than
+    // re-reading this one's outcome.
     LaunchedEffect(renameState) {
         when (renameState) {
             RenameState.Succeeded -> {
@@ -346,8 +341,8 @@ private fun RenameSheet(
             placeholder = stringResource(Res.string.event_name_placeholder),
             initialValue = membership.name,
             // The backend's own bound, enforced by the input so an
-            // over-long name is unreachable rather than rejected on a round trip. The SAME constant the
-            // create form caps at — it was a bare literal here, which is how the two could have drifted.
+            // over-long name is unreachable rather than rejected on a round trip. The SAME constant the create form
+            // caps at, so the two cannot drift.
             maxLength = EVENT_NAME_MAX_LENGTH,
             busy = renameState == RenameState.InFlight,
             // The reduction names the failure; the words are this screen's, as for the create layer's twin.
@@ -366,17 +361,14 @@ private fun RenameSheet(
 }
 
 /**
- * The bug-report sheet — the only moment this feature is ever visible, and therefore the only place the
- * operator learns what leaves the device.
+ * The bug-report sheet — the one place the user learns what a report takes off the device.
  *
  * It names the payload rather than asking a bare yes/no, and claims nothing about identifiers being
  * removed (they are not: a report travels verbatim). Writing the
- * description IS the confirmation, so there is no second dialog behind Send. There is deliberately NO
- * feedback afterwards — the reporting SDK may queue and retransmit later, so "sent" is a claim the app
- * cannot honestly make.
+ * description IS the confirmation, so there is no second dialog behind Send. The brief word afterwards claims no
+ * delivery — the reporting SDK may queue and retransmit later, so "delivered" is a claim the app cannot honestly
+ * make.
  *
- * This prose used to sit above the RENAME block, stranded there by a reordering; giving each overlay its
- * own function is what makes that misplacement unrepresentable.
  */
 @Composable
 private fun BugReportSheet(
@@ -418,10 +410,9 @@ private fun BugReportSheet(
  * which then leaves at once, there being nothing to lose by it; an encrypted event whose key this device cannot read
  * offers no invite.
  *
- * Settings is deliberately NOT suppressed while a `pendingSwitch` is carried, though it once was: the race that
- * justified it is prevented downstream by `ReconfigureEvent`'s own `eventId` guard, and a `pendingSwitch` is
- * carried for the whole of a JOIN's own commit too, so the action vanished for as long as provisioning took —
- * the reported symptom in `SNAPSYNC-26`.
+ * Settings is deliberately NOT suppressed while a `pendingSwitch` is carried: a change landing across a switch is
+ * refused by `ReconfigureEvent`, which checks the event id, and a `pendingSwitch` is carried for the whole of a
+ * JOIN's own commit too, so the action would vanish for as long as provisioning takes (`SNAPSYNC-26`).
  */
 @Composable
 private fun JoinedFooter(actions: StatusActions, deleted: Boolean, invitable: Boolean) {
@@ -451,8 +442,8 @@ private fun JoinedFooter(actions: StatusActions, deleted: Boolean, invitable: Bo
  * sheet over the joined one, drawn with the other overlays.
  *
  * Its own function because it is the app's ONE navigation decision, and [StatusScreen] around it does
- * something different — it owns the screen's chrome (heading, bottom cluster, the two title gestures) and
- * the overlay flags. Reading "what is on screen right now" meant reading past all of that.
+ * something different — it owns the screen's chrome (heading, bottom cluster, the title gesture) and the overlays.
+ * Reading "what is on screen right now" meant reading past all of that.
  */
 @Composable
 private fun ColumnScope.CurrentLayer(state: UiState, actions: StatusActions) {

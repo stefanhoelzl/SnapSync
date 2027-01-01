@@ -35,17 +35,17 @@ import org.jetbrains.compose.resources.stringResource
 // ONE place they are arranged.
 
 /**
- * What a member decides about an event: **do I share** (and which photos), **do I receive**, **is an
- * album created**, and **may photos use mobile data**.
+ * What a member decides about an event: **do I share** (and which photos), **do I receive**, and **is an album
+ * created**.
  *
  * The join gate and the in-place reconfigure surface ask exactly this, and both render it through here, so
  * the arrangement is written once and the two surfaces cannot drift apart.
  *
  * Every choice sits in ONE card, each switch followed by what it means and set apart from the next by a line:
- * share, receive, the album (a preference fed by both directions), then mobile data —
- * one section reads as one decision about one membership. Which photos are shared sits inside the Share section — the
- * choices (from event start · from now · custom), the range they make and its count — because "do I share" and "which
- * photos" are one decision (decision records `simplify-join-screen`, D4; `flexible-share-range`, D3).
+ * share, receive, then the album (a preference fed by both directions) — one section reads as one decision about one
+ * membership. Which photos are shared sits inside the Share section — the choices (from event start · from now ·
+ * custom), the range they make and its count — because "do I share" and "which photos" are one decision (decision
+ * records `simplify-join-screen`, D4; `flexible-share-range`, D3).
  *
  * The only string the two callers genuinely say differently is the album note: at the join gate it states
  * what WILL be collected and varies over the switches; at reconfigure it states that turning the album on

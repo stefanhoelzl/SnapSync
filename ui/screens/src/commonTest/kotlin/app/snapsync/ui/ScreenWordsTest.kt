@@ -174,8 +174,7 @@ class ScreenWordsTest {
 
     @Test
     fun `the range row says the count once there is one — an unavailable count is no line`() {
-        // The preset is no longer named here: the selected chip above says it (decision record
-        // `flexible-share-range`, D3).
+        // The preset is not named here: the selected chip above says it (decision record `flexible-share-range`, D3).
         assertNull(shareDetail(ShareCount.Unavailable))
         assertEquals(listOf(Res.string.share_detail_counting), shareDetail(ShareCount.Counting)?.said())
         assertEquals(listOf(Res.plurals.share_detail_count, 7, 7), shareDetail(ShareCount.Ready(7))?.said())

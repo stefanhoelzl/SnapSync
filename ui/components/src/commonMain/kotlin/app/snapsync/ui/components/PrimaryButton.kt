@@ -12,10 +12,9 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The screen's main call to action: a full-width, prominent button. Emphasis is a design-time choice,
- * so it is a distinct component, not a parameter — a `SecondaryButton` arrives only with its first
- * caller. [onClick] is the action, or `null` while it is not available — one value, so a disabled button never
- * carries a handler; the skin owns the disabled treatment. Width, height, and shape are owned here (the call
- * site passes no appearance).
+ * so it is a distinct component, not a parameter — [SecondaryButton] is the quieter one. [onClick] is the action, or
+ * `null` while it is not available — one value, so a disabled button never carries a handler; the skin owns the
+ * disabled treatment. Width, height, and shape are owned here (the call site passes no appearance).
  */
 @Composable
 fun PrimaryButton(label: String, onClick: (() -> Unit)?) {

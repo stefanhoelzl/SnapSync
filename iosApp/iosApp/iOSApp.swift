@@ -2,21 +2,19 @@ import SwiftUI
 import SnapSyncKit
 import UIKit
 
-// The app delegate is a PURE TRANSCRIBER (`docs/architecture.md`, "Composition and shells";
-// migration step 12): every OS callback forwards its raw, ObjC-visible input WHOLE to Kotlin, which
-// holds every decision in tested code. No `if`/`guard`/`switch` lives in this file — the pin table in
-// SwiftShellGuardTest holds that at zero. The hooks:
+// The app delegate is a PURE TRANSCRIBER (`docs/architecture.md`, "Composition and shells"): every OS callback
+// forwards its raw, ObjC-visible input WHOLE to Kotlin, which holds every decision in tested code. No
+// `if`/`guard`/`switch` lives in this file — the pin table in SwiftShellGuardTest holds that at zero. The hooks:
 //   1. `didFinishLaunchingWithOptions` — calls SnapSyncRoot.onLaunch, ONE statement that forces the root:
 //      it composes the graph, whose wake adapter registers the upload heartbeat's BGTask launch handler
 //      (Apple requires registration before launch finishes; the identifier MUST be in Info.plist
-//      BGTaskSchedulerPermittedIdentifiers — the registration moved to Kotlin's `IosWake` in phase 11f),
-//      asks for an APNs token (at every cold start, and again at every foreground entry from its
-//      didBecomeActive observer — capability `delivery`) and installs the Kotlin-side
-//      NSNotificationCenter lifecycle observers (didBecomeActive/willResignActive — the scenePhase `if` that
-//      used to live in the App body is a decision, so it moved to Kotlin with the OS notifications as its input).
+//      BGTaskSchedulerPermittedIdentifiers), asks for an APNs token (at every cold start, and again at every
+//      foreground entry from its didBecomeActive observer — capability `delivery`) and installs the Kotlin-side
+//      NSNotificationCenter lifecycle observers (didBecomeActive/willResignActive — telling foreground from
+//      background is a decision, so it is Kotlin's).
 //   2. `handleEventsForBackgroundURLSession` — the OS relaunches the app to finish background photo
-//      downloads; SnapSyncRoot adopts the session, stages, and releases the handler — the imports follow
-//      in the core's tail, under the app's own background time.
+//      downloads; SnapSyncRoot adopts the session, stages, and releases the handler — the imports follow as the
+//      wake's work, under the app's own background time.
 //   3. remote notifications — the OS-delivered APNs token is forwarded as hex (an encoding, not a
 //      decision); an incoming silent push forwards its `userInfo` dictionary WHOLE — the `eventId`
 //      extraction is Kotlin's tested payload codec (capability `delivery`).
@@ -34,12 +32,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         return true
     }
 
-    // Route scene callbacks to SnapSyncSceneDelegate — the ONLY way this app can receive an event link
-    // (capability `invite-link`). A SwiftUI `WindowGroup` IS a scene, so per Apple ("Supporting universal
-    // links in your app") the system delivers the link's NSUserActivity to the SCENE delegate, and in a
-    // SwiftUI app only `didFinishLaunchingWithOptions` and `applicationWillTerminate` are called on THIS
-    // delegate — so an `application(_:continue:restorationHandler:)` here would never fire. It was tried
-    // (2026-07-16) and never ran once.
+    // Route scene callbacks to SnapSyncSceneDelegate — one of this app's two ways to receive an event link
+    // (`.onOpenURL` below is the other; capability `invite-link`). A SwiftUI `WindowGroup` IS a scene, so per Apple
+    // ("Supporting universal links in your app") the system delivers the link's NSUserActivity to the SCENE delegate,
+    // and in a SwiftUI app only `didFinishLaunchingWithOptions` and `applicationWillTerminate` are called on THIS
+    // delegate — so an `application(_:continue:restorationHandler:)` here would never fire. It was tried (2026-07-16)
+    // and never ran once.
     func application(
         _ application: UIApplication,
         configurationForConnecting connectingSceneSession: UISceneSession,
@@ -69,9 +67,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     // Registration failed (e.g. no network / no APNs entitlement in this build). Forward it to Kotlin
-    // rather than NSLog it: os_log redacts an INTERPOLATED format string wholesale, so the old line
-    // reached neither idevicesyslog nor debug.log — a device that silently never receives a push, with
-    // nothing anywhere saying why. Rendering the error to a string is an encoding, not a decision.
+    // rather than NSLog it: os_log redacts an INTERPOLATED format string wholesale, so such a line reaches neither
+    // idevicesyslog nor debug.log — a device that silently never receives a push, with nothing anywhere saying why.
+    // Rendering the error to a string is an encoding, not a decision.
     func application(
         _ application: UIApplication,
         didFailToRegisterForRemoteNotificationsWithError error: Error
@@ -95,10 +93,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
 // THE event-link entry point (capability `invite-link`). iOS delivers a Universal Link as an
 // NSUserActivity of type NSUserActivityTypeBrowsingWeb, and because a SwiftUI `WindowGroup` IS a scene,
-// it arrives HERE — at the scene delegate — and nowhere else. Apple, "Supporting universal links in
-// your app": *if your app has opted into Scenes, and your app is not running, the system delivers the
-// universal link to `scene(_:willConnectTo:options:)` after launch, and to `scene(_:continue:)` when the
-// link is tapped while your app is running or suspended in memory.*
+// it arrives HERE, at the scene delegate (and, measured, at `.onOpenURL` below). Apple, "Supporting universal links
+// in your app": *if your app has opted into Scenes, and your app is not running, the system delivers the universal
+// link to `scene(_:willConnectTo:options:)` after launch, and to `scene(_:continue:)` when the link is tapped while
+// your app is running or suspended in memory.*
 //
 // BOTH callbacks are required, and they are NOT alternatives — they are the cold and warm halves:
 //   * willConnectTo → the app was NOT running. This is the case that matters: a stranger tapping an
@@ -108,26 +106,24 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 // Everything else was tried on device (2026-07-16). Read this table before deleting anything — each
 // row is the reason some OTHER hook exists, and the two halves must both survive:
 //   * `.onOpenURL` — measured ✗ cold and ✗ warm in July's matrix, with SwiftUI's own scene delegate in
-//     place. THIS SHIPPED as the sole hook, and every link silently died. It is wired again NOW, on the
-//     WindowGroup below, because it is measured to deliver where the scene delegate does not — see the
-//     note there, including why the difference between the two measurements is unexplained.
+//     place. As the sole hook it let every link die silently. It is wired on the WindowGroup below because it is
+//     measured to deliver where the scene delegate does not — see the note there, including why the difference
+//     between the two measurements is unexplained.
 //   * `AppDelegate.application(_:continue:restorationHandler:)` — never called at all: a SwiftUI app
 //     gets only `didFinishLaunchingWithOptions` and `applicationWillTerminate` on its app delegate.
 //   * `.onContinueUserActivity` — measured **warm YES / cold NO** in July, and it is TEMPTING to add
 //     it here as a second warm path. It was tried (2026-08-04) and it DOES NOT WORK, for a structural
 //     reason worth understanding before trying again:
 //
-//     A scene has exactly ONE delegate, and `configurationForConnecting` below makes it ours. That
-//     means SwiftUI's own scene delegate is never instantiated for this scene — and SwiftUI's
-//     `.onContinueUserActivity` is fed by that machinery. Measured on device: 8 warm deliveries, 8
-//     hits on `scene(_:continue:)`, ZERO on the modifier. The July row measured it with SwiftUI's
-//     delegate in place, because no custom one existed yet; the rows are mutually exclusive
-//     configurations, not features that compose. We cannot drop the scene delegate to make room,
+//     A scene has exactly ONE delegate, and `configurationForConnecting` above makes it ours. That means SwiftUI's
+//     own scene delegate is never instantiated for this scene — and SwiftUI's `.onContinueUserActivity` is fed by
+//     that machinery. Measured on device: 8 warm deliveries, 8 hits on `scene(_:continue:)`, ZERO on the modifier.
+//     The July row measured it with SwiftUI's delegate in place, because no custom one existed yet; the rows are
+//     mutually exclusive configurations, not features that compose. We cannot drop the scene delegate to make room,
 //     because `willConnectTo` is the only COLD path.
 //
 // THE iOS 18 GAP, NOW MEASURED (Bugsink SNAPSYNC-25 + SNAPSYNC-26, one 80-second window on an
-// iPhone XS running 18.7.9, build 607). It is no longer an open question in the "unmeasured"
-// sense — what remains open is only WHICH hook works there, not whether this one does:
+// iPhone XS running 18.7.9, build 607). What this delegate receives there:
 //   * COLD works. `=== app process start ===` at 19:05:47.773 is followed 33 ms later by
 //     `onLaunchActivity(type=NSUserActivityTypeBrowsingWeb url=present)` and a forwarded
 //     `onOpenUrl`, fragment intact. So `willConnectTo` fires on 18, and OUR delegate is the
@@ -150,19 +146,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 // No automated test can catch it: the decoder, the AASA, and the entitlement are all provably fine, and
 // this seam is the one layer the project cannot test.
 //
-// Stay a pass-through: hand Kotlin every delivered activity WHOLE (migration step 12 — the
-// browsing-web filter and the URL read are Kotlin's tested `model/` codec, which passes the raw
-// `absoluteString` through, fragment included — the entire payload rides in the FRAGMENT, so
-// dropping it drops the event id).
+// Stay a pass-through: hand Kotlin every delivered activity WHOLE (the browsing-web filter and the URL read are
+// Kotlin's `IosLinks`, which passes the raw `absoluteString` through, fragment included — the entire payload rides in
+// the FRAGMENT, so dropping it drops the event id).
 final class SnapSyncSceneDelegate: NSObject, UIWindowSceneDelegate {
     // COLD: the link that launched us arrives in the connection options.
     //
-    // The COUNT is reported BEFORE the loop, always, zero included. Until now the only Kotlin call
-    // here sat INSIDE the forEach, so a scene connecting with an empty `userActivities` recorded
-    // nothing at all — and "the delegate is installed and iOS handed it nothing" was byte-identical
-    // to "the delegate was never installed". SwiftShellGuardTest's forwarding rule cannot catch
-    // that: the call is lexically present, it merely never runs. SNAPSYNC-25 is what that
-    // ambiguity costs (`docs/architecture.md`, "Errors and containment").
+    // The COUNT is reported BEFORE the loop, always, zero included. With the only Kotlin call INSIDE the forEach, a
+    // scene connecting with an empty `userActivities` records nothing at all — and "the delegate is installed and iOS
+    // handed it nothing" is byte-identical to "the delegate was never installed". SwiftShellGuardTest's forwarding
+    // rule cannot catch that: the call is lexically present, it merely never runs. SNAPSYNC-25 is what that ambiguity
+    // costs (`docs/architecture.md`, "Errors and containment").
     func scene(
         _ scene: UIScene,
         willConnectTo session: UISceneSession,
@@ -232,10 +226,9 @@ final class SnapSyncSceneDelegate: NSObject, UIWindowSceneDelegate {
 }
 
 // SwiftUI App lifecycle is scene-based, which satisfies the iOS 27 SDK's mandatory UIScene
-// adoption; the delegate adaptor adds the launch/background hooks above. The scene-phase `onChange`
-// that used to live here is gone (migration step 12): Kotlin observes
-// UIApplicationDidBecomeActive/WillResignActive itself via NSNotificationCenter (installed by
-// `SnapSyncRoot.onLaunch`), so the foreground/background split is no longer a Swift decision.
+// adoption; the delegate adaptor adds the launch/background hooks above. There is no scene-phase `onChange` here:
+// Kotlin observes UIApplicationDidBecomeActive/WillResignActive itself via NSNotificationCenter (installed by
+// `SnapSyncRoot.onLaunch`), so the foreground/background split is never a Swift decision.
 @main
 struct iOSApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -246,10 +239,8 @@ struct iOSApp: App {
                 // SwiftUI's delivery path — the one that carries a link opened while the app is ALREADY
                 // RUNNING on iOS 18.7.9, where the scene delegate's continuation never arrives.
                 //
-                // This file argued the opposite for six weeks: "`.onOpenURL` never fires for a universal
-                // link, cold or warm. THIS SHIPPED, and every invite silently died." That measurement was
-                // real — and so is this one. WHY THEY DIFFER IS UNEXPLAINED, and is deliberately not
-                // guessed at here.
+                // In July it was measured never to fire for a universal link, cold or warm. That measurement was real
+                // — and so is this one. WHY THEY DIFFER IS UNEXPLAINED, and is deliberately not guessed at here.
                 //
                 // The tempting story is that our custom scene delegate displaces SwiftUI's and starves
                 // this modifier. Our own record contradicts it: July's ✗/✗ was measured with SwiftUI's
@@ -263,14 +254,12 @@ struct iOSApp: App {
                 // banner alike), and this modifier fired for only 2 of 4 deliveries on 26.6 (build 687).
                 // The union delivered in every configuration tested, so both are declared and the
                 // duplicates they produce are absorbed by the gate, which acts on a repeated link once
-                // (capability `invite-link`). That is why "delivery exactly once" is no longer a property
-                // we hope the hooks have.
+                // (capability `invite-link`). So "delivery exactly once" is the gate's property, never the hooks'.
                 //
                 // Reported independently with our exact signature — SwiftUI + custom scene delegate,
                 // `willContinue` fires, `continue` does not, cold fine, "works in a barebones project" —
                 // in Apple Developer Forums 758864 and 746362, where DTS answers that `scene(_:continue:)`
-                // is a UIKit-app path and a SwiftUI app receives the link here. A barebones project works
-                // because it has no custom scene delegate to starve SwiftUI's.
+                // is a UIKit-app path and a SwiftUI app receives the link here.
                 .onOpenURL { url in
                     SnapSyncRoot.shared.onSwiftUiOpenUrl(url: url.absoluteString)
                 }

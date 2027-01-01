@@ -32,8 +32,7 @@ private val BadgeGradientBottom = Color(0xFF0B8A5E)
 
 /**
  * The mark is authored on a **100-unit square grid** — the same one `scripts/appicon.py` draws it on —
- * and every figure below is a coordinate on that grid, scaled to the requested size by `s`. The grid was
- * implicit until now, which is what made `cardPath(14f, 14f, 11f)` unreadable: those are grid units, not
+ * and every figure below is a coordinate on that grid, scaled to the requested size by `s`. They are grid units, not
  * pixels, dp, or fractions.
  *
  * Keeping the numbers as grid units rather than fractions is deliberate: they must stay comparable to
@@ -47,11 +46,11 @@ private const val CARD_SIZE = 48f
 private const val CARD_CORNER_RADIUS = 12f
 private const val CARD_HALF = CARD_SIZE / 2f
 
-/** Card A: the lower-left card, tilted counter-clockwise. */
+/** Card A: the upper-left card, tilted counter-clockwise. */
 private const val CARD_A_ORIGIN = 14f
 private const val CARD_A_TILT = 11f
 
-/** Card B: the upper-right card, tilted the other way, whose overlap with A is knocked out. */
+/** Card B: the lower-right card, tilted the other way, whose overlap with A is knocked out. */
 private const val CARD_B_ORIGIN = 38f
 private const val CARD_B_TILT = -6f
 
