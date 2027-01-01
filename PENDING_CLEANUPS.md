@@ -55,7 +55,8 @@ middle of an event.
   is why 0.6 deferred encrypted creation. 2026-11-11, 9 members in 3 open events, all on 0.6.
 - **Raise it together with** the `MARKETING_VERSION` floor in `iosApp/Configuration/Config.xcconfig`, otherwise
   `api/test/min-app-version-floor.test.ts` fails and dev builds get `426`.
-- **Also touches:** `api/test/config.test.ts` and the comment in `app/android/build.gradle.kts`.
+- **Also touches:** `api/test/config.test.ts`, `api/test/version.test.ts` and the comment in
+  `app/android/build.gradle.kts`.
 - **Raising it is also what allows editing `api/test/v2.test.ts`'s frozen tests** for the backend items below.
 
 ## Once `MIN_APP_VERSION` ≥ 0.5
@@ -292,11 +293,12 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
   - `PushRegistrationRecord.legacy` / `moved` (`core/data/.../push/`: `push-registration/last-registered.txt` into the
     Preferences key) and its `files` parameter.
   - `LegacyMembershipText`, `LegacyManifestText`, `LegacyLeavesText` and `LegacyAlbumText` (`core/format/`, the 0.4
-    files' decoders and their values), and `LegacyProgress` (`core/domain/.../store/`), read only by the copy.
+    files' decoders and their values), read only by the copy; and `LegacyProgress` (`core/domain/.../store/`), read by
+    the copy, by `readiness` and by the membership read.
 - **Why:** a device that updated mid-event must keep its membership, its pending leaves and its albums — one the version
   gate refused too, which updates later.
 - **Covered by:** `AppUpdateIntegrationTest`'s cases at ledger.db v12–v13: the extension waits
-  (`PauseReason.LEGACY_RECORDS`) until the app's first open copies every record, then shares; nothing is shared twice,
+  (`UploadPause.LEGACY_RECORDS`) until the app's first open copies every record, then shares; nothing is shared twice,
   the album is kept, the pending leave reaches the backend. Their state is `OlderInstalls.kt`'s `writeLegacyRecords`
   (0.4's formats, each citing its source) and `forgetLegacyRecords` (what 0.6's copy left).
 - **Remove:** `data/legacy/` and its tests (`LegacyRecordsTest`, `LegacyFailuresTest`, `LegacyFiles`);
@@ -305,7 +307,8 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
   copy and its two tests; the four `Legacy…Text` decoders and their tests (`LegacyMembershipTextTest`, `LegacyRecordsTextTest`), `LegacyProgress`; `writeLegacyRecords`, `forgetLegacyRecords` and the `RECORDS_MOVED` layer
   in `OlderInstalls.kt`. Squash the ledger chain to a v14 baseline, or the update test's v12–v13 cases lose their
   membership. Add a migration that drops `legacyImport`. Then the `Files` adapter's
-  not-found classification is no longer load-bearing for the leave decision (`FileAbsence.kt`, `docs/architecture.md` §11, "Entitlements & Info.plist").
+  not-found classification is no longer load-bearing for the leave decision (`FileAbsence.kt`, `docs/architecture.md`,
+  "Entitlements & Info.plist (the cross-process glue)").
 - **Record:** this file's PR (phase 2b, "ports: sql + shared records").
 
 ### Derived `closedAt` for builds that predate open-until dates (api)
@@ -350,8 +353,8 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
   rollback.
 - **Unlock:** the wire entry above has shipped, so no rollback candidate reads the column.
 - **Remove:** a migration dropping `events.capacity` (one migration per deploy; `docs/deployment.md`, "Schema
-  migrations"). Remove `capacity` and `CAPACITY_PLACEHOLDER` from `db.ts`, `config.ts` and `shared.ts`. Drop
-  `capacity` from the test fixtures that stamp it (`api/test/support/harness.ts` `EVENT`, and every
+  migrations and their safety rules"). Remove `capacity` and `CAPACITY_PLACEHOLDER` from `db.ts`, `config.ts` and
+  `shared.ts`. Drop `capacity` from the test fixtures that stamp it (`api/test/support/harness.ts` `EVENT`, and every
   `INSERT INTO events` naming it). Regenerate `schema.sql`. Update `docs/architecture.md`'s events table.
 
 ## Once no Android install predates the library-change job (0.7)

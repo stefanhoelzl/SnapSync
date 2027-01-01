@@ -10,7 +10,7 @@ contributes. The photos are deleted soon after everyone still in the event has s
 the open-until date has passed, a few days after the last activity at the latest, and never later than 30 days after
 the open-until date — the retention promise every member relies on. The app never leaves an event on its own; a
 deleted event is shown as over.
-Decision record: changes/back-dated-events
+Decision record: changes/archive/2026-10-12-back-dated-events
 
 ## Requirements
 
