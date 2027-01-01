@@ -57,10 +57,10 @@ internal class ScreenCells(
      * Flash the transient invalid-link error: a link arrived that the decoder rejected, so whichever layer is showing —
      * create, join or joined — shows a self-clearing message without touching persisted state.
      *
-     * The value is an INPUT to the reduction — it reaches the screen inside `Layer.CreateEvent.error` (coalesced with a
+     * The value is an INPUT to the reduction — it reaches the screen inside `Layer.CreateEvent.passing` (beside a
      * sticky create failure), `Layer.JoiningEvent.notice` or `Layer.Joined.notice` — but the set-then-clear
-     * choreography lives HERE, in presentation (`docs/architecture.md`, "Inbound and entry": multi-step
-     * interactions are presentation-owned, and interaction state dies with the UI).
+     * choreography lives HERE, in presentation (`docs/architecture.md`, "Inbound and entry": multi-step interactions
+     * are presentation-owned, and interaction state dies with the UI).
      *
      * A rejected link while the message is already showing re-arms the full window (the timer restarts) — the
      * deliberate reading of "self-clearing a few seconds after it LAST appeared".

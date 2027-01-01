@@ -19,7 +19,6 @@ internal data class SettingChange(
     /**
      * Whether this change withdraws photos from the event, and so is asked about first: sharing turned off, or a
      * range that starts later or ends earlier than the one [inEffect]. Widening, and everything else, applies at once.
-     * Canonical fixed-width UTC on both sides ⇒ lexicographic IS chronological.
      */
     fun withdrawsFrom(inEffect: SettingChange): Boolean = inEffect.direction.includesUpload &&
         (!direction.includesUpload || from.at > inEffect.from.at || until.at < inEffect.until.at)

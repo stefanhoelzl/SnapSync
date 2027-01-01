@@ -23,10 +23,10 @@ import kotlin.time.Duration.Companion.days
 
 /**
  * Bridges the join screen's **local** date-time picker and the capture dates.
- * Injected into the screen so `:ui:screens` needs no clock or
- * timezone knowledge: it holds only a `LocalDateTime` and calls these methods. **Pure given its
- * inputs**: [now] and [zone] arrive injected — production reads the device's wall clock through the query layer's
- * [CurrentInstant] and its zone once, at the root; tests pass a fixed instant and zone for determinism.
+ * Injected into the container, so `:ui:screens` needs no clock or timezone knowledge: it holds only a
+ * `LocalDateTime`. **Pure given its inputs**: [now] and [zone] arrive injected — production reads the device's wall
+ * clock through the query layer's [CurrentInstant] and its zone once, at the root; tests pass a fixed instant and
+ * zone for determinism.
  */
 class CutoffFormatter(
     private val now: CurrentInstant,

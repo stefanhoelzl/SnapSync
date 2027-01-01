@@ -52,8 +52,8 @@ import app.snapsync.scheduling.Runtime
  * **The upload extension's graph** (`docs/architecture.md`, "Composition and shells") — only what an upload pass
  * needs, wiring only. It can only be built over a started process ([StartedProcess]), and what this process builds
  * differently from the app's uploader is declared as the restricted type, each deliberately:
- * - the identity is **read-only** ([StoredDeviceIdentity]) — this process neither mints nor adopts: guessing is what
- *   once gave one device two identities;
+ * - the identity is **read-only** ([StoredDeviceIdentity]) — this process does not mint: guessing is what once gave
+ *   one device two identities;
  * - echo suppression is the download store opened **read-only** ([ReceivedPhotosReader]): the app creates and migrates
  *   it, and an older schema pauses the cycle instead;
  * - the credential only **drops** a rejected token ([DropOnlyCredential]) — the extension cannot attest, so a token the

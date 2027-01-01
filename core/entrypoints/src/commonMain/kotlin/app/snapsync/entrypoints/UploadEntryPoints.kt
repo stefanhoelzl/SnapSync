@@ -37,10 +37,10 @@ import app.snapsync.scheduling.Sequence.Companion.orIfCut
 // wants rows created runs it.
 
 /**
- * **The top-up**: job creation from the ledger — what a freed upload slot needs, and the first step of every wake, so
- * the photos already known move before a walk the operating system may cut. The rows the policy admits now are created
- * until the platform refuses, each photo placed in the event album before its job exists ([JobCreation]). No walk, no
- * publish.
+ * **The top-up**: job creation from the ledger — what a freed upload slot needs, and what every wake's uploads run
+ * before the walk, so the photos already known move before a walk the operating system may cut. The rows the policy
+ * admits now are created until the platform refuses, each photo placed in the event album before its job exists
+ * ([JobCreation]). No walk, no publish.
  */
 class TopUp(
     private val gate: UploadGateRead,

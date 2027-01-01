@@ -424,10 +424,10 @@ class DeletedTransfers(private val stopUploads: StopUploads, private val stop: S
 }
 
 /**
- * The end of every wake whose tail covered the whole pass: the others' photos read at most once an hour (when [kind]
- * reads them), the leaves the backend has not confirmed, this device's share settled once its own range has ended, the
- * event's state read once its range has ended — at most once an hour for a bounded wake — and how far this device
- * holds the others' photos reported.
+ * The end of every wake's work: the others' photos read at most once an hour (when [kind] reads them), the leaves the
+ * backend has not confirmed, this device's share settled once its own range has ended, the event's state read once
+ * its range has ended — at most once an hour for a bounded wake — and how far this device holds the others' photos
+ * reported.
  */
 class EndOfWake(
     private val membership: MembershipBranch,

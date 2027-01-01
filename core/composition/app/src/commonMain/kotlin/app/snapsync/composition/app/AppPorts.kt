@@ -32,9 +32,9 @@ import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
 
 /**
- * **The app process's ports** — everything the app-graph composition consumes, and nothing but ports ([Port]; spec
- * `docs/architecture.md`, "Composition and shells"). The root constructs its platform adapters and supplies them here;
- * [composeApp] composes the process ([ProcessPorts] first — its crash reporting before anything else), then the
+ * **The app process's ports** — everything the app-graph composition consumes, and nothing but ports ([Port];
+ * `docs/architecture.md`, "Composition and shells"). The root constructs its platform adapters and supplies them
+ * here; [composeApp] composes the process ([ProcessPorts] first — its crash reporting before anything else), then the
  * app's graph over these ports ([AppGraph]).
  *
  * No defaults: a port added here is added once, and every root fails to compile until it answers — the phone's, the
@@ -46,9 +46,9 @@ class AppPorts(
     val process: ProcessPorts,
     /** The app's SQLite databases: the ledger and the download store open on them, on first use. */
     val databases: Databases,
-    /** Small shared preferences: the event album's leave-surviving map. */
+    /** Small shared preferences: the mobile-data choice and the push registration record. */
     val preferences: Preferences,
-    /** The protected small-value store: the device id, the attestation token and key id, the legacy album map. */
+    /** The protected small-value store: the device id, the attestation token and key id, the event key. */
     val secureStore: SecureStore,
     /** The platform's own stable device id, where it has one — what a first mint adopts. */
     val platformDeviceId: PlatformDeviceId,
@@ -88,8 +88,8 @@ class AppPorts(
     val backgroundTime: BackgroundTime,
     /**
      * The operating system's scheduled wakes (`docs/architecture.md`, "Background execution: each wake's own work, then
-     * the wake's work"): the heartbeat the tail runner re-arms, and — through its `listen`, registered as the graph is
-     * composed — the wakes it delivers.
+     * the wake's work"): the heartbeat every wake's work re-arms, and — through its `inbound`, registered as the
+     * graph is composed — the wakes it delivers.
      */
     val wake: Wake,
     /** The OS's record of the upload extension's registration — present on every platform; one without the
@@ -177,8 +177,8 @@ class AppDevicePorts(
         secureStore = secureStore.value,
         platformDeviceId = platformDeviceId.value,
         systemUi = systemUi.value,
-        // Every photo-library read and write, the partial grant's selection observer (opened at host assembly only)
-        // and the import of foreign photos, whose markers the core's handlers write.
+        // Every photo-library read and write, the partial grant's selection observer (opened on composition) and the
+        // import of foreign photos, whose markers the core's handlers write.
         gallery = gallery.value,
         // The platform's background downloads — an event port the composition listens to.
         download = download.value,
@@ -197,8 +197,8 @@ class AppDevicePorts(
         links = links.value,
         ui = ui,
         backgroundTime = backgroundTime.value,
-        // The operating system's scheduled wakes: the heartbeat the tail re-arms, and — by the composition's `listen` —
-        // its launch handler.
+        // The operating system's scheduled wakes: the heartbeat every wake's work re-arms, and — by the composition's
+        // `inbound` — its launch handler.
         wake = wake.value,
         processInfo = processInfo.value,
         network = network.value,

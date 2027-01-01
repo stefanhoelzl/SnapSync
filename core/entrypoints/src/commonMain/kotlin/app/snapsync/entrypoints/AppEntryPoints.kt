@@ -494,7 +494,7 @@ class OnMetricReport(
 
 // ── What the entry points share ──────────────────────────────────────────────────────────────────────────────────────
 
-/** Assembling the status host: a person reached the app. The host zone's; the foreground asks for it first. */
+/** Assembling the status host: a person reached the app. The foreground asks for it first. */
 interface HostAssembly {
     fun assemble()
 }

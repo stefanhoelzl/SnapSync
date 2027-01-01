@@ -101,9 +101,9 @@ class PhotoCheck(
 
 /**
  * A recognition pass of the joined membership's received photos, when one is due for [ask]'s reason — single-flight
- * across the process, so the grant, a selection and a drain never read the library twice at once. Each request names
- * why the app is reading — the push, the wake, the grant that asked — and the pass's union read tells the backend the
- * first request's, which the backend records for the operator: a push wake's read never says it was given access.
+ * per reason, so the grant and a drain never read the library twice at once. Each request names why the app is
+ * reading — the push, the wake, the grant that asked — and the pass's union read tells the backend the first
+ * request's, which the backend records for the operator: a push wake's read never says it was given access.
  */
 class Recognition(
     private val membership: MembershipBranch,
@@ -167,8 +167,8 @@ class ImportReceived(
 }
 
 /**
- * How far a joined membership holds the others' photos, as the leave question asks: whether leaving it now loses
- * nothing. A union that cannot be read holds nothing.
+ * How far a joined membership holds the others' photos, as a switch to another event asks: whether leaving it now
+ * loses nothing. A union that cannot be read holds nothing.
  */
 class HeldCheck(
     private val receivingOf: ReceivingOf,

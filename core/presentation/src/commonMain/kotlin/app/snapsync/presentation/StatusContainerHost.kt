@@ -80,9 +80,9 @@ class StatusContainerHost(
     private val commands: UserCommands,
     // The build's constants the screen states ([BuildFacts]).
     facts: BuildFacts,
-    // Supplies "now" as a cutoff string and converts a local pick. Injected — with NO default: a default would have to
-    // read the system clock here, which the through-ports law forbids. Production wires the `Clock` port (now, and the
-    // zone read once); tests pass a fixed instant and zone.
+    // Supplies "now" as a capture date and converts a local pick. Injected — with NO default: a default would have to
+    // read the system clock here, which the through-ports law forbids. Production wires the `Clock` port (now, and
+    // the zone read once); tests pass a fixed instant and zone.
     private val cutoffFormatter: CutoffFormatter,
     scope: CoroutineScope,
     // The lane presentation reduces on — the CPU lane (`docs/architecture.md`, "Steps and scheduling"): Orbit's
@@ -346,8 +346,8 @@ class StatusContainerHost(
             }
             intent {
                 // Each new value reduces straight to a UI state. The only clock-driven input is `nowTick`, and
-                // it runs ONLY while an event has not ended (see above) — every other re-emission is a real
-                // source change or a presentation-owned cell's.
+                // it ticks ONLY while an event is held and the app is in front (see above) — every other re-emission
+                // is a real source change or a presentation-owned cell's.
                 combineFlat(
                     membership, permission, syncSource, downloadSource, trust, network.access, mobileData,
                     pending, creationStatus, renameFlow, versionRefusal,
@@ -479,10 +479,9 @@ class StatusContainerHost(
     }
 
     /**
-     * Leave the configured event (confirmed in the UI before this fires). Delegates to the injected
-     * leave action, which disables the producer and clears the persisted config (the extension resets
-     * its own private ledger on its next cycle). The config going `null` makes the reduction fall back
-     * to the setup gate — no new `UiState` and no reduction branch here.
+     * Leave the configured event (confirmed in the UI before this fires). Fires [UserCommands.leave], which clears
+     * the membership and then stops its uploads and downloads. Without a membership the reduction falls back to the
+     * create screen — no new `UiState` and no reduction branch here.
      */
     internal fun onLeaveEvent() = intent {
         // Every overlay belongs to the membership being left, so none of them survives it. Resetting the
@@ -495,8 +494,8 @@ class StatusContainerHost(
     /**
      * Share the event's invite link (the joined-layer share action). Hands the current invite URL
      * to the injected platform share; fire-and-forget — no result is observed, and `UiState` is
-     * unaffected (the system share UI is presented over the screen, not part of it). Inert when no
-     * event is configured (no URL) or no real share is bound (the no-op default).
+     * unaffected (the system share UI is presented over the screen, not part of it). Inert when the joined screen
+     * offers no invite.
      */
     // The invite is read off what the reduction already derived for the QR code, so the shared link is byte-identical
     // to the one being rendered rather than a second derivation that could drift.

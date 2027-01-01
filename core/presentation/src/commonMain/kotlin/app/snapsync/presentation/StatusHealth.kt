@@ -95,8 +95,8 @@ private object NoNetwork : Rung {
 }
 
 /**
- * The event has not begun. Outranks every snapshot-derived value because nothing of this member's CAN be syncing yet —
- * the cutoff floor guarantees it (`minPhotoDate >= startsAt > now`, and a photo cannot be captured in the future) — so
+ * The event has not begun. Outranks every snapshot-derived value because nothing of this member's CAN be syncing yet
+ * — nothing is shared before the event starts, however early the member's range begins (`CaptureRange.sharedAt`) — so
  * a snapshot line would say nothing true that this does not say better.
  */
 private object NotStarted : Rung {

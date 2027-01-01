@@ -21,9 +21,9 @@ import kotlinx.coroutines.flow.update
 /**
  * Opening and closing what is drawn over — or instead of — the current layer.
  *
- * Grouped for the same reason the form is: these are one question ("what is on screen"), and each of them reduces and
- * nothing more. That is the property decision record `add-reconfigure-membership` D4 asked for — a pure navigation act
- * must not cross a flow command — and it still holds now that the answer is state rather than a screen-held flag.
+ * Grouped for the same reason the form is: these are one question ("what is on screen"), and opening or closing one
+ * reduces and nothing more. That is the property decision record `add-reconfigure-membership` D4 asks for: a pure
+ * navigation act fires no command. Only the mobile-data switch and the menu's links fire one.
  */
 internal class SurfaceCommands(
     private val cells: ScreenCells,

@@ -63,9 +63,8 @@ internal data class Interaction(
  */
 internal data class Local(
     /**
-     * The transient invalid-link error. An INPUT to the reduction, not a value beside it:
-     * the create screen renders ONE banner, so the create state carries one error value and this is one of its
-     * two causes.
+     * The transient invalid-link error. An INPUT to the reduction, not a value beside it: whichever layer shows
+     * carries it, apart from that layer's own failure.
      */
     val transientError: ScreenMessage? = null,
     /** What is drawn OVER the current layer (see [Overlays]). */
@@ -107,9 +106,9 @@ internal data class Local(
     /** Whether this device holds the joined event's key — copied from [EventKeyView.presence]. */
     val keyPresence: KeyPresence = KeyPresence.NotNeeded,
     /**
-     * The shareable count for whichever surface is showing a range, computed over the
-     * query bundle and reduced into the range. It starts Unavailable (no row) rather than Counting: a count is only
-     * "being computed" once one has been asked for.
+     * The shareable count for whichever surface is showing a range, asked of the shareable-count lookup and reduced
+     * into the range. It starts Unavailable (no row) rather than Counting: a count is only "being computed" once one
+     * has been asked for.
      */
     val shareCount: ShareCount = ShareCount.Unavailable,
     /** The menu's last mobile-data flip could not be saved; cleared by the next flip or a close. */

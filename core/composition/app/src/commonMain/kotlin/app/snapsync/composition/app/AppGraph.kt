@@ -80,9 +80,9 @@ class AppGraph(
     /** The proof that this process's crash reporting started before this graph existed — and its started channel. */
     val started: StartedProcess,
     /**
-     * The **composition lane** the runtime's scope runs on (`docs/architecture.md`, law "Dispatcher lanes are fixed by
-     * the composition") — named by the root. The screen's lookups read on it: a command's synchronous prefix otherwise
-     * runs on whichever thread fired it.
+     * The **composition lane** the runtime's scope runs on (`docs/architecture.md`, "Steps and scheduling") — named
+     * by the root. The screen's lookups read on it: a command's synchronous prefix otherwise runs on whichever thread
+     * fired it.
      */
     lane: CoroutineDispatcher,
 ) {

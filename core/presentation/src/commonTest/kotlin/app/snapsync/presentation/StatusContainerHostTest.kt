@@ -105,8 +105,7 @@ private val CEILING = CaptureCeiling(timestamp("2026-07-13T14:32:11Z"))
 private val FAR_END = EventEnd(timestamp("2099-12-31T00:00:00Z"))
 private val FAR_DELETION = DeletesAt(timestamp("2099-12-31T00:00:00Z"))
 
-// Config seam + store as one fake: save writes the cell, which is exactly how the real Keychain
-// adapter behaves. Defaults to present so the sync-state tests reach the joined layer.
+// The membership these tests are joined to unless they say otherwise, so the sync-state tests reach the joined layer.
 private val SAMPLE_CONFIG = TestMembership(
     eventId = testEventId(EVENT_ID),
     name = "Anna's Birthday",
@@ -185,10 +184,9 @@ private fun assertJoining(state: UiState, eventId: String, phase: JoinPhase) {
 /**
  * Choose a participation, then confirm — what the surface does.
  *
- * The commit carries nothing now: it commits what the reduction resolved from the form (capability
- * `sync-status`), so a test that wants a particular direction or album opt-in has to make that
- * choice rather than hand the container a pre-resolved answer. The RANGE is left at its defaults, which
- * resolve to the full event window — the value these tests were passing explicitly.
+ * The commit carries nothing: it commits what the reduction resolved from the form (capability `sync-status`), so a
+ * test that wants a particular direction or album opt-in has to make that choice rather than hand the container a
+ * pre-resolved answer. The RANGE is left at its defaults, which resolve to the full event window.
  */
 private fun StatusContainerHost.confirmJoinAs(
     direction: Direction = Direction.Both,
@@ -229,8 +227,8 @@ internal class FakeSharingProgress private constructor(private val flow: Mutable
         }
 }
 
-// A plain permission cell (no port interface): the host observes a bare StateFlow since the step-9
-// split — presentation never names `ports/`, so neither do its fakes.
+// A plain permission cell (no port interface): the host observes a bare StateFlow — presentation never names
+// `ports/`, so neither do its fakes.
 internal class FakePermissionSource(
     initial: PhotoGrant = PhotoGrant.FULL,
 ) {
@@ -249,8 +247,7 @@ internal class FakeConfig(initial: TestMembership? = SAMPLE_CONFIG) {
     }
 }
 
-// The permission actions are bundle commands since step 9 (`requestAccess`/`openSettings`); this spy
-// supplies their bound halves.
+// The permission actions are commands (`requestAccess`/`openSettings`); this spy supplies what they run.
 private class SpyRequester {
     var requests = 0
     var settingsOpens = 0
@@ -281,28 +278,24 @@ private fun snapshot(
     total: Int = 0,
 ) = SharingProgress(shared = completed, total = total, handedOver = pending)
 
-/** What the fixed clock below yields as a cutoff — the seed when `createdAt` is absent or unparseable. */
+/** What the fixed clock below yields as a capture date. */
 private val NOW_CUTOFF = timestamp("2026-07-09T12:00:00Z")
 
 /** The fixed clock's date, in the UTC these tests run in. */
 private val TODAY = LocalDate(2026, 7, 9)
 
 /**
- * The event's window ceiling (`endsAt` / the join `until`), a plausible week-long window after every
- * `startsAt` used below (CUTOFF, and the `2026-07-0x…` literals). Threaded through `JoinDetails.Found`,
- * the join phases, and `onConfirmJoin`/`onConfirmSwitch`'s `until` (capability event date-range).
+ * The event's end, a plausible week-long window after every `startsAt` used below (CUTOFF, and the `2026-07-0x…`
+ * literals). Served by every details load.
  */
 private val ENDS_AT = EventEnd(timestamp("2026-07-13T14:32:11Z"))
 
-/** The event's server-derived retention deadline (capability `event-lifetime`), carried on every details
- *  load; the gate states it before confirm. */
+/** The event's server-derived retention deadline (capability `event-lifetime`), carried on every details load. */
 private val DELETES_AT = DeletesAt(timestamp("2026-08-05T14:32:11Z"))
 
 /**
- * The **real** [CutoffFormatter] on a fixed instant in UTC. Deliberately not a hand-rolled fake: the
- * `createdAt` → cutoff normalization depends on the actual ISO-8601 codec (the backend mints `createdAt`
- * with milliseconds, which must be truncated to the second-precision invariant), and a fake formatter
- * would assert nothing about that.
+ * The **real** [CutoffFormatter] on a fixed instant in UTC. Deliberately not a hand-rolled fake: what a local pick
+ * converts to depends on the real zone arithmetic, and a fake formatter would assert nothing about that.
  */
 private fun fixedCutoffFormatter() = CutoffFormatter(
     now = instants({ NOW_CUTOFF.at }),
@@ -453,7 +446,7 @@ class StatusContainerHostTest {
     private fun notStartedConfig(startsAt: EventStart = futureStart) = TestMembership(
         eventId = testEventId(EVENT_ID),
         name = "Anna's Birthday",
-        // The floor guarantees this shape: `minPhotoDate == max(chosen, startsAt) == startsAt` pre-start.
+        // The default range: from the event's start.
         minPhotoDate = CaptureCutoff(startsAt.at),
         maxPhotoDate = CEILING,
         startsAt = startsAt,
@@ -464,7 +457,7 @@ class StatusContainerHostTest {
     @Test
     fun `a future event start reduces to NotStarted whatever the snapshot says`() = runTest {
         // The snapshot says there is work to do; the clock says the event has not begun. The clock wins,
-        // because nothing of this member's CAN be syncing — the floor makes it impossible.
+        // because nothing of this member's CAN be syncing — nothing is shared before the event starts.
         val host = host(
             FakeSharingProgress(snapshot(pending = 3, total = 5)),
             backgroundScope,
@@ -668,18 +661,13 @@ class StatusContainerHostTest {
 
     // ---- An opted-out arm hides itself through its ZERO TOTAL, not through a mask -----------------------
     //
-    // Four tests used to live here asserting the direction mask: they fed a download-only membership
-    // `total = 5` (a gallery of un-uploaded photos) and checked the arrow was force-hidden over the top.
-    // That input is now UNREACHABLE — a non-contributing membership's N is 0 (capability
-    // `photo-sharing`), and an upload-only membership never reconciles, so its download total is 0
-    // (capability `receiving-photos`). They tested a mechanism that no longer exists against a state the system
-    // can no longer produce.
+    // A non-contributing membership's upload total is 0 (capability `photo-sharing`), and an upload-only membership
+    // never plans a download, so its download total is 0 (capability `receiving-photos`).
     //
-    // The contract they protected is not lost; it is proved across the three layers that actually own it:
-    //  · `:core` feature/status — a non-contributing membership totals 0, without walking the library
-    //  · here                  — a zero total hides its arrow, and a NON-zero one shows it (below)
-    //  · `:test:integration`   — a real download-only join reads "In sync" through the real stack
-    // Which is the point: the direction contract is now kept by the counts, so this layer need not know it.
+    // The direction contract is proved where it is kept: `CountOwnPhotosTest` (a non-contributing membership totals
+    // 0, without walking the library), here (a zero total hides its arrow, and a NON-zero one shows it, below) and
+    // `:test:integration` (a real download-only join reads "In sync" through the real stack). The counts keep it, so
+    // this layer need not know it.
 
     @Test
     fun `an opted-out arm hides its arrow through a zero total`() = runTest {
@@ -723,11 +711,10 @@ class StatusContainerHostTest {
     /**
      * **The smoke detector** (capability `sync-status`).
      *
-     * If a non-contributing membership ever reports upload work, the arrow SHOWS. There is no mask left to
-     * swallow it. This is the single most important assertion in this file, and it is the one the old mask
-     * made impossible: for a full release cycle a download-only member's camera roll uploaded to a stranger's
-     * event while this screen read a serene "In sync", because the one surface that could have told them was
-     * the surface hiding it (capability `background-upload`).
+     * If a non-contributing membership ever reports upload work, the arrow SHOWS. There is no mask to swallow it.
+     * This is the single most important assertion in this file: under a mask, a download-only member's camera roll
+     * can upload to a stranger's event while this screen reads a serene "In sync", because the one surface that could
+     * tell them is the surface hiding it (capability `photo-sharing`).
      *
      * If the counts are right this state never occurs. If they are wrong, an arrow the member never asked for
      * is the only signal anyone gets — so the display must never assert a contract the system is not keeping.
@@ -829,8 +816,8 @@ class StatusContainerHostTest {
         }
         advanceUntilIdle()
         assertEquals(listOf("My Party"), creator.created)
-        // The screen hands over LOCAL picks; the container converts them through the one cutoff codec, so
-        // `:ui:screens` never touches a clock, a timezone, or a cutoff string.
+        // The screen hands over LOCAL picks; the container converts them through the one formatter, so `:ui:screens`
+        // never touches a clock or a timezone.
         assertEquals(listOf("2026-07-14T18:00:00Z"), creator.starts)
         assertEquals(listOf("2026-07-18T18:00:00Z"), creator.ends)
     }
@@ -1130,8 +1117,7 @@ class StatusContainerHostTest {
 
     @Test
     fun `a second-precision event createdAt survives normalization unchanged`() = runTest {
-        // A `createdAt` already at second precision round-trips through normalization unchanged
-        // (capability `photo-sharing`).
+        // The event's start, as served, is the gate's default unchanged (capability `photo-sharing`).
         host(
             FakeSharingProgress(SharingProgressRead.NotYetRead),
             backgroundScope,
@@ -1166,8 +1152,7 @@ class StatusContainerHostTest {
     @Test
     fun `the gate defaults the cutoff to the event start rather than to now`() = runTest {
         // `startsAt` is always present on a successful load (`EventDirectory` fails the load rather than invent one),
-        // so the default is simply the event's start. Normalizing a millisecond-bearing value is that class's, and is
-        // tested there.
+        // so the default is simply the event's start.
         host(
             FakeSharingProgress(SharingProgressRead.NotYetRead),
             backgroundScope,
@@ -1445,8 +1430,7 @@ class StatusContainerHostTest {
     /**
      * The switch's confirm runs the **leave and nothing else** (capability `join-event`). It commits no
      * join: once the leave clears the config, the surviving pending join reduces — through the reduction's
-     * config-absent rung — to the regular full-screen join surface, where the member makes the choices the
-     * old compact dialog made for them.
+     * config-absent rung — to the regular full-screen join surface, where the member makes every choice.
      */
     @Test
     fun `confirming a switch leaves and opens the regular join surface`() = runTest {
@@ -1493,8 +1477,7 @@ class StatusContainerHostTest {
     }
 
     /**
-     * The member's choices now cross from the join surface a switch reveals — the whole point of the
-     * change. The old compact dialog could only ever produce `Direction.Both` with the album off.
+     * The member's choices cross from the join surface a switch reveals, as on a first join.
      */
     @Test
     fun `a switch joins with the member’s chosen direction and album`() = runTest {
@@ -1530,7 +1513,7 @@ class StatusContainerHostTest {
             skipItems(1)
             containerHost.onConfirmSwitch()
             skipItems(1)
-            // On the join surface the leave revealed: receive-only, album on — unreachable before.
+            // On the join surface the leave revealed: receive-only, album on.
             containerHost.confirmJoinAs(Direction.DownloadOnly, saveToAlbum = true)
             expectShown(
                 joined(
@@ -1609,9 +1592,8 @@ class StatusContainerHostTest {
 
     @Test
     fun `the interactive gate logs a failed details load - the dialog is invisible headlessly`() = runTest {
-        // A `SNAPSYNC_EVENT_LINK` without `autoJoin=true` opens the interactive gate; a 404 there
-        // parks on the NotFound dialog, which a headless run cannot see. The log line is the run's
-        // only abort signal (found missing by device Session C: only the HTTP `→ 404` line appeared).
+        // An opened invite opens the interactive gate; a 404 there parks on the NotFound screen, which a headless run
+        // cannot see. The log line is the run's only abort signal.
         val log = TestLog()
         val containerHost = testHost(
             testQueries(
@@ -1684,8 +1666,8 @@ class StatusContainerHostTest {
 
     @Test
     fun `an invalid deeplink flashes the self-clearing transient error and changes nothing`() = runTest {
-        // The set-then-clear choreography is presentation-owned (migration finale, step-12 D6): the
-        // shell renders `transientError` verbatim and decides nothing.
+        // The set-then-clear choreography is presentation-owned: the screen renders `passing` verbatim and decides
+        // nothing.
         val source = FakeSharingProgress(SharingProgressRead.NotYetRead)
         val permission = FakePermissionSource(PhotoGrant.FULL)
         val h = host(
@@ -1695,16 +1677,13 @@ class StatusContainerHostTest {
             permission,
             configFake = FakeConfig(null),
         )
-        // Driven through the orbit-test fixture so the intent event loop runs on THIS test's
-        // virtual scheduler (its dispatcherOverride) — Orbit's public SettingsBuilder cannot pin
-        // it, and calling the intent on the bare container WAS the twice-measured ios-test flake
-        // (when commonTest still ran on the simulator):
-        // the default event loop is Dispatchers.Default, so while this test sat suspended in
-        // `join()`, runTest's clock could auto-advance THROUGH the self-clear delay before the
-        // first assert observed the set (set-then-clear conflated on a real thread's schedule).
+        // Driven through the orbit-test fixture so the intents run on THIS test's virtual scheduler (its
+        // dispatcherOverride). On the bare container they run on real threads: while this test sits suspended in
+        // `join()`, runTest's clock can auto-advance THROUGH the self-clear delay before the first assert observes
+        // the set.
         h.testWithInternalState(this) {
-            // The reduction has to be collecting for the transient error to reach the state: it is an
-            // INPUT to `reduceFrom` now, not a sibling read-model the shell polled.
+            // The reduction has to be collecting for the transient error to reach the state: it is an INPUT to
+            // `reduceFrom`.
             runOnCreate()
             containerHost.onInvite(InviteLinkVerdict.NotAnInvite).join()
             runCurrent()
@@ -1814,17 +1793,15 @@ class StatusContainerHostTest {
             joinDetails = unanswered,
             reduction = Dispatchers.Default,
         )
-        // The invite URL has no home outside the joined state now, so "no event" IS "no invite URL":
-        // there is no state that could carry one, rather than a state carrying a null (capability
-        // `manage-membership`).
+        // The invite URL has no home outside the joined state, so "no event" IS "no invite URL": there is no state
+        // that could carry one, rather than a state carrying a null (capability `manage-membership`).
         assertTrue(host.screen.value.layer !is Layer.Joined)
     }
 
     @Test
     fun `a rejected link while joined is told to the member rather than swallowed`() = runTest {
-        // `onOpenUrl` decodes every delivered link, whatever layer is showing — so a member who scans a
-        // bad QR while already joined used to get nothing: the message was set and the joined layer had
-        // nowhere to render it. "Nothing happened" and "that code wasn't valid" are different answers.
+        // Every delivered link is decoded, whatever layer is showing, so the joined layer must have a place for the
+        // message too. "Nothing happened" and "that code wasn't valid" are different answers.
         val h = host(
             FakeSharingProgress(SharingProgressRead.NotYetRead),
             backgroundScope,
@@ -2159,8 +2136,8 @@ class StatusContainerHostTest {
 
     @Test
     fun `a device that cannot verify itself reports Unattested rather than a cheerful Syncing`() = runTest {
-        // Without this, a device whose token died shows "Syncing…" forever while every upload 401s. The
-        // engine retries and loses nothing — but nothing ever arrives either, and nothing says so.
+        // Without this, a device whose token died shows "Syncing…" forever while every upload 401s. The uploader
+        // retries and loses nothing — but nothing ever arrives either, and nothing says so.
         val source = FakeSharingProgress()
         val attested = MutableStateFlow(verified(attested = true))
         host(source, backgroundScope, verification = testVerification(attested)).testWithInternalState(this) {
@@ -2220,9 +2197,9 @@ class StatusContainerHostTest {
 }
 
 /**
- * The join gate's own half of the container's behaviour (capability `join-event`), split out because
- * [StatusContainerHostTest] outgrew its size ceiling. Same file, so both classes keep the file-private
- * fixtures — the split is by SUBJECT (what a scanned link does) rather than by an arbitrary line count.
+ * The join gate's own half of the container's behaviour (capability `join-event`), its own class because
+ * [StatusContainerHostTest] is at its size ceiling. Same file, so both classes keep the file-private fixtures — the
+ * split is by SUBJECT (what a scanned link does) rather than by an arbitrary line count.
  */
 class StatusContainerHostJoinGateTest {
 
@@ -2303,9 +2280,8 @@ class StatusContainerHostJoinGateTest {
     // ── the gate never rests in a phase with no action (spec `join-event`) ───────────────────────
 
     /**
-     * `Loading` and `Committing` pin NO action — `JoiningEventScreen`: "In-flight phases offer no actions"
-     * — so a failed join that parked the gate on one would be a dead-end the member cannot leave without
-     * force-quitting. These two pin where a failed join lands.
+     * `Loading` and `Committing` pin NO action, so a failed join that parked the gate on one would be a dead-end the
+     * member cannot leave without force-quitting. These two pin where a failed join lands.
      *
      * Which phase a failed commit lands on turns on whether the membership was PERSISTED: a join cut short after its
      * membership was written is answered `Failed`, and the steps after the write are follow-up the next foreground

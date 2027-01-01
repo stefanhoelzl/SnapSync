@@ -29,8 +29,8 @@ class PhotoGrantQuery(grants: PhotoGrants) {
 
     /**
      * What the uploaders follow: the launch, once, and then every real change of the grant since ([changesSinceLaunch])
-     * — never the grant's replayed value. The value the launch reconciles against is not a change, and taking it for
-     * one would force the extension's re-registration — wiping its in-flight jobs — on every launch.
+     * — never the grant's replayed value. The value the launch reconciles against is not a change, so the uploaders
+     * are told of a launch once, never twice.
      */
     fun uploaderChanges(): Flow<UploaderChange> =
         changesSinceLaunch().map { UploaderChange.GRANT_CHANGED }.onStart { emit(UploaderChange.LAUNCH) }
