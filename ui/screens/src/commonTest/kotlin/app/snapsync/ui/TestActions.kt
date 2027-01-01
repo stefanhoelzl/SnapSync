@@ -12,9 +12,9 @@ import app.snapsync.ui.components.RangeGestures
 import app.snapsync.ui.state.UiState
 
 /*
- * Test-only builders for the status screen's action bundles, carrying the inert defaults the production
- * bundles no longer have (law "Function-typed parameters have no defaults in production"). A screen test
- * states only the actions it is about; everything else does nothing.
+ * Test-only builders for the status screen's action bundles, carrying the inert defaults the production bundles may
+ * not have (law "Function-typed parameters have no defaults in production"). A screen test states only the actions it
+ * is about; everything else does nothing.
  */
 
 internal fun testActions(

@@ -12,18 +12,16 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 
 /**
- * A text input — the app's first. Semantic, appearance-free: it carries the current [value], a change callback,
- * a [placeholder], an [enabled] flag, a [maxLength] cap and a [singleLine] mode; no colors, shapes, text styles,
- * or `Modifier` in the signature, and the Material 3 text-field containment lives inside the component
- * (design-system containment rule). The cap is enforced here — input that would exceed [maxLength] is refused
- * (the callback is not invoked), so callers never see an over-length value. A disabled field never invokes
- * [onValueChange] (Material 3 swallows the edit). It has no error state: a failure is a banner, never a reddened
- * field (`AppTextPromptSheet`).
+ * A text input. Semantic, appearance-free: it carries the current [value], a change callback, a [placeholder], an
+ * [enabled] flag, a [maxLength] cap and a [singleLine] mode; no colors, shapes, text styles, or `Modifier` in the
+ * signature, and the Material 3 text-field containment lives inside the component (design-system containment rule).
+ * The cap is enforced here — input that would exceed [maxLength] is refused (the callback is not invoked), so callers
+ * never see an over-length value. A disabled field never invokes [onValueChange] (Material 3 swallows the edit). It
+ * has no error state: a failure is a banner, never a reddened field (`AppTextPromptSheet`).
  *
- * [singleLine] defaults to `true`, so every existing call site is unchanged. A multi-line field wraps
- * and shows several lines at rest, which is what a written account needs — one line would scroll the
- * beginning of the sentence out of view while it is still being typed. Line count is a property of the
- * same input, not grounds for a second component.
+ * [singleLine] defaults to `true`. A multi-line field wraps and shows several lines at rest, which is what a written
+ * account needs — one line would scroll the beginning of the sentence out of view while it is still being typed. Line
+ * count is a property of the same input, not grounds for a second component.
  *
  * [focusRequester], when given, lets the caller put the cursor in the field (the create screen's "Name the
  * event" line does).

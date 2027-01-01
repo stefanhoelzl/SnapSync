@@ -52,8 +52,7 @@ private val IndicatorSize = 28.dp
 @Composable
 internal fun IndicatorIcon(indicator: StatusIndicator) {
     // No `else`: the `when` is exhaustive over the enum, so a case added later fails to compile here
-    // rather than falling through to nothing. That is also what made the five removed cases safe to
-    // delete — the compiler, not a reader, confirmed nothing still needed them.
+    // rather than falling through to nothing.
     when (indicator) {
         StatusIndicator.Loading -> CircularProgressIndicator(modifier = Modifier.size(IndicatorSize))
         StatusIndicator.Error -> Glyph(Icons.Outlined.Cancel, MaterialTheme.colorScheme.error)
@@ -63,16 +62,9 @@ internal fun IndicatorIcon(indicator: StatusIndicator) {
 // The glyphs come from the Material icon artifact (`compose.materialIconsExtended`, declared by this
 // module) rather than being hand-drawn on a Canvas.
 //
-// This file previously drew them itself, on the stated grounds that "material-icons artifacts are no
-// longer published for current Compose versions". That was not true when it was checked: the artifact
-// is a declared dependency of this module and twenty of its icons are already used across the design
-// system, including three of the four below. A forcing proof that cites a dependency's availability is
-// only worth keeping while it is true, so it is retired here rather than left to mislead the next
-// reader (`docs/architecture.md` already places this artifact in this module and states that a
-// component's glyph is the skin's choice).
+// The artifact is published for current Compose versions, so no component has a reason to draw its own.
 //
-// Three of the four indicators drew a circle around their own stroke, so the circle-inclusive Material
-// equivalents are the closer match, not a compromise: a clock face IS a circle with hands.
+// The glyph with its own circle is the one to pick: it reads as a badge beside the headline.
 
 @Composable
 private fun Glyph(icon: ImageVector, color: Color) {

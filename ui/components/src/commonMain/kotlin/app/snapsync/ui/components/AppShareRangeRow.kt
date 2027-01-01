@@ -48,12 +48,12 @@ class RangeChoiceActions(
 /**
  * The capture-date **range** as one choice and its answer: a row of chips — **From event start**, **From now** while
  * it is [fromNowOffered], and **Custom** — and beneath them the resolved range in the row's heaviest type with a
- * [detail] line (the caller's count). The quick options sit on the screen, one tap each; they used to hide behind an
- * edit button inside the calendar dialog (decision record `flexible-share-range`, D3).
+ * [detail] line (the caller's count). The quick options sit on the screen, one tap each, not inside the calendar
+ * dialog (decision record `flexible-share-range`, D3).
  *
  * A preset chip commits its preset. **Custom** opens the design system's range calendar ([RangePickerDialog]), drawn
  * from [picker] — the app's calendar while it is open, `null` while closed — on the range currently chosen; tapping it
- * again while selected reopens the calendar there. OK takes the calendar's span as a custom range; Cancel changes
+ * again while selected reopens the calendar there. Save takes the calendar's span as a custom range; Cancel changes
  * nothing. The calendar holds only the calendar: the presets are the chips.
  *
  * It is **not** a card of its own: it sits inside the Share section, because "do I share" and "which photos" are one

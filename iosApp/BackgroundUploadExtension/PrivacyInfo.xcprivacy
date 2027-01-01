@@ -4,7 +4,7 @@
 <!-- Privacy manifest (upload-extension target). Same declaration as the app's: the extension
      uploads photos keyed by the device identity, for app functionality only, no tracking. The
      accessed-API declaration covers NSUserDefaults: CA92.1 (extension-private reads/writes) and
-     1C8F.1 (the App-Group suite shared with the app — discovery cursor, re-join marker, album map). -->
+     1C8F.1 (the App-Group suite shared with the app — the mobile-data choice, the last push registration). -->
 <dict>
 	<key>NSPrivacyTracking</key>
 	<false/>

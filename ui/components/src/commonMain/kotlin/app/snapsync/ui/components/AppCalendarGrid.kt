@@ -55,9 +55,8 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.stringResource
 
-// `internal` rather than `private` throughout: Kotlin's top-level `private` is FILE-private, and this
-// widget was split out of an 887-line file. Everything another split file reaches is widened to module
-// scope and no further — `:ui:components` is the design system, the same audience these had before.
+// `internal` rather than `private` throughout: Kotlin's top-level `private` is FILE-private, and the range picker is
+// several files. Everything another of them reaches has module scope and no more.
 //
 // The range calendar of the create and join screens: the range-aware grid with its day cell,
 // and the month/weekday chrome above it.
@@ -320,7 +319,7 @@ internal fun WeekdayHeader() {
  * They travel together: a `floor`/`ceiling` pair separated from the `today` it is compared against is
  * easy to hand over in the wrong order, since all of them are `LocalDate`s.
  *
- * A null bound means unbounded on that side, not "unknown": the create surface has no window at all.
+ * A null bound means unbounded on that side, not "unknown".
  */
 internal class CalendarBounds(
     val today: LocalDate,
@@ -343,8 +342,8 @@ internal class CalendarBounds(
  * Where a day sits relative to the selected span — which is what decides how the cell is drawn: the two
  * ends get the filled pill, the days between get the connecting band, today gets its ring.
  *
- * Four booleans that are only ever computed together from the same span, and passing them as four
- * adjacent `Boolean`s made their order the only thing keeping them apart.
+ * One value, because they are only ever computed together from the same span, and as adjacent `Boolean` parameters
+ * only their order would keep them apart.
  */
 internal class DayInRange(
     val isStart: Boolean,

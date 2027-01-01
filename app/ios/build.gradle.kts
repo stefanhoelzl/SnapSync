@@ -27,12 +27,11 @@ kotlin {
     // `-Psnapsync.rig=true` adds BOTH the module and the source directory it contributes; without the
     // property it adds NEITHER, so a production build contains no rig source at all — not a stub, not an
     // inert branch (`docs/architecture.md`, "Platform, runtime identity and containment").
-    // That is why this change alters no user-observable outcome: nothing shipped can observe the rig
-    // or the env var its hook reads.
+    // Nothing shipped can observe the rig or the env var its hook reads.
     //
     // The contributed directory compiles INTO this module, which is what lets it reach
     // `SnapSyncRoot.app` at `internal` visibility without widening anything to `public`. It is listed in
-    // the root build's `appShellSources`, so it is gated like any other shell source.
+    // `QualityPlugin`'s `APP_SHELL_SOURCES`, so it is gated like any other shell source.
 
     sourceSets {
         // Both together, or neither: the contributed call site and the module it names cannot be
@@ -67,13 +66,11 @@ kotlin {
             // The screen's date formatting the root builds over the `DateFormatting` port, for the UI adapter.
             implementation(project(":ui:components"))
             implementation(project(":core:presentation"))
-            // The technology adapters, placed by linkage (migration step 4): the Ktor
-            // impls (:adapter:generic:app), the extension-safe iOS adapters (:adapter:ios:ext-safe —
-            // Keychain stores, the SQLite `Databases` adapter, discovery walk, log writers), and the
-            // app-only iOS adapters (:adapter:ios:app-only — URLSession upload/download transports,
-            // BGTaskScheduler, PhotoKit importer, permission).
+            // The technology adapters, placed by linkage: the Ktor impls (:adapter:generic:app), the extension-safe
+            // iOS adapters (:adapter:ios:ext-safe — the Keychain store, the SQLite `Databases` adapter, the library
+            // reader, log writers), and the app-only iOS adapters (:adapter:ios:app-only — URLSession upload/download
+            // transports, BGTaskScheduler, PhotoKit importer, permission).
             implementation(project(":adapter:generic:app"))
-            // The storage services the root builds over the thin storage adapters (`docs/architecture.md`).
             implementation(project(":adapter:ios:ext-safe"))
             implementation(project(":adapter:ios:app-only"))
             implementation(project(":adapter:ios:ui"))

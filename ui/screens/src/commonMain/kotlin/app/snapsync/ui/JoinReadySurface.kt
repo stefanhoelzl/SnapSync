@@ -54,9 +54,9 @@ import app.snapsync.ui.state.RangeView
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The **Ready** join surface: the decision the guest actually makes. Split out of
-// `JoinFlowScreens.kt` because that file holds the OTHER join shape — the status-plus-actions phases and the
-// scaffold they opt into — and Ready is the one phase that declines it.
+// The **Ready** join surface: the decision the guest actually makes. Apart from `JoinFlowScreens.kt` because that
+// file holds the OTHER join shape — the status-plus-actions phases and the scaffold they opt into — and Ready is the
+// one phase that declines it.
 
 /**
  * The **Ready** join surface, in three bands: identity pinned at the top, the participation choices

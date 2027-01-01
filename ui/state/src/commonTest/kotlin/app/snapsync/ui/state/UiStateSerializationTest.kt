@@ -21,8 +21,7 @@ import kotlin.test.assertNull
  * serializable as it grows — a new layer carrying a non-serializable field fails HERE rather than on a
  * phone.
  *
- * It also retires a claim this module's coverage note used to make — that the generated serializer
- * accessors on the sealed tree are unreachable by any test. They are reachable; this reaches them.
+ * It also reaches the generated serializer accessors on the sealed tree.
  */
 class UiStateSerializationTest {
 

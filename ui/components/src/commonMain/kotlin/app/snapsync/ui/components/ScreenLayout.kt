@@ -235,8 +235,7 @@ private fun Heading(heading: ScreenHeading, bottomPadding: Dp) {
  *
  * One object rather than three parameters because they are one concept and were only ever set together —
  * an [onEdit] with no text has nothing to sit beside, and an [editDescription] means nothing without the
- * control it describes. Passing the whole thing as null is how a screen says it has no heading, which
- * previously took a null text plus two arguments nobody would read.
+ * control it describes. Passing the whole thing as null is how a screen says it has no heading.
  */
 class ScreenHeading(
     val text: String,

@@ -52,12 +52,12 @@ internal const val WHEEL_DISTANT_ALPHA = 0.25f
 
 /**
  * The range picker as a dialog: the same [RangeEditor] the
- * create screen shows inline — calendar, gestures, wheels — inside a pane-centred card with a [title] and Cancel / OK,
- * and nothing else: the quick choices are on the screen beside it ([AppShareRangeRow]). It draws [picker], which the
- * app opens on the range already chosen and holds to the member's range rule, and reports each gesture to
+ * create screen shows inline — calendar, gestures, wheels — inside a pane-centred card with a [title] and Cancel /
+ * Save, and nothing else: the quick choices are on the screen beside it ([AppShareRangeRow]). It draws [picker],
+ * which the app opens on the range already chosen and holds to the member's range rule, and reports each gesture to
  * [gestures].
  *
- * OK is offered only while the picker is complete; Cancel changes nothing.
+ * Save is offered only while the picker is complete; Cancel changes nothing.
  */
 @Composable
 internal fun RangePickerDialog(
@@ -77,14 +77,14 @@ internal fun RangePickerDialog(
 }
 
 /**
- * The dialog's frame: the pane-centred popup card, its heading, the caller's content, then Cancel / OK.
+ * The dialog's frame: the pane-centred popup card, its heading, the caller's content, then Cancel / Save.
  *
  * **Why a `Popup`, not an `AlertDialog`.** An M3 dialog is a *window-centered* overlay: on a real phone the
  * window IS the 390pt screen, so it centers fine, but the multi-pane desktop harness embeds the phone pane
- * in a much wider host window, and a window-centered dialog then overflows the pane's right edge (which is
- * exactly why the old M3 `DatePicker` clipped there). This renders in-tree as a `Popup` positioned centred
- * **within the pane** — the enclosing full-width anchor gives [PaneCenteredProvider] the pane's own bounds
- * — so the full picker is visible at 390pt on device and in the harness alike.
+ * in a much wider host window, and a window-centered dialog then overflows the pane's right edge (an M3 `DatePicker`
+ * clips there for exactly that reason). This renders in-tree as a `Popup` positioned centred **within the pane** —
+ * the enclosing full-width anchor gives [PaneCenteredProvider] the pane's own bounds — so the full picker is visible
+ * at 390pt on device and in the harness alike.
  */
 @Composable
 private fun PickerDialogShell(

@@ -39,12 +39,10 @@ import kotlinx.coroutines.Dispatchers
  * [composeExtension] (`:core:composition:extension`), which builds its graph and registers its handlers. The Swift
  * `@main` principal class calls [processRawValue] from its `process()` callback.
  *
- * Config is sourced fresh each cycle by the shared entry gate: the runtime event id from the shared
- * App-Group membership store (the data layer's `MembershipRepository` over [IosFiles]) combined
- * with the compile-time upload host
- * ([bakedUploadBase], the plist `uploadBase`). When no event has been joined yet (the
- * extension woke before setup), the cycle is skipped as a clean success — no job, no ledger write,
- * no crash.
+ * The membership is read fresh each cycle: the runtime event id from the shared App-Group database (the data layer's
+ * `MembershipRepository` over [IosDatabases]) combined with the compile-time upload host ([bakedUploadBase], the
+ * plist `uploadBase`). When no event has been joined yet (the extension woke before setup), the cycle is skipped as a
+ * clean success — no job, no ledger write, no crash.
  *
  * The composed graph and platform are process-lifetime singletons (the extension is the single
  * ledger record-writer on its tier); every store it holds opens on first use, never at composition.
@@ -77,7 +75,7 @@ object UploadExtensionRoot {
         crypto = lazy { IosCrypto() },
         crashReporter = lazy { SentryCrashReporter() },
         files = lazy { IosFiles() },
-        // This process's SQLite databases, in the App-Group container. The services open them on first use, never at
+        // This process's SQLite databases, in the App-Group container. The stores open them on first use, never at
         // construction: building the composition opens no database (`docs/architecture.md`).
         databases = lazy { IosDatabases() },
         preferences = lazy { IosPreferences() },
@@ -86,8 +84,8 @@ object UploadExtensionRoot {
         // iOS offers no stable platform id an app may read; this process only ever reads the id the app minted.
         // The extension's gallery: reads and album adds only — no access request, no change token, no memo.
         galleryReader = lazy { IosGalleryReader() },
-        // The upload-job queue, thin: the shared composition's upload service records terminal outcomes into the
-        // ledger and acknowledges every presented job.
+        // The upload-job queue, thin: the data layer's `OsQueueDrain` records terminal outcomes into the ledger and
+        // acknowledges every presented job.
         //
         // WHICH adapter is chosen by the COMPILATION TARGET, not here. Every shipped binary is `iosArm64` and
         // binds the PhotoKit queue; `iosSimulatorArm64` binds a substitute, because on that host job creation
@@ -140,8 +138,8 @@ object UploadExtensionRoot {
             ),
             host = extensionHost(host),
         ),
-        // The extension's lane: the pooled threads its detached work and the expiry grace have always run on; the cycle
-        // itself runs on the operating system's thread, which `process()` blocks until it answers.
+        // The extension's lane: the pooled threads its detached work and the expiry grace run on; the cycle itself
+        // runs on the operating system's thread, which `process()` blocks until it answers.
         lane = Dispatchers.Default,
         answerOn = null,
     )

@@ -14,9 +14,9 @@ import androidx.compose.ui.unit.dp
 /**
  * The lower-emphasis companion to [PrimaryButton] — same footprint (full-width, 52dp tall, so the touch
  * target is unchanged), but **borderless text**: no fill and no outline, only a muted-but-AA label. It is
- * the secondary/escape action beside a primary one (e.g. "Cancel" beside "Join"), and the emphasis gap is
- * deliberate: an outlined pill of equal weight beside the filled primary reads as an Android button pair,
- * where iOS pairs a filled primary with a plain text action. The primary stays the only filled pill.
+ * the secondary/escape action beside a primary one (e.g. "Cancel" beside "Save"), and the emphasis gap is deliberate:
+ * an outlined pill of equal weight beside the filled primary reads as an Android button pair, where iOS pairs a
+ * filled primary with a plain text action. The primary stays the only filled pill.
  */
 @Composable
 fun SecondaryButton(label: String, onClick: () -> Unit, enabled: Boolean = true) {

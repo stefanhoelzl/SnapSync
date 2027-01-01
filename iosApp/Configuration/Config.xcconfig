@@ -1,7 +1,7 @@
 // Shared build configuration consumed by iosApp.xcodeproj.
 //
-// EVERY VALUE THAT VARIES now lives in the GENERATED fragment included below, rendered from the resolved
-// deployment by `scripts/resolve-deployment.py` (`docs/deployment.md`):
+// EVERY VALUE THAT VARIES lives in the GENERATED fragment included below, rendered from the resolved deployment by
+// `scripts/resolve-deployment.py` (`docs/deployment.md`):
 //
 //   APP_NAME  BUNDLE_ID  TEAM_ID          — Apple identity
 //   ASSOCIATED_DOMAIN                      — the device-facing domain, one value shared with the app's
@@ -22,23 +22,20 @@
 // `Info.plist` substitution can only read a build setting, and a build setting cannot hold a URL — hence
 // `UPLOAD_SCHEME` and `UPLOAD_HOST` below: a scheme enum and a bare host, neither able to contain `//`,
 // which the two `Info.plist`s compose into `$(UPLOAD_SCHEME)://$(UPLOAD_HOST)/api/v2` where `//` is data.
-// That is composition at the destination, NOT the per-line `$()` escape this file used to rely on: there
-// is nothing left to escape. CI's `ios-build` asserts what it composes to equals that bundle's `uploadBase`.
+// That is composition at the destination, NOT a per-line `$()` escape: there is nothing to escape. CI's `ios-build`
+// asserts what it composes to equals that bundle's `uploadBase`.
 //
 // That split is not organisational. `//` opens a comment ANYWHERE on an xcconfig line and the grammar
 // offers no escape, so a value carrying a scheme is truncated silently: the crash-reporting DSN became
 // `https:`, which is non-empty, so the SDK failed to start while the in-app bug-report dialog kept
 // opening and losing every dump — four mute TestFlight builds. A property list escapes. What remains
 // here is only values sourced from literals in authored files, which a human reviewed in a pull request;
-// the per-line `$()` comment guard this file used to rely on is GONE rather than generalised, because a
-// per-site escape covers what someone remembered.
+// a per-line `$()` comment guard is not enough, because a per-site escape covers what someone remembered.
 //
-// WHY GENERATED RATHER THAN GUARDED. This file used to hold `ASSOCIATED_DOMAIN` and
-// `BACKGROUND_UPLOAD_URL_BASE` as literals, and the :test:architecture guard checked only the first —
-// the DEVICE-FACING UPLOAD HOST was pinned by nothing at all. `BUNDLE_ID` and `TEAM_ID` likewise
-// duplicated the backend's copies unchecked, while composing the App Attest app id and the AASA
-// `appIDs`, where drift fails every attestation and stops every universal link matching, silently.
-// Guards are opt-in and cover what someone remembered; generation is total.
+// WHY GENERATED RATHER THAN GUARDED. A literal here would be a second copy of a fact the backend also holds: a
+// DEVICE-FACING UPLOAD HOST, or the `BUNDLE_ID` and `TEAM_ID` that compose the App Attest app id and the AASA
+// `appIDs`, where drift fails every attestation and stops every universal link matching, silently. Guards are opt-in
+// and cover what someone remembered; generation is total.
 //
 // The include is NOT optional (`#include?`), deliberately: a missing fragment must be a BUILD ERROR, not
 // a silent fall-through to stale values. Run the resolver before building —
@@ -61,17 +58,16 @@
 #include "Deployment.xcconfig"
 
 // Public version (CFBundleShortVersionString), inherited by BOTH the app and the background-upload
-// extension targets (this is the project-level base config; neither target pins a target-level
-// MARKETING_VERSION any more). This value is the version FLOOR, two-part `X.Y`. It is what a plain,
-// LOCAL or SIDELOAD build carries — those have no release tag to compute a version from — and the seed a
-// main/internal build carries before any release tag exists. CI's ios-build COMPUTES the version each main build actually carries as
-//   MARKETING_VERSION = max(this floor, latest vX.Y tag with its minor incremented by 1)
-// (integer minor bump — 0.9→0.10, never a decimal carry to 1.0 — compared as (major,minor) tuples),
-// so builds auto-advance off the last release tag. The floor is normally left alone; bump it here (via
-// a PR) ONLY to force a MAJOR jump, e.g. 0.1 → 1.0. There is no longer an App Store "trap": main builds
-// reach only the internal TestFlight group (no Beta App Review at any version), and the App Store release
-// channel (ios-appstore-release / .github/workflows/promote.yml) PROMOTES an existing build
-// and derives the store version FROM it — it never overrides MARKETING_VERSION and never builds.
+// extension targets (this is the project-level base config; neither target pins a target-level MARKETING_VERSION).
+// This value is the version FLOOR, two-part `X.Y`. It is what a plain, LOCAL or SIDELOAD build carries — those have
+// no release tag to compute a version from — and the seed a main/internal build carries before any release tag
+// exists. CI's ios-build COMPUTES the version each main build actually carries as MARKETING_VERSION = max(this floor,
+// latest vX.Y tag with its minor incremented by 1) (integer minor bump — 0.9→0.10, never a decimal carry to 1.0 —
+// compared as (major,minor) tuples), so builds auto-advance off the last release tag. The floor is normally left
+// alone; bump it here (via a PR) ONLY to force a MAJOR jump, e.g. 0.1 → 1.0. Main builds reach only the internal
+// TestFlight group (no Beta App Review at any version), and the App Store release channel
+// (.github/workflows/promote.yml) PROMOTES an existing build and derives the store version FROM it — it never
+// overrides MARKETING_VERSION and never builds.
 //
 // ⚠️ THE FLOOR MUST STAY AT OR ABOVE `MIN_APP_VERSION` in `api/src/config.ts`. The backend refuses any
 // build declaring less than that minimum with a `426`, and the version a dev build declares IS this
@@ -85,15 +81,14 @@
 // a build-channel fact. Every deployment ships the same floor, and moving it into the resolver would put
 // release policy behind a generator for no gain.
 // ⚠️ Do NOT set the Version field in Xcode's target → General tab: Xcode would write a target-level
-// MARKETING_VERSION back into project.pbxproj, shadowing this value again.
+// MARKETING_VERSION back into project.pbxproj, shadowing this value.
 MARKETING_VERSION = 0.4
 
-// Entitlements (path relative to SRCROOT = iosApp/): keychain-sharing (join-event), the App
-// Group group.app.snapsync (the background-upload extension's shared ledger container), and the
-// associated domain for the event link (from the fragment above). Keychain groups need no portal
-// registration; the App Group and Associated Domains DO — each must be registered in the Developer
-// portal and enabled on the app.snapsync App ID, or signed device/TestFlight builds fail to provision
-// (see the ios-background-upload change, task 2.x). The simulator gate ignores signing.
+// Entitlements (path relative to SRCROOT = iosApp/): keychain-sharing (the device id and the attestation token), the
+// App Group group.app.snapsync (the background-upload extension's shared ledger container), and the associated domain
+// for the event link (from the fragment above). Keychain groups need no portal registration; the App Group and
+// Associated Domains DO — each must be registered in the Developer portal and enabled on the app.snapsync App ID, or
+// signed device/TestFlight builds fail to provision. The simulator gate ignores signing.
 CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements
 
 // A warning fails the build in BOTH targets, Swift and the C family alike — the rule every Kotlin compile already

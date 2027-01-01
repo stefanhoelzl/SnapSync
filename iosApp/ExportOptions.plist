@@ -13,7 +13,7 @@
 	<string>automatic</string>
 	<key>destination</key>
 	<string>export</string>
-	<!-- We own the build number (github.run_number); do not let Xcode rewrite it. -->
+	<!-- We own the build number (ci.yml's run number plus its BUILD_NUMBER_OFFSET); do not let Xcode rewrite it. -->
 	<key>manageAppVersionAndBuildNumber</key>
 	<false/>
 	<key>uploadSymbols</key>

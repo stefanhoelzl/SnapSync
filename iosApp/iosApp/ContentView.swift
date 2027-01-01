@@ -29,10 +29,9 @@ struct ComposeView: UIViewControllerRepresentable {
 // Keyed on the APP-level didBecomeActive notification rather than a scene-level callback, deliberately:
 // it is the signal that fires however the app is opened, INCLUDING a headless
 // `pymobiledevice3 developer dvt launch`, which foregrounds the process WITHOUT connecting a scene
-// session. Measured 2026-08-06 — an earlier revision of this change moved window ownership into the
-// scene delegate and keyed on `sceneDidBecomeActive`; real launches worked, but a dvt-launched app never
-// received that callback and showed a BLACK SCREEN, silently breaking the headless screenshot loop this
-// project's on-device workflow depends on.
+// session. Measured 2026-08-06: keyed on the scene delegate's `sceneDidBecomeActive`, real launches work, but a
+// dvt-launched app never receives that callback and shows a BLACK SCREEN, silently breaking the headless screenshot
+// loop this project's on-device workflow depends on.
 //
 // The whole gate is a MITIGATION for a Compose Multiplatform defect (CMP-5978 — freeing and rebuilding
 // GPU resources across backgrounding is the renderer's job), not an architectural preference. Delete it

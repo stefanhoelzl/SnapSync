@@ -110,10 +110,9 @@ import kotlin.test.assertEquals
 import app.snapsync.ui.components.resources.Res as ComponentRes
 
 /**
- * The **redesigned join gate** with a capture-date RANGE (capabilities `join-event`,
- * `photo-sharing`): two participation switches whose combination DERIVES the direction, a From/Until
- * range selector (From: Event start / Now / Custom; Until: Event end / Custom) defaulting to the FULL event
- * window, a standalone album opt-in, and the event-naming photo-access explainer.
+ * The **join gate** with a capture-date RANGE (capabilities `join-event`, `photo-sharing`): two participation
+ * switches whose combination DERIVES the direction, a range row (from event start / from now / custom) defaulting to
+ * the FULL event window, an album switch, and the event-naming photo-access explainer.
  */
 
 /** "Now" for the fixed test clock (UTC, the zone these tests render in). */
@@ -463,8 +462,8 @@ class JoinScreenTest {
                 actions = testActions(participation = participationActions(onReceiveOn = { receiveOn = it })),
             )
         }
-        // The expanded range selector sits between Share and Receive, so Receive is below the offscreen
-        // viewport — scroll it into view before the click (Compose's performClick does not auto-scroll).
+        // The range row sits between Share and Receive, so Receive is below the offscreen viewport — scroll it into
+        // view before the click (Compose's performClick does not auto-scroll).
         onNodeWithText(str(Res.string.receive_toggle)).performScrollTo().performClick()
         // What that DERIVES to (UploadOnly) is `directionOf`'s answer, tested in RangeResolutionTest.
         // What this surface owes is that the tap reached the form at all.
@@ -511,7 +510,7 @@ class JoinScreenTest {
         // The event's window (4 Jul, 18:00 – 20 Jul, 18:00), stated once beneath the chosen "from event start".
         onNodeWithText("4 Jul, 18:00 – 20 Jul, 18:00").assertExists()
         onNodeWithText(str(ComponentRes.string.share_range_event_start)).assertIsRadio().assertIsSelected()
-        // The old two-list selector is gone.
+        // One range row, never a From list beside an Until list.
         onNodeWithText("Share from").assertDoesNotExist()
         onNodeWithText("Share until").assertDoesNotExist()
     }
@@ -731,8 +730,8 @@ class JoinScreenTest {
 
     @Test
     fun `the row renders the count the container reduced`() = runComposeUiTest {
-        // Recomputing as the range changes is the container's job now (StatusContainerHostTest); the row
-        // renders whatever count the reduction carries.
+        // Recomputing as the range changes is the container's job (`StatusContainerHostTest`); the row renders
+        // whatever count the reduction carries.
         setScreen {
             TestStatusScreen(
                 joining(
@@ -974,7 +973,7 @@ class JoinScreenTest {
         assertEquals(1, confirmed)
     }
 
-    // ---- regressions the redesign must preserve -------------------------------------------------------
+    // ---- the range across the phases -------------------------------------------------------
 
     /**
      * The range must derive from the loaded window across the real phase sequence
@@ -996,8 +995,8 @@ class JoinScreenTest {
     @Test
     fun `the commit-failed step still offers Retry over the same event`() = runComposeUiTest {
         // What the retry COMMITS is the reduction's answer — the form outlives the phase change because it
-        // lives in the container now, not in this composition, which is why there is nothing here to
-        // assert about it. `StatusContainerHostTest` covers that a retry commits the chosen range.
+        // lives in the container, not in this composition, which is why there is nothing here to assert about it.
+        // `StatusContainerHostTest` covers that a retry commits the chosen range.
         var retried = 0
         setScreen {
             TestStatusScreen(
@@ -1167,8 +1166,8 @@ private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertIsRadio() =
 private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertToggle(state: ToggleableState) =
     assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, state))
 
-// The membership and invite URL live inside the joined state now (capability `sync-status`), so
-// these tests build the state that carries them instead of passing them beside it.
+// The membership and invite URL live inside the joined state (capability `sync-status`), so these tests build the
+// state that carries them instead of passing them beside it.
 private val SWITCH_MEMBERSHIP = joinedEvent(
     eventId = "E1",
     name = "Summer Trip",

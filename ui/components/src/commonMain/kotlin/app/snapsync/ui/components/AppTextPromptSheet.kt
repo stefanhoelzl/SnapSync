@@ -66,9 +66,9 @@ import androidx.compose.ui.unit.dp
  * [onConfirm] receives the **trimmed** text, and confirming is impossible while that trimmed text is
  * empty **or equal to the trimmed [initialValue]** — so a caller editing an existing value cannot submit
  * a no-op. Both are disabled rather than validated, so an invalid submit is unreachable and neither ever
- * needs an error message. (For the always-empty [initialValue] of the bug report, the second rule
- * collapses into the first and nothing about that caller changes.) [PromptField.submitUnchanged] lifts the second
- * rule for a seed that is itself the submission — the bug report the app offered and wrote.
+ * needs an error message. (For a report opened empty, the second rule collapses into the first.)
+ * [PromptField.submitUnchanged] lifts the second rule for a seed that is itself the submission — the bug report the
+ * app offered and wrote.
  *
  * [error] is for the failure a client-side rule CANNOT prevent — a rejection from a remote system. It
  * renders as an [AppErrorBanner] above the actions, never as a styling of the input: a server saying no

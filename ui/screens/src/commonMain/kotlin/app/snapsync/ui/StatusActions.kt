@@ -7,25 +7,19 @@ import app.snapsync.ui.state.ScreenMessage
 /**
  * Everything the status screen can ASK FOR, grouped by the surface that asks.
  *
- * These are the SCREEN's vocabulary and deliberately not the domain's. `model/UserCommands` exists and
- * was considered: it holds eleven commands where this holds eighteen, and the shapes do not correspond.
- * `UserCommands.commitJoin` takes a whole `JoinChoice` including `eventId` and `name`, while
- * [onConfirmJoin] takes none of them — the container supplies the event's identity from state.
- * [onCancelJoin], [onRetryLoad], [onRenameStatusConsumed] and [onConfirmSwitch] have no domain counterpart at all;
- * they are screen-local flow control. Passing `UserCommands` in would move that adaptation out of the
- * container and into the screen, which would then have to know event ids and domain argument order.
+ * These are the SCREEN's vocabulary and deliberately not the core's `UserCommands`, whose shapes do not correspond:
+ * its join takes a whole request, while [onConfirmJoin] takes nothing — the container supplies the event's identity
+ * from state. [onCancelJoin], [onRetryLoad], [onRenameStatusConsumed] and [onConfirmSwitch] have no domain
+ * counterpart at all; they are screen-local flow control. Passing `UserCommands` in would move that adaptation out of
+ * the container and into the screen, which would then have to know event ids and domain argument order.
  *
- * NESTED, NOT FLAT. This held all eighteen callbacks as one list, which is where bundling stops helping:
- * a bundle of a bundle has as many fields as it has GROUPS, and the groups here are the surfaces — the
- * join gate, the joined layer, the access prompts, the switch confirmation. Seven fields for eighteen
- * callbacks, and a reader now finds a callback by asking which surface owns it.
+ * NESTED, NOT FLAT. The groups here are the surfaces — the join gate, the joined layer, the access prompts, the
+ * switch confirmation — so a reader finds a callback by asking which surface owns it.
  *
  * NO FIELD IS DEFAULTED, at either level (law "Function-typed parameters have no defaults in production",
- * `docs/architecture.md`). Every field used to default to an inert lambda so each host could wire
- * only what it needed — and three hosts copied the wiring table by hand, and one of them silently dropped
- * "Choose more photos". Every host now builds this through the ONE factory, [statusActions]
- * (`HostStatusActions.kt`), over its container, so a new action is wired once and a forgotten one does not
- * compile.
+ * `docs/architecture.md`). A field with an inert default is one a host can leave unwired with nothing failing. Every
+ * host builds this through the ONE factory, [statusActions] (`HostStatusActions.kt`), over its container, so a new
+ * action is wired once and a forgotten one does not compile.
  *
  * [MenuActions.onSendDiagnostics] is wired on every build: a build with no reporting channel keeps the report on the
  * device, and the sheet says so (`UiState.reportDestination`).
@@ -36,7 +30,7 @@ class StatusActions(
     val access: AccessActions,
     val switch: SwitchActions,
     /**
-     * Opening and dismissing what is drawn over — or instead of — the joined layer.
+     * Opening and dismissing what is drawn over the layer.
      *
      * They are acts the screen ASKS for rather than state it holds: what is on screen is reduced,
      * so opening a dialog crosses the container like any other tap.
@@ -49,8 +43,8 @@ class StatusActions(
     /** What the screens standing in for the whole app ask for, each its one button. */
     val wholeScreen: WholeScreenActions,
     /**
-     * The member's edits to the capture-range form, bound to the container's intents. Both decision
-     * surfaces ask for the same seven, so they are one bundle rather than two identical sets.
+     * The member's edits to the capture-range form, bound to the container's intents. Both decision surfaces ask for
+     * the same edits, so they are one bundle rather than two identical sets.
      */
     val participation: ParticipationActions,
     /** The app menu, the report it leads to, and the word on a sent report. */
@@ -107,8 +101,7 @@ class MenuActions(
 /**
  * What the JOIN GATE asks for, routed to the container intents.
  *
- * The confirm and retry carry the chosen capture-date range (`cutoff` = lower bound, `until` = upper;
- * both always present), the chosen direction, and the album opt-in. [onRetryJoin] is distinct from
+ * The confirm and retry carry nothing: the choices are the container's state. [onRetryJoin] is distinct from
  * [onConfirmJoin] because a retry commits WITHOUT passing back through the loaded phase.
  */
 class JoinGateActions(
@@ -130,7 +123,7 @@ class JoinedActions(
     // [StatusActions.surfaces].
     val withdrawal: WithdrawalActions,
     // Rename the joined event: the event the dialog was opened for and the
-    // new name. Fired by the pen beside the heading; the outcome arrives back via `renameStatus`.
+    // new name. Fired by the pen beside the heading; the outcome arrives back via `Layer.Joined.renameState`.
     val onRenameEvent: (String, String) -> Unit,
     // Clear the rename latch once the screen has acted on a terminal status, so a second rename starts
     // from a clean sequence rather than re-reading the previous outcome.
@@ -163,8 +156,7 @@ class SwitchActions(
  * Opening and dismissing the overlays and the settings surface.
  *
  * None of these touches a port: each asks the container to change what is on screen, and the container
- * answers by reducing. That is the property `add-reconfigure-membership` D4 asked for, preserved now that
- * the answer is state rather than a screen-held flag.
+ * answers by reducing. That is the property `add-reconfigure-membership` D4 asks for.
  */
 class SurfaceActions(
     val onConfirmLeaveOpen: () -> Unit,

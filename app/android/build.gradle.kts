@@ -2,9 +2,9 @@
 // the app once, in its one process (`startProcess`, then `composeApp` — `SnapSyncRoot`), and the activity that
 // pulls the screen. Wiring only, gated as a shell (`detektAppShell`, `KotlinShellGuardTest`); no test source set.
 //
-// A build WITHOUT `-Psnapsync.rig=true` composes every real Android adapter (`src/prod`), with no crash reporter until
-// phase 5. A rig build composes over an adapter choice of real and mocked systems, with the control channel served
-// in-process (`test/rig/src/android-hook`), reached over `adb forward`.
+// A build WITHOUT `-Psnapsync.rig=true` composes every real Android adapter (`src/prod`). A rig build composes over
+// an adapter choice of real and mocked systems, with the control channel served in-process
+// (`test/rig/src/android-hook`), reached over `adb forward`.
 import app.snapsync.buildlogic.DirectBootTask
 import app.snapsync.buildlogic.EntryNamesTask
 import app.snapsync.buildlogic.JavaLiteral
@@ -66,7 +66,7 @@ android {
         buildConfigField("String", "UPLOAD_BASE", "\"$uploadBase\"")
         buildConfigField("String", "APP_VERSION", "\"$marketingVersion\"")
         // The Firebase project the push service starts from (`docs/deployment.md`) — rendered, never a
-        // google-services.json. Empty until the project exists: the app then starts no Firebase and gets no push.
+        // google-services.json. An empty id starts no Firebase, and the app gets no push.
         listOf(
             "FIREBASE_PROJECT_ID" to "firebaseProjectId",
             "FIREBASE_APPLICATION_ID" to "firebaseApplicationId",
@@ -76,8 +76,7 @@ android {
             val value = requireNotNull(deployment[key]) { "the resolved deployment rendered no $key" }
             buildConfigField("String", field, "\"$value\"")
         }
-        // The app's Google Play page (the update notice's one remedy). Empty
-        // until the listing is public (production launch): the notice then offers no store at all.
+        // The app's Google Play page (the update notice's one remedy).
         val playStoreUrl = requireNotNull(deployment["playStoreUrl"]) { "the deployment rendered no playStoreUrl" }
         buildConfigField("String", "PLAY_STORE_URL", "\"$playStoreUrl\"")
         // Where this build reports crashes: empty on every build but a distributed
@@ -130,7 +129,7 @@ android {
     //
     // `-Psnapsync.rig=true` adds BOTH the module and the source directory it contributes; without the property it
     // adds NEITHER, so a production build contains no rig source at all (`docs/architecture.md`, "Platform, runtime
-    // identity and containment"). The contributed directory is in the root build's `appShellSources`.
+    // identity and containment"). The contributed directory is in `QualityPlugin`'s `APP_SHELL_SOURCES`.
     sourceSets.getByName("main").kotlin.directories.add(
         if (rigEnabled) "../../test/rig/src/android-hook/kotlin" else "src/prod/kotlin",
     )
@@ -174,7 +173,8 @@ dependencies {
     implementation(project(":adapter:generic:sentry"))
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
-    // The cutoff formatter's zone, and the status host's Orbit supertype — neither exported by the zones naming them.
+    // The cutoff formatter's zone, and the status host's Orbit supertype — neither exported by the modules naming
+    // them.
     implementation(libs.kotlinx.datetime)
     implementation(libs.orbit.core)
     implementation(libs.compose.runtime)

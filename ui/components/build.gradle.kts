@@ -27,7 +27,8 @@ kotlin {
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.components.resources)
-            // The ONLY module allowed to depend on Material 3 (spec: docs/architecture.md).
+            // The ONLY module allowed to depend on Material 3 (`docs/architecture.md`, "The module set: three
+            // groups").
             implementation(libs.compose.material3)
             // Material icon glyphs (e.g. the leave action's Logout). Contained here like Material 3 —
             // the `Icons.*` import never leaves this module; no `App*` signature carries a glyph type.

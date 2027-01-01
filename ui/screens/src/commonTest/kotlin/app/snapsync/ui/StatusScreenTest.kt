@@ -182,12 +182,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import app.snapsync.ui.components.resources.Res as ComponentRes
 
-// A representative invite link — any string renders a QR; the encoding is pinned in capability:config.
+// A representative invite link — any string renders a QR; the encoding is `InviteLinkText`'s, tested there.
 private val SAMPLE_INVITE = ShownInvite("https://snapsync.stho.net/join#v=3&d=eyJldmVudElkIjoiMSJ9")
 
 // A representative joined membership for the reconfigure-surface tests: event started, the full window
-// `[startsAt, endsAt]` at both bounds (floor + ceiling), bidirectional, no album — so a no-edit Save
-// round-trips these exact values.
+// `[startsAt, endsAt]` at both bounds (floor + ceiling), bidirectional, no album.
 private val MEMBERSHIP = joinedEvent(
     eventId = "E1",
     name = "Anna's Birthday",
@@ -208,9 +207,9 @@ private fun renaming(renameState: RenameState = RenameState.Idle) =
 /**
  * The joined layer showing its SETTINGS surface, with [form] already seeded and resolved.
  *
- * Opening the surface is an intent now, so a screen test cannot tap its way in — it supplies the state
- * the tap produces and asserts what is drawn. Whether the seed RECONSTRUCTS the right presets from a
- * persisted membership is `reconfigureForm`'s answer, checked in `RangeResolutionTest`.
+ * Opening the surface is an intent, so a screen test cannot tap its way in — it supplies the state the tap produces
+ * and asserts what is drawn. Whether the seed RECONSTRUCTS the right presets from a persisted membership is
+ * `reconfigureForm`'s answer, checked in `RangeResolutionTest`.
  */
 private fun reconfiguring(
     membership: JoinedEvent = MEMBERSHIP,
@@ -422,7 +421,7 @@ class StatusScreenTest {
                 joined(SyncHealth.NotStarted, timing = EventTiming.Upcoming(TimeLeft.Days(2))),
             )
         }
-        // Time is said once, on the dates line; the status line no longer restates the start.
+        // Time is said once, on the dates line; the status line does not restate the start.
         onNodeWithText(
             "Mon 6 Jul – Fri 10 Jul" + " · " + str(Res.string.timing_starts_in, plural(Res.plurals.duration_days, 2, 2)),
         ).assertExists()
@@ -903,9 +902,9 @@ class StatusScreenTest {
 
     @Test
     fun `the rename pen stays offered while a pending switch is carried`() = runComposeUiTest {
-        // It used to be suppressed here. `RenameEvent` guards the `eventId` itself, so a rename landing
-        // across a switch renames nothing; hiding the control bought nothing, and it cost the pen for the
-        // whole of every join's commit, which carries a pending join for the event being joined.
+        // `RenameEvent` guards the `eventId` itself, so a rename landing across a switch renames nothing; hiding the
+        // control would buy nothing, and cost the pen for the whole of every join's commit, which carries a pending
+        // join for the event being joined.
         setContent {
             TestStatusScreen(
                 joined(
@@ -1103,7 +1102,7 @@ class StatusScreenTest {
 
     @Test
     fun `the settings action stays offered while a pending switch is carried`() = runComposeUiTest {
-        // The mirror of the rename pen above, retired for the same reason.
+        // The mirror of the rename pen above, for the same reason.
         setContent {
             TestStatusScreen(
                 joined(
@@ -1122,8 +1121,8 @@ class StatusScreenTest {
      * The exact shape reported in `SNAPSYNC-26`. A join's own commit carries a pending join for the event
      * being joined, so the reduction hands the screen a `Joined` with a `pendingSwitch` for the SAME event,
      * in the `Committing` phase, for as long as provisioning takes (3.26 s in the reported log).
-     * `SwitchDialog` renders nothing for `Committing`, so the only thing that state ever changed was these
-     * two controls — which is the whole of the reported symptom.
+     * `SwitchDialog` renders nothing for `Committing`, so the only thing that state could change is these two
+     * controls — which was the whole of the reported symptom.
      */
     @Test
     fun `a join’s own commit leaves the heading and cluster controls in place`() = runComposeUiTest {
@@ -1140,7 +1139,7 @@ class StatusScreenTest {
         }
         onNodeWithText(str(Res.string.footer_settings)).assertExists()
         onNodeWithContentDescription(str(Res.string.rename_event)).assertExists()
-        // The two neighbours that were never suppressed, asserted alongside so the row is checked whole.
+        // The two neighbours, asserted alongside so the row is checked whole.
         onNodeWithText(str(Res.string.share_invite)).assertExists()
         onNodeWithText(str(Res.string.leave_event)).assertExists()
     }
@@ -1186,8 +1185,8 @@ class StatusScreenTest {
 
     @Test
     fun `the reconfigure surface shows from event start when the range spans the window`() = runComposeUiTest {
-        // minPhotoDate == startsAt and maxPhotoDate == endsAt → from event start. The row states the full window
-        // as the compact adaptive range, beneath the same chips as the join screen.
+        // The member's range is exactly the event's → from event start. The row states the full window as the compact
+        // adaptive range, beneath the same chips as the join screen.
         setContent { TestStatusScreen(reconfiguring()) }
         onNodeWithText("6 Jul, 12:00 – 10 Jul, 12:00").assertExists()
         onNodeWithText(str(ComponentRes.string.share_range_event_start)).assertIsSelected()

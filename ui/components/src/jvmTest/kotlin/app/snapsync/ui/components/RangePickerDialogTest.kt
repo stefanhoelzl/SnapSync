@@ -29,9 +29,9 @@ import kotlin.test.assertEquals
 
 /**
  * The range picker as the join and settings surfaces open it ([RangePickerDialog]): the create screen's
- * [RangeEditor] in a dialog with Cancel / OK (capabilities `join-event`, `manage-membership`). It draws
- * the picker it is given — the app opens it on the chosen range, held to the event's window — offers OK only while
- * that picker is complete, and reports every gesture.
+ * [RangeEditor] in a dialog with Cancel / Save (capabilities `join-event`, `manage-membership`). It draws the picker
+ * it is given — the app opens it on the chosen range, held to the event's window — offers Save only while that picker
+ * is complete, and reports every gesture.
  *
  * The window is 10–20 March 2026 (`2026-03-09` is a Monday), so day descriptions are stable whatever the
  * wall-clock "today" is. Reduce motion is required: animating wheels never let the scene idle.

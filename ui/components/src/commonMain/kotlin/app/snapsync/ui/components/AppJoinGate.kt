@@ -48,10 +48,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The join gate's non-Ready phases all share one design language with the Ready surface
  * (`AppEventHeaderCompact`, the bordered cards): identity leads, consequences are stated in words, and the
- * palette stays frozen. This file holds the three pieces those phases need that Ready did not — the
- * loading placeholder for the invitation hero, the calm transient progress block, the informed-consent
- * access point, and the neutral notice card — so each phase reads as the same app at a different moment
- * rather than a different screen.
+ * palette stays frozen. This file holds the pieces those phases need — the loading placeholder for the invitation
+ * hero, the calm transient progress block, and the neutral notice card — and Ready's photo-access notice with its
+ * explanation points, so each phase reads as the same app at a different moment rather than a different screen.
  */
 
 /**

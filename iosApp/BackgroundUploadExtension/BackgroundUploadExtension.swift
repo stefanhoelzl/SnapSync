@@ -5,18 +5,16 @@ import SnapSyncUploadKit
 ///
 /// All logic lives in Kotlin (`SnapSyncUploadKit` → `UploadExtensionRoot`); this Swift shell only
 /// conforms to the system protocol and forwards. The system calls `process()` when it is time to
-/// handle uploads; we run one discover → engine → drain cycle (blocking, in Kotlin) and construct
-/// the system result from the raw value Kotlin decided.
+/// handle uploads; we run one upload pass (blocking, in Kotlin) and construct the system result from the raw value
+/// Kotlin decided.
 ///
-/// THE ONE REMAINING SWIFT PIN (SwiftShellGuardTest; settled forcing proof ① of migration step 12):
-/// `PHBackgroundResourceUploadProcessingResult` is **Swift-only** — declared in the SDK's
-/// swiftinterface with no ObjC header — so Kotlin cannot construct it and the construction cannot
-/// leave this file. But it is RawRepresentable over Int, so the DECISION lives in Kotlin:
-/// `processRawValue()` returns the raw Int of the core's `ProcessingAnswer` (exhaustive, compiler
-/// checked, pinned in iosTest), and this shell forwards it into `init?(rawValue:)` verbatim. The
-/// `?? .failure` is the nil fallback for a raw value the SDK enum does not carry — the same
-/// visible-retry posture the previous `switch`'s `default:` arm had: an untaught value surfaces as
-/// a retried, logged failure, never a silently "successful" cycle.
+/// THE ONE REMAINING SWIFT PIN (`SwiftShellGuardTest`): `PHBackgroundResourceUploadProcessingResult` is
+/// **Swift-only** — declared in the SDK's swiftinterface with no ObjC header — so Kotlin cannot construct it and the
+/// construction cannot leave this file. But it is RawRepresentable over Int, so the DECISION lives in Kotlin:
+/// `processRawValue()` returns the raw Int of the core's `ProcessingAnswer` (exhaustive, compiler checked, pinned in
+/// iosTest), and this shell forwards it into `init?(rawValue:)` verbatim. The `?? .failure` is the nil fallback for a
+/// raw value the SDK enum does not carry — an untaught value surfaces as a retried, logged failure, never a silently
+/// "successful" cycle.
 ///
 /// Verified on device (real-s3-upload, build 70): the `@main` ExtensionKit conformance, the
 /// synchronous `process()`, and the `.completed` / `.failure` / `.processing` result cases all work

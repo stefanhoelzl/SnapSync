@@ -45,7 +45,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * It renders the same [ParticipationSections] as the join gate, so there is one decision surface, showing the
  * membership in effect. The range preset is **reconstructed** from the persisted bounds, which is lossy by
- * construction: a range spanning the whole window shows **Whole event** and anything narrower a **custom** range
+ * construction: a range spanning the whole window shows **From event start** and anything narrower a **custom** range
  * (decision record `simplify-join-screen`, D1).
  *
  * A change that would withdraw photos from the event — sharing off, a narrower range — is held while
@@ -97,8 +97,8 @@ class WithdrawalActions(val onStopSharing: () -> Unit, val onKeepSharing: () -> 
 /**
  * The switch confirmation (a different event scanned while joined) — the leave-style dialog. Its confirm
  * runs the **leave and nothing else**; the join that follows is the regular
- * full-screen surface, which the reduction presents once the leave has cleared the config. So this dialog
- * carries no pickers, decides nothing, and commits nothing.
+ * full-screen surface, which the reduction presents once the leave has ended the membership. So this dialog carries
+ * no pickers, decides nothing, and commits nothing.
  *
  * Mirrors the join phases in a compact dialog, chosen by [switchPrompt]: the loaded phase offers Switch; a load
  * failure offers Retry; a missing event dismisses. Transient loading/committing phases show nothing.

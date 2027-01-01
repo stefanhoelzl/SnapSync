@@ -10,14 +10,12 @@ import kotlinx.serialization.Serializable
  * **Everything the screen shows**: the [layer] it is on, and the [overlays] drawn over it.
  *
  * The rule this type exists to make true is *what the screen SHOWS is `UiState`; how it DRAWS is local.*
- * A value the screen renders is a value this carries, so no host can supply the state and silently omit
- * something rendered — which is exactly what happened when the invite-link banner was left off one call
- * site and nothing failed.
+ * A value the screen renders is a value this carries, so no host can supply the state and silently omit something
+ * rendered; a value passed beside it could be left off one call site with nothing failing.
  *
  * The split is by how a thing is drawn, not by what feature owns it: a [layer] is the body, an overlay is
- * drawn ON TOP of whatever body rendered. That is why the reconfigure surface is NOT an overlay — it
- * replaces the joined layer's body rather than covering it, so it lives on [Layer.Joined] as a surface
- * selection.
+ * drawn ON TOP of whatever body rendered. The event's settings are drawn in a sheet too, but they are the joined
+ * membership's own choices, so they live on [Layer.Joined] as a surface selection.
  */
 @Serializable
 data class UiState(
@@ -99,10 +97,10 @@ val Layer.offersMenu: Boolean
 /**
  * What is drawn OVER the current [Layer] — the confirmations and sheets.
  *
- * They have nothing in common as features (they belong to four capabilities); what groups them is the
- * only thing the layout cares about, which is that each is drawn over whatever body rendered. They live
- * here rather than on a layer because the app menu and the report sheet are reachable from (nearly)
- * **every** layer: a flag on `Joined` alone could not express them.
+ * They have nothing in common as features (they belong to different capabilities); what groups them is the only thing
+ * the layout cares about, which is that each is drawn over whatever body rendered. They live here rather than on a
+ * layer because the app menu and the report sheet are reachable from (nearly) **every** layer: a flag on `Joined`
+ * alone could not express them.
  *
  * What is TYPED into a sheet stays in the sheet (the stated IME exception): the presence and the seed are state, the
  * characters since it opened are not.
@@ -140,23 +138,22 @@ data class Overlays(
 )
 
 /**
- * Display-ready projection of config presence, permission, and the latest sync snapshot. Once an
- * event is configured the screen is always the **joined layer** (name · QR · share · leave); permission
- * and sync activity are just moods of the one-line status ([SyncHealth]). No counts are carried — the
- * screen answers "is it healthy?", not "how many of N".
+ * Display-ready projection of the membership, permission, and the latest sync snapshot. Once an event is joined the
+ * screen is the **joined layer**; permission and sync activity are just moods of the one-line status ([SyncHealth]),
+ * with the counts beneath it ([Joined.counts]).
  */
 @Serializable
 sealed interface Layer {
     /**
      * The backend refuses this build as too old, and nothing else the app can show is true.
      *
-     * The TOP rung of the reduction, above config-absent, because it is not a mood of some other screen
-     * — every metadata call is refused, so a joined member is not syncing, a create cannot succeed, and
-     * a join cannot commit. Rendering the joined layer under a refusal would show a healthy-looking
-     * event that is doing nothing, which is the exact failure this state exists to make legible.
+     * The TOP rung of the reduction, above every other layer, because it is not a mood of some other screen — every
+     * metadata call is refused, so a joined member is not syncing, a create cannot succeed, and a join cannot commit.
+     * Rendering the joined layer under a refusal would show a healthy-looking event that is doing nothing, which is
+     * the exact failure this state exists to make legible.
      *
-     * It is also the only screen in the app whose remedy is outside the app, which is why it carries the
-     * link rather than composing one: see [store].
+     * It is also the only screen in the app whose remedy is outside the app, which is why it names the store: see
+     * [store].
      */
     @Serializable
     data class UpdateRequired(
@@ -168,18 +165,16 @@ sealed interface Layer {
         val minimumVersion: String? = null,
         /**
          * The name of the store whose page the button opens — the App Store on iPhone, Google Play on Android — or
-         * `null` when this build carries no store page (an Android build before the Play listing is public), which
-         * renders no button. The page itself is the build's, opened by the tap's intent; the screen only names the
-         * store, as the build names it.
+         * `null` when this build carries no store page, which renders no button. The page itself is the build's,
+         * opened by the tap's intent; the screen only names the store, as the build names it.
          */
         val store: String? = null,
     ) : Layer
 
     /**
-     * The create-event landing layer (create-event), shown while no event is connected
-     * (`config == null`) and no create is in flight. Carries an optional inline [error] — the last create failure,
-     * sticky until the next attempt, or the phone's refusal. Config-absent outranks everything, so this is the top
-     * reduction rung.
+     * The create-event landing layer (create-event), shown while no event is connected and no create is in flight.
+     * Carries an optional inline [error] — the last create failure, sticky until the next attempt, or the phone's
+     * refusal.
      */
     @Serializable
     data class CreateEvent(
@@ -199,9 +194,9 @@ sealed interface Layer {
     ) : Layer
 
     /**
-     * A `POST /events` create request is in flight (`config == null`, creation status `InFlight`): a
-     * preparing spinner with no input. Auto-resolves — success provisions config (off this layer),
-     * failure returns to [CreateEvent] with an inline error.
+     * A `POST /events` create request is in flight (no event connected, creation status `InFlight`): a preparing
+     * spinner with no input. Auto-resolves — success enters the membership (off this layer), failure returns to
+     * [CreateEvent] with an inline error.
      */
     @Serializable
     data object CreatingEvent : Layer
@@ -216,10 +211,11 @@ sealed interface Layer {
 
     /**
      * An interactive join confirmation is in progress for [eventId], shown as a full-screen "Join event" surface.
-     * Entered whenever a join is pending and **no event is configured** — which covers a first join and, equally, a
-     * **switch after its leave**: the switch's confirmation ([Joined.pendingSwitch]) runs only the leave, and the same
-     * pending join lands here the moment the config clears, so the member configures the new membership on this surface
-     * like any other joiner. [phase] drives it (loading details → ready/blocked/retry → committing → commit-failed).
+     * Entered whenever a join is pending and **no event is joined** — which covers a first join and, equally, a
+     * **switch after its leave**: the switch's confirmation ([Joined.pendingSwitch]) runs only the leave, and the
+     * same pending join lands here the moment the membership is gone, so the member configures the new membership on
+     * this surface like any other joiner. [phase] drives it (loading details → ready/blocked/retry → committing →
+     * commit-failed).
      */
     @Serializable
     data class JoiningEvent(
@@ -257,16 +253,17 @@ sealed interface Layer {
     }
 
     /**
-     * An event is connected (`config != null`) — the joined layer. Always renders the invite (name, QR, share) and
-     * leave, regardless of permission; [health] is the one-line status mood. [pendingSwitch] overlays a leave-style
-     * switch confirmation when an event link for a **different** event was scanned while joined.
+     * An event is connected — the joined layer. It offers Leave always, and the invite (share, and the QR code on
+     * request) whenever [inviteUrl] is there and the event is not [deleted], regardless of permission; [health] is
+     * the one-line status mood. [pendingSwitch] overlays a leave-style switch confirmation when an event link for a
+     * **different** event was scanned while joined.
      */
     @Serializable
     data class Joined(
         /**
          * The membership as the joined screen states it — **non-null**, because the reduction reaches this state only
-         * when config is present. Every joined surface reads the event's name, id, dates
-         * and settings from here; there is no second event-name value beside it.
+         * when there is one. Every joined surface reads the event's name, id, dates and settings from here; there is
+         * no second event-name value beside it.
          */
         val membership: JoinedEvent,
         /**
@@ -311,23 +308,22 @@ sealed interface Layer {
          */
         val renameState: RenameState = RenameState.Idle,
         /**
-         * Which body the joined layer is showing. A selection WITHIN the joined layer rather than a `UiState` family of
-         * its own: the joined layer's health, pending switch and membership all still apply while the settings surface
-         * is up — a sibling family would have to duplicate them to model a surface that is still, in every other
-         * respect, the joined layer. It is not an overlay either: it replaces the body rather than covering it.
+         * Whether the joined layer shows its settings over the status. A selection WITHIN the joined layer rather
+         * than a `UiState` family of its own: the joined layer's health, pending switch and membership all still
+         * apply while the settings surface is up — a sibling family would have to duplicate them to model a surface
+         * that is still, in every other respect, the joined layer. It is not in [Overlays] either: the settings carry
+         * the membership's choices, which only this layer has.
          *
          * Opening and closing it remains client-side navigation touching no port (`add-reconfigure-membership` D4's
          * reason), because the intent that changes this reduces and nothing more.
          */
         val surface: JoinedSurface = JoinedSurface.Status,
         /**
-         * A transient, self-clearing notice over the joined layer — today only the rejected-event-link message.
+         * A transient, self-clearing notice over the joined layer — the rejected-event-link message.
          *
-         * It exists because the gate raises that error from ANY layer: `onOpenUrl` decodes every
-         * delivered link, and a member who scans a bad QR while already joined was told nothing at all —
-         * the message was set, and the joined layer had nowhere to render it. "Nothing happened" and
-         * "that code wasn't valid" are different answers, and the member could only see the first
-         * (`docs/architecture.md`, "Errors and containment").
+         * It exists because a link can be rejected under ANY layer: without it, a member who scans a bad QR while
+         * already joined would be told nothing at all. "Nothing happened" and "that code wasn't valid" are different
+         * answers (`docs/architecture.md`, "Errors and containment").
          */
         val notice: ScreenMessage? = null,
         /**
@@ -357,8 +353,8 @@ sealed interface Layer {
 /**
  * The rename dialog's condition, as the screen renders it.
  *
- * The reduction's own vocabulary, not the feature's: `RenameStatus.Failed` carries a REASON, and turning a reason
- * into words is a presentation job, done in the reduction as the creation's failure is.
+ * The reduction's own vocabulary, not the core's: `RenameStatus.Failed` carries a REASON, and turning a reason into
+ * words is a presentation job, done in the reduction as the creation's failure is.
  */
 @Serializable
 sealed interface RenameState {
@@ -379,10 +375,10 @@ sealed interface RenameState {
     data class Failed(val message: ScreenMessage) : RenameState
 }
 
-/** Which body the joined layer shows. */
+/** What the joined layer shows: its status alone, or its settings over it. */
 @Serializable
 sealed interface JoinedSurface {
-    /** The status surface: the invite hero, the health line, and the action cluster. */
+    /** The status alone: the health line, the explanation, and the footer's actions. */
     @Serializable
     data object Status : JoinedSurface
 
@@ -404,9 +400,9 @@ sealed interface JoinedSurface {
  * A leave-style switch confirmation over the joined screen: an event link for a **different** [eventId]
  * was scanned while already joined. [phase] mirrors a first join's details load, and it is details-gated
  * the same way (a 404 blocks). Its confirm runs the **leave alone** — it commits no join and chooses
- * nothing; the join follows on the regular [Layer.JoiningEvent] surface, which the reduction reaches by
- * itself once the leave clears the config. So this state covers only the phases before that hand-off:
- * `Loading`, `Ready`, `NotFound`, `LoadFailed`. [service] is how SnapSync's service failed a details load it could
+ * nothing; the join follows on the regular [Layer.JoiningEvent] surface, which the reduction reaches by itself once
+ * the leave ends the membership. So this state covers only the phases before that hand-off: the details load,
+ * `Ready`, and the ways the load can end badly. [service] is how SnapSync's service failed a details load it could
  * not answer, told in the dialog's own words; `null` for any other answer.
  */
 @Serializable
@@ -527,28 +523,28 @@ sealed interface JoinStage {
     data class Loaded(override val phase: JoinPhase.Detailed, val range: RangeView) : JoinStage
 }
 
-/** Where a loaded confirmation stands, or `null` on the three phases that are not loaded. */
+/** Where a loaded confirmation stands, or `null` on the phases that carry no event. */
 val JoinPhase.step: JoinPhase.Detailed.Step? get() = (this as? JoinPhase.Detailed)?.step
 
 /**
- * The joined-layer one-line health, the sole thing the status line renders. There is no standalone
- * "not syncing" state — the only reason contribution cannot run is missing permission ([NeedsAccess]),
- * the sole attention state (spec: sync-status).
+ * The joined-layer one-line health, the sole thing the status line renders. One case at a time, chosen by a fixed
+ * ladder (presentation's `StatusHealth`), so each reason nothing moves has its own line.
  */
 @Serializable
 sealed interface SyncHealth {
     /**
      * The app has no usable photo access while an event is connected. [canAsk]: access was never asked, so tapping
-     * the status line raises the system's dialog; otherwise it was refused, and tapping opens Settings. The only
-     * health that carries a background. Sharing the invite still works with no access.
+     * the status line raises the system's dialog; otherwise it was refused, and tapping opens Settings. Sharing the
+     * invite still works with no access.
      */
     @Serializable
     data class NeedsAccess(val canAsk: Boolean) : SyncHealth
 
     /**
-     * The device gives the app no usable network. Second in the ladder: below [NeedsAccess] — access decides what is
-     * shared, and the member can fix it offline — and above everything else, [Unattested] included, whose most common
-     * cause this names. Tappable only when [notice] is [NetworkNotice.BLOCKED]: it opens the app's Settings page.
+     * The device gives the app no usable network. Right below [NeedsAccess] — access decides what is shared, and the
+     * member can fix it offline — and above [NotStarted] and everything after it, [Unattested] included, whose most
+     * common cause this names. Tappable only when [notice] is [NetworkNotice.BLOCKED]: it opens the app's Settings
+     * page.
      */
     @Serializable
     data class NoNetwork(val notice: NetworkNotice) : SyncHealth
@@ -578,7 +574,7 @@ sealed interface SyncHealth {
      * triggers a renewal that clears it. It therefore only survives long enough to be rendered when the
      * renewal itself fails: the device is offline, or the backend is refusing us. Both are real, persistent
      * problems that no amount of waiting fixes, and both would otherwise be invisible — the uploads would
-     * simply `401` forever behind a screen that cheerfully said "Syncing".
+     * simply `401` forever behind a screen that says "Syncing".
      *
      * It is deliberately NOT raised merely because a token is stale. A stale token that renews on the next
      * wake is a non-event, and flashing an error at the user for it would be noise.
@@ -629,8 +625,9 @@ sealed interface SyncHealth {
 
     /**
      * Work remaining in at least one direction. Each arrow is shown by completeness and pulses by live
-     * activity (spec: sync-status): [upload] from `synced < total` (shown) × `pending > 0` (pulse),
-     * [download] from `downloaded < total` (shown) × `inFlight > 0` (pulse).
+     * activity (spec: sync-status): [upload] is shown while photos are unshared and pulses while any is handed over;
+     * [download] is shown while photos are missing, those the others still have to share included, and pulses while
+     * any is in flight or being imported.
      *
      * [waitingForWifi]: the member keeps photos off mobile data and the phone is on a network that choice avoids, so
      * nothing can be running — the arrows stay still, whatever is handed to the platform, and the line says the photos
@@ -677,8 +674,8 @@ enum class ServiceNotice {
 }
 
 /**
- * A message the screen shows, as a FACT: `ui/` alone turns it into words, so no sentence is written in the
- * domain and every one can be translated (`docs/architecture.md`, "Localization").
+ * A message the screen shows, as a FACT: `:ui:screens` alone turns it into words, so no sentence is written in the
+ * core and every one can be translated (`docs/architecture.md`, "Localization").
  */
 @Serializable
 enum class ScreenMessage {
@@ -776,7 +773,7 @@ data class RangeView(
     /** The range the choice makes: which of the member's photos are shared. */
     val from: LocalDateTime,
     val until: LocalDateTime,
-    /** The event's window, which the range lies within. */
+    /** The event's window; the range may reach outside it ([outside]). */
     val windowStart: LocalDateTime,
     val windowEnd: LocalDateTime,
     /** Whether "From now" is offered: now lies within the window. */
@@ -917,7 +914,7 @@ data class PickerView(
     /** The start times and the end times that may be settled on; `null` where none may. */
     val fromTimes: TimeSpan?,
     val untilTimes: TimeSpan?,
-    /** The range is complete and inside its bounds — what a calendar that confirms offers OK on. */
+    /** The range is complete and inside its bounds — what a calendar that confirms offers Save on. */
     val complete: Boolean,
 )
 

@@ -148,10 +148,9 @@ private fun linkTo(eventId: String) = InviteLinkText.format(InviteLink(testEvent
  * container (spec `sync-status`, "The screen's callback bundle is built in one place").
  *
  * The other screen suites hand `StatusScreen` a forged `UiState` and a spy bundle, and the container suites fire
- * intents directly — so between them, nothing ever ran the table that joins the two. That table was written out by
- * hand in every host, and the copies had drifted: only the iOS app bound the update-required store button. Clicking
- * is legitimate HERE for exactly the reason it is not in an integration test: the bundle clicked is the bundle every
- * host ships, because every host now takes it from this one function.
+ * intents directly — so between them, nothing runs the table that joins the two. Clicking is legitimate HERE for
+ * exactly the reason it is not in an integration test: the bundle clicked is the bundle every host ships, because
+ * every host takes it from this one function.
  *
  * Each test is chosen so that crossing a binding with its SIBLING fails it — open with dismiss, confirm with cancel,
  * request with settings. The assertion is always an outcome the container owns: the state it reduced to, or the
@@ -176,7 +175,7 @@ class HostStatusActionsTest {
     private val UiState.joined get() = layer as? Layer.Joined
     private val UiState.joining get() = layer as? Layer.JoiningEvent
 
-    // ---- the update-required store button (capability `app-update-required`) — the binding that had drifted ----
+    // ---- the update-required store button (capability `app-update-required`) ----
 
     @Test
     fun `the store button opens the store link through the container`() =

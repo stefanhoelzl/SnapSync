@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.dp
  * [title], the caller's [content], and one [dismissLabel] action. Every dismissal route (the action, the
  * scrim, the swipe-down) is the same [onDismiss].
  *
- * It exists for the join screen's photo-access explanation, which used to be a
- * whole step every first-time guest passed through and is now one tap away (decision record
- * `simplify-join-screen`, D3). Reading it must raise nothing — the sheet has no action but closing.
+ * It exists for the join screen's photo-access explanation, which is one tap away rather than a step every first-time
+ * guest passes through (decision record `simplify-join-screen`, D3). Reading it must raise nothing — the sheet has no
+ * action but closing.
  *
  * Pinned to the frozen scheme for the reason [AppTextPromptSheet] is: an unpinned M3 surface falls back to
  * the Material baseline tonal surface.

@@ -27,5 +27,5 @@ kotlin {
 // Coverage (`docs/architecture.md`, "Coverage").
 coverage {
     unit()
-    integration() // at the goal since phase 46 (coverage to the goal)
+    integration()
 }
