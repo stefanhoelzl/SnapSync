@@ -69,17 +69,6 @@ import app.snapsync.ui.state.offersMenu
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * How far past the event's start "no ceiling" is rendered as. The picker needs a concrete upper bound
- * to lay out against, and a century clear of the window is the same answer as "unbounded" for every
- * event this app models (at most 30 days long) while remaining a real date the picker can draw.
- */
-// `internal`, not `private`, for one reason: Kotlin's top-level `private` is FILE-private, and this
-// screen was split out of a single 1489-line file into one file per surface. Every symbol below that
-// another of those files reaches is widened to module scope and no further — `:ui:screens` contains
-// nothing but these screens, so `internal` here is the same audience `private` had before the split.
-internal const val NO_CEILING_YEARS = 100
-
-/**
  * The status screen: it draws [state] and hands every tap to [actions].
  *
  * It holds no visibility flag: which dialog, sheet or settings surface is open is part of [state].

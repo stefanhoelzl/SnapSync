@@ -3,7 +3,6 @@
 <resources>
     <string name="date_language">de</string>
 
-    <string name="date_range_open">Ab %1$s</string>
     <string name="date_range_today">Heute %1$s – %2$s</string>
     <string name="date_range_one_day">%1$s %2$s – %3$s</string>
     <string name="date_span">%1$s – %2$s</string>

@@ -3,7 +3,6 @@ package app.snapsync.ui.components
 import androidx.compose.runtime.Composable
 import app.snapsync.ui.components.resources.Res
 import app.snapsync.ui.components.resources.date_range_one_day
-import app.snapsync.ui.components.resources.date_range_open
 import app.snapsync.ui.components.resources.date_range_today
 import app.snapsync.ui.components.resources.date_span
 import kotlinx.datetime.LocalDate
@@ -14,12 +13,11 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The design system's human rendering of a DAY, with no time of day — `14 Jul 2026`, in the user's locale.
  *
- * Public because a screen sometimes needs to state a day in prose, and a screen must never re-derive the app's
- * date format. A day rather than an instant because some statements are about one: the range picker's last day, whose
+ * A day rather than an instant because some statements are about one: the range picker's last day, whose
  * end time is still to be picked, has no minute to show.
  */
 @Composable
-fun appDateLabel(value: LocalDateTime): String = LocalDateFormats.current.format(value, "yMMMd")
+internal fun appDateLabel(value: LocalDateTime): String = LocalDateFormats.current.format(value, "yMMMd")
 
 /** `14 Jul 2026, 18:00` — a human rendering of the start, in the device's local wall-clock terms. */
 @Composable
@@ -29,7 +27,7 @@ internal fun formatStart(value: LocalDateTime): String = LocalDateFormats.curren
  * The design system's rendering of an event's RANGE, in local wall-clock terms:
  * `Sun 12 Jul – Tue 14 Jul` across days and — for an event that starts and ends on one day — that day with its
  * times, `Today 18:00 – 23:00` or `Sat 18 Jul 18:00 – 23:00` (each in the user's locale). The year shows only
- * when the range crosses one. A [end] of `null` renders as `From Sun 12 Jul`.
+ * when the range crosses one.
  *
  * Every day names its month: CLDR has no portable month-less day (`Ed` reads `12 Sun` in en-US).
  *
@@ -37,9 +35,8 @@ internal fun formatStart(value: LocalDateTime): String = LocalDateFormats.curren
  * at midnight included — an event ending "Tue 00:00" shows Tuesday, as the create screen and the event page do.
  */
 @Composable
-fun appDateRangeLabel(start: LocalDateTime, end: LocalDateTime?, today: LocalDate): String {
+fun appDateRangeLabel(start: LocalDateTime, end: LocalDateTime, today: LocalDate): String {
     val dates = LocalDateFormats.current
-    if (end == null) return stringResource(Res.string.date_range_open, dates.day(start.date, withYear = false))
     val lastDay = end.date
     return when {
         lastDay == start.date -> {
