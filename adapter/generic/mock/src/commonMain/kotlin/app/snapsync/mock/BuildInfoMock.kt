@@ -19,7 +19,7 @@ import kotlin.concurrent.Volatile
 class BuildInfoMock(
     /** The backend's device-facing base, carrying exactly one version prefix. */
     val uploadHost: String = "https://in-memory.backend/api/v2",
-    val declaredVersion: DeclaredVersion = DeclaredVersion("99.0"),
+    val declaredVersion: DeclaredVersion = DeclaredVersion(DeclaredVersion.CURRENT),
     /** Where the build reports, or `null` for one that reports nowhere (a dev build keeps its bug report). */
     val dsn: String? = null,
     /** The build's store page — the update-required screen's one remedy — a cell the caller holds. */
@@ -44,7 +44,7 @@ class BuildInfoMock(
 
     /** The port face a process is handed. */
     internal inner class Face : BuildInfo {
-        override val appVersion: String get() = declaredVersion.value.orEmpty()
+        override val appVersion: String get() = declaredVersion.value
         override val uploadHost: String = this@BuildInfoMock.uploadHost
         override val store: Store? get() = this@BuildInfoMock.store.value
         override val buildNumber: String = this@BuildInfoMock.buildNumber

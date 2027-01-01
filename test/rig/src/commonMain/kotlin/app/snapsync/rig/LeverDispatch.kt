@@ -362,10 +362,11 @@ private class PlayedBuild(
     private val newEvents: BuildNewEvents?,
 ) : BuildLevers {
     override suspend fun declare(version: String) {
+        require(version.isNotBlank()) { "a build declares a version, never a blank" }
         this.version.value = version
     }
 
-    override suspend fun declared(): String? = version.value
+    override suspend fun declared(): String = version.value
 
     override suspend fun store(name: String?, url: String?) {
         require((name == null) == (url == null)) { "a store page is a name AND a url, or neither" }

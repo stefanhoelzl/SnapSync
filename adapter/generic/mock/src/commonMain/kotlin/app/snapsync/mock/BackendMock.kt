@@ -72,14 +72,14 @@ class BackendMock internal constructor(internal val state: BackendState) {
 
     /**
      * [port], for a process whose build's version is baked but which an operator plays as another one: every request
-     * declares what [declared] holds now in place of its own header — nothing, when it holds none.
+     * declares what [declared] holds now in place of its own header.
      */
     fun port(declared: DeclaredVersion): HttpTransport {
         val router = BackendRouter(state)
         return object : HttpTransport {
             override suspend fun send(request: HttpRequest): HttpResult = run {
                 val headers = request.headers.filterKeys { !it.equals(Limits.VERSION_HEADER, ignoreCase = true) } +
-                    listOfNotNull(declared.value?.let { Limits.VERSION_HEADER to it })
+                    (Limits.VERSION_HEADER to declared.value)
                 router.send(HttpRequest(request.method, request.url, headers, request.body))
             }
         }
@@ -133,10 +133,15 @@ class BackendMock internal constructor(internal val state: BackendState) {
 
 /**
  * The marketing version a build declares on every call — a cell rather than a constant so an operator can play the
- * member updating the app in place. `null` declares none, which an armed gate refuses.
+ * member updating the app in place.
  */
-class DeclaredVersion(value: String?) {
-    @Volatile var value: String? = value
+class DeclaredVersion(value: String) {
+    @Volatile var value: String = value
+
+    companion object {
+        /** A version no gate refuses: what a mocked build declares unless told otherwise. */
+        const val CURRENT: String = "99.0"
+    }
 }
 
 /**

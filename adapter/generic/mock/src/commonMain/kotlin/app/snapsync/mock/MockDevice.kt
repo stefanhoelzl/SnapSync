@@ -118,7 +118,7 @@ open class MockDevice(
     }
 
     /** The marketing version the app's build declares to the backend mock — a cell an operator may change. */
-    val declaredVersion: DeclaredVersion = DeclaredVersion(null)
+    val declaredVersion: DeclaredVersion = DeclaredVersion(DeclaredVersion.CURRENT)
 
     companion object {
         /** The device id a mocked device carries unless told otherwise. */

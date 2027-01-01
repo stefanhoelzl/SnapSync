@@ -14,9 +14,9 @@ import platform.Foundation.NSBundle
  * the OS performs), and the absent-key decision is a **decision**, which the zero-decision shell gate
  * forbids a wiring-only root to hold.
  *
- * Blank when the key is missing. That is a build misconfiguration rather than a state to handle: the
- * gate refuses an absent and an unparseable declaration identically, so a misconfigured build is told to
- * update rather than being quietly served.
+ * `?` when the bundle names none. That is a build misconfiguration rather than a state to handle: the gate refuses a
+ * declaration it cannot read as too old, so a misconfigured build is told to update rather than being quietly served.
  */
 fun appMarketingVersion(): String =
-    NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
+    (NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String)
+        ?.takeIf { it.isNotBlank() } ?: "?"

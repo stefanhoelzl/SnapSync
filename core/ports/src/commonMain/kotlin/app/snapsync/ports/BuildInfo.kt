@@ -13,7 +13,7 @@ import app.snapsync.domain.version.Store
  * device, where an operator plays a member updating the app in place.
  */
 interface BuildInfo : Port {
-    /** The build's marketing version, declared on every backend request and on the byte upload. */
+    /** The build's marketing version, declared on every backend request and on the byte upload. Never blank. */
     val appVersion: String
 
     /**
