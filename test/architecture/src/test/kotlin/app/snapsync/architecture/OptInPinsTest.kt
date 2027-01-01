@@ -178,9 +178,7 @@ class OptInPinsTest {
             "EntryPointCall" to Pin(1, "the album's gather and the grant's follower call its use cases"),
         ),
         "/core/entrypoints/src/commonMain/kotlin/app/snapsync/entrypoints/MembershipEntryPoints.kt" to mapOf(
-            // The file-level opt-in and six on members it already covers (4.5's join and leave steps): redundant, each
-            // counted as written.
-            "EntryPointCall" to Pin(7, "the membership's entry points and the steps they share call its use cases"),
+            "EntryPointCall" to Pin(1, "the membership's entry points and the steps they share call its use cases"),
         ),
         "/core/application/src/commonMain/kotlin/app/snapsync/application/membership/EnrollDevice.kt" to mapOf(
             "MintsEnrolled" to Pin(1, "the one enrolment the server admitted"),

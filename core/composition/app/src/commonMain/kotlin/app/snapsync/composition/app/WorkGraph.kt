@@ -206,10 +206,10 @@ class WorkGraph(
         runtime,
         membership.enroll,
         Enrolling(
+            services.membershipChange,
             services.shared.eventKeyStore,
             membership.enroll,
             Joining(
-                services.membershipChange,
                 shareSetLoad,
                 receiving.forgetOtherEvents,
                 receiving.recognize,

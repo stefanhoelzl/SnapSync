@@ -7,6 +7,7 @@ import app.snapsync.control.behaviour.Given
 import app.snapsync.control.behaviour.Seen
 import app.snapsync.control.behaviour.behaviour
 import app.snapsync.format.LINK_ORIGIN
+import app.snapsync.levers.BackendCall
 import app.snapsync.levers.KeychainItem
 import app.snapsync.levers.StoreFault
 import app.snapsync.levers.WorldEvent
@@ -96,6 +97,42 @@ class EncryptedEventIntegrationTest {
             event<WorldEvent.BytesStored> { it.event == event && it.device != DEV_F && it.asset == "OWN-1" }
             event<WorldEvent.LibraryAssetCreated> { it.asset == "imported-$DEV_F-FQ" }
         }
+    }
+
+    @Test
+    @Verifies(spec = "invite-link", requirement = "Whoever holds the invite can join and see everything")
+    fun a_join_still_waiting_for_the_service_keeps_its_key_when_the_app_comes_to_the_front() = behaviour {
+        // Until the service answers no membership is held, and the foreground sweeps what a failed leave left behind —
+        // never the key this join has just kept.
+        val event = given {
+            val event = registeredEvent()
+            step(
+                "$DEV_F shares FQ",
+                act = { publicBackend.foreignDevice(DEV_F, listOf("FQ"), event = event) },
+                until = { settled { true } },
+            )
+            gateOpenOn(event)
+            step("the enrolment held", act = { backend.hold(BackendCall.JOIN) }, until = {})
+            step(
+                "joining",
+                act = { confirmJoin() },
+                until = { event<WorldEvent.BackendHeld> { it.call == BackendCall.JOIN } },
+            )
+            event
+        }
+
+        whenever { os.foreground() }
+        then { settled { true } }
+
+        whenever { backend.release(BackendCall.JOIN) }
+        then {
+            screen<Layer.Joined> { it.membership.eventId == event && it.inviteUrl?.raw?.contains("#k=") == true }
+            neverScreen<Layer.Joined> { it.health == SyncHealth.KeyLost }
+            event<WorldEvent.DownloadStarted>()
+            settled { true }
+        }
+        whenever { downloadSession.finish() }
+        then { event<WorldEvent.LibraryAssetCreated> { it.asset == "imported-$DEV_F-FQ" } }
     }
 
     @Test

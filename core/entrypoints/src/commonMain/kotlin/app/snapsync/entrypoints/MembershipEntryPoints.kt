@@ -94,15 +94,21 @@ class OnJoinConfirmed(
 /**
  * An admitted join: its key kept, then the enrolment, then the join itself. The key before the enrolment, and both
  * before the membership: a key the store refuses fails the join before the event counts this device — never
- * half-joined. A key kept with no membership is inert, and the next join, leave or reset replaces it.
+ * half-joined. A key kept with no membership is inert, and the next join, leave or reset replaces it. The join holds
+ * the membership [change] from before the key to its end, so no sweep of a failed leave's leftovers — which runs while
+ * no membership is held, as none is until the service has answered — takes what is the join's.
  */
 class Enrolling(
+    private val change: Exclusion,
     private val keys: EventKeyStore,
     private val enroll: EnrollDevice,
     private val joining: Joining,
     private val statuses: MembershipStatuses,
 ) {
     suspend fun run(id: RequestId, admitted: Admitted, on: DeliveryRun) = on.steps {
+        val turn = change.turn()
+        ensure("membership change") { turn.release() }
+        required { turn.take() }
         when (val kept = required { keys.keep(admitted.key, admitted.membership.event.id) }) {
             is KeepWrite.Kept -> when (val enrolled = required { enroll(admitted, kept.evidence) }) {
                 is EnrollOutcome.Enrolled -> required { joining.run(id, enrolled.evidence, on) }
@@ -194,12 +200,10 @@ class OnRenameRequested(
 }
 
 /**
- * A join the server admitted: what it keeps of the membership BEFORE the membership is written — its key, its share
- * set, the photos an earlier install received — then the membership itself, and what follows. The join holds the
- * membership [change] from the key on, so no sweep of a failed leave's leftovers takes what is the join's.
+ * A join the server admitted, its key kept ([Enrolling]): what it keeps of the membership BEFORE the membership is
+ * written — its share set, the photos an earlier install received — then the membership itself, and what follows.
  */
 class Joining(
-    private val change: Exclusion,
     private val shareSet: LoadShareSet,
     private val forgetOtherEvents: ForgetOtherEvents,
     private val recognize: RecognizeReceivedPhotos,
@@ -207,11 +211,7 @@ class Joining(
     private val joined: AfterJoin,
     private val statuses: MembershipStatuses,
 ) {
-    @OptIn(EntryPointCall::class)
     suspend fun run(id: RequestId, enrolled: Enrolled, on: DeliveryRun) = on.steps {
-        val turn = change.turn()
-        ensure("membership change") { turn.release() }
-        required { turn.take() }
         // The share set before the membership: no cycle ever sees the new membership over the previous one's ledger.
         required { shareSet(enrolled.membership) }
         // The photos an earlier install received are recognised before any uploader sees the membership — against
@@ -238,7 +238,6 @@ class AfterJoin(
     private val registerPush: RegisterPush,
     private val statuses: MembershipStatuses,
 ) {
-    @OptIn(EntryPointCall::class)
     suspend fun run(id: RequestId, joined: Membership.Active, known: UnionPage?, on: DeliveryRun) = on.steps {
         val armed = required { reconcile(UploaderChange.JOIN) }
         isolated("arm") { arm.apply(armed, on) }
@@ -265,7 +264,6 @@ class Leaving(
 ) {
     private val log = Log("Leaving")
 
-    @OptIn(EntryPointCall::class)
     suspend fun run(left: LeftMembership, on: DeliveryRun) = on.steps {
         required { log.i("left", "event" of left.event) }
         isolated("stop uploads") { stop(left) }
@@ -287,7 +285,6 @@ class AfterSettings(
     private val received: ReceivedPositionReport,
     private val statuses: MembershipStatuses,
 ) {
-    @OptIn(EntryPointCall::class)
     suspend fun run(id: RequestId, before: Membership.Active, saved: Membership.Active, on: DeliveryRun) = on.steps {
         isolated("total") { count() }
         // A kick whatever the direction: the cycle's policy decides what uploads; nothing in flight is cancelled.
@@ -336,7 +333,6 @@ class SweepLeftovers(
     private val stop: StopUploads,
     private val change: Exclusion,
 ) {
-    @OptIn(EntryPointCall::class)
     suspend fun run(on: Run) = on.steps {
         membership(membership, Freshness.Cached) {
             notJoined { none ->
@@ -416,7 +412,6 @@ class StateRefresh(private val membership: MembershipBranch, private val transfe
 
 /** What a deleted event's membership stops: every upload and download, as a leave stops them. */
 class DeletedTransfers(private val stopUploads: StopUploads, private val stop: StopReceiving) {
-    @OptIn(EntryPointCall::class)
     suspend fun stop(deleted: Membership.Deleted, on: Run) = on.steps {
         isolated("stop receiving") { stop(StopReason.Deleted(deleted)) }
         isolated("stop uploads") { stopUploads(deleted) }
