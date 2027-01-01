@@ -22,12 +22,6 @@ data class UploadTarget(val url: String, val headers: Map<String, String>, val n
 enum class CreateOutcome { CREATED, LIMIT_EXCEEDED, FAILED }
 
 /**
- * Where an OS-held upload job stands, as the platform reports it. [UNKNOWN] is a state the platform reported that this
- * build does not know — kept apart from [PENDING]: a guess must read as a guess.
- */
-enum class UploadJobState { SUCCEEDED, FAILED, CANCELLED, PENDING, REGISTERED, UNKNOWN }
-
-/**
  * That a transfer did not succeed, and what the platform said of it ([detail]: a status the server answered, the
  * platform's own error, a cancellation). One fact, not a taxonomy: nothing above the adapter decides on why — a failed
  * upload is retried whatever it was — so the reason is carried for the log alone.

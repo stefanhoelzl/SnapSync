@@ -4,9 +4,9 @@ import app.snapsync.domain.event.EventId
 import app.snapsync.domain.upload.TransferEnd
 import app.snapsync.domain.upload.UploadKey
 import app.snapsync.domain.upload.UploadRow
-import app.snapsync.ports.OsUploadJob
+import app.snapsync.ports.EndedUploadJob
+import app.snapsync.ports.OfferedUploadJob
 import app.snapsync.ports.OsUploadQueue
-import app.snapsync.ports.UploadJobState
 
 /**
  * **The jobs the OS's upload queue presents** — a terminal job recorded on its row where the queue presents it, and
@@ -41,42 +41,35 @@ class OsQueueDrain(
         answers.acknowledge(offered.job)
     }
 
-    private suspend fun offered(event: EventId, job: OsUploadJob): OfferedRetry? =
+    private suspend fun offered(event: EventId, job: OfferedUploadJob): OfferedRetry? =
         when (val owner = owners.of(event, job)) {
             is JobOwner.Row -> OfferedRetry(job, owner.row)
             is JobOwner.None -> null.also { answers.ownerless(job, owner.why) }
             JobOwner.Unreadable -> null
         }
 
-    private suspend fun drained(event: EventId, job: OsUploadJob): ReturnedJob? =
+    private suspend fun drained(event: EventId, job: EndedUploadJob): ReturnedJob? =
         when (val owner = owners.of(event, job)) {
             is JobOwner.Row -> acknowledged(event, job, owner.row.key)
             is JobOwner.None -> null.also { answers.ownerless(job, owner.why) }
             JobOwner.Unreadable -> null
         }
 
-    private suspend fun acknowledged(event: EventId, job: OsUploadJob, key: UploadKey): ReturnedJob? {
-        val returned = ended(event, job, key, endOf(job.state))
+    private suspend fun acknowledged(event: EventId, job: EndedUploadJob, key: UploadKey): ReturnedJob? {
+        val returned = ended(event, job, key)
         answers.acknowledge(job)
         return returned
     }
 
-    private fun ended(event: EventId, job: OsUploadJob, key: UploadKey, end: TransferEnd): ReturnedJob? = when (end) {
-        TransferEnd.LANDED -> null.also { record.ended(event, key, end) }
-        TransferEnd.FAILED -> ReturnedJob(key, record.ended(event, key, end), job.resource?.let(::SendFrom))
-    }
-
-    /** A terminal job's state as the transfer's end: only a success landed its bytes. */
-    private fun endOf(state: UploadJobState): TransferEnd = when (state) {
-        UploadJobState.SUCCEEDED -> TransferEnd.LANDED
-        UploadJobState.FAILED, UploadJobState.CANCELLED, UploadJobState.PENDING, UploadJobState.REGISTERED,
-        UploadJobState.UNKNOWN,
-        -> TransferEnd.FAILED
+    private fun ended(event: EventId, job: EndedUploadJob, key: UploadKey): ReturnedJob? = when (job) {
+        is EndedUploadJob.Landed -> null.also { record.ended(event, key, TransferEnd.LANDED) }
+        is EndedUploadJob.NotLanded ->
+            ReturnedJob(key, record.ended(event, key, TransferEnd.FAILED), job.resource?.let(::SendFrom))
     }
 }
 
 /** A retry the queue offers for a job of [row] — re-pointed by the tier, or answered by the drain. */
-class OfferedRetry internal constructor(internal val job: OsUploadJob, val row: UploadRow)
+class OfferedRetry internal constructor(internal val job: OfferedUploadJob, val row: UploadRow)
 
 /**
  * A terminal job whose upload failed, recorded and acknowledged: [recorded] is what the ledger made of it, [from]

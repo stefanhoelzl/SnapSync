@@ -20,12 +20,14 @@ import app.snapsync.ports.CompletedDownload
 import app.snapsync.ports.CreateOutcome
 import app.snapsync.ports.Download
 import app.snapsync.ports.DownloadHandlers
+import app.snapsync.ports.EndedUploadJob
 import app.snapsync.ports.FileArea
 import app.snapsync.ports.FileResult
 import app.snapsync.ports.Files
 import app.snapsync.ports.FinishedDownload
 import app.snapsync.ports.FinishedTransfer
 import app.snapsync.ports.GalleryResourceHandle
+import app.snapsync.ports.OfferedUploadJob
 import app.snapsync.ports.OsUploadJob
 import app.snapsync.ports.OsUploadJobHandle
 import app.snapsync.ports.OsUploadQueue
@@ -40,7 +42,6 @@ import app.snapsync.ports.TransferNetwork
 import app.snapsync.ports.TransferOutcome
 import app.snapsync.ports.TransferSession
 import app.snapsync.ports.TransferSource
-import app.snapsync.ports.UploadJobState
 import app.snapsync.ports.UploadTarget
 import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
@@ -100,10 +101,13 @@ class UploadQueueMock(
     private val acceptsAnyHandle: Boolean = false,
     internal val restricted: () -> Boolean,
 ) {
+    /** Where a job stands with the played OS. */
+    internal enum class JobState { PENDING, SUCCEEDED, FAILED }
+
     internal class Job(val contentType: String, val resource: GalleryResourceHandle, var target: UploadTarget) :
         OsUploadJobHandle {
         val name: String get() = jobNameOf(target.url)
-        var state: UploadJobState = UploadJobState.PENDING
+        var state: JobState = JobState.PENDING
         var failure: TransferFailure? = null
         var retriedOnce: Boolean = false
     }
@@ -133,22 +137,19 @@ class UploadQueueMock(
 
     /** The port face: one for every process, as the OS holds one queue for the app. */
     internal inner class Face : OsUploadQueue {
-        override suspend fun retryOffered(): List<OsUploadJob> = locked {
-            jobs.filter { it.state == UploadJobState.FAILED && !it.retriedOnce }.map { it.view() }
+        override suspend fun retryOffered(): List<OfferedUploadJob> = locked {
+            jobs.filter { it.state == JobState.FAILED && !it.retriedOnce }
+                .map { OfferedUploadJob(it, it.target.url, it.contentType) }
         }
 
-        override suspend fun terminals(): List<OsUploadJob> = locked {
-            jobs.filter {
-                it.state == UploadJobState.SUCCEEDED || (it.state == UploadJobState.FAILED && it.retriedOnce)
-            }.map { it.view() }
-        }
+        override suspend fun terminals(): List<EndedUploadJob> = locked { jobs.mapNotNull { it.ended() } }
 
-        override suspend fun retry(job: OsUploadJob, target: UploadTarget): ChangeOutcome {
+        override suspend fun retry(job: OfferedUploadJob, target: UploadTarget): ChangeOutcome {
             val j = job.handle as? Job ?: return ChangeOutcome.Refused(null, "not this queue's job")
             locked {
                 j.retriedOnce = true
                 j.target = target
-                j.state = UploadJobState.PENDING
+                j.state = JobState.PENDING
                 j.failure = null
             }
             return ChangeOutcome.Applied
@@ -196,19 +197,17 @@ class UploadQueueMock(
 
     /** How an acknowledged job ended: as it settled, or cancelled when the app let it go before the OS ran it. */
     private fun Job.end(): TransferEnd = when (state) {
-        UploadJobState.SUCCEEDED -> TransferEnd.DELIVERED
-        UploadJobState.FAILED -> TransferEnd.failed(failure?.detail ?: "failed")
-        else -> TransferEnd.CANCELLED
+        JobState.SUCCEEDED -> TransferEnd.DELIVERED
+        JobState.FAILED -> TransferEnd.failed(failure?.detail ?: "failed")
+        JobState.PENDING -> TransferEnd.CANCELLED
     }
 
-    private fun Job.view() = OsUploadJob(
-        handle = this,
-        destinationUrl = target.url,
-        contentType = contentType,
-        state = state,
-        failure = failure,
-        resource = resource.takeIf { state != UploadJobState.SUCCEEDED },
-    )
+    /** This job as the OS presents it once it ended, or `null` while it has not: a first failure is offered, not ended. */
+    private fun Job.ended(): EndedUploadJob? = when (state) {
+        JobState.PENDING -> null
+        JobState.SUCCEEDED -> EndedUploadJob.Landed(this, target.url, contentType)
+        JobState.FAILED -> EndedUploadJob.NotLanded(this, target.url, contentType, resource).takeIf { retriedOnce }
+    }
 }
 
 /** The operating system's side of the upload-job queue, played: it performs, fails and caps jobs. */
@@ -234,7 +233,7 @@ class UploadQueueOperator internal constructor(private val mock: UploadQueueMock
 
     private suspend fun complete(job: String) {
         val (j, target) = mock.locked {
-            mock.jobs.firstOrNull { it.name == job && it.state == UploadJobState.PENDING }?.let { it to it.target }
+            mock.jobs.firstOrNull { it.name == job && it.state == UploadQueueMock.JobState.PENDING }?.let { it to it.target }
         } ?: return
         if (mock.restricted()) return
         val status = mock.network.put(target.url, target.headers, TRANSFERRED_BYTES)
@@ -244,12 +243,12 @@ class UploadQueueOperator internal constructor(private val mock: UploadQueueMock
     private fun settle(j: UploadQueueMock.Job, status: Int?) {
         when {
             status == null -> {
-                j.state = UploadJobState.FAILED
+                j.state = UploadQueueMock.JobState.FAILED
                 j.failure = TransferFailure("network")
             }
-            status in SUCCESS -> j.state = UploadJobState.SUCCEEDED
+            status in SUCCESS -> j.state = UploadQueueMock.JobState.SUCCEEDED
             else -> {
-                j.state = UploadJobState.FAILED
+                j.state = UploadQueueMock.JobState.FAILED
                 j.failure = TransferFailure("http:$status")
             }
         }
@@ -257,8 +256,8 @@ class UploadQueueOperator internal constructor(private val mock: UploadQueueMock
 
     /** A pending job fails with a chosen [error], driving the real retry chain next cycle. */
     override suspend fun failJob(job: String, error: String) = mock.locked {
-        val j = mock.jobs.firstOrNull { it.name == job && it.state == UploadJobState.PENDING } ?: return@locked
-        j.state = UploadJobState.FAILED
+        val j = mock.jobs.firstOrNull { it.name == job && it.state == UploadQueueMock.JobState.PENDING } ?: return@locked
+        j.state = UploadQueueMock.JobState.FAILED
         j.failure = TransferFailure(error)
     }
 

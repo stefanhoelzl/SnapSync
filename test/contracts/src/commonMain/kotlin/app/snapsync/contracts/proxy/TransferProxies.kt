@@ -10,6 +10,7 @@ import app.snapsync.ports.Download
 import app.snapsync.ports.DownloadHandlers
 import app.snapsync.ports.ExtensionRegistry
 import app.snapsync.ports.GalleryResourceHandle
+import app.snapsync.ports.OfferedUploadJob
 import app.snapsync.ports.OsUploadJob
 import app.snapsync.ports.OsUploadQueue
 import app.snapsync.ports.Transfer
@@ -67,7 +68,10 @@ internal class OsUploadQueueProxy(private val inner: OsUploadQueue, log: CallLog
         r.answer("create", inner.create(resource, target))
     override suspend fun retryOffered() = r.returns("retryOffered", inner.retryOffered())
     override suspend fun terminals() = r.returns("terminals", inner.terminals())
-    override suspend fun retry(job: OsUploadJob, target: UploadTarget) = r.answer("retry", inner.retry(job, target))
+    override suspend fun retry(
+        job: OfferedUploadJob,
+        target: UploadTarget,
+    ) = r.answer("retry", inner.retry(job, target))
     override suspend fun acknowledge(job: OsUploadJob) = r.answer("acknowledge", inner.acknowledge(job))
 }
 

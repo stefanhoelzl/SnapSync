@@ -11,10 +11,10 @@ import app.snapsync.format.EncryptedFileFormat
 import app.snapsync.mock.mobileDataAnswering
 import app.snapsync.ports.ChangeOutcome
 import app.snapsync.ports.CreateOutcome
+import app.snapsync.ports.EndedUploadJob
 import app.snapsync.ports.GalleryResourceHandle
 import app.snapsync.ports.OsUploadJob
 import app.snapsync.ports.TransferNetwork
-import app.snapsync.ports.UploadJobState
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,8 +40,7 @@ class OsQueueTest {
         OsQueueTier(queue, world.requests, world.sealing, mobileDataAnswering { world.network }, world.record)
     private val drain = OsQueueDrain(queue, JobOwners(world.reads), JobAcknowledgement(queue), world.record)
 
-    private fun job(url: String?, state: UploadJobState = UploadJobState.FAILED, resource: GalleryResourceHandle? = Held) =
-        OsUploadJob(RecordingQueue.JobHandle, url, "video/quicktime", state, null, resource)
+    private fun failed(url: String?) = queue.notLanded(url, Held)
 
     /** [asset]'s row given a job, and that job's destination URL. */
     private suspend fun requested(asset: String = "A1"): String {
@@ -103,7 +102,7 @@ class OsQueueTest {
     fun `nothing is made or re-pointed where this device cannot be addressed`() = runTest {
         world.joined()
         val url = requested()
-        queue.offered = listOf(job(url))
+        queue.offered = listOf(queue.offer(url))
         val offered = drain.offered(world.event).single()
 
         world.identity.read = DeviceIdRead.Absent
@@ -121,7 +120,7 @@ class OsQueueTest {
     @Test
     fun `an offered retry is re-pointed at a fresh request, its row still requested`() = runTest {
         world.joined()
-        queue.offered = listOf(job(requested()))
+        queue.offered = listOf(queue.offer(requested()))
 
         val offered = drain.offered(world.event).single()
         assertEquals(RetryAnswer.Repointed, tier.retry(world.event, offered))
@@ -135,7 +134,7 @@ class OsQueueTest {
     @Test
     fun `a phone that holds no proof makes no job, and leaves an offered retry as it is`() = runTest {
         world.joined()
-        queue.offered = listOf(job(requested("A1")))
+        queue.offered = listOf(queue.offer(requested("A1")))
         val offered = drain.offered(world.event).single()
         world.unverified()
 
@@ -151,7 +150,7 @@ class OsQueueTest {
     @Test
     fun `an encrypted event's offered retry is re-pointed with the one file's key and the photo's name sealed`() = runTest {
         world.joinedEncrypted()
-        queue.offered = listOf(job(requested()))
+        queue.offered = listOf(queue.offer(requested()))
         val offered = drain.offered(world.event).single()
 
         assertEquals(RetryAnswer.Repointed, tier.retry(world.event, offered))
@@ -164,7 +163,7 @@ class OsQueueTest {
     @Test
     fun `an offered retry of an encrypted event whose key is gone is left as it is`() = runTest {
         world.joinedEncrypted()
-        queue.offered = listOf(job(requested()))
+        queue.offered = listOf(queue.offer(requested()))
         val offered = drain.offered(world.event).single()
         world.keys.forget(LeftMembership(world.event))
 
@@ -176,10 +175,8 @@ class OsQueueTest {
     fun `a landed job settles its row, a failed one returns it with the resource the queue holds - each acknowledged`() =
         runTest {
             world.joined()
-            val landed = job(requested("A1"), UploadJobState.SUCCEEDED)
-            val failed = UploadJobState.entries.filter { it != UploadJobState.SUCCEEDED }.mapIndexed { i, state ->
-                job(requested("B$i"), state, resource = if (i == 0) null else Held)
-            }
+            val landed = EndedUploadJob.Landed(RecordingQueue.JobHandle, requested("A1"), null)
+            val failed = listOf(null, Held).mapIndexed { i, resource -> queue.notLanded(requested("B$i"), resource) }
             queue.terminals = listOf(landed) + failed
 
             val returned = drain.drain(world.event)
@@ -190,7 +187,7 @@ class OsQueueTest {
             assertNull(returned.first().from, "a retry-spent job holds no resource")
             assertSame(Held, returned.last().from?.handle)
             failed.indices.forEach { assertIs<UploadRow.Discovered>(world.row("B$it")) }
-            assertEquals(queue.terminals, queue.acknowledged)
+            assertEquals<List<OsUploadJob>>(queue.terminals, queue.acknowledged)
         }
 
     @Test
@@ -198,11 +195,11 @@ class OsQueueTest {
         world.joined()
         val url = requested()
         world.walk.withdraw(world.event, listOf(world.key()))
-        val withdrawn = job(url)
-        val elsewhere = job("https://backend.test/api/v2/somewhere/else")
-        val nowhere = job(null)
+        val withdrawn = failed(url)
+        val elsewhere = failed("https://backend.test/api/v2/somewhere/else")
+        val nowhere = failed(null)
         queue.terminals = listOf(withdrawn, elsewhere, nowhere)
-        queue.offered = listOf(withdrawn, nowhere)
+        queue.offered = listOf(queue.offer(url), queue.offer(null))
 
         assertEquals(emptyList(), drain.drain(world.event))
         assertEquals(emptyList(), drain.offered(world.event))
@@ -216,7 +213,7 @@ class OsQueueTest {
         world.joined()
         val owners = JobOwners(world.reads)
         val base = "https://backend.test/api/v2"
-        suspend fun why(url: String?) = assertIs<JobOwner.None>(owners.of(world.event, job(url))).why
+        suspend fun why(url: String?) = assertIs<JobOwner.None>(owners.of(world.event, failed(url))).why
 
         assertEquals(Ownerless.WITHDRAWN, why("$base/events/${world.event.value}/files/devices/D1/A1/primary?f=x"))
         assertEquals(Ownerless.WITHDRAWN, why("$base/files/devices/D1/A1/primary"), "an earlier build's event-less job")
@@ -235,8 +232,8 @@ class OsQueueTest {
     fun `a job whose row cannot be read is left unanswered, for the queue to present again`() = runTest {
         world.joined()
         val url = requested()
-        queue.terminals = listOf(job(url))
-        queue.offered = listOf(job(url))
+        queue.terminals = listOf(failed(url))
+        queue.offered = listOf(queue.offer(url))
         world.databases.lock()
 
         assertEquals(emptyList(), drain.drain(world.event))
@@ -248,12 +245,12 @@ class OsQueueTest {
     fun `a declined retry is let go - acknowledged without a re-point, its row needing a job, a refusal logged`() =
         runTest {
             world.joined()
-            queue.offered = listOf(job(requested()))
+            queue.offered = listOf(queue.offer(requested()))
             queue.change = ChangeOutcome.Refused(null, "busy")
 
             drain.decline(world.event, drain.offered(world.event).single())
 
-            assertEquals(queue.offered, queue.acknowledged)
+            assertEquals<List<OsUploadJob>>(queue.offered, queue.acknowledged)
             assertEquals(emptyList(), queue.retried)
             assertIs<UploadRow.Discovered>(world.row())
         }

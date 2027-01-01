@@ -275,23 +275,26 @@ internal class RecordingSession(override val takesResources: Boolean) : Transfer
 /** The OS's upload queue, recording what it was asked and presenting what a test sets. */
 internal class RecordingQueue : app.snapsync.ports.OsUploadQueue {
     val created = mutableListOf<Pair<GalleryResourceHandle, UploadTarget>>()
-    val retried = mutableListOf<Pair<app.snapsync.ports.OsUploadJob, UploadTarget>>()
+    val retried = mutableListOf<Pair<app.snapsync.ports.OfferedUploadJob, UploadTarget>>()
     val acknowledged = mutableListOf<app.snapsync.ports.OsUploadJob>()
     var answer = CreateOutcome.CREATED
     var change: app.snapsync.ports.ChangeOutcome = app.snapsync.ports.ChangeOutcome.Applied
-    var offered: List<app.snapsync.ports.OsUploadJob> = emptyList()
-    var terminals: List<app.snapsync.ports.OsUploadJob> = emptyList()
+    var offered: List<app.snapsync.ports.OfferedUploadJob> = emptyList()
+    var terminals: List<app.snapsync.ports.EndedUploadJob> = emptyList()
 
     override suspend fun create(resource: GalleryResourceHandle, target: UploadTarget): CreateOutcome {
         created += resource to target
         return answer
     }
 
-    override suspend fun retryOffered(): List<app.snapsync.ports.OsUploadJob> = offered
+    override suspend fun retryOffered(): List<app.snapsync.ports.OfferedUploadJob> = offered
 
-    override suspend fun terminals(): List<app.snapsync.ports.OsUploadJob> = terminals
+    override suspend fun terminals(): List<app.snapsync.ports.EndedUploadJob> = terminals
 
-    override suspend fun retry(job: app.snapsync.ports.OsUploadJob, target: UploadTarget): app.snapsync.ports.ChangeOutcome {
+    override suspend fun retry(
+        job: app.snapsync.ports.OfferedUploadJob,
+        target: UploadTarget,
+    ): app.snapsync.ports.ChangeOutcome {
         retried += job to target
         return change
     }
@@ -300,6 +303,13 @@ internal class RecordingQueue : app.snapsync.ports.OsUploadQueue {
         acknowledged += job
         return change
     }
+
+    /** A job made towards [url], offered for its free retry. */
+    fun offer(url: String?) = app.snapsync.ports.OfferedUploadJob(JobHandle, url, "video/quicktime")
+
+    /** A job made towards [url] whose bytes did not land, [resource] what the OS still holds of it. */
+    fun notLanded(url: String?, resource: GalleryResourceHandle?) =
+        app.snapsync.ports.EndedUploadJob.NotLanded(JobHandle, url, "video/quicktime", resource)
 
     object JobHandle : app.snapsync.ports.OsUploadJobHandle
 }

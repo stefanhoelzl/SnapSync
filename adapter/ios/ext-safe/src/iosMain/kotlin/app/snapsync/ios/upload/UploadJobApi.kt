@@ -8,11 +8,8 @@ import app.snapsync.objc.ObjCFailure
 import app.snapsync.objc.checkedObjC
 import app.snapsync.objc.objcBoundary
 import app.snapsync.ports.GalleryResourceHandle
-import app.snapsync.ports.TransferFailure
-import app.snapsync.ports.UploadJobState
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
-import platform.Foundation.NSError
 import platform.Foundation.NSURLRequest
 import platform.Photos.PHAssetResource
 import platform.Photos.PHAssetResourceUploadJob
@@ -41,7 +38,6 @@ internal class UploadJobFacts(
     /** The `Content-Type` the stored destination carries, or `null`. */
     val contentTypeHeader: String?,
     val state: UploadJobState,
-    val error: TransferFailure?,
     /** The job's resource, or `null` when the OS answered none. */
     val resource: GalleryResourceHandle?,
     /** The resource's uniform type identifier, where a resource was answered. */
@@ -80,13 +76,11 @@ internal class SystemUploadJobApi(private val log: Log) : UploadJobApi {
             // runtime, and a null check against a non-null-typed value may be elided (`PhotoKitJobMapping.kt`).
             val destination: NSURLRequest? = job.destination
             val resource: PHAssetResource? = job.resource
-            val error: NSError? = job.error
             out += UploadJobFacts(
                 handle = job,
                 destinationUrl = photoKitDestinationUrl(destination),
                 contentTypeHeader = destination.contentTypeHeader(),
                 state = photoKitJobState(job.state),
-                error = error?.let(::photoKitUploadFailure),
                 resource = resource?.let(::PhotoKitResource),
                 resourceType = resource?.uniformTypeIdentifier,
             )

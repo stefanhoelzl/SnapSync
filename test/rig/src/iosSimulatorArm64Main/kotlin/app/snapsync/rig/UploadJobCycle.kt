@@ -5,14 +5,13 @@ import app.snapsync.ios.upload.CreatedUploadJob
 import app.snapsync.ios.upload.FinishedUploadJob
 import app.snapsync.ios.upload.SimulatorJobAction
 import app.snapsync.ios.upload.SimulatorUploadJobs
+import app.snapsync.ios.upload.UploadJobState
 import app.snapsync.levers.ExtensionRecordState
 import app.snapsync.levers.FinishedJob
 import app.snapsync.levers.JobCycle
 import app.snapsync.levers.PlayedJob
 import app.snapsync.levers.UploadJobLevers
 import app.snapsync.mock.MockedSystem
-import app.snapsync.ports.TransferFailure
-import app.snapsync.ports.UploadJobState
 
 /**
  * The simulator target: **the caller plays the OS**, so this invocation's job sets arrive in the request
@@ -77,7 +76,6 @@ private fun FinishedJob.platform() = FinishedUploadJob(
     destination = destination,
     action = SimulatorJobAction.valueOf(action.name),
     state = UploadJobState.valueOf(state.name),
-    error = error?.let(::TransferFailure),
     contentType = contentType,
 )
 

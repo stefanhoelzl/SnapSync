@@ -8,8 +8,6 @@ import app.snapsync.contracts.Recorder
 import app.snapsync.contracts.Replayer
 import app.snapsync.gallery.PhotoKitResource
 import app.snapsync.ports.GalleryResourceHandle
-import app.snapsync.ports.TransferFailure
-import app.snapsync.ports.UploadJobState
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.HTTPMethod
 import platform.Foundation.NSURLRequest
@@ -49,7 +47,7 @@ private fun resourceKind(resource: Any?): String = when (resource) {
 
 private fun UploadJobFacts.render(): String =
     "url=${destinationUrl.orNone()} ct=${contentTypeHeader.orNone()} state=${state.name} " +
-        "err=${error?.detail.orNone()} res=${resourceKind(resource)} type=${resourceType.orNone()}"
+        "res=${resourceKind(resource)} type=${resourceType.orNone()}"
 
 private fun factsCall(set: JobSet) = "fetch(${set.name})"
 private fun ackCall(job: UploadJobFacts) = "acknowledge(url=${job.destinationUrl.orNone()})"
@@ -90,7 +88,6 @@ private fun parseFacts(rendered: String): List<UploadJobFacts> =
             destinationUrl = url,
             contentTypeHeader = f.getValue("ct").noneAsNull(),
             state = UploadJobState.valueOf(f.getValue("state")),
-            error = f.getValue("err").noneAsNull()?.let { TransferFailure(it) },
             resource = when (f.getValue("res")) {
                 "photo" -> ReplayPhoto
                 NONE -> null
