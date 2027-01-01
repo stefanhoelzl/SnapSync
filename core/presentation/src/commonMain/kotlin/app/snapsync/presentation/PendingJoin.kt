@@ -1,12 +1,10 @@
 package app.snapsync.presentation
 
-import app.snapsync.domain.event.DeletesAt
 import app.snapsync.domain.event.Event
 import app.snapsync.domain.event.EventEnd
 import app.snapsync.domain.event.EventId
 import app.snapsync.domain.event.EventKey
 import app.snapsync.domain.event.EventStart
-import app.snapsync.domain.event.OpenUntil
 import app.snapsync.domain.service.ServiceFault
 import app.snapsync.ui.state.JoinPhase
 import app.snapsync.ui.state.ScreenMessage
@@ -87,7 +85,7 @@ sealed interface JoinProgress {
 }
 
 /**
- * The event facts a join confirmation renders and commits.
+ * The event facts a join confirmation renders.
  *
  * [startsAt] is the event's **start date** — already a typed instant (data's `EventDirectory` reads it, and fails the
  * load rather than invent one). It is the range's lower **default**, and with [endsAt] the event range a chosen one
@@ -95,19 +93,11 @@ sealed interface JoinProgress {
  * whether "From now" is offered — only while now lies inside the event's range.
  *
  * [endsAt] is the event's **end date** — the range's upper **default**.
- *
- * [deletesAt] is the event's **retention deadline** — **server-derived** and carried verbatim. The commit persists
- * it as the offline witness of the self-leave. It is never computed on the device: a client-side copy of the
- * retention constant would
- * promise a date the backend will not honour, silently.
  */
 data class EventDetails(
     val name: String,
     val startsAt: EventStart,
     val endsAt: EventEnd,
-    val deletesAt: DeletesAt,
     /** How many members the event had when its details were read — the join screen shows it; `null` if not served. */
     val members: Int? = null,
-    /** The day guests may join until, as served; the commit persists it so the joined screen shows it at once. */
-    val openUntil: OpenUntil? = null,
 )

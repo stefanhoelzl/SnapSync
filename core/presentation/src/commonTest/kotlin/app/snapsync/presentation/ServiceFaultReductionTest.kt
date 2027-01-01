@@ -58,12 +58,7 @@ private val MEMBERSHIP = TestMembership(
     deletesAt = DeletesAt(timestamp("2026-08-05T00:00:00Z")),
 )
 
-private val DETAILS = EventDetails(
-    MEMBERSHIP.name,
-    MEMBERSHIP.startsAt,
-    MEMBERSHIP.endsAt,
-    MEMBERSHIP.deletesAt,
-)
+private val DETAILS = EventDetails(MEMBERSHIP.name, MEMBERSHIP.startsAt, MEMBERSHIP.endsAt)
 
 private val FOUND = found(MEMBERSHIP.name, MEMBERSHIP.startsAt, MEMBERSHIP.endsAt, MEMBERSHIP.deletesAt)
 

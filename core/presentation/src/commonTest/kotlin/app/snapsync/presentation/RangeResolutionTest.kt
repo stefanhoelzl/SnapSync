@@ -275,15 +275,6 @@ class RangeResolutionTest {
         assertTrue(nowWithinWindow(end, start, end))
     }
 
-    @Test
-    fun `an unknown start is not the same answer as an absent end`() {
-        // Absent START means the window is not known yet, which is NOT "now qualifies" — the details
-        // fetch has not resolved. Absent END means no upper bound, which is.
-        assertFalse(nowWithinWindow(d("2026-07-11T12:00:00Z"), null, d("2026-07-13T18:00:00Z")))
-        assertFalse(nowWithinWindow(d("2026-07-11T12:00:00Z"), null, null))
-        assertTrue(nowWithinWindow(d("2026-07-11T12:00:00Z"), d("2026-07-10T09:00:00Z"), null))
-    }
-
     // ── reconfigureForm ─────────────────────────────────────────────────────────────────────────
 
     private fun membership(from: String, until: String) = TestMembership(

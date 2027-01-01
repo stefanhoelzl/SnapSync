@@ -112,10 +112,8 @@ object JoinGateRules {
 
     /**
      * How long a details load waits before asking a service that is being updated again: what it suggested, bounded so
-     * a
-     * missing, malformed or huge hint can neither spin nor stall the screen (decision record
-     * `changes/tell-service-faults`,
-     * D3).
+     * a missing, malformed or huge hint can neither spin nor stall the screen (decision record
+     * `changes/tell-service-faults`, D3).
      */
     internal fun maintenanceWait(retryAfterSeconds: Long?): Duration =
         (retryAfterSeconds ?: DEFAULT_RETRY_AFTER_SECONDS).coerceIn(
@@ -125,7 +123,7 @@ object JoinGateRules {
 
     /** [this] event as the join screen shows it. */
     internal fun Event.details(): EventDetails =
-        EventDetails(name.text, range.start, range.end, deletesAt, members?.active, openUntil)
+        EventDetails(name.text, range.start, range.end, members?.active)
 
     /** What a details read came to, as the gate shows it. */
     internal fun loadedOf(load: JoinDetails): Loaded = when (load) {
