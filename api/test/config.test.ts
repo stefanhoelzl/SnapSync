@@ -28,8 +28,8 @@ Deno.test("readConfig: the secrets → Config, with every non-secret from the re
     host: D.storage.host,
     accessKey: "k",
     s3Region: D.storage.s3Region,
-    // DERIVED from the region, never restated — the two used to be separate constants that could
-    // disagree, and a wrong S3 host mints presigned URLs that 403 at download while all else looks fine.
+    // DERIVED from the region, never restated — two values could disagree, and a wrong S3 host mints
+    // presigned URLs that 403 at download while all else looks fine.
     s3Host: `${D.storage.s3Region}-s3.storage.bunnycdn.com`,
     s3Scheme: "https",
     apnsKeyId: D.apnsKeyId,
@@ -57,8 +57,8 @@ Deno.test("readConfig: the secrets → Config, with every non-secret from the re
     // GENERATED from this same value now, so agreement is constructed rather than asserted.
     linkDomain: D.domain,
     appStoreUrl: D.appStoreUrl,
-    // The event limits (capability `event-lifetime`) — the MINT-TIME source only; enforcement reads the
-    // fields POST /events stamps onto each marker, so these values never reach an existing event.
+    // The event limits (capability `event-lifetime`) — the window and the lifetime apply when an event is
+    // created (the lifetime is stamped on its row), the storage cap on every read.
     eventWindowMaxSeconds: D.eventWindowMaxSeconds,
     eventLifetimeSeconds: D.eventLifetimeSeconds,
     eventStorageMaxSeconds: D.eventStorageMaxSeconds,

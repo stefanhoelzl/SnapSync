@@ -3,13 +3,12 @@
 //
 // WHAT BELONGS HERE AND WHAT DOES NOT. This module holds machinery — things that encode the SCHEMA or the
 // test rig, which every version genuinely shares. It does NOT hold fixtures: paths, request bodies and
-// expected response shapes encode a version's CONTRACT, and those stay literal in each version's own file
-// even where the two versions would spell them identically today.
+// expected response shapes encode a version's CONTRACT, and those stay literal in each test file, even where
+// two would spell them identically.
 //
-// That split is deliberate and inverts the usual instinct to hoist duplication. `v1.test.ts` is a frozen
-// contract: v1's wire behaviour must not move while it is served. If it imported a fixture builder that
-// `v2.test.ts` also used, a change made for v2 could silently move what v1 asserts — which is exactly the
-// failure the file split exists to prevent. Duplication between the two files is the point.
+// That split is deliberate and inverts the usual instinct to hoist duplication. `v2.test.ts` is a frozen
+// contract: v2's wire behaviour must not move while it is served. If it imported a fixture builder that other
+// tests also used, a change made for those could silently move what it asserts. The duplication is the point.
 
 import { assert, assertEquals } from "@std/assert";
 import { createApp as createAppUnquiet, type Deps, type FetchLike } from "../../src/app.ts";
@@ -69,8 +68,8 @@ export const V2 = { [VERSION_HEADER]: "99.0" };
 
 /**
  * The `authorization` header of a request made AS `deviceId` — for a test acting for a device other than
- * {@link D}, since a token acts only for the device it was minted for (`actsFor` in `app.ts`). Passed in a
- * request's `headers`, it replaces the {@link TOKEN} {@link createApp} attaches.
+ * {@link D}, since a token acts only for the device it was minted for (`actsFor` in `routes/support.ts`).
+ * Passed in a request's `headers`, it replaces the {@link TOKEN} {@link createApp} attaches.
  */
 export async function as(deviceId: string): Promise<{ authorization: string }> {
   return { authorization: `Bearer ${await mintToken(CONFIG, deviceId, NOW)}` };
@@ -95,8 +94,8 @@ export const EVENT = {
 export type Call = { url: string; init: RequestInit };
 
 /**
- * Records upstream STORAGE calls. Only the byte objects and the attestation record live there now, so the
- * fake is correspondingly small: a PUT answers `status` (201 by default), or throws when `throws`.
+ * Records upstream STORAGE calls. Only the byte objects (and the site) live there, so the fake is
+ * correspondingly small: a PUT answers `status` (201 by default), or throws when `throws`.
  */
 export function recorder(opts: { status?: number; throws?: boolean } = {}) {
   const calls: Call[] = [];
@@ -187,7 +186,7 @@ export async function seedResource(db: Db, r: {
 }) {
   // NOT UPLOADED IS AN ABSENT ROW. A landed row records that the bytes arrived, written by the one route
   // that watched them arrive; a row with no `landed_at` is a resumable upload still under way (migration
-  // 0013), which this seed does not make. So a caller asking for a not-yet-uploaded resource is asking for no
+  // 0015), which this seed does not make. So a caller asking for a not-yet-uploaded resource is asking for no
   // row at all.
   if ((r.uploaded ?? true) === false) return;
   const assetId = r.assetId ?? "A";

@@ -1,10 +1,8 @@
 // The routes v2 SHARES (`src/routes/shared.ts`): event create, read and rename, the union read, leave, and the
-// push registration — their status codes and response shapes. They were pinned in v1's frozen contract file
-// until v1 was retired (decision record `changes/separate-event-page-from-device-api`); they are pinned here
-// now, as v2 serves them.
+// push registration — their status codes and response shapes. They are pinned here as v2 serves them.
 //
 // Every request carries a device token (the harness's `createApp`) and a current app version (`v2` below);
-// the gates themselves are tested in `attest.test.ts` and `app-version.test.ts`.
+// the gates themselves are tested in `attest.test.ts` and `v2.test.ts`.
 
 import { assert, assertEquals } from "@std/assert";
 import type { Db } from "../src/db.ts";
@@ -213,8 +211,8 @@ Deno.test("GET /events/:id → 404 when the event does not exist, 400 on a non-U
 });
 
 Deno.test("GET /events/:id → a store failure is 502, never 404", async () => {
-  // The distinction is load-bearing outside this file: `event-lifetime`'s two-witness teardown acts on a
-  // 404, so a transient fault reported as absence would tear a live membership down.
+  // The distinction is load-bearing outside this file: past the membership's own deadline the app takes a 404
+  // as the event's deletion, so a transient fault reported as absence could show a live event as deleted.
   const broken: Db = {
     execute: () => Promise.reject(new Error("store down")),
     batch: () => Promise.reject(new Error("store down")),

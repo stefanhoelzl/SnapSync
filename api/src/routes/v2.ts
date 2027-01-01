@@ -135,8 +135,8 @@ export function v2Handlers(
    * end or after it, and the range never reaches the server. An early settle finishes nothing — an event is finished
    * only after its open-until date (`finishedEvent`), and the `closedAt` builds that predate open-until dates wait for
    * is derived only after it too — and a later non-final publish turns the membership back to `sharing`. Builds
-   * before that change declare `final` only after the event's end, which this always admitted. Settling closes
-   * nothing — events no longer close (decision record `changes/back-dated-events`, D2).
+   * before that change declare `final` only after the event's end, which this always admitted. Settling
+   * closes nothing — events do not close (decision record `changes/back-dated-events`, D2).
    */
   async function applyPublish(
     event: EventRow,
@@ -162,8 +162,7 @@ export function v2Handlers(
 
   // ── THE v2 DEVICE API ───────────────────────────────────────────────────────────────────────────
   //
-  // v2 exists because v1's shapes are frozen by the shipped install base, and the structural corrections
-  // this backend needs cannot be made additively. What differs is small and deliberate:
+  // The shape of the version, each point deliberate:
   //
   //   * the byte upload names its resource by IDENTITY in the path, not by a synthetic object name;
   //   * the per-device listing answers "what do you hold for me" in those same terms, and mints no url;
@@ -173,13 +172,13 @@ export function v2Handlers(
   //   * there is no notify route: the fan-out is an effect of the manifest publish, where its ordering
   //     against the union is guaranteed by construction rather than by a comment.
   //
-  // Everything else is the SHARED router — one implementation, mounted into both versions.
+  // Everything else is `shared.ts`'s.
 
   /**
    * Store one resource's bytes for `eventId` and record them (change `per-event-storage-layout`, D4) — the
-   * write both v2 byte routes share once each has settled WHICH event the bytes belong to. The object lands
-   * at the event's deterministic path, so a re-upload overwrites it; then the record and the union-log
-   * gain commit as one batch, and the event's other members are woken when this byte completed an asset.
+   * write both byte routes share once each has settled WHICH event the bytes belong to. The object lands at
+   * the event's deterministic path, so a re-upload overwrites it; then the record and the union-log gain
+   * commit as one batch, and the event's other members are woken when this byte completed an asset.
    */
   async function storeResource(
     route: string,
@@ -203,15 +202,13 @@ export function v2Handlers(
     // Stored as one write, or as parts that resume after a drop (`resumable-upload.ts`).
     const landing = await storeBody(storeDeps, route, target, req, uploadOf(req));
     if (landing === ALREADY_LANDED) return { completed: 0, woken: [], errors };
-    // NOT best-effort, unlike v1. v1's manifest publish re-creates a missing row on its next cycle, and
-    // that repair is what makes swallowing this failure safe there. v2's manifest writes no resource row
-    // at all, so nothing would repair it: the bytes would be stored, the backend would not know, the
-    // device would be told it succeeded, and the resource would be absent from every union forever. A
-    // visible retry costs one re-upload; the silence costs a photo.
-    // Whether this write would complete an asset — asked BEFORE the record, because afterwards a completion
-    // is indistinguishable from a re-upload of a role that was already stored (see `eventsCompletedBy`). A
-    // read failure here must not fail an upload whose bytes are already stored, so it degrades to "wake
-    // nobody": the recipient's next foreground reconciles regardless.
+    // The record is NOT best-effort. The manifest publish writes no resource row, so nothing would repair a
+    // lost one: the bytes would be stored, the backend would not know, the device would be told it succeeded,
+    // and the resource would be absent from every union forever. A visible retry costs one re-upload; the
+    // silence costs a photo. Whether this write would complete an asset — asked BEFORE the record, because
+    // afterwards a completion is indistinguishable from a re-upload of a role that was already stored (see
+    // `eventsCompletedBy`). A read failure here must not fail an upload whose bytes are already stored, so it
+    // degrades to "wake nobody": the recipient's next foreground reconciles regardless.
     let completed: string[] = [];
     try {
       completed = await eventsCompletedBy(db, { eventId, deviceId, assetId, role });
@@ -246,7 +243,7 @@ export function v2Handlers(
     // publish does not change when the bytes land. A byte that completed nothing wakes nobody.
     // The clock's landing anchor: an event is completed 3 days after its
     // last arrival at the latest. Best-effort like the wake — the bytes are stored and recorded, and a
-    // lost stamp only lets the clock run from an earlier arrival or the range end.
+    // lost stamp only lets the clock run from an earlier arrival, the last join or the open-until date.
     try {
       await stampLanded(db, completed, landedAt);
     } catch (e) {
@@ -264,8 +261,8 @@ export function v2Handlers(
   }
 
   /**
-   * The record a landing commits: a plain upsert for bytes stored without a session, as always; for a
-   * session, the landing of ITS upload — conditional on its claim, with the union-log rows behind it.
+   * The record a landing commits: a plain upsert for bytes stored without a session; for a session, the
+   * landing of ITS upload — conditional on its claim, with the union-log rows behind it.
    */
   function recordStatements(
     target: Target & { landedAt: string },
@@ -297,7 +294,7 @@ export function v2Handlers(
   // Upload one resource's bytes INTO AN EVENT. Identity comes from the PATH — the same path the download
   // redirect answers GET on, which this PUT shares and the token gate still gates (only the redirect's
   // GET/HEAD is exempt) — and the capture name from a REQUIRED query parameter, which never reaches the
-  // storage key. Only a member still IN the event (`sharing`/`settled`) writes into it: a closed event still
+  // storage key. Only a member still IN the event (`sharing`/`settled`) writes into it: an ended event still
   // takes the bytes its members declared, since settling never waits for uploads, while a completed one has
   // no members left.
   return {
@@ -445,8 +442,8 @@ export function v2Handlers(
     },
 
     // JOIN — the only route that creates or reactivates a membership, and the only one that decides
-    // admission (an open event admits any device). In v1 the manifest publish did both, which meant a document describing what a device SHARES
-    // also decided whether it was a member: a departed device rejoined merely by publishing.
+    // admission (an event that is not completed admits any device). The manifest publish does neither, so a
+    // departed device cannot rejoin merely by publishing what it shares.
     async joinEvent(c, { params }) {
       const { eventId } = params;
       const deviceId = ownDevice(c.get("tokenDeviceId"), params.deviceId);
@@ -468,10 +465,9 @@ export function v2Handlers(
       const deviceId = ownDevice(c.get("tokenDeviceId"), params.deviceId);
       const { assets, version, final } = body;
       const event = await gateEvent(db, eventId, "v2 manifest");
-      // A manifest from a NON-MEMBER is refused rather than silently joining — the inverse of v1, where
-      // publishing was enrolling.
-      // A completed event has no members left; its devices are told so, and show the event as over while the member
-      // stays in it — the app never leaves an event on its own.
+      // A manifest from a NON-MEMBER is refused rather than silently joining. A completed event has no
+      // members left; its devices are told so, and show the event as over while the member stays in it — the
+      // app never leaves an event on its own.
       if (event.completedAt) closedRefusal();
       const member = await tryUpstream(
         `v2 manifest: membership read failed for ${eventId}/${deviceId}`,
@@ -484,9 +480,10 @@ export function v2Handlers(
       // photo they cannot fetch while spending an allowance APNs caps at two or three per hour. The case
       // that does earn a wake is a WIDENING: a membership re-admits assets it already uploaded, so the union
       // grows with no byte moving. A read failure degrades to "wake nobody" rather than failing the publish.
-      // The same comparison also yields what this publish REMOVES from the union; both are written into the
-      // union log inside the publish batch (decision record `changes/incremental-union`, D4). A read failure
-      // logs nothing: the members' next full read still finds the asset.
+      // The same comparison also yields what this publish REMOVES from the union. The gains are written into
+      // the union log inside the publish batch (decision record `changes/incremental-union`, D4), the
+      // removals into the delivery record (`withdrawn`). A read failure logs nothing: the members' next full
+      // read still finds the asset.
       let changes: { gained: string[]; removed: string[] } = { gained: [], removed: [] };
       try {
         changes = await publishUnionChanges(
@@ -519,10 +516,9 @@ export function v2Handlers(
       }
       // AFTER THE COMMIT, never inside it: a recipient woken before the write is visible would read the
       // union and find the very state the notification announced to be missing. Best-effort — the response
-      // is the transaction's outcome and is never changed by a push that failed, the same split the byte
-      // route already draws for its database write. Only a publish that WON wakes anyone: a refused one
-      // changed nothing the union serves. There is no close wake any more: events no
-      // longer close, and a member that finished sharing wakes nobody.
+      // is the transaction's outcome and is never changed by a push that failed. Only a publish that WON
+      // wakes anyone: a refused one changed nothing the union serves. A member that finished sharing wakes
+      // nobody.
       if (won && addsFetchable) {
         recordNotify(c.var.log, await notifyMembers(deps, eventId, deviceId));
       }

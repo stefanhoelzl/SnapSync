@@ -1,4 +1,4 @@
-// The version prefix split and the marketing-version comparison (capabilities `docs/deployment.md`,
+// The version prefix split and the marketing-version comparison (`docs/deployment.md`; capability
 // `app-update-required`). Both are pure, so they are tested here directly; the GATE that uses them is tested
 // over HTTP in `v2.test.ts`.
 

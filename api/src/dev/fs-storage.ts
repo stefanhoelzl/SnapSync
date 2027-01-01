@@ -1,11 +1,11 @@
 // DEV-ONLY. A filesystem stand-in for bunny's native Storage API (capability-free dev infrastructure —
 // non-gating, no spec, same posture as `:test:harness-driver`).
 //
-// WHY THIS EXISTS. `api/` has one deploy target and one storage zone, and `src/config.ts` names that zone
-// as a source constant — so a plain local `deno run src/main.ts` writes into `snap-sync-dev`, the zone that
-// holds real TestFlight/App-Store users' photos. `AGENTS.md` is explicit that there is deliberately no
-// whole-zone reset tool for exactly that reason. The consequence was that a backend change could only be
-// exercised by unit tests whose bunny responses we wrote ourselves, and then deployed.
+// WHY THIS EXISTS. `api/` has one deploy target and one storage zone, and the `prod` deployment names that
+// zone — so a local `deno run src/main.ts` resolved from it writes into `snap-sync-dev`, the zone that holds
+// real TestFlight/App-Store users' photos. `AGENTS.md` is explicit that there is deliberately no whole-zone
+// reset tool for exactly that reason. Without this shim a backend change could only be exercised by unit
+// tests whose bunny responses we wrote ourselves.
 //
 // WHY A FETCH SHIM AND NOT A STORAGE PORT. `createApp({ config, fetch })` already takes its upstream fetch
 // as a dependency and every storage call in `storage.ts` goes through it — it is the seam every test in
@@ -20,8 +20,8 @@
 // proves internal consistency, so a failure in the local loop means YOUR change broke rather than the rig.
 // It does NOT prove either matches bunny; nothing in this repo ever has. Deploy still decides.
 //
-// LAYOUT. Storage keys map 1:1 onto directories and files, so `ls`/`find` on the store is the verification
-// oracle a bunny dashboard used to be:
+// LAYOUT. Storage keys map 1:1 onto directories and files, so `ls`/`find` on the store shows what a bunny
+// dashboard would:
 //
 //   <root>/objects/<key>   the bytes         (e.g. objects/files/<eventId>/<sha256>)
 //   <root>/types/<key>     its Content-Type  (a separate tree, so a LIST never observes it)
@@ -57,9 +57,8 @@ export function fsFetch(config: Config, root: string): FetchLike {
       // Loud on purpose. A silent pass-through here would reach the real bunny zone.
       throw new Error(`fs-storage: refusing an upstream call outside ${urlPrefix}: ${url}`);
     }
-    // `pathname` preserves percent-encoding, and the stored object name IS the encoded form (the upload
-    // route builds the key with `encodeURIComponent`, and `decodeObjectName` decodes it back on listing).
-    // So the raw segment is exactly the on-disk name, and the round trip stays byte-exact.
+    // `pathname` preserves percent-encoding, so the raw segment is exactly the on-disk name, and the round
+    // trip stays byte-exact.
     const key = new URL(url).pathname.slice(zonePrefix.length);
     const method = (init.method ?? "GET").toUpperCase();
 
@@ -83,8 +82,8 @@ async function putObject(
 ): Promise<Response> {
   const path = safeJoin(objectsRoot, key);
   await Deno.mkdir(dirname(path), { recursive: true });
-  // `body` may be a ReadableStream (the byte-upload route streams the request through untouched), a
-  // string (JSON markers/manifests), or bytes (the site deploy). `Response` normalizes all three.
+  // `body` may be a ReadableStream (the byte-upload route streams the request through untouched), or bytes (a
+  // stored tail, the site deploy). `Response` normalizes all three.
   const bytes = new Uint8Array(await new Response(init.body ?? null).arrayBuffer());
   await Deno.writeFile(path, bytes);
 
@@ -159,8 +158,7 @@ async function listDirectory(objectsRoot: string, key: string): Promise<Response
         ObjectName: entry.name,
         Length: entry.isDirectory ? 0 : stat.size,
         IsDirectory: entry.isDirectory,
-        // Load-bearing, not decoration: `LastChanged` is the sweep's upload-time floor, which parses
-        // it with `Date.parse`, so an ISO instant is the right shape.
+        // An ISO instant, as bunny sends one. Nothing reads it.
         LastChanged: (stat.mtime ?? new Date(0)).toISOString(),
       });
     }

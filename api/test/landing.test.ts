@@ -6,8 +6,8 @@ import { readConfig } from "../src/config.ts";
 // The landing page (capability `web-site`, built by the `site/` Astro module) is served by PROXYING
 // the storage `site/` prefix (capability `web-site`). These tests exercise the PROXY mechanics — routing,
 // streaming, cache policy, and the faithful 404/502 outcome — against an injected fake storage, so they
-// stay offline (no network). The page's CONTENT (Privacy/Terms, screenshots, self-containment) is now the
-// `site/` build's concern and is checked there, not in the api.
+// stay offline (no network). The page's CONTENT (Privacy/Terms, screenshots, self-containment) is the `site/`
+// build's concern and is checked there, not in the api.
 //
 // The gate interaction (`/` and `/_astro/*` served without a token) lives in attest.test.ts, next to the
 // gate itself.

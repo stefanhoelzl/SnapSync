@@ -2,14 +2,11 @@
 // in the same artifact as the code that reads it. Only genuine SECRETS come from the Edge Script
 // environment, and the deployment names the variable — never the value.
 //
-// WHY NOT SOURCE CONSTANTS. Until this change the non-secret values were constants in this file. That
-// bought the right property — config and code ship as ONE artifact, so drift is impossible rather than
-// detected — but it bought it by making the values un-portable, and it only ever covered the backend. The
-// device-facing domain lived in NINE places across four toolchains, six of them pinned by nothing;
-// `TEAM_ID`/`BUNDLE_ID` were written twice in two languages with nothing checking they agreed, while
-// composing the App Attest `rpIdHash` and the AASA `appIDs`. Resolving a declared deployment at build time
-// keeps the one-artifact property exactly and adds portability: a different account is a different
-// deployment file, not an edit to this one.
+// WHY NOT SOURCE CONSTANTS. Constants ship config and code as ONE artifact, so drift is impossible rather
+// than detected — but they make the values un-portable, and they cover only the backend, while four
+// toolchains need the same values: each would hold its own copy of the domain or the team id, with nothing
+// checking they agree. Resolving a declared deployment at build time keeps the one-artifact property exactly
+// and adds portability: a different account is a different deployment file, not an edit to this one.
 //
 // WHY NOT THE ENVIRONMENT. bunny issues no scoped API key: writing an Edge Script's variables requires the
 // full-access ACCOUNT key, which also owns the storage zone holding every user's photos and our DNS zone.
@@ -22,9 +19,8 @@
 // Do NOT "fix" this by giving CI the account API key. That trades a config bug for a blast radius over
 // every user's photos and our DNS. See docs/deployment.md.
 //
-// The per-value rationale that used to live here now lives in the resolver's KEY INVENTORY
-// (`scripts/resolve-deployment.py`), because these values are read by four toolchains and a comment in
-// this file is invisible to the other three.
+// The per-value rationale lives in the resolver's KEY INVENTORY (`scripts/resolve-deployment.py`), because
+// these values are read by four toolchains and a comment in this file is invisible to the other three.
 
 import {
   type BunnyDeployment,
@@ -120,7 +116,7 @@ export type Config = {
    * host are generated from, so agreement is constructed rather than asserted.
    */
   linkDomain: string;
-  /** Where `GET /join` redirects someone who opened an event link without the app. */
+  /** The app's App Store page. The site links it; no route reads it. */
   appStoreUrl: string;
   /** Largest permitted `endsAt - startsAt`, in seconds; also the absent-`endsAt` fallback. */
   eventWindowMaxSeconds: number;
@@ -132,8 +128,8 @@ export type Config = {
    */
   eventStorageMaxSeconds: number;
   /**
-   * Whether this bundle serves a MAINTENANCE WINDOW: every route under `/api/` answers `503` while the
-   * root routes keep serving (`docs/deployment.md`).
+   * Whether this bundle serves a MAINTENANCE WINDOW: every route under `/api/` and `/web/` answers `503`
+   * while the other root routes keep serving (`docs/deployment.md`).
    *
    * Deployment-resolved and therefore BAKED, like every other non-secret — and here that is forced
    * rather than merely consistent. CI holds only the script-scoped deploy key and cannot write the Edge
@@ -164,15 +160,15 @@ export type Config = {
  * correctly by v2 at all. Refusing it with a `426` naming this minimum is the honest answer: the remedy
  * is "install a newer build", which is exactly what the refusal says.
  *
- * ⚠️ **Raising it now disables shipped installs.** 0.4 is the first App Store build and speaks v2, so a
- * bump refuses every installed 0.4 at once, sending it to the update notice. That is the ONE sanctioned
- * way to break v2's wire (the other is a `/api/v3`): v2 is frozen for compatible changes only
+ * ⚠️ **Raising it disables shipped installs.** 0.4 is the first App Store build and speaks v2, so a bump
+ * refuses every installed 0.4 at once, sending it to the update notice. That is the ONE sanctioned way to
+ * break v2's wire (the other is a `/api/v3`): v2 is frozen for compatible changes only
  * (`docs/architecture.md`). Builds below 0.4 spoke v1, which is no longer served.
  *
  * ⚠️ **It must stay at or below `MARKETING_VERSION` in `iosApp/Configuration/Config.xcconfig`.** That
  * floor is what every DEV and SIDELOAD build carries — such builds have no release tag to compute a
  * version from — so a minimum above it locks the developer out of their own backend, on a screen telling
- * them to visit the App Store. The two moved together, and the api suite (`min-app-version-floor.test.ts`)
+ * them to visit the App Store. The two move together, and the api suite (`min-app-version-floor.test.ts`)
  * asserts the relation rather than trusting it.
  */
 export const MIN_APP_VERSION = "0.4";
@@ -241,8 +237,8 @@ function publicFields(
     zone: storage.zone,
     host: storage.host,
     s3Region: storage.s3Region,
-    // DERIVED, never restated: `s3Region` and an `s3Host` constant previously stated one fact twice and
-    // could disagree — a wrong S3 host mints presigned URLs that 403 at download while all else looks fine.
+    // DERIVED, never restated: an `s3Host` beside `s3Region` would state one fact twice and could disagree —
+    // a wrong S3 host mints presigned URLs that 403 at download while all else looks fine.
     s3Host: `${storage.s3Region}-s3.storage.bunnycdn.com`,
     // Not a deployment fact: every bunny deployment presigns over TLS. Only the filesystem dev rig
     // overrides it, and it does so by building its own Config (`src/dev/config.ts`).
@@ -378,11 +374,11 @@ export function readConfig(env: Record<string, string | undefined>): Config {
 
 /**
  * Build a Config for the nightly sweep, which runs OUTSIDE the Edge
- * Script and holds exactly ONE secret — the storage `AccessKey`, to read and delete storage.
+ * Script and holds three secrets: the storage `AccessKey`, to read and delete storage, and the database URL
+ * and token.
  *
- * The sweep makes NO request to the Edge Script, so it needs no credential authorizing one: it no longer
- * announces a deletion (the announcement could not say what it meant, and arrived after the deletes it
- * described). The edge-only secrets it never uses are left blank. Throws naming any missing/blank secret.
+ * The sweep makes NO request to the Edge Script, so it needs no credential authorizing one. The edge-only
+ * secrets it never uses are left blank. Throws naming any missing/blank secret.
  */
 export function readSweepConfig(env: Record<string, string | undefined>): Config {
   const d = deployed();

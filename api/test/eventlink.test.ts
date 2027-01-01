@@ -26,8 +26,8 @@ const noFetch: FetchLike = () => {
 const DB = await emptyStore();
 const app = () => createApp({ config: CONFIG, db: DB, fetch: noFetch });
 
-// `/join` is now built by `site/` and PROXIED from the constant `site/join/index.html` object; this app
-// injects a fake storage that serves it (capability `web-site`).
+// `/join` is built by `site/` and PROXIED from the constant `site/join/index.html` object; this app injects a
+// fake storage that serves it (capability `web-site`).
 const JOIN_HTML = "<!doctype html><title>SnapSync — event photos</title><body>join</body>";
 const siteApp = () => {
   const fetch: FetchLike = (url) =>
@@ -113,8 +113,8 @@ Deno.test("event-link: the backend has exactly one source for the link domain", 
   // Deliberately NOT `assertEquals(CONFIG.linkDomain, "<the real host>")`: that would test
   // CONFIGURATION rather than behaviour, and turn this suite red on any deployment change. What
   // matters here is that the domain comes from the resolved deployment and is a usable host. That the
-  // app's entitlement and LINK_ORIGIN agree with it is now CONSTRUCTED (both are generated from the
-  // same deployment) and staleness-checked in :test:architecture.
+  // app's entitlement and LINK_ORIGIN agree with it is CONSTRUCTED (both are generated from the same
+  // deployment) and staleness-checked in :test:architecture.
   assertEquals(CONFIG.linkDomain, DEPLOYMENT.domain);
   assert(CONFIG.linkDomain.length > 0 && !CONFIG.linkDomain.includes("/"));
 });

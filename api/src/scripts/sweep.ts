@@ -17,31 +17,27 @@
 //     GUARANTEE): one `DELETE`, the cascade takes
 //     memberships, assets and resources. COMPLETE, only for an event someone joined, once it is FINISHED
 //     (past its open-until date, every member still in it has shared and received everything), EMPTY
-//     (nobody still present; dependable now that devices retry a leave until it lands) or past the CLOCK
-//     (`max(openUntil, lastJoinedAt, lastLandedAt) + 3 days`): memberships, assets and resources go, the
-//     row stays until DROP so a device still joined is told "completed". No notification is sent — see the
-//     delete site for why.
+//     (nobody still present; dependable because devices retry a leave until it lands) or past the CLOCK
+//     (`max(openUntil, lastJoinedAt, lastLandedAt) + 3 days`): memberships, assets and resources go, the row
+//     stays until DROP so a device still joined is told "completed". No notification is sent — see the delete
+//     site for why.
 //
 //     ⚠️ THE DECISION RUNS INSIDE AN INTERACTIVE TRANSACTION, which executes against the PRIMARY. The
 //     emptiness rule is the exposed one: a stale replica that had not yet observed a REJOIN would see a
 //     fully-departed event and complete a live one. The deadline rule reads immutable columns and is
 //     stale-safe by contrast. Read-your-writes held in every trial measured, but from a workstation
-//     against a test database — NOT from the edge (`PROBE-FINDINGS.md` §4.2) — and `config.ts` already
-//     records the matching hazard for storage: "a stale replica read is the one failure mode that would
-//     delete live data".
+//     against a test database — NOT from the edge (`PROBE-FINDINGS.md` §4.2).
 //
 //   BYTE phase — an event's bytes are one folder, `files/<eventId>/` (change `per-event-storage-layout`).
 //     Every such folder whose event no longer LIVES (dropped, completed) is deleted with ONE recursive
-//     DELETE. Each run deletes every one it finds, so a crash, or a byte that landed after its event
-//     closed, is healed by the next. Then the device rows: a device in NO surviving event, whose last token
-//     has expired, loses its record and its attestation.
+//     DELETE. Each run deletes every one it finds, so a crash, or a byte that landed after its event was
+//     completed, is healed by the next. Then the device rows: a device in NO surviving event, whose last
+//     token has expired, loses its record and its attestation.
 //
-// ⚠️ THERE IS NO LONGER A REFUSAL TO SWEEP AN EMPTY STORE. A guard used to throw when the database held
-// no rows at all while storage held device partitions — the signature of a store whose cutover backfill
-// had not run, and of one this sweep would then read as "nothing is referenced" and empty entirely. It was
-// removed deliberately (`changes/archive/2026-08-25-record-uploads-in-database` D9): it covered only the
-// empty-store case and never the wrong-but-populated-store one. Nothing now stands between a store that
-// does not describe this zone and the deletion of every event folder in it.
+// ⚠️ THERE IS NO REFUSAL TO SWEEP AN EMPTY STORE, deliberately
+// (`changes/archive/2026-08-25-record-uploads-in-database` D9): a guard would cover only the empty-store case
+// and never the wrong-but-populated-store one. Nothing stands between a store that does not describe this
+// zone and the deletion of every event folder in it.
 //
 // The sweep touches `files/<eventId>/` folders and nothing else in the zone. `site/` is the landing page's.
 
@@ -130,7 +126,7 @@ export type SweepDeps = {
  * Abort every open multipart upload (the resumable byte route's, `s3.ts`) of an event that no longer lives —
  * BEFORE its folder goes, because the folder's recursive delete leaves an open upload behind and completing it
  * afterwards would put its object back (measured). Listed from the zone rather than per folder: an upload that
- * never stored a whole file has no folder entry to find it by. A failure is counted and the run continues.
+ * never stored a whole file has no folder entry to find it by. A failure is logged and the run continues.
  */
 async function abortOpenUploads(
   { fetch: f, config, dryRun, log = console.log }: SweepDeps,
@@ -213,8 +209,9 @@ export async function runSweep(deps: SweepDeps): Promise<SweepOutcome> {
   // An event's bytes are ONE folder, `files/<eventId>/` (change `per-event-storage-layout`, D7). Its rows
   // went with its memberships — the phase above deleted them, row before byte — so what is left is the
   // folder of every event that no longer lives: dropped, completed, or completed by this run. That also
-  // takes a byte that landed after its event closed (a PUT that passed the membership check just before)
-  // and a folder a crashed run left: each run deletes every such folder it finds, so the step self-heals.
+  // takes a byte that landed after its event was completed (a PUT that passed the membership check just
+  // before) and a folder a crashed run left: each run deletes every such folder it finds, so the step
+  // self-heals.
   //
   // LIST FIRST, THEN READ THE LIVE SET ON THE PRIMARY. A listed folder had its event row committed before
   // its first byte (a write needs a membership), so the later primary read sees it; the reverse order could
@@ -242,13 +239,9 @@ export async function runSweep(deps: SweepDeps): Promise<SweepOutcome> {
   }
 
   // Device rows: a device's whole global record, attestation included. Collected iff it holds no
-  // membership in any surviving event AND no token minted for it can still verify — see the header for
-  // why the second clause is forcing. A returning device re-attests on demand and re-registers its push
-  // token on its next launch.
-  //
-  // ONE PREDICATE, NOT A ROSTER WALK. The device roster this used to iterate existed to find devices whose
-  // attestation OBJECT needed collecting even though they held no row; the object is a column now, so
-  // there is nothing left for a roster to find.
+  // membership in any surviving event AND no token minted for it can still verify — see `collectableDevices`
+  // (`db.ts`) for why the second clause is forcing. A returning device re-attests on demand and re-registers
+  // its push token on its next launch.
   for (const deviceId of await collectableDevices(db, new Date(now()).toISOString(), staleIds)) {
     try {
       if (dryRun) {

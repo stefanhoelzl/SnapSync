@@ -46,7 +46,8 @@ function serviceAccount(raw: string): ServiceAccount | null {
  */
 export function fcmBody(token: string, eventId: string, seq?: number): string {
   // A wake for a photo names the union position it announces (decision record `changes/incremental-union`,
-  // D6). FCM data values are strings, so it rides as one; the close wake carries none.
+  // D6). FCM data values are strings, so it rides as one; a wake whose position could not be read carries
+  // none.
   const data = seq === undefined ? { eventId } : { eventId, seq: String(seq) };
   return JSON.stringify({
     message: { token, data, android: { priority: "HIGH", collapse_key: eventId } },

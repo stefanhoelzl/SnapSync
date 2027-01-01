@@ -29,10 +29,8 @@ import { decodeBase64Url, encodeBase64 } from "@std/encoding";
 import type { Config } from "./config.ts";
 
 /**
- * Which App Attest environment attested a device — recorded alongside the attested key (capability
- * `database`). Defined HERE, with the verifier that produces it, because it is the verifier's own output:
- * `storage.ts` used to host it only so that module could stay free of this one's `@peculiar/x509` graph,
- * and with the record no longer an object there is nothing left in storage to keep free of it.
+ * Which App Attest environment attested a device — recorded alongside the attested key. Defined HERE, with
+ * the verifier that produces it, because it is the verifier's own output.
  */
 export type AttestEnvironment = "production" | "development";
 
@@ -46,9 +44,8 @@ const CHALLENGE_TTL_SECONDS = 300;
  * The `aaguid` in `authData` names the attestation environment.
  *
  * BOTH are accepted, deliberately: a sideloaded dev build attests against Apple's DEVELOPMENT
- * environment, and rejecting it would leave the on-device dev loop unable to upload at all — there is no
- * local upload rig. It is safe because the attestation still binds OUR app id, so only a build signed by
- * our team can produce one.
+ * environment, and rejecting it would leave the on-device dev loop unable to upload at all. It is safe
+ * because the attestation still binds OUR app id, so only a build signed by our team can produce one.
  */
 const AAGUID: Record<AttestEnvironment, Uint8Array> = {
   development: new TextEncoder().encode("appattestdevelop"),
@@ -75,8 +72,8 @@ const toArrayBuffer = (b: Uint8Array): ArrayBuffer =>
   b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 
 /**
- * Constant-time-ish equality. Length is not secret here; the bytes are. The one byte-compare primitive on
- * the backend — `app.ts`'s bearer-secret compare delegates to it over UTF-8 bytes.
+ * Constant-time-ish equality. Length is not secret here; the bytes are. The one byte-compare primitive on the
+ * backend.
  */
 export function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
@@ -171,8 +168,8 @@ export async function mintToken(config: Config, deviceId: string, nowMs: number)
  * Verify a token and return the device id it was minted for, or `null`.
  *
  * This proves the token is OURS and UNEXPIRED, and names the device it was minted for. The token gate
- * keeps that id so every route naming a device refuses any other (`actsFor` in `app.ts`). What it does
- * NOT prove is that the minting was the device's rightful owner: `/attest/token` mints for whichever id
+ * keeps that id so every route naming a device refuses any other (`actsFor` in `routes/support.ts`). What it
+ * does NOT prove is that the minting was the device's rightful owner: `/attest/token` mints for whichever id
  * its body names, so a genuine install can still attest AS a known id (`docs/architecture.md`).
  */
 export async function verifyToken(
@@ -338,9 +335,8 @@ export async function verifyAttestation(
  * Verify an App Attest assertion against a device's previously-attested public key. THROWS on failure.
  *
  * Deliberately NO counter check. Apple's assertion carries a monotonic counter, and the textbook flow
- * persists it — but maintaining it means a read-modify-write per assertion, which a last-write-wins object
- * store cannot do atomically. It buys nothing here anyway: replaying an assertion merely re-mints the same
- * device's token, granting the replayer nothing it did not already hold.
+ * persists it — but maintaining it means one more write per assertion, and it buys nothing here: replaying an
+ * assertion merely re-mints the same device's token, granting the replayer nothing it did not already hold.
  */
 export async function verifyAssertion(opts: {
   assertion: Uint8Array;

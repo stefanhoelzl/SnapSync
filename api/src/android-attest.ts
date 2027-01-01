@@ -270,7 +270,7 @@ function unpinnedRoot(root: x509.X509Certificate): Error {
   );
 }
 
-/** The pinned root `candidate` is, by public key — or `undefined`. */
+/** Whether `candidate` is one of `roots`, by public key. */
 function pinned(candidate: x509.X509Certificate, roots: x509.X509Certificate[]): boolean {
   const key = new Uint8Array(candidate.publicKey.rawData);
   return roots.some((r) => bytesEqual(new Uint8Array(r.publicKey.rawData), key));

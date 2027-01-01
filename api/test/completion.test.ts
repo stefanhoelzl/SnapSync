@@ -1,9 +1,9 @@
 // Event completion (capability `event-lifetime`; decision records `changes/early-event-completion`,
 // `changes/back-dated-events`): a device declares its manifest FINAL after the range has ended, which makes its
-// membership `settled`; NOTHING closes any more — no publish or leave stamps a close or wakes anyone for one, and
-// the event read derives the `closedAt` builds that predate open-until dates still wait for; a leave records `done`
-// or `left`; a COMPLETED event (the sweep's verdict) keeps its row and answers "completed". The sweep's
-// own rules are in `scripts/sweep.test.ts`.
+// membership `settled`; NOTHING closes — no publish or leave stamps a close or wakes anyone for one, and the
+// event read derives the `closedAt` builds that predate open-until dates still wait for; a leave records
+// `done` or `left`; a COMPLETED event (the sweep's verdict) keeps its row and answers "completed". The
+// sweep's own rules are in `scripts/sweep.test.ts`.
 import { assert, assertEquals } from "@std/assert";
 import {
   apnsConfig,

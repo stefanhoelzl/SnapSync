@@ -25,8 +25,8 @@ const APNS_HOSTS: Record<string, string> = {
 // `eventId` sibling of `aps` naming the event this push concerns (delivered to the app as
 // `userInfo["eventId"]`), so a receiving device knows which event
 // to reconcile. A wake for a photo also names the union position it announces, as a top-level `seq`
-// (decision record `changes/incremental-union`, D6), so a device already past it reads nothing; the
-// close wake carries none, and the body is then exactly what it always was.
+// (decision record `changes/incremental-union`, D6), so a device already past it reads nothing; a wake whose
+// position could not be read carries none.
 function silentBody(eventId: string, seq?: number): string {
   return JSON.stringify({
     aps: { "content-available": 1 },

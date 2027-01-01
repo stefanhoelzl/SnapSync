@@ -21,8 +21,7 @@ import { NO_CACHE, type RouteDeps, tryUpstream, upstream502 } from "./support.ts
 // client read a renewal's expired challenge as a revoked token. Decision record: harden-seam-bug-classes.
 //
 // The MINT BODY carries a typed `proof` whose `format` names its verifier, which is how an Android key
-// attestation reaches its own (`attest-proofs.ts`). (v1's flat App Attest body and its `401` went with v1,
-// `changes/separate-event-page-from-device-api`.)
+// attestation reaches its own (`attest-proofs.ts`).
 //
 // The bodies arrive validated against `openapi.yaml` (`MintRequest`, `RenewRequest`); a malformed one never reaches
 // these handlers — it is answered `400 invalid body` by the generated routes.

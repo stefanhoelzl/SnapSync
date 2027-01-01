@@ -11,8 +11,8 @@ const OTHER = "6c560f7511223344556677889900aabbccddeeff";
 const ok = (body: string, status = 200) => new Response(body, { status });
 // A healthy answer carries the WINDOW STATE beside the bundle id. It has to: a migrating deploy publishes
 // the same commit twice — the maintenance bundle, then the ordinary one — so the sha alone cannot say
-// which of the two is answering. (An unreachable dependency is no longer described here; the health route
-// answers a non-success status for it, which lands in `server-error`.)
+// which of the two is answering. (An unreachable dependency is not described here; the health route answers a
+// non-success status for it, which lands in `server-error`.)
 const health = (sha: string, maintenance = false) =>
   ok(JSON.stringify(maintenance ? { sha, maintenance } : { sha }));
 
@@ -67,9 +67,8 @@ Deno.test("classify: `dev` on the wire is STALE when we asked for a commit", () 
   // The bundle answering is not ours — it is a previous deployment that predates stamping, still being
   // served while ours propagates. Time fixes that, so it must be retryable.
   //
-  // This test previously asserted the OPPOSITE, which is why the conflation survived review: the probe
-  // failed at attempt one on a deploy that was live and healthy a minute later (2026-08-25, run
-  // 32901373285).
+  // Treating it as terminal failed the probe at attempt one on a deploy that was live and healthy a minute
+  // later (2026-08-25, run 32901373285).
   assertEquals(classify(200, JSON.stringify({ sha: UNSTAMPED }), SHA, false), "stale-sha");
 });
 
@@ -139,8 +138,8 @@ Deno.test("classify: a PRESENT but non-boolean window field is unparseable", () 
 });
 
 Deno.test("classify: an unreachable dependency reaches the probe as server-error", () => {
-  // The health route answers a bare non-success when its store or its zone is unreachable — it no longer
-  // describes the cause in a 200 body, so `store-unreachable` and `foreign-keys-off` have no cells.
+  // The health route answers a bare non-success when its store or its zone is unreachable — it never
+  // describes the cause in a 200 body.
   assertEquals(classify(503, "", SHA, false), "server-error");
 });
 

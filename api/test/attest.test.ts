@@ -77,7 +77,7 @@ function recorder(objects: Record<string, string> = {}) {
 
 /**
  * The app RAW, every request declaring a current app version — the version gate answers before this one, so a
- * request without it would test that gate instead (`app-version.test.ts` does).
+ * request without it would test that gate instead (`v2.test.ts` does).
  */
 const app = (objects: Record<string, string> = {}, db: Db = DB) => {
   const { calls, fetchImpl } = recorder(objects);
@@ -201,9 +201,9 @@ Deno.test("challenge: ours is valid inside its window, invalid outside it, and f
 
 // ── The gate ──────────────────────────────────────────────────────────────────────────────────────
 
-// The GATED routes. `GET /events/<id>` and `GET /events/<id>/files` are NOT here: they were moved off the
-// gate (capability `event-site`) so the no-app download page can read them un-attested — see the
-// "served without a token" tests below. Every WRITE, and the per-device raw listing, stays gated.
+// The GATED routes. `GET /events/<id>` and `GET /events/<id>/files` are NOT here: app builds before 0.5 read
+// them with no token (`PENDING_CLEANUPS.md`, "Anonymous event reads") — see the "served without a token"
+// tests below. Every WRITE, and the per-device raw listing, stays gated.
 const GATED: [string, RequestInit][] = [
   ["/api/v2/events", { method: "POST", body: JSON.stringify({ name: "x" }) }],
   // The rename (capability `manage-membership`) lands on the SAME path shape as the ungated marker read, so
@@ -268,9 +268,9 @@ Deno.test("gate: an expired token is refused like no token at all", async () => 
 });
 
 Deno.test("gate: the event marker and union reads are served WITHOUT a token", async () => {
-  // Capability `event-site`: these two reads are authorized by eventId-possession alone, so the
-  // no-app download page (a browser with no attestation) can fetch them. A missing event is a 404, not a
-  // 401 — existence-probing by a tokenless caller is the accepted, eyes-open consequence of opening them.
+  // These two reads are authorized by eventId-possession alone, so app builds that send no token can fetch
+  // them. A missing event is a 404, not a 401 — existence-probing by a tokenless caller is the accepted,
+  // eyes-open consequence of opening them.
   const { app: a } = app(); // no marker → the event does not exist
   assertEquals((await a.request(`/api/v2/events/${E}`)).status, 404); // NOT 401
   assertEquals((await a.request(`/api/v2/events/${E}/files`)).status, 404); // NOT 401
@@ -364,12 +364,10 @@ Deno.test("gate: opening the reads opens no WRITE — mutating /events/<id>/… 
   assertEquals((await a.request(`/api/v2/files/devices/${D}`)).status, 401);
 });
 
-// ── The retired notify admin key (capabilities `event-notify-endpoint`, `docs/deployment.md`) ─────────
+// ── No admin key ─────────
 //
-// A valid device token is now the ONLY credential this backend accepts. The former ADMIN_NOTIFY_KEY
-// existed solely so the out-of-edge sweep could announce an expiring event before deleting it; that
-// announcement is gone (capability `event-lifetime`), so the credential was retired rather than left
-// standing as an authorization path with no caller. These pin that it authorizes NOTHING.
+// A valid device token is the ONLY credential this backend accepts. These pin that an admin key authorizes
+// NOTHING.
 
 Deno.test("gate: the retired admin key authorizes nothing", async () => {
   const { calls, app: a } = app();
@@ -507,7 +505,7 @@ Deno.test("gate: web/link paths are NOT served under /api/v2 (they stay at the r
   const { app: a } = app();
   // Each is served at the ROOT (covered above) but must not resolve under the API prefix. The gate
   // normalizes `/api/v2/join` → `/join` and admits it (ungated), but no route is mounted there → 404 —
-  // never the root's 200/302.
+  // never the root's 200.
   assertEquals((await a.request("/api/v2/")).status, 404);
   assertEquals((await a.request("/api/v2/join")).status, 404);
   assertEquals((await a.request("/api/v2/.well-known/apple-app-site-association")).status, 404);
@@ -621,7 +619,7 @@ Deno.test("attest: a rejected attestation mints no token and stores no key", asy
 });
 
 Deno.test("renew: a device that never attested must attest, not renew", async () => {
-  const { app: a, lines } = app(); // no devices/<id>.attest.json
+  const { app: a, lines } = app(); // no attestation row
   const res = await a.request("/api/v2/attest/renew", {
     method: "POST",
     body: JSON.stringify({
@@ -668,13 +666,13 @@ Deno.test("config: a device with no attestation on file is refused, and nothing 
   db.close();
 });
 
-// ── Leave is rename-only (capability `event-leave-endpoint`) ─────────────────────────────────────────
+// ── Leave keeps the device's row ─────────────────────────────────────────
 
 Deno.test("leave: the departing device's record + attestation are RETAINED (no leave-time GC)", async () => {
   // Leaving is non-destructive: it marks the membership `left` and returns 200, touching neither the
-  // device's push registration nor its attestation — one row now holds both. A fully-orphaned device is collected only by the nightly sweep
-  // (capability `event-lifetime`), never by leave — which is what lets a device rejoin, or join a
-  // different event, without re-attesting.
+  // device's push registration nor its attestation — one row holds both. A fully-orphaned device is collected
+  // only by the nightly sweep (capability `event-lifetime`), never by leave — which is what lets a device
+  // rejoin, or join a different event, without re-attesting.
   const db = await emptyStore();
   const E2 = "7a3f9c21-0000-4000-8000-0000000000ee";
   await insertEvent(db, {
@@ -710,7 +708,7 @@ Deno.test("leave: the departing device's record + attestation are RETAINED (no l
     (await db.execute(`SELECT state FROM memberships WHERE device_id = ?`, [D])).rows,
     [{ state: "left" }],
   );
-  // The record survives — attestation and all, since they are one row now …
+  // The record survives — attestation and all, since they are one row …
   assertEquals(
     (await db.execute(`SELECT attest_key FROM devices WHERE device_id = ?`, [D])).rows,
     [{ attest_key: "BASE64KEY" }],

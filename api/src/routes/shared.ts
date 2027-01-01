@@ -1,5 +1,5 @@
-// The SHARED device API: routes whose contract is identical under every version, mounted into each
-// version's router, so there is one implementation and no possibility of the two drifting apart.
+// The SHARED device API: routes whose contract any version would serve alike, kept apart from `v2.ts` so a
+// further version mounts the same implementation.
 
 import { verifyToken } from "../attest.ts";
 import { CAPACITY_PLACEHOLDER } from "../config.ts";
@@ -51,9 +51,9 @@ type UnionResource = {
 };
 
 /**
- * Why a client read the union, as it says in `SnapSync-Trigger`, for the union log.
- * A value outside this list is recorded as unknown, never
- * refused: a future client must not lose its reads to a vocabulary this backend has not learnt yet.
+ * Why a client read the union, as it says in `SnapSync-Trigger`, for the request log. A value outside this
+ * list is recorded as unknown, never refused: a future client must not lose its reads to a vocabulary this
+ * backend has not learnt yet.
  */
 const UNION_TRIGGERS = [
   "push",
@@ -174,13 +174,12 @@ export function sharedHandlers(
     // Event metadata / existence (`docs/architecture.md`). Returns the event — always carrying
     // `startsAt`, `endsAt`, the `capacity` placeholder, and the derived `deletesAt`, because those are `NOT NULL` columns
     // — or 404 when the event was never created or the sweep deleted it; a read failure → 502. This is the
-    // canonical existence check the device-manifest write gate relies on. There is no third answer: the
-    // INCOMPLETE case the object era had to carry is unstateable now (see `gateEvent`).
+    // canonical existence check the device-manifest write gate relies on. There is no third answer (see
+    // `gateEvent`).
     //
     // An event past its WINDOW (`endsAt`) serves normally — the window closes nothing. An event past its
     // derived `deletesAt` ALSO serves normally until the nightly sweep removes it: no route deletes on
-    // touch. The 404 a client acts on is therefore always a real deletion, which is what makes it safe as
-    // one of the two witnesses the client's self-leave requires.
+    // touch. The 404 a client acts on is therefore always a real deletion.
     //
     // A bearer token is OPTIONAL, as on the union: present, it must verify (`401` otherwise, so the app re-attests);
     // absent, the read is served as before. The app sends one on every read of an event; builds that predate it
@@ -206,27 +205,24 @@ export function sharedHandlers(
     },
 
     // Change an event — today, rename it. The ONLY route that writes an existing
-    // event row, and it writes exactly ONE column. `name` is the single exception to the row's write-once rule
-    // because it touches neither threat that rule names: a name cannot
-    // retroactively widen a joiner's capture scope and cannot extend an event's limits. It is cosmetic to
-    // the upload gate, cosmetic to the extension, and load-bearing for display alone.
+    // event row, and it writes the name alone (`name`, or `sealed_meta` on an encrypted event). The name is
+    // the single exception to the row's write-once rule because it touches neither threat that rule names: a
+    // name cannot retroactively widen a joiner's capture scope and cannot extend an event's limits. It is
+    // cosmetic to the upload gate, cosmetic to the extension, and load-bearing for display alone.
     //
     // GATED by the device token like `POST /events`, and BEYOND that gate there is no ownership check —
     // there is no owner field, and possession of the event id already authorizes uploading into the event
     // and listing every photo in it, so a rename is strictly weaker than what a holder already has.
     //
-    // ⚠️ Every other field is written back VERBATIM — never restamped, never recomputed. That is what
-    // makes a race with the nightly sweep self-defusing: a rename that
-    // re-creates a row the sweep has just deleted re-creates it carrying its ORIGINAL `createdAt`,
-    // `startsAt`, and `lifetimeSeconds`, so its derived delete-by is still in the past and the next sweep
-    // reaps it again. Restamping any of those would resurrect the event for a fresh lifetime.
+    // It is an UPDATE of an existing row, which is what makes a race with the nightly sweep harmless: a
+    // rename of a row the sweep has just deleted changes nothing and answers `404`, and never brings the
+    // event back.
     //
-    // Concurrent renames are last-write-wins: bunny has no compare-and-set (the same constraint the
-    // device-manifest capacity gate reads and writes under). No ordering guarantee is available or claimed.
-    // The body arrives validated (`EventChange`): the same `EventName` the create takes — one rule for what an event
-    // may be called — or a sealed record, and at least one field to change. Which of the two the row takes follows
-    // its shape (`renamedTo`): a plain event takes a name, a sealed one a record; a LEGACY encrypted event takes
-    // either — a build that predates sealed names still renames it, and a record moves it to the sealed shape.
+    // Concurrent renames are last-write-wins. No ordering guarantee is claimed. The body arrives validated
+    // (`EventChange`): the same `EventName` the create takes — one rule for what an event may be called — or
+    // a sealed record, and at least one field to change. Which of the two the row takes follows its shape
+    // (`renamedTo`): a plain event takes a name, a sealed one a record; a LEGACY encrypted event takes either
+    // — a build that predates sealed names still renames it, and a record moves it to the sealed shape.
     async changeEvent(c, { params: { eventId }, body }) {
       // The same existence gate the metadata route serves from: absent → 404 (never a partial
       // rewrite of a row the sweep is about to delete); a transport failure → 502, so a
@@ -236,8 +232,8 @@ export function sharedHandlers(
       if (current.completedAt) closedRefusal();
       const change = renamedTo(current, body);
 
-      // ONE column. `renameEvent` writes the name and nothing else — see `db.ts`, where each statement
-      // is spelled out in one place precisely because widening it is a one-word edit.
+      // `renameEvent` writes the name and nothing else — see `db.ts`, where each statement is spelled out in
+      // one place precisely because widening it is a one-word edit.
       const written = await tryUpstream(
         `rename: update failed for ${eventId}`,
         () => renameEvent(db, eventId, change),
@@ -264,16 +260,17 @@ export function sharedHandlers(
     // the bytes. Idempotent: a repeated leave, or one naming a membership that never existed, changes nothing and
     // is not an error, so a retried DELETE re-runs harmlessly. Any transport failure → 502.
     //
-    // A leave closes nothing and wakes nobody: events no longer close (decision record `changes/back-dated-events`,
-    // D2). Whether a departure leaves the event finished is computed by the sweep and the event read.
+    // A leave closes nothing and wakes nobody: events do not close (decision record
+    // `changes/back-dated-events`, D2). Whether a departure leaves the event finished is computed by the
+    // sweep and the event read.
     async leaveEvent(c, { params }) {
       const { eventId } = params;
       const deviceId = ownDevice(c.get("tokenDeviceId"), params.deviceId);
       const received = params.received === true;
 
       // The lifecycle gate: an absent event 404s, which the client already
-      // treats as "nothing to leave". A leave DURING grace proceeds: members may still
-      // depart an over-but-not-yet-swept event.
+      // treats as "nothing to leave". A leave after the event's end proceeds: members may still depart an
+      // over-but-not-yet-swept event.
       await gateEvent(db, eventId, "leave");
 
       // ONE column, one batch. Membership is a `state`, so leaving cannot leave a half-applied pair behind and
@@ -282,24 +279,23 @@ export function sharedHandlers(
         `leave: depart failed for ${eventId}/${deviceId}`,
         () => db.batch(leaveStatements(eventId, deviceId, received)),
       );
-      // Always succeed: the event persists (rejoinable while open) regardless of how many members remain,
-      // and a leave naming a membership that never existed changes nothing rather than failing.
+      // Always succeed: the event persists (rejoinable until it is completed) regardless of how many members
+      // remain, and a leave naming a membership that never existed changes nothing rather than failing.
       return c.body(null, 200);
     },
 
-    // Event-wide UNION read (`docs/architecture.md`). UNGATED by the token — the no-app download page
-    // fetches it from a browser that holds no attestation, so eventId-possession IS the read capability
-    // (the ungated closed list in `app.ts`) — but still gated on event EXISTENCE: absent → 404,
-    // read failure → 502.
+    // Event-wide UNION read (`docs/architecture.md`). UNGATED by the token — app builds before 0.5 send none,
+    // and eventId-possession IS the read capability (`PENDING_CLEANUPS.md`, "Anonymous event reads") — but
+    // still gated on event EXISTENCE: absent → 404, read failure → 502.
     //
-    // ONE QUERY, no fan-out: the event's assets joined to their resources across ACTIVE and DEPARTED
-    // memberships, so a member who has left keeps contributing what it already shared. An asset naming a
-    // resource with no recorded upload is dropped — the PRIMARY completeness mechanism (capability
-    // `docs/architecture.md`), since a manifest DECLARES what its device will provide rather than what it has
-    // already uploaded. Each kept asset is flattened into one array, tagged with its
-    // owning deviceId (the endpoint is identity-blind — own-vs-foreign skip is the client's concern). The
-    // published manifest is already the event's date-filtered projection, so its asset list is trusted
-    // as-is (no re-filtering). Faithful: any read failure → 502, never a partial union. Non-cacheable.
+    // ONE QUERY, no fan-out: the event's assets joined to their resources across every membership, present or
+    // gone, so a member who has left keeps contributing what it already shared. An asset naming a resource
+    // with no recorded upload is dropped — the PRIMARY completeness mechanism (`docs/architecture.md`), since
+    // a manifest DECLARES what its device will provide rather than what it has already uploaded. Each kept
+    // asset is flattened into one array, tagged with its owning deviceId (the endpoint is identity-blind —
+    // own-vs-foreign skip is the client's concern). The published manifest is already the event's
+    // date-filtered projection, so its asset list is trusted as-is (no re-filtering). Faithful: any read
+    // failure → 502, never a partial union. Non-cacheable.
     //
     // INCREMENTAL (decision record `changes/incremental-union`, D3–D5), additively — a caller that sends
     // nothing new gets the answer it always got:
@@ -308,8 +304,8 @@ export function sharedHandlers(
     //   * `urls=false` omits every `url`: the client builds the stable address itself. Otherwise `url` is
     //     that stable address (it redirects to a presign per download).
     //   * a bearer token is OPTIONAL: present, it must verify (`401` otherwise, so the app re-attests) and
-    //     names the reading device in the log; absent, the read is anonymous and nothing about the reader
-    //     is kept: a web visitor leaves no trace in the event.
+    //     names the reading device in the log; absent, the read is anonymous and nothing about the reader is
+    //     kept.
     async eventFiles(c, { params }) {
       const { eventId } = params;
       const after = params.cursor === undefined ? undefined : Number(params.cursor);
@@ -328,16 +324,14 @@ export function sharedHandlers(
         // The position FIRST, then the rows (`unionPosition`): a gain that commits in between is served
         // again by the next delta — a duplicate the client dedups — never skipped.
         const position = await unionPosition(db, eventId);
-        // ONE query, spanning the event's memberships in BOTH states: a member who has left keeps
-        // contributing the photos it already shared, until the event itself is deleted. What this replaces
-        // is a fan-out — one directory listing to discover members, then a manifest read AND a byte listing
-        // per member — whose cost grew with the event and which no index could help.
+        // ONE query, spanning the event's memberships in EVERY state: a member who has left keeps
+        // contributing the photos it already shared, until the event is completed or deleted.
         const rows = await unionRows(db, eventId, after);
         // The event's declared total, the same on a full and a delta read: it describes the event, not the page.
         const declared = await declaredTotal(db, eventId);
 
         // Each COMPLETE asset (`completeAssets`): an asset naming a resource whose bytes have not arrived is
-        // dropped. The sweep still protects a referenced byte from collection.
+        // dropped.
         const urlOf = (r: typeof rows[number]): string | undefined =>
           withUrls
             ? `${deviceOrigin(config)}/api/v${version}${
@@ -374,7 +368,7 @@ export function sharedHandlers(
         const announced = params["x-snapsync-announced"];
         if (announced !== undefined) c.var.log.field("announced", Number(announced));
 
-        c.header("Cache-Control", NO_CACHE); // a `url` may be a time-limited presign; a cursor is a moment
+        c.header("Cache-Control", NO_CACHE); // a cursor is a moment
         c.header(CURSOR_HEADER, String(position));
         c.header(DECLARED_HEADER, String(declared));
         return c.json(assets);
@@ -418,12 +412,11 @@ export function sharedHandlers(
       });
     },
 
-    // Write a device's config document (`docs/architecture.md`). Gated by DEVICE-ID possession alone
-    // (no event) — the same capability model as the byte upload. The document is recorded against the
-    // device (`docs/architecture.md`); last-write-wins, and it is not a resource, so it never appears in the
-    // per-device listing or the union.
-    // The body arrives validated (`DeviceConfig`): a registration, or `null` — an explicit absence, the device telling
-    // us it has none, which is a legitimate thing to record.
+    // Write a device's config document (`docs/architecture.md`). Gated by the device token, which must be
+    // this device's (`ownDevice`); no event is involved. The document is recorded against the device
+    // (`docs/architecture.md`); last-write-wins, and it is not a resource, so it never appears in the
+    // per-device listing or the union. The body arrives validated (`DeviceConfig`): a registration, or `null`
+    // — an explicit absence, the device telling us it has none, which is a legitimate thing to record.
     async putDevice(c, { params, body }) {
       const deviceId = ownDevice(c.get("tokenDeviceId"), params.deviceId);
       const push = body.pushToken ?? null;

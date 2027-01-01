@@ -1,8 +1,8 @@
 // The event's UNION LOG (capability `privacy-security`; decision record `changes/incremental-union`, D4):
 // what makes a union read incremental. These tests assert the log's ROWS — when an asset is recorded as
-// gained or removed, that a refused publish records nothing, that completing an event deletes the record —
-// and the delta read `unionRows(after)` serves over them. The `/files` route's parameters and its read record
-// rows are `union-read.test.ts`'s.
+// gained, that a refused publish records nothing, that completing an event deletes the record — and the delta
+// read `unionRows(after)` serves over them. The `/files` route's parameters and the delivery record a read
+// leaves are `union-read.test.ts`'s.
 //
 // v2 paths and bodies are literal here, like every version test file: a fixture shared with `v2.test.ts`
 // could let a change made for one file move what the other asserts.

@@ -1,7 +1,7 @@
 // A failure reply, thrown (decision record `changes/api-request-log`, D2). A helper never sees the request's
 // context: when its outcome is "answer this request with a 4xx/5xx", it throws a `Refusal` saying so, and
-// `onError` (`request-log.ts`) is the one place that turns it into the response — byte-identical to what
-// the route answered before — and records its fault and fields on the request's record.
+// `onError` (`request-log.ts`) is the one place that turns it into the response and records its fault and
+// fields on the request's record.
 
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";

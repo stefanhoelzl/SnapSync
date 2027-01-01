@@ -288,11 +288,11 @@ function countRequestBody(c: Context): () => number | undefined {
 export type ReportError = (e: Error, c: Context) => Promise<string>;
 
 /**
- * Every thrown failure ends here. A {@link Refusal} is an answer a helper chose: it is answered exactly as
- * the route answered before (through `c`, so headers a handler already set still apply) and its fault and
- * fields go on the record. Anything else is an exception no route caught, answered as Hono's default did —
- * `500 Internal Server Error` — and either reported (the record then carries only the report's id,
- * `bugsink=`) or, where nothing reports, recorded as an `uncaught` fault.
+ * Every thrown failure ends here. A {@link Refusal} is an answer a helper chose: it is answered with its own
+ * status and body (through `c`, so headers a handler already set still apply) and its fault and fields go on
+ * the record. Anything else is an exception no route caught, answered as Hono's default does — `500 Internal
+ * Server Error` — and either reported (the record then carries only the report's id, `bugsink=`) or, where
+ * nothing reports, recorded as an `uncaught` fault.
  */
 export function errorHandler(report?: ReportError): ErrorHandler {
   return async (e, c) => {

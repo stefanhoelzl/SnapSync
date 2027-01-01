@@ -1,6 +1,6 @@
 // The wake fan-out's bound (decision record `changes/remove-event-device-cap`, D1): an event admits any number
 // of devices, so one wake reaches at most FANOUT_MAX_RECIPIENTS of them, chosen at random — the push count,
-// and with it the request's Edge subrequests, no longer grows with the event (capability `delivery`).
+// and with it the request's Edge subrequests, does not grow with the event (capability `delivery`).
 //
 // Randomness is asserted only as SETS: who was picked is never pinned, only that each pick is the right size, drawn
 // from the right members, and that repeated picks are not one fixed subset.
@@ -171,7 +171,7 @@ Deno.test("fan-out bound → a publish that makes a stored asset fetchable in a 
 });
 
 Deno.test("fan-out bound → an event admits more devices than one wake reaches", async () => {
-  // The join no longer counts (D3), even on a row stamped with a capacity from before: the large events above
+  // The join does not count (D3), even on a row stamped with a capacity from before: the large events above
   // are reachable through the route itself.
   const db = await storeWithEvent({ capacity: 1 });
   const app = createApp({ config: await apnsConfig(), db, fetch: recorder().fetchImpl });

@@ -8,10 +8,10 @@
 // hostile to the headless loop). `cloudflared` is already the transport the dev build loop uses, so it is
 // a known quantity here.
 //
-// ACCEPTED COST: the hostname is RANDOM PER SESSION, so the compile-time `BACKGROUND_UPLOAD_URL_BASE`
-// changes every session and the dev IPA is rebuilt per session (~1 min incremental Debug on the runner).
-// The upgrade to a stable host — a named tunnel behind a `dev.snapsync.stho.net` CNAME in our Bunny DNS
-// zone — needs no redesign here; only the value of that build setting changes.
+// ACCEPTED COST: the hostname is RANDOM PER SESSION, so the upload base the build is resolved with changes
+// every session and the dev IPA is rebuilt per session (~1 min incremental Debug on the runner). The upgrade
+// to a stable host — a named tunnel behind a `dev.snapsync.stho.net` CNAME in our Bunny DNS zone — needs no
+// redesign here; only the `domain` in `deployments/local.json` changes.
 
 import { join } from "@std/path";
 

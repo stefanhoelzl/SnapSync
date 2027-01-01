@@ -1,9 +1,9 @@
 // Storage primitives and on-wire shapes for the one bunny Storage zone (`docs/deployment.md`).
 //
-// Extracted from app.ts so BOTH the Edge Script (app.ts) AND the out-of-edge nightly sweep
-// (which runs from GitHub Actions and cannot use the 50-subrequest-capped
-// edge) import the SAME key builders and storage calls — the byte-store layout can then never drift
-// between the two. Everything here is parameterized by `(fetch, config)`; nothing imports Hono.
+// A module of its own so BOTH the Edge Script (app.ts) AND the out-of-edge nightly sweep (which runs from
+// GitHub Actions and cannot use the 50-subrequest-capped edge) import the SAME key builders and storage calls
+// — the byte-store layout can then never drift between the two. Everything here is parameterized by `(fetch,
+// config)`; nothing imports Hono.
 
 import type { Config } from "./config.ts";
 
@@ -51,9 +51,8 @@ export function eventDir(eventId: string): string {
 }
 
 // A single entry from bunny's native Storage "List Files" response. We read only these fields;
-// everything else (Guid, ServerId, …) is ignored. `LastChanged` is the object's server-set
-// last-modified time — the upload-time floor the asset sweep compares against; it is a wall-clock string minted by the storage zone, comparable across
-// sibling objects without any client clock.
+// everything else (Guid, ServerId, …) is ignored. `LastChanged` is the object's server-set last-modified
+// time.
 export type BunnyEntry = {
   ObjectName: string;
   Length: number;
@@ -79,13 +78,12 @@ export function decodeObjectName(objectName: string): string {
  *
  * MEASURED 2026-07-26 against the live zone: a DIRECTORY listing returns `200 []` both for a path that is
  * empty and for one that NEVER EXISTED — bunny `404`s neither. A **file** GET, by contrast, DOES `404`,
- * while the `404` branch here has never once fired. Do not conflate the two: the previous version of this comment claimed bunny
- * `404`s an empty directory, and that claim was wrong in both halves.
+ * while the `404` branch here has never once fired. Do not conflate the two.
  *
  * The `404` branch is therefore kept as tolerance, not as a signal, and maps to `[]` rather than throwing —
- * `bunny-list-endpoint` REQUIRES an absent or empty directory to read as "no contributors"/"no bytes" and a
- * partition `404` to not be treated as a failure. Nothing distinguishes absent from empty anywhere in this
- * backend, and nothing may start to without re-measuring.
+ * an absent or empty directory must read as "no bytes", and a `404` for one must not be treated as a failure.
+ * Nothing distinguishes absent from empty anywhere in this backend, and nothing may start to without
+ * re-measuring.
  *
  * EXPIRY TRIGGER: re-verify if bunny changes the Edge Storage listing contract, or if any caller ever needs
  * to tell an absent directory from an empty one.
@@ -185,8 +183,8 @@ export async function getObject(
  * object is a directory all the data in it will be recursively deleted as well"
  * (<https://docs.bunny.net/api-reference/storage/manage-files/delete-file>). One call can therefore destroy
  * an arbitrary subtree, and this function cannot tell that from deleting one object. Pass a directory key
- * ONLY when its emptiness has just been established — the sweep's directory step is the one caller, and
- * it re-lists the directory immediately before — and never a truncated or computed prefix.
+ * ONLY for an event the primary has just said does not live — the sweep's byte phase is the one caller — and
+ * never a truncated or computed prefix.
  */
 export async function deleteObject(
   fetchImpl: FetchLike,
