@@ -40,42 +40,10 @@ private const val OFF_TRACK_ALPHA_LIGHT = 0.65f
 private const val OFF_TRACK_ALPHA_DARK = 0.30f
 
 /**
- * A **titled on/off section** whose header is a switch and whose body states, in words, the consequence
- * of that switch being on or off. The two big participation choices on the join surface — "share my
- * photos" and "save what arrives" — are each one of these, so the guest reads a section as a single
- * sentence: *this is on, and here is what that does to my phone*.
- *
- * The whole header **row** is the tap target (`toggleable`, [Role.Switch]); the [Switch] itself is inert
- * (`onCheckedChange = null`). Two live targets in one row double-fire the toggle — it flips and flips
- * back, reading as a dead control — so there is exactly one node, and assistive tech announces one
- * on/off switch for the section.
- *
- * Appearance-free: a [title], the [checked] state, a change callback, and a [content] slot for the
- * consequence lines. No colors, shapes, text styles, or `Modifier` cross the signature. The card frame,
- * the switch's pinned colours, and the divider between header and body are owned here.
- *
- * The switch's **off** colours are pinned deliberately. The stock `surface`-on-`outlineVariant` pairing
- * inverts in dark mode (the thumb ends up darker than the track), so off reads as a hole rather than a
- * switch. `outline` thumb on a `surfaceVariant` track keeps the thumb the lighter element in both themes.
- */
-@Composable
-fun AppToggleSection(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    AppToggleCard {
-        AppToggleRow(title = title, checked = checked, onCheckedChange = onCheckedChange)
-        Column(modifier = Modifier.fillMaxWidth(), content = content)
-    }
-}
-
-/**
- * The card frame of an [AppToggleSection], for a card holding **more than one** switch section — the join
- * and settings surfaces' Share and Receive, which are two consent decisions about one membership and read
- * as one card (decision record `simplify-join-screen`, D4). Its content is a sequence of [AppToggleRow]s,
- * each followed by its consequence lines, separated by [AppToggleDivider].
+ * The card frame of the switch sections — the join and settings surfaces' Share and Receive, which are two consent
+ * decisions about one membership and read as one card (decision record `simplify-join-screen`, D4). Its content is a
+ * sequence of [AppToggleRow]s, each followed by its consequence lines in words, separated by [AppToggleDivider]: a
+ * guest reads a section as a single sentence — *this is on, and here is what that does to my phone*.
  */
 @Composable
 fun AppToggleCard(content: @Composable ColumnScope.() -> Unit) {
@@ -91,8 +59,11 @@ fun AppToggleCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 /**
- * A switch section's header: the [title] and its switch as ONE toggleable row ([Role.Switch]) — see
- * [AppToggleSection] for why the switch itself is inert.
+ * A switch section's header: the [title] and its switch as ONE toggleable row ([Role.Switch]).
+ *
+ * The whole row is the tap target; the switch itself is drawing only ([SectionSwitch]). Two live targets in one row
+ * double-fire the toggle — it flips and flips back, reading as a dead control — so there is exactly one node, and
+ * assistive tech announces one on/off switch for the section.
  */
 @Composable
 fun AppToggleRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
@@ -169,7 +140,7 @@ internal fun SectionSwitch(checked: Boolean) {
 }
 
 /**
- * A plain consequence sentence inside an [AppToggleSection] — muted, small, the surface's quiet voice.
+ * A plain consequence sentence under an [AppToggleRow] — muted, small, the surface's quiet voice.
  * Used for "nothing of yours leaves this phone", the origin-exclusions note, and where arriving photos
  * land. Owns its own left/right padding so it aligns with the section header above it.
  */

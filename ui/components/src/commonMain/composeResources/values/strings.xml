@@ -8,7 +8,6 @@
     <string name="date_language">en</string>
 
     <!-- An event's dates (appDateRangeLabel). %1$s etc. are dates and times the device's locale formats. -->
-    <string name="date_range_open">From %1$s</string>
     <string name="date_range_today">Today %1$s – %2$s</string>
     <string name="date_range_one_day">%1$s %2$s – %3$s</string>
     <string name="date_span">%1$s – %2$s</string>

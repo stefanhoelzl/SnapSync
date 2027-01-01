@@ -15,7 +15,7 @@ class AppDateRangeLabelTest {
 
     private val today = LocalDate(2026, 7, 13)
 
-    private fun label(start: LocalDateTime, end: LocalDateTime?, formats: DateFormatter = dateFormats("en-GB")) =
+    private fun label(start: LocalDateTime, end: LocalDateTime, formats: DateFormatter = dateFormats("en-GB")) =
         rendered(formats) { appDateRangeLabel(start, end, today) }
 
     @Test
@@ -80,11 +80,6 @@ class AppDateRangeLabelTest {
             "Mon 13 Jul – Tue 14 Jul",
             label(LocalDateTime(2026, 7, 13, 18, 0), LocalDateTime(2026, 7, 14, 0, 0)),
         )
-    }
-
-    @Test
-    fun `a membership with no stored end shows only its start`() {
-        assertEquals("From Sun 12 Jul", label(LocalDateTime(2026, 7, 12, 14, 0), null))
     }
 
     @Test

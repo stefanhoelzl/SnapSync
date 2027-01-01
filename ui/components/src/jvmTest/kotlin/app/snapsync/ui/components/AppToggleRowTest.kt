@@ -34,12 +34,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The **switch-section** idiom of the join gate ([AppToggleSection]): the whole header row is ONE
+ * The **switch-section** idiom of the join gate ([AppToggleRow]): the whole header row is ONE
  * `Role.Switch` node (the inner switch is drawing only), so assistive tech announces one on/off control per
  * section, and either the row or the switch flips it exactly once.
  */
 @OptIn(ExperimentalTestApi::class)
-class AppToggleSectionTest {
+class AppToggleRowTest {
 
     @get:Rule
     val rule = createComposeRule()
@@ -49,7 +49,8 @@ class AppToggleSectionTest {
     fun `the header is a single switch node reflecting the checked state`() {
         var checked by mutableStateOf(true)
         rule.setContent {
-            AppToggleSection(title = "Share my photos", checked = checked, onCheckedChange = { checked = it }) {
+            AppToggleCard {
+                AppToggleRow(title = "Share my photos", checked = checked, onCheckedChange = { checked = it })
                 AppSectionNote("a consequence line")
             }
         }
@@ -58,7 +59,7 @@ class AppToggleSectionTest {
         rule.onNodeWithText("Share my photos")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
-        // The content slot renders beneath the header.
+        // The consequence renders beneath the header.
         rule.onNodeWithText("a consequence line").assertExists()
     }
 
@@ -66,11 +67,11 @@ class AppToggleSectionTest {
     fun `clicking the row toggles the section both ways`() {
         var checked by mutableStateOf(true)
         rule.setContent {
-            AppToggleSection(
+            AppToggleRow(
                 title = "Receive everyone's photos",
                 checked = checked,
                 onCheckedChange = { checked = it },
-            ) {}
+            )
         }
         rule.onNodeWithText("Receive everyone's photos").performClick()
         assertEquals(false, checked)
