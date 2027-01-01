@@ -5,8 +5,8 @@ Serves the web visitor: anyone who opens an event's invite link where SnapSync i
 Android, on a computer, or on an iPhone without the app. Whether or not the visitor ever installs SnapSync,
 the photos the members shared are theirs to keep, so the link opens a page that names the event and lets them save
 all of its photos in one download, with no app and no account, alongside a way to get SnapSync. How an
-invite link reaches the app where it is installed, and what to do after installing, is capability
-`join-event`; what this page may reveal or record is capability `privacy-security`.
+invite link reaches the app where it is installed, and what to do after installing, is capability `invite-link`;
+what this page may reveal or record is capability `privacy-security`.
 Decision record: changes/archive/2026-07-21-web-event-download
 
 ## Requirements

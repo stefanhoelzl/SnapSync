@@ -198,17 +198,16 @@ the only other host they contact is SnapSync's own photo storage, to fetch the p
 - **THEN** the only requests go to SnapSync's service and SnapSync's photo storage
 
 ### Requirement: A web visitor leaves no trace in the event
-Viewing the event page or downloading an event's photos SHALL NOT make the visitor a member, SHALL NOT take one
-of the event's device places, and SHALL be invisible to the members. The service SHALL record only that a
-browser read the event's photo list and when (requirement "The service records how photos are delivered"); it
-SHALL NOT record the visitor's address, browser or anything else that identifies them. The one
-exception is a failure: when the service fails unexpectedly while serving the visitor, the report it sends the
-operator carries that request's details, including the visitor's browser, approximate location and connection
-fingerprint, but never their address (requirement "The service reports its own failures to the operator").
+Viewing the event page or downloading an event's photos SHALL NOT make the visitor a member, and SHALL be invisible to
+the members. The service SHALL record only that a browser read the event's photo list and when (requirement "The
+service records how photos are delivered"); it SHALL NOT record the visitor's address, browser or anything else that
+identifies them. The one exception is a failure: when the service fails unexpectedly while serving the visitor, the
+report it sends the operator carries that request's details, including the visitor's browser, approximate location and
+connection fingerprint, but never their address (requirement "The service reports its own failures to the operator").
 
 #### Scenario: Many visitors download
 - **WHEN** twenty people download an event's photos through its invite link
-- **THEN** the event's membership and its remaining device places are unchanged, and no member sees them
+- **THEN** the event's membership is unchanged, and no member sees them
 
 #### Scenario: What a visit leaves behind
 - **WHEN** a web visitor opens an event page and downloads its photos, and the service serves them without
@@ -335,18 +334,18 @@ SHALL report nothing.
 
 ### Requirement: A detailed bug report leaves the phone only when the user sends one
 Every build SHALL offer a visible way to report a problem — "Report a problem" in the app's menu (capability
-`sync-status`) — and SHALL keep a second, hidden way: a double-tap on the app's name, on every screen. Either one
-opens a sheet stating what the report holds (the app's recent activity log, its sync state and the device's state)
-and where it goes, and asking for a required description of up to 200 characters. On a distributed build the report
-goes to the developer's error-tracking service, and the sheet says so. On a build that cannot report, the sheet SHALL
-say the report is saved on this device, and the report SHALL be kept on the phone — replacing any report saved before
-it — and SHALL NOT leave the phone. Nothing SHALL be sent or saved until the sheet holds a description and the user confirms; the description is the
-user's own, except where the app offers to report a problem it has itself found ("A refused phone is told why"),
-which opens the sheet with a description already written that the user may change before confirming;
-cancelling or dismissing the sheet SHALL send and save nothing. Once the report has been handed off, the app SHALL
-briefly confirm what happened — that it was sent, that it was saved on this device, or that it could be neither —
-and SHALL NOT claim the report reached the developer. A report SHALL carry the recent activity of both the app and
-its background uploader with identifiers intact, so the operator can find the affected event and photos.
+`app-experience`) — and SHALL keep a second, hidden way: a double-tap on the app's name, on every screen. Either one
+opens a sheet stating what the report holds (the app's recent activity log, its sync state and the device's state) and
+where it goes, and asking for a required description of up to 200 characters. On a distributed build the report goes
+to the developer's error-tracking service, and the sheet says so. On a build that cannot report, the sheet SHALL say
+the report is saved on this device, and the report SHALL be kept on the phone — replacing any report saved before it —
+and SHALL NOT leave the phone. Nothing SHALL be sent or saved until the sheet holds a description and the user
+confirms; the description is the user's own, except where the app offers to report a problem it has itself found ("A
+refused phone is told why"), which opens the sheet with a description already written that the user may change before
+confirming; cancelling or dismissing the sheet SHALL send and save nothing. Once the report has been handed off, the
+app SHALL briefly confirm what happened — that it was sent, that it was saved on this device, or that it could be
+neither — and SHALL NOT claim the report reached the developer. A report SHALL carry the recent activity of both the
+app and its background uploader with identifiers intact, so the operator can find the affected event and photos.
 
 A report SHALL also carry, as they were at the moment the user confirmed: the numbers the screen showed for shared
 and received photos; under limited photo access, how many photos the user's selection holds; and the device's state

@@ -73,7 +73,7 @@ coverage {
             "each platform's SQLite through DatabasesContract's schema clauses",
         packages = listOf("app.snapsync.data.store.db", "app.snapsync.data.receiving.db"),
     )
-    // The legacy copy (a shim) is run by the mocks' own suites, over the in-memory databases and files it reads.
+    // The legacy copy (a shim) is run by `:test:data`'s suites, over the in-memory databases and files it reads.
     unit(alsoCoveredBy = listOf(":test:data"))
     integration() // unusable answers, cut uploads, damaged files
 }

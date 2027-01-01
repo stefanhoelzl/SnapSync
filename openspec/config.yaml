@@ -2,7 +2,7 @@ schema: spec-driven
 
 context: |
   SnapSync: an iOS and Android app for sharing photos from an event (Kotlin
-  Multiplatform + Compose), shipped via TestFlight (Android: Play, from phase 5).
+  Multiplatform + Compose), shipped via TestFlight and Google Play.
 
   openspec/specs/<capability>/spec.md is the contract of record for what a
   USER can observe (see WHAT EARNS A SPEC below); a behaviour's rationale —
@@ -113,7 +113,7 @@ context: |
   chose at creation, at most 30 days past the later of the end and the creation
   (the create form offers 1/7/14/30 days for every event, preset to its end,
   and a create already over left at its end asks for one; decision records:
-  changes/back-dated-events, changes/open-until-for-every-event) — and nothing ever
+  changes/archive/2026-10-12-back-dated-events, changes/archive/2026-11-30-open-until-for-every-event) — and nothing ever
   closes: joining, sharing, receiving and renaming keep working until the photos
   are deleted, so a guest who scans days late still joins and contributes their
   in-window photos. The nightly sweep deletes the photos once the open-until date
@@ -121,14 +121,14 @@ context: |
   or 3 days after the later of the open-until date, the last join and the last
   photo's arrival, or once everyone left; the latest an event can live is the
   earlier of the stamped lifetime (30 days from max(createdAt, openUntil)) and
-  60 days from max(createdAt, startsAt) (changes/open-until-for-every-event). The app never
+  60 days from max(createdAt, startsAt) (changes/archive/2026-11-30-open-until-for-every-event). The app never
   leaves an event on its own: a deleted event is shown as over, and opening
   another invite skips the switch question only when nothing can be lost
-  (decision record: changes/back-dated-events). A member
+  (decision record: changes/archive/2026-10-12-back-dated-events). A member
   shares only photos taken within the capture range they chose — by default the
   event's dates; at most 30 days long and overlapping the event, so it may reach
   before its start or after its end, and nothing is uploaded before the event
-  starts (decision record: changes/flexible-share-range). Photos sync directly
+  starts (decision record: changes/archive/2026-10-13-flexible-share-range). Photos sync directly
   between device galleries: members never care how photos arrive, they just look
   at their own gallery. No accounts — a device UUID plus platform attestation is
   the whole identity — and setup/enrollment stay simple.
@@ -147,7 +147,7 @@ context: |
   deepen assumptions against them without naming it in the change): concurrent multi-event
   membership (single active membership is the CURRENT contract — switch =
   leave-then-join. Ledger rows and download plans name their event, and every
-  read is scoped to the joined one (event-scoped-local-state); bytes are stored per
-  event since changes/per-event-storage-layout, and the event-less byte routes
+  read is scoped to the joined one; bytes are stored per
+  event (changes/archive/2026-10-06-per-event-storage-layout), and the event-less byte routes
   that builds before it still call file an upload under the device's one
   present membership, so they must be retired before concurrent membership).
