@@ -19,10 +19,10 @@ import kotlin.test.assertEquals
  * **One admitted set, over the real stack**.
  *
  * The unit tests assert the property over one policy value. This asserts it over the composed core the device
- * shells actually run — the same `snapSyncApp`/`uploadCore`, the real `UploadCycle`, the real status source, the
- * real preview — with only PhotoKit faked, driven through the control protocol. That distinction is the whole
- * reason the original bug survived: each consumer's own unit tests passed while the four disagreed in production,
- * because nothing composed them and compared.
+ * shells actually run — the real upload pass, the real status total, the real preview — with only PhotoKit faked,
+ * driven through the control protocol. That distinction is the whole reason the original bug survived: each
+ * consumer's own unit tests passed while the four disagreed in production, because nothing composed them and
+ * compared.
  *
  * The fixture is the shape that surfaced it on device: a **closed** capture window (an event whose end has passed)
  * holding a photo taken after the ceiling.

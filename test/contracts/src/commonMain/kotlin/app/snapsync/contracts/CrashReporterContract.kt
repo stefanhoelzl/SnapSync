@@ -133,7 +133,7 @@ fun interface CrashRestart {
 }
 
 /**
- * What a clause reads beyond the port (`docs/architecture.md`: "an outcome that leaves the process"): whether the
+ * What a clause reads beyond the port (`docs/testing.md`: "Outcomes"): whether the
  * channel is running, and what has been delivered. Outcomes only — never which reporting call ran.
  */
 interface CrashObservation {

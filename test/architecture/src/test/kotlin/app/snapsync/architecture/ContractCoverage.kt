@@ -1,9 +1,9 @@
 package app.snapsync.architecture
 
 /**
- * **Which clauses run against a real implementation on some host** (`docs/architecture.md`, "The contract-coverage
- * gate"): the one reading [ContractCoverageTest] fails on and [ClauseCoversTest] counts a cell COVERED through
- * ([coveredCells]).
+ * **Which clauses run against a real implementation on some host** (`docs/testing.md`, "Coverage: every clause runs
+ * against something real"): the one reading [ContractCoverageTest] fails on and [ClauseCoversTest] counts a cell
+ * COVERED through ([coveredCells]).
  *
  * Contracts and their clauses are the catalog's ([ContractCatalog], by reflection). Bindings and recordings are read
  * from source text and the committed files, because the bindings live in test source sets of many modules —

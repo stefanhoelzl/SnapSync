@@ -28,7 +28,7 @@ import app.snapsync.scheduling.Runtime
 // Each is a command on the screen's door (presentation's `UserCommands`): fired, never awaited, its work running here
 // under the tap's own label. A hand-off to the platform — a sheet, a prompt, the Settings page — is the adapter's to
 // put on the main thread; a refusal is logged, because the member then tapped and nothing happened
-// (`docs/architecture.md`, "Absence is never silent"), and a page the platform did not open is answered on its status
+// (`docs/architecture.md`, "Errors and containment"), and a page the platform did not open is answered on its status
 // so the member is told.
 
 /**

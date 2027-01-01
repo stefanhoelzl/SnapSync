@@ -2,8 +2,8 @@ package app.snapsync.ports
 
 /**
  * **Small shared key–value preferences** — one external system (on iOS the App-Group `UserDefaults` suite, which
- * both processes read), and nothing decided here. What a key holds, and what its absence means, are the services'
- * business (`:core:services`).
+ * both processes read), and nothing decided here. What a key holds, and what its absence means, are the data layer's
+ * business.
  *
  * A read keeps "absent" and "could not look" apart ([PrefRead]); a write answers a [WriteOutcome] rather than
  * throwing.

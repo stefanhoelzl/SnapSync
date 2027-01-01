@@ -21,10 +21,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 
 /**
- * **The JVM root** (`docs/testing.md`, "The JVM root"): the app composed on the JVM exactly as `SnapSyncRoot` composes
- * it on the phone — the shared host composition (`composeApp`, whose first act is the process's) over ports and
- * nothing else — and the upload extension composed beside it exactly as its own root composes it
- * (`composeExtension`), over the adapters [adapters] builds from [durable] for each launch.
+ * **The JVM root** (`docs/testing.md`, "The JVM root (`:app:jvm`)"): the app composed on the JVM exactly as
+ * `SnapSyncRoot` composes it on the phone — the shared host composition (`composeApp`, whose first act is the
+ * process's) over ports and nothing else — and the upload extension composed beside it exactly as its own root composes
+ * it (`composeExtension`), over the adapters [adapters] builds from [durable] for each launch.
  *
  * [durable] is whatever survives a process: the caller's choice, usually [JvmMocks]. [relaunch] is process death and a
  * cold launch — every collector and in-flight launch of the running app ends, and a new app is composed over a fresh
@@ -187,7 +187,7 @@ class JvmApp<D>(
 }
 
 /**
- * The lanes a JVM launch runs on (`docs/architecture.md`, "Concurrency and failure") — the caller's to name, as a phone's
+ * The lanes a JVM launch runs on (`docs/architecture.md`, "Steps and scheduling") — the caller's to name, as a phone's
  * root names its own. None has a default: a default would hand the world harness a clock that never moves, or the control
  * channel's host a thread it cannot see.
  */

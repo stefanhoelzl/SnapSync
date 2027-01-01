@@ -16,8 +16,7 @@ import kotlin.test.assertEquals
 /**
  * Where `handleEventsForBackgroundURLSession` goes (capability `sync-status`): the app uploader's session by its
  * identifier, and every other identifier to the download session — so a session this build does not know is handed to
- * one that can report its drain, never dropped with its handler held. Was `PlatformEntriesContract`'s
- * `OTHER_TRANSFERS_ARE_ADOPTED_BY_THE_DOWNLOADS` while the relaunch crossed the inbound port (phase 11f).
+ * one that can report its drain, never dropped with its handler held.
  */
 class BackgroundSessionsTest {
 

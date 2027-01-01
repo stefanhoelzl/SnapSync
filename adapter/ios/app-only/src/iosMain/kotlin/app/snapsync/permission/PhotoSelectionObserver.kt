@@ -14,8 +14,7 @@ import platform.darwin.NSObject
  * editor, or iCloud sync).
  *
  * App-only by construction: the observer protocol is Photos surface reached through
- * `PHPhotoLibrary`, and its one consumer ([PhotoSelectionSnapshotSource]) is
- * app-process only.
+ * `PHPhotoLibrary`, and its one consumer, the app's gallery, is app-process only.
  *
  * The instance must be retained by the caller — `PHPhotoLibrary` holds only a weak reference to
  * registered observers. The callback arrives on a PhotoKit-owned background queue; the consumer owns

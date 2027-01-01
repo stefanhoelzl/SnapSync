@@ -118,8 +118,7 @@ class SentryCrashReporter : CrashReporter {
 
     /**
      * One event, its tags and contexts on the capture's own scope — so they ride this event only. The tags reach
-     * `beforeSend` before it runs (measured: `ScrubExemptionSdkTest`), which is what lets the handler read the
-     * dump's exemption off the event.
+     * `beforeSend` before it runs (measured), which is what lets the handler read the dump's exemption off the event.
      */
     override suspend fun sendDump(dump: CrashEvent): DumpHandOff {
         if (!processStarted) return DumpResult.NotSent("the channel is not running")

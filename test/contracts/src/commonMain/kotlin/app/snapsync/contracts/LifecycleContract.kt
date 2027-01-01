@@ -22,7 +22,7 @@ class LifecycleUnderTest(
 )
 
 /**
- * What the app's lifecycle promises the composition (`docs/architecture.md`, "entry ports"): each transition the
+ * What the app's lifecycle promises the composition (`docs/architecture.md`, "Inbound and entry"): each transition the
  * platform reports reaches the handler that listened, once, in the order it happened. What a transition RUNS is the
  * composition's, pinned by the rig tests over the JVM root; this is what the adapter delivers.
  */

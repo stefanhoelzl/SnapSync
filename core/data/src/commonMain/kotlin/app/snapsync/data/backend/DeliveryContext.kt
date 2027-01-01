@@ -24,9 +24,10 @@ import kotlin.time.Instant
 
 /**
  * **The delivery context** (decision record `changes/delivery-record`, D8; `docs/architecture.md`, "The delivery
- * record"): the device a request comes from, its platform and its conditions, which every request carries in ONE header
- * for the service's request log — `x-snapsync-context: device=<id>;os=ios;os_version=18.6;…`, in the words
- * [DeliveryFacts] gives each fact. The service reads nothing else from it and refuses nothing for it.
+ * record: the fields are a contract"): the device a request comes from, its platform and its conditions, which every
+ * request carries in ONE header for the service's request log — `x-snapsync-context:
+ * device=<id>;os=ios;os_version=18.6;…`, in the words [DeliveryFacts] gives each fact. The service reads nothing else
+ * from it and refuses nothing for it.
  *
  * Each process hands the [ContextPart]s it can read: the app every one, the upload extension what it has. A part that
  * cannot be read now says nothing, so a request is never held up or failed for its context.

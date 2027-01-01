@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **The composition layer is wiring only** (`docs/architecture.md`, "The composition layer"; `docs/patterns.md`,
+ * **The composition layer is wiring only** (`docs/architecture.md`, "Composition and shells"; `docs/patterns.md`,
  * "Composition is wiring"). What a process does is its layers'; the composition only says which instance goes where,
  * so nothing in it can be wrong in a way a test of the layers would not see:
  *

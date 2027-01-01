@@ -43,9 +43,9 @@ import kotlin.time.Instant
  * exercise one read-model, one layer and one command, and share none of that class's join/create
  * fixtures.
  *
- * What each layer proves is asserted where it lives — `CredentialedBackendTest` for the `426` branch,
- * `VersionGateIntegrationTest` for the whole path over the real composed core. These are the reduction:
- * which layer wins, what it carries, and that it goes away again.
+ * What each layer proves is asserted where it lives — `BackendGatewayTest` for the `426` branch,
+ * `VersionGateIntegrationTest` for the whole path over the real composed core. These are the reduction: which layer
+ * wins, what it carries, and that it goes away again.
  */
 class VersionGateHostTest {
 

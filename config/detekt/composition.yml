@@ -1,5 +1,5 @@
 # The `composition` tier (`QualityPlugin`): the composition layer, `:core:composition:*` (`docs/architecture.md`,
-# "The composition layer").
+# "Composition and shells").
 #
 # A CLAIM, not debt, like `entrypoints.yml`: these numbers were written with the code. The layer is wiring only — graph
 # classes of `val`s built by constructor calls and one straight-line composing function per process

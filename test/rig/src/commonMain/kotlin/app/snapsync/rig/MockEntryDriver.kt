@@ -15,10 +15,10 @@ const val IDLE_HEARTBEAT_TASK: String = "app.snapsync.heartbeat.idle"
 const val UPLOAD_TRANSFER_CHANNEL: String = "app.snapsync.upload.session"
 
 /**
- * The operating system, driven through the mocks' operator faces (`docs/testing.md`, "The control channel"), as the
- * iOS adapters deliver. The heartbeat's tasks — busy and idle — wake the app through the wake mock; any other task identifier is answered
- * at once, unknown. The app uploader's session hands its events back through the upload session, every other identifier
- * through the download session — the iOS adapter's routing.
+ * The operating system, driven through the mocks' operator faces (`docs/testing.md`, "The control channel (`:test:rig`,
+ * `:test:control`)"), as the iOS adapters deliver. The heartbeat's tasks — busy and idle — wake the app through the
+ * wake mock; any other task identifier is answered at once, unknown. The app uploader's session hands its events back
+ * through the upload session, every other identifier through the download session — the iOS adapter's routing.
  */
 class MockEntryDriver(private val device: MockDevice, private val os: PlayedOs) : EntryDriver {
     // A force-quit app is opened by the member — in front, or through a link — and launched for nothing else

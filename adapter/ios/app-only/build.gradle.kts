@@ -1,12 +1,11 @@
 // `:adapter:ios:app-only` (`docs/architecture.md`): iOS adapters only the MAIN APP process
 // links — placed by linkage. Two reference app-only OS surfaces outright (`BGTaskScheduler`);
 // the others are app-process-bound by identity or need: `IosUrlSessionUploadPlatform` and
-// `IosDownloadTransport` own background-`URLSession` ids the OS reattaches to the app process
-// across relaunch (a second, extension-side claimant of an OS-held session identity must be
-// structurally impossible), `IosPhotoLibraryImporter` is the download feature's import writer,
-// and `PhotoLibraryPermission` requests authorization where the system sheet can present.
-// Keeping them out of `:adapter:ios:ext-safe` keeps the extension binary lean and the
-// extension-safety gate scoped to code the appex can actually contain.
+// `IosDownload` own background-`URLSession` ids the OS reattaches to the app process across relaunch (a second,
+// extension-side claimant of an OS-held session identity must be structurally impossible), `IosPhotoLibraryImporter`
+// is the download feature's import writer, and `PhotoLibraryPermission` requests authorization where the system sheet
+// can present. Keeping them out of `:adapter:ios:ext-safe` keeps the extension binary lean and the extension-safety
+// gate scoped to code the appex can actually contain.
 
 import app.snapsync.buildlogic.rigEnabled
 
@@ -23,7 +22,7 @@ plugins {
 // beside each adapter because a rig directory compiles into its module's `iosTest` without the property, and one
 // module's tests cannot see another's; this module sees both modules' adapters. Under `-Psnapsync.rig=true` the
 // directory compiles into `iosMain`, together with `:test:contracts`, and a build without the property contains
-// neither (`docs/architecture.md`, "A build-time-only module is contained by compilation"). Otherwise it compiles
+// neither (`docs/architecture.md`, "Platform, runtime identity and containment"). Otherwise it compiles
 // into `iosTest`, so the bindings are compile-checked on every build. `snapsync.ios-rig-sources` makes that switch,
 // and embeds the committed recordings into this module's replay tests — the twin of `:adapter:ios:ext-safe`'s, which
 // embeds them for the Keychain's replay. Each module needs its own: the generated map is `internal` to the test

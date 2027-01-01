@@ -15,8 +15,8 @@ import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.scheduling.Exclusion
 
 /**
- * **The app process's services**, built over [ports] and the [process] — never by a root (`docs/architecture.md`, "The
- * composition layer"). Nothing here opens a database, reads the Keychain or resolves the device identity as it is
+ * **The app process's services**, built over [ports] and the [process] — never by a root (`docs/architecture.md`,
+ * "Composition and shells"). Nothing here opens a database, reads the Keychain or resolves the device identity as it is
  * built — every store opens on first use — so a locked background launch composes as before. The app's own uploader
  * reads these same instances, so the ledger, the membership and the manifest record it writes are the ones this graph
  * reads.

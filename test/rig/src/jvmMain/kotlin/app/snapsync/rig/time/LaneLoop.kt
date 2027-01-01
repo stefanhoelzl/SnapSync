@@ -115,7 +115,7 @@ class LaneLoop(
 
     /**
      * Returns once an act may land: no task running or runnable at the loop's now, and no outside work but [relayed]
-     * work that has handed the app its work (`docs/testing.md`, "An act lands when the app is quiet"). Quiet ([awaitQuiet])
+     * work that has handed the app its work (`docs/testing.md`, "How a test waits"). Quiet ([awaitQuiet])
      * is this with no outside work at all.
      */
     suspend fun awaitActable() {

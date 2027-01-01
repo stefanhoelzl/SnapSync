@@ -10,8 +10,8 @@ import app.snapsync.inbound.Trigger
  */
 open class Run internal constructor(internal val runtime: Runtime, internal val trigger: Trigger) {
     /**
-     * Runs [block] as a list of steps (`docs/patterns.md`, "Steps"), under this run. Each step block is written inline
-     * and makes exactly one call (`OneCallPerStep`); what a step does is that call's.
+     * Runs [block] as a list of steps (`docs/patterns.md`, "Runs, steps and expiry"), under this run. Each step block
+     * is written inline and makes exactly one call (`OneCallPerStep`); what a step does is that call's.
      */
     suspend fun <T> steps(block: suspend Steps.() -> T): T {
         val steps = Steps(runtime, trigger)

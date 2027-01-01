@@ -43,7 +43,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The all-real journeys (`docs/testing.md`, "All-real journeys are the contracts' safety net"): the
+ * The all-real journeys (`docs/testing.md`, "Journeys: the contracts' safety net"): the
  * rig build of the app on ONE simulator or emulator — member A — and the real backend served locally, driven through the
  * same typed client every integration test speaks. The second member is played by this test itself, over the
  * backend's public HTTP surface only, with real JPEG bytes ([Member]): to the backend it is a device, to A a foreign

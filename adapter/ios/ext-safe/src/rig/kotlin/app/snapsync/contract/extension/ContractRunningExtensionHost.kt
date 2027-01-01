@@ -28,10 +28,9 @@ import platform.Foundation.stringWithContentsOfFile
 import platform.Foundation.writeToFile
 
 /*
- * A port-contract run inside the upload extension (`docs/architecture.md`, "The device run is reached
- * through the rig and contained at compile time"). The rig cannot reach the extension, and the extension lives
- * only as long as the operating system's `process()` call, so the run is requested and answered through the
- * App Group both processes share:
+ * A port-contract run inside the upload extension (`docs/testing.md`, "How each host is run"). The rig cannot reach the
+ * extension, and the extension lives only as long as the operating system's `process()` call, so the run is requested
+ * and answered through the App Group both processes share:
  *
  *  1. the app's rig writes [RUN_REQUEST_FILE] naming the contract, then makes the OS invoke the extension;
  *  2. the extension's `process()` — [ContractRunningExtensionHost] — finds the request, deletes it, runs the contract

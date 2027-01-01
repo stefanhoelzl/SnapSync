@@ -12,7 +12,7 @@ import kotlin.concurrent.thread
 
 /**
  * A receiving endpoint for the reporting SDK, inside the instrumented test process — the Android twin of the iOS
- * binding's ingest (`docs/architecture.md`, "Hosts are a closed set of what changes reachable states": an endpoint
+ * binding's ingest (`docs/testing.md`, "Hosts": an endpoint
  * stood up only to receive and observe is part of the observation, not a stand-in service). The `CrashReporter`
  * contract's live binding points the real adapter at [dsn] and reads [events] to see what actually left the process.
  *

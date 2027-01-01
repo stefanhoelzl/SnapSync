@@ -72,8 +72,7 @@ class ClauseList<K : Enum<K>, T> internal constructor() {
 }
 
 /**
- * One implementation on one host (`docs/architecture.md`, "Clauses are conditioned on states that
- * bindings enter at construction").
+ * One implementation on one host (`docs/testing.md`, "Clauses, states, bindings").
  *
  * [reaches] MUST be written as a literal `setOf(...)` of state constants: the contract-coverage gate reads
  * it from source, and fails on any other form rather than skipping it. The runner checks [create] agrees
@@ -94,7 +93,7 @@ interface Binding<K : Enum<K>, T> {
 
     /**
      * The photo grant this binding runs under, or `null` where the port does not depend on one (capability
-     * `docs/architecture.md`, "An authorization the process cannot give itself is a precondition of the run").
+     * `docs/testing.md`, "Hosts").
      *
      * A grant is not host identity, but it does decide which recording a recorded host's run belongs to: one
      * run holds one grant, so a host recorded under two grants keeps two files, named by [recordingName]. Where
@@ -145,7 +144,7 @@ fun runEntry(block: suspend () -> Unit) {
 
 /**
  * The committed recording's name, without `.rec`, for [contract] recorded on [host] under [grant] or [precondition]
- * (`docs/architecture.md`, "A recording is one committed plain-text file per contract and host"):
+ * (`docs/testing.md`, "Record and replay"):
  * `<Contract>@<HOST>` where neither is declared, `<Contract>@<HOST>.<GRANT>` or `<Contract>@<HOST>.<PRECONDITION>`
  * where one is.
  */

@@ -1,6 +1,6 @@
 // An encrypted event's SEALED METADATA RECORD — the TypeScript half, written against WebCrypto alone so the
 // edge (which checks only the envelope's shape) and the event page in a browser (which opens the record to
-// show the members' name) run the same code. The Kotlin half is `:domain:format`'s `SealedMetaFormat` and
+// show the members' name) run the same code. The Kotlin half is `:core:format`'s `SealedMetaFormat` and
 // data's `MetaCipher`; both are held to `test/vectors/sealed-meta.json`, which an implementation independent
 // of either produced. Decision record: `changes/seal-event-name` (D1–D3).
 //

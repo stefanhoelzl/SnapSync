@@ -379,7 +379,7 @@ private fun TestScope.firstJoinGate(
 
 class StatusContainerHostTest {
 
-    // The pin (`docs/architecture.md`, "Concurrency and failure"): Orbit's event loop runs on the lane the composition
+    // The pin (`docs/architecture.md`, "Steps and scheduling"): Orbit's event loop runs on the lane the composition
     // names, never on Orbit's own default — which an upgrade could change, and which a host that must see every task
     // could not see.
     @Test
@@ -1165,10 +1165,9 @@ class StatusContainerHostTest {
 
     @Test
     fun `the gate defaults the cutoff to the event start rather than to now`() = runTest {
-        // The seed-from-createdAt (and its fall-back-to-now) is GONE. `startsAt` is always present on a
-        // successful load — the backend synthesizes one for legacy markers and `BackendEventDirectory`
-        // fails the load rather than invent one — so the default is simply the event's start. Normalizing
-        // a millisecond-bearing value is that source's job now, and is tested there.
+        // `startsAt` is always present on a successful load (`EventDirectory` fails the load rather than invent one),
+        // so the default is simply the event's start. Normalizing a millisecond-bearing value is that class's, and is
+        // tested there.
         host(
             FakeSharingProgress(SharingProgressRead.NotYetRead),
             backgroundScope,
@@ -1546,8 +1545,8 @@ class StatusContainerHostTest {
     }
 
     /**
-     * `LeaveEvent` is best-effort: a failing `ConfigStore.clear()` is logged and swallowed. A failed clear
-     * leaves the confirmation exactly as it was, so the member can simply confirm again.
+     * A leave that cannot be written changes nothing: it leaves the confirmation exactly as it was, so the member can
+     * simply confirm again.
      */
     @Test
     fun `a switch whose config clear fails keeps the confirmation presented`() = runTest {

@@ -12,8 +12,8 @@ import app.snapsync.ports.SystemUi
 /**
  * **What the member's taps hand to the platform** — the share sheet, a page outside the app, this app's Settings page.
  * Putting the platform's surface on the main thread is the adapter's. A refusal is logged as an error with what the
- * platform said of itself, because the member then tapped and nothing happened (`docs/architecture.md`, "Absence is
- * never silent"), and the platform may give no reason of its own (Bugsink SNAPSYNC-71). A page's answer is handed back:
+ * platform said of itself, because the member then tapped and nothing happened (`docs/architecture.md`, "Errors and
+ * containment"), and the platform may give no reason of its own (Bugsink SNAPSYNC-71). A page's answer is handed back:
  * the member is told when it was not opened.
  */
 class SystemSurfaces(private val systemUi: SystemUi) {

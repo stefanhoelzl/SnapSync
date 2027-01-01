@@ -17,7 +17,7 @@ annotation class InboundImplementation
 /**
  * Wiring a delivery to the core: calling an event port's `inbound(…)`, building its handler bundle, installing the
  * log's writers. Only a composition does that, once per process, after the graph it delivers into is built
- * (`docs/patterns.md`, "Composition").
+ * (`docs/patterns.md`, "Composition is wiring").
  */
 @RequiresOptIn(
     level = RequiresOptIn.Level.ERROR,

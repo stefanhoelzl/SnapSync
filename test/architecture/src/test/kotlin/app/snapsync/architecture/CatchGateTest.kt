@@ -5,8 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **The catch gate** (`docs/architecture.md`; law `docs/architecture.md`, "Catch sites keep
- * cancellation").
+ * **The catch gate** (`docs/architecture.md`; law `docs/architecture.md`, "Errors and containment").
  *
  * `runCatching` and `catch (… : Throwable | Exception)` catch `CancellationException` — the way a cancelled
  * coroutine unwinds. Around a suspend call that turns "my caller gave up" into a failure value: a cancelled join

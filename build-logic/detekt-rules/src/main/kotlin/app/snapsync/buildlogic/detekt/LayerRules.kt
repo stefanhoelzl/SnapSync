@@ -177,9 +177,9 @@ class QueryShape(config: Config = Config.empty) : BranchShape(config, "a query",
 }
 
 /**
- * A step is one call (`docs/patterns.md`, "Steps"): `required { a() }`, `isolated("x") { b() }` — the name of the step
- * is what it does, so the list reads as the trigger's overview. A step that needs two calls is two steps, or a
- * sequence.
+ * A step is one call (`docs/patterns.md`, "Runs, steps and expiry"): `required { a() }`, `isolated("x") { b() }` — the
+ * name of the step is what it does, so the list reads as the trigger's overview. A step that needs two calls is two
+ * steps, or a sequence.
  */
 class OneCallPerStep(config: Config = Config.empty) : Rule(config) {
     override val issue = Issue(
@@ -211,11 +211,11 @@ class OneCallPerStep(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Only the runtime starts coroutines (`docs/patterns.md`, "Runs"): a run is started by an entry point's base, detached
- * work by `detached`, work that outlives its run by `drain` — each labelled and contained by `scheduling`. A `launch`,
- * an `async` or a scope built anywhere else escapes both; so does a flow shared in a scope (`SharedState` shares
- * it), and a `Mutex` is a turn nobody can name (`Exclusion` is one). [ownLock] names the classes whose lock guards only
- * the state they hold; it may only shrink.
+ * Only the runtime starts coroutines (`docs/patterns.md`, "Runs, steps and expiry"): a run is started by an entry
+ * point's base, detached work by `detached`, work that outlives its run by `drain` — each labelled and contained by
+ * `scheduling`. A `launch`, an `async` or a scope built anywhere else escapes both; so does a flow shared in a scope
+ * (`SharedState` shares it), and a `Mutex` is a turn nobody can name (`Exclusion` is one). [ownLock] names the classes
+ * whose lock guards only the state they hold; it may only shrink.
  */
 class CoroutinesInScheduling(config: Config = Config.empty) : Rule(config) {
     private val ownLock: List<String> by config(emptyList())
@@ -403,9 +403,10 @@ class DomainPurity(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Data is told what to do by a value, never by a passed function (`docs/patterns.md`, "Lambdas"): a parameter that is a
- * function is a decision its caller made and this function carries out unread. The exceptions are [blockRunners] — the
- * functions that only run a block inside something they hold open: a database, a transaction, a lock.
+ * Data is told what to do by a value, never by a passed function (`docs/patterns.md`, "The rules, one by one"): a
+ * parameter that is a function is a decision its caller made and this function carries out unread. The exceptions are
+ * [blockRunners] — the functions that only run a block inside something they hold open: a database, a transaction, a
+ * lock.
  */
 class NoFunctionParameters(config: Config = Config.empty) : Rule(config) {
     override val issue = Issue(

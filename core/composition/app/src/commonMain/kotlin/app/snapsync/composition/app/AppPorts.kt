@@ -33,7 +33,7 @@ import app.snapsync.ui.state.UiState
 
 /**
  * **The app process's ports** — everything the app-graph composition consumes, and nothing but ports ([Port]; spec
- * `docs/architecture.md`, "The composition layer"). The root constructs its platform adapters and supplies them here;
+ * `docs/architecture.md`, "Composition and shells"). The root constructs its platform adapters and supplies them here;
  * [composeApp] composes the process ([ProcessPorts] first — its crash reporting before anything else), then the
  * app's graph over these ports ([AppGraph]).
  *
@@ -83,13 +83,13 @@ class AppPorts(
      * on it as the graph is composed, so a relaunch that hands back finished uploads records them.
      */
     val uploadSession: TransferSession,
-    /** The process's background time (`docs/architecture.md`, "Background time is an outbound port named for
-     *  the need"): what a push or a transfer wake holds across its own work and its tail, and the only "time is up"
-     *  those wakes get. */
+    /** The process's background time (`docs/architecture.md`, "Ports"): what a push or a transfer wake holds across its
+     *  own work and its tail, and the only "time is up" those wakes get. */
     val backgroundTime: BackgroundTime,
     /**
-     * The operating system's scheduled wakes (`docs/architecture.md`, "Background execution"): the heartbeat the tail
-     * runner re-arms, and — through its `listen`, registered as the graph is composed — the wakes it delivers.
+     * The operating system's scheduled wakes (`docs/architecture.md`, "Background execution: each wake's own work, then
+     * the wake's work"): the heartbeat the tail runner re-arms, and — through its `listen`, registered as the graph is
+     * composed — the wakes it delivers.
      */
     val wake: Wake,
     /** The OS's record of the upload extension's registration — present on every platform; one without the

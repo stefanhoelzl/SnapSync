@@ -8,8 +8,8 @@ import app.snapsync.inbound.Inbound
 
 /**
  * **This process's SQLite databases, by name** — one external system, and nothing decided here
- * (`docs/architecture.md`, "Ports are one external system each"). What a database holds, when it is opened
- * and what a failure means are the services' business (`:core:services`); this port only opens.
+ * (`docs/architecture.md`, "Ports"). What a database holds, when it is opened
+ * and what a failure means are the data layer's business; this port only opens.
  *
  * A database lives where the platform keeps shared, background-readable data: on iOS the App-Group container,
  * so the app and the upload extension open the same file. The adapter owns that placement and the file
@@ -20,7 +20,7 @@ import app.snapsync.inbound.Inbound
  * process).
  *
  * [DbOpen] separates four answers, and conflating two of them is how an unreadable database would be mistaken
- * for an empty one (`docs/architecture.md`, "Absence is never silent"):
+ * for an empty one (`docs/architecture.md`, "Errors and containment"):
  *
  * - a **read-write** open creates a missing database and migrates an old one, so it answers only
  *   [DbOpen.Opened] or [DbOpen.Failed];
@@ -33,9 +33,8 @@ import app.snapsync.inbound.Inbound
  * **A statement can fail on a database already open** — the write lock held by the other process past SQLite's busy
  * timeout, a full disk, a file gone bad — and the platform's driver tells it by a throw. The adapter catches that throw
  * where it knows the platform's exception, inside [OpenDatabase.execute], and answers it as [DbResult.Failed]: above
- * this port a failed statement is a value, as every expected failure is (`docs/architecture.md`, "A port answers every
- * expected failure as a value"). The database stays open, and nothing the failed statements asked for happened
- * when they ran in one transaction.
+ * this port a failed statement is a value, as every expected failure is (`docs/architecture.md`, "Ports"). The database
+ * stays open, and nothing the failed statements asked for happened when they ran in one transaction.
  *
  * **What another process committed arrives through [inbound]** ([DatabaseHandlers.onChangedElsewhere]): the app and
  * the upload extension write the same files, and neither process's own reads would otherwise learn of the other's

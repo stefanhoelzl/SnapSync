@@ -337,7 +337,7 @@ export type ManifestAssetEntry = {
  * from "one of its two resources has not arrived": `resources` holds only what arrived, and one row
  * proves nothing about whether a second is still owed.
  *
- * ORDERED (`docs/architecture.md`, "The v2 manifest publish is ordered by its version"). The
+ * ORDERED (`docs/architecture.md`, "The device manifest (wire format)"). The
  * FIRST statement records the publish's manifest version, and when the publish carries one it matches only
  * if the stored version is absent or not newer — so its count is the verdict: `1` won, `0` refused. Every
  * later statement is then gated on the stored version now being exactly this one, which is true iff the

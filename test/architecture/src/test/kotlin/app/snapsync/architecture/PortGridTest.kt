@@ -89,10 +89,9 @@ class PortGridTest {
     }
 
     /**
-     * **No port throws for an expected failure** (`docs/architecture.md`, "A port answers every expected failure as a
-     * value"). A declared throw is the one failure the compiler would let a caller ignore; every expected failure is a
-     * value in the member's signature instead, and a precondition our own code would have to violate is the adapter's
-     * guard, pinned by its contract.
+     * **No port throws for an expected failure** (`docs/architecture.md`, "Ports"). A declared throw is the one failure
+     * the compiler would let a caller ignore; every expected failure is a value in the member's signature instead, and
+     * a precondition our own code would have to violate is the adapter's guard, pinned by its contract.
      */
     @Test
     fun `no port member declares a throw`() {

@@ -8,8 +8,7 @@ import kotlin.test.assertTrue
  * **Failures are contained at the runtime's catch sites** (`docs/patterns.md`, "Containment"). What a run, a step or a
  * pass throws is caught where the runtime started it — the run's containment, `isolated`, the process scope's handler,
  * and a pass's outcome as a value — and reported once, as an `Error`. Nowhere else in the core does anything catch
- * everything; above the adapters every expected failure IS a value (`docs/architecture.md`, "A port answers every
- * expected failure as a value").
+ * everything; above the adapters every expected failure IS a value (`docs/architecture.md`, "Ports").
  *
  * **A typed catch of a library's failure is a translation**, allowed where a layer translates a library — data, format
  * and wire (kotlinx-serialization and the platform's text parsers answer a bad input only by throwing a documented type)

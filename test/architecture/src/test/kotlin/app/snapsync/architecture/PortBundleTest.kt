@@ -13,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **A composition bundle holds ports and nothing else** (`docs/architecture.md`, "The composition layer"; law "Ports
+ * **A composition bundle holds ports and nothing else** (`docs/architecture.md`, "Composition and shells"; law "Ports
  * are the I/O boundary named for the need").
  *
  * The roots hand their compositions ports — [AppPorts], [ExtensionPorts], [ProcessPorts], [AppDevicePorts],

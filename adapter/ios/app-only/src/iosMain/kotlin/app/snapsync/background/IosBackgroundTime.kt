@@ -41,7 +41,7 @@ internal object SystemBackgroundTimeApi : BackgroundTimeApi {
 
 /**
  * The iOS [BackgroundTime]: `UIApplication.beginBackgroundTask(withName:expirationHandler:)` /
- * `endBackgroundTask(_:)` (`docs/architecture.md`, "Background time is an outbound port named for the need";
+ * `endBackgroundTask(_:)` (`docs/architecture.md`, "Ports";
  * decision record `changes/own-work-per-wake`, D3 and D5).
  *
  * **App-only.** `UIApplication` is unavailable to app extensions, and the upload extension has no such signal to

@@ -24,7 +24,7 @@ import platform.Network.nw_path_unsatisfied_reason_wifi_denied
  * replayed from the SE2 online and in airplane mode. The BLOCKED mapping has no host: it needs the per-app Cellular
  * switch turned off on a phone with mobile data and no Wi-Fi (or a China-region device's WLAN switch), and no phone the
  * project drives has a SIM. That belief — iOS reports such a path unsatisfied with reason `cellularDenied` /
- * `wifiDenied` — is Apple's documented contract (`NWPath.UnsatisfiedReason`, iOS 14+), unmeasured here.
+ * `wifiDenied` — is Apple's documented contract (`NWPath`'s unsatisfied reason, iOS 14+), unmeasured here.
  */
 class IosNetworkMonitor internal constructor(private val paths: NetworkPathApi) : NetworkMonitor {
     constructor() : this(SystemNetworkPathApi)

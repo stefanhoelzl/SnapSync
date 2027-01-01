@@ -28,8 +28,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The operator-initiated diagnostic dump over the **real** stack: the same `snapSyncApp` core the device shells call,
- * fired through the diagnostics sheet's tap (`UiIntent.SendDiagnostics`) — the same `UserCommands` bundle presentation
+ * The operator-initiated diagnostic dump over the **real** stack: the same `composeApp` the device shells call, fired
+ * through the diagnostics sheet's tap (`UiIntent.SendDiagnostics`) — the same `UserCommands` bundle presentation
  * fires — landing in the host's reporter (the `crash-reporter` service, and the world's `DumpReceived`).
  *
  * What this proves that the unit tests cannot: the command is *wired* — from the bundle, through the

@@ -54,7 +54,7 @@ sealed interface SharedRecordsReadiness {
 }
 
 /**
- * **`ledger.db` for this process** (`docs/architecture.md`, "Storage") — the one database
+ * **`ledger.db` for this process** (`docs/architecture.md`, "Data and cross-process") — the one database
  * both processes open read-write, holding the upload rows AND the small records they share: the membership, the
  * uploaded manifest, the pending leaves, the event albums and the event checks. One owner per process, so every service
  * over it shares one open, and one consistency domain — SQLite's transactions — covers them all.

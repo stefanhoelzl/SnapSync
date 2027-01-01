@@ -4,7 +4,7 @@ import java.io.File
 import kotlin.test.assertTrue
 
 /**
- * What the gates over the core's layers share (`docs/architecture.md`, "The zone gates"): each layer's production
+ * What the gates over the core's layers share (`docs/architecture.md`, "Layers and edges"): each layer's production
  * sources, and Kotlin source with its comments blanked. A layer whose directory moved fails every gate that scans it
  * ([SourceScan.tree]).
  */
@@ -31,7 +31,7 @@ internal object ZoneGates {
 
     /**
      * Kotlin source with comments blanked out, newlines preserved so line numbers survive — for a gate that must read
-     * **code only**, as [PlatformIdentifierTest] (whose exemption for prose is its whole design).
+     * **code only**.
      *
      * Written by hand rather than by regex because none of the three cases is regular: Kotlin block
      * comments **nest**, a `//` inside a string literal (`"https://…"`) is not a comment, and a raw

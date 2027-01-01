@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 /**
  * **Swift is a transcriber — its decisions are pinned, exactly** (`docs/architecture.md`;
- * law: `docs/architecture.md` "Shells are wiring only"; decision record: `establish-target-architecture`).
+ * law: `docs/architecture.md` "Composition and shells"; decision record: `establish-target-architecture`).
  *
  * The zero-conditional shell law is enforced on Kotlin by tooling that reads Kotlin; nothing in this
  * repo parses Swift — and the Swift shells are where a silent shipping failure already lived (the
@@ -38,9 +38,8 @@ class SwiftShellGuardTest {
      * Every decision form, with the pattern that recognises it.
      *
      * The list was `if`/`guard`/`switch`/`??` and missed Swift's ternary entirely: measured 2026-08-28,
-     * `let v = flag ? 1 : 2` in an all-zero-pinned shell passed GREEN. A remembered denylist is wrong by
-     * default, which is the same disease that made `ConstructorBlockingTest` inert; these are the forms a
-     * transcriber shell could plausibly grow.
+     * `let v = flag ? 1 : 2` in an all-zero-pinned shell passed GREEN. A remembered denylist is wrong by default;
+     * these are the forms a transcriber shell could plausibly grow.
      *
      * Patterns, not bare words, because Swift's syntax overloads its punctuation:
      *  · the ternary is `\s?\s` — a bare `?` is an optional type (`String?`), optional chaining (`a?.b`),
@@ -111,8 +110,8 @@ class SwiftShellGuardTest {
     }
 
     /**
-     * **Every Swift shell function forwards to Kotlin** (`docs/architecture.md`, "The shell
-     * gates"; `docs/architecture.md`, "Absence is never silent").
+     * **Every Swift shell function forwards to Kotlin** (`docs/architecture.md`, "Composition and shells";
+     * `docs/architecture.md`, "Errors and containment").
      *
      * A shell function that reaches no Kotlin is invisible by construction: this layer is
      * wiring-only and untested by project rule, and os_log redacts an interpolated `NSLog`
@@ -195,9 +194,9 @@ class SwiftShellGuardTest {
         const val BODY_SCAN_LINES = 14
 
         /**
-         * Pinned exemptions, each with its forcing proof (`docs/architecture.md`, "Necessity
-         * claims carry forcing proofs"). Add one only for a function the platform requires to EXIST
-         * but never uses to tell us anything — never for one that merely looks uninteresting.
+         * Pinned exemptions, each with its forcing proof (`docs/architecture.md`, "Disciplines with no gate"). Add one
+         * only for a function the platform requires to EXIST but never uses to tell us anything — never for one that
+         * merely looks uninteresting.
          *
          * - `configurationForConnecting` — the OS asking WHICH scene configuration to use, answered
          *   with a `UISceneConfiguration` (API contract). It is a question about our own wiring, not

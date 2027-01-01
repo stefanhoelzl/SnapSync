@@ -14,14 +14,13 @@ import app.snapsync.ports.OsUploadQueue
  *
  * ## Why a target and not a runtime check
  *
- * The same reasoning as [app.snapsync.keychain.deviceIdPrimaryStore], and here the stakes are higher.
- * A simulator does not merely fail to schedule the extension: `setUploadJobExtensionEnabled(true)` is
- * refused with `PHPhotosErrorDomain:-1` (measured 2026-08-26, iOS 26.5, full grant, clean device,
- * extension embedded and signed), and with no configuration record
- * `creationRequestForJobWithDestination` raises `NSInvalidArgumentException` from inside
- * `-[PHAssetResourceUploadJobChangeRequest setUploadJobConfiguration:]` and **terminates the process**.
- * It does not return an error. So a runtime branch that could be taken wrongly would not degrade — it
- * would kill the app under test, with a stack naming Apple's frames rather than ours.
+ * The same reasoning as the keychain's `DeviceIdStores.kt`, and here the stakes are higher. A simulator does not
+ * merely fail to schedule the extension: `setUploadJobExtensionEnabled(true)` is refused with
+ * `PHPhotosErrorDomain:-1` (measured 2026-08-26, iOS 26.5, full grant, clean device, extension embedded and signed),
+ * and with no configuration record `creationRequestForJobWithDestination` raises `NSInvalidArgumentException` from
+ * inside `-[PHAssetResourceUploadJobChangeRequest setUploadJobConfiguration:]` and **terminates the process**. It
+ * does not return an error. So a runtime branch that could be taken wrongly would not degrade — it would kill the app
+ * under test, with a stack naming Apple's frames rather than ours.
  *
  * `iosSimulatorArm64` is not a guess about the host: it is a compilation target whose output only ever
  * runs on a simulator, so a device binary contains **no route** to the substitute — *"contained by
@@ -36,8 +35,8 @@ import app.snapsync.ports.OsUploadQueue
  * Only the job subsystem. Asset and resource fetches, the full-enumeration library walk, the selection
  * policy's reads, and album creation and membership are the real platform APIs on every target — they
  * work on a simulator, and they are among the most valuable things that host exercises. Discovery is
- * therefore not reached through this seam at all: the root binds the real PhotoKit discovery
- * (`GalleryDiscovery` over `IosGalleryReader`, the cycle's `UploadDiscovery`) beside it, identically on every target.
+ * therefore not reached through this seam at all: the root hands over the real `IosGalleryReader` beside it,
+ * identically on every target.
  *
  * Decision record: `changes/exercise-os-driven-upload-on-simulator` (D6, D7).
  */

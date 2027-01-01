@@ -1,4 +1,4 @@
-// The nightly sweep's REQUEST-LOG phase (`docs/deployment.md`, "Nightly cleanup"; migration 0012): the
+// The nightly sweep's REQUEST-LOG phase (`docs/deployment.md`, "Scheduled jobs: the nightly sweep"; migration 0012): the
 // kept request log is aged out, and the previous UTC day's 5xx rows are reported to the error tracker — the
 // Bugsink project the apps and the edge already report to. The run keeps no summary of its own: what the
 // operator learns from the request log, it reads there (decision record `changes/delivery-record`, D9).

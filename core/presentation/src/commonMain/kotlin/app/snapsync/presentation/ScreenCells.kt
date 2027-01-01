@@ -59,7 +59,7 @@ internal class ScreenCells(
      *
      * The value is an INPUT to the reduction — it reaches the screen inside `Layer.CreateEvent.error` (coalesced with a
      * sticky create failure), `Layer.JoiningEvent.notice` or `Layer.Joined.notice` — but the set-then-clear
-     * choreography lives HERE, in presentation (`docs/architecture.md`, "Commands cross one door": multi-step
+     * choreography lives HERE, in presentation (`docs/architecture.md`, "Inbound and entry": multi-step
      * interactions are presentation-owned, and interaction state dies with the UI).
      *
      * A rejected link while the message is already showing re-arms the full window (the timer restarts) — the

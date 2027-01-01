@@ -11,9 +11,9 @@ import platform.Foundation.NSURLSessionConfiguration
  * `allowsCellularAccess` values. `iosSimulatorArm64` yields a **default** configuration, because a
  * background one transfers nothing there.
  *
- * Both app-process transports resolve their configuration here — [app.snapsync.download.IosDownloadTransport]
- * and [IosUrlSessionUploadPlatform] — so no build can hold a background binding for one and a default
- * binding for the other.
+ * Both app-process transports resolve their configuration here — [app.snapsync.download.IosDownload] and
+ * [IosUrlSessionUploadPlatform] — so no build can hold a background binding for one and a default binding for the
+ * other.
  *
  * ## Why the simulator cannot use the shipped binding
  *
@@ -38,19 +38,18 @@ import platform.Foundation.NSURLSessionConfiguration
  * ## Why a target and not a runtime check
  *
  * `iosSimulatorArm64` is not a guess about the host: it is a compilation target whose output only ever runs
- * on a simulator, so a device binary contains **no route** to the default binding — *"a fact that is fixed
- * by the compilation target SHALL NOT be re-derived at runtime"* (`docs/architecture.md`, "One shared
- * composition"). The alternative is production deciding at runtime which host it is on, which is the
- * `OsFacts`/`SIMULATOR_DEVICE_NAME` read that `changes/archive/2026-08-09-delete-simulator-session-downgrade`
- * deleted; it is not coming back. `:adapter:ios:ext-safe`'s `DeviceIdStores.kt` is the same shape for the
- * same reason.
+ * on a simulator, so a device binary contains **no route** to the default binding — a fact the compilation target
+ * fixes is never derived again at runtime (`docs/architecture.md`, "Composition and shells"). The alternative,
+ * production reading `SIMULATOR_DEVICE_NAME` to learn which host it is on, is rejected
+ * (`changes/archive/2026-08-09-delete-simulator-session-downgrade`). `:adapter:ios:ext-safe`'s `DeviceIdStores.kt` is
+ * the same shape for the same reason.
  *
  * ## What the default binding does NOT evidence
  *
- * What it DOES evidence is everything after this lookup, and that is asserted rather than assumed: the
- * `BackgroundTransfer` and `DownloadTransport` contracts run both transports live in the simulator app on every push
- * (`SimAppBackgroundTransferBinding`, `SimAppDownloadTransportBinding`; `docs/architecture.md`, "An adapter bound
- * per compilation target is real for the clauses it runs there"). What follows is what no contract can reach.
+ * What it DOES evidence is everything after this lookup, and that is asserted rather than assumed:
+ * `TransferSessionContract` and `DownloadContract` run both transports live in the simulator app on every push
+ * (`docs/testing.md`, "Coverage: every clause runs against something real"). What follows is what no contract can
+ * reach.
  *
  * A default session runs in-process and dies with it. A simulator run is **not** evidence of: transfers
  * continuing across suspension or termination; the OS relaunching a terminated app for

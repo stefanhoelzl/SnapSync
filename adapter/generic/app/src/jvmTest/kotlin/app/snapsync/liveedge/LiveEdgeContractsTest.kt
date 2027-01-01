@@ -31,10 +31,10 @@ import kotlin.uuid.Uuid
  * [KtorHttpTransport] and a socket to `api/`, served locally by [LiveEdge]. This is the binding that makes every
  * backend clause covered; the backend mock's in `:adapter:generic:mock` is the `Fake` held to it.
  *
- * JVM only, and the coverage that forgoes is stated here (`docs/testing.md`, "Every test runs on every target its
- * module declares"): a Kotlin/Native test executable under `simctl` cannot launch the backend as a process. Nothing
- * is lost by it: the gateway and the generated wire are `commonMain` code, identical on every target. What differs on
- * a device is the Ktor ENGINE, which the `HttpTransport` contract holds on each platform.
+ * JVM only, and the coverage that forgoes is stated here (`docs/testing.md`, "Where each test runs"): a Kotlin/Native
+ * test executable under `simctl` cannot launch the backend as a process. Nothing is lost by it: the gateway and the
+ * generated wire are `commonMain` code, identical on every target. What differs on a device is the Ktor ENGINE, which
+ * the `HttpTransport` contract holds on each platform.
  *
  * Every state is reachable here: the local deployment's `any` trust accepts a software Android key chain, so every
  * device the setup names attests as a phone does (`SoftwareKeyAttestation`), and the edge verifies every token it is

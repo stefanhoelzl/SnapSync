@@ -2,8 +2,8 @@ package app.snapsync.ports
 
 /**
  * The platform's device-integrity service — App Attest on iOS, Keystore key attestation on Android. The port only
- * PROVES: what a proof is for, when to renew, and where the resulting token and key handle are kept are the
- * attestation service's (`DeviceAttestation`, over `AttestState`).
+ * PROVES: what a proof is for, when to renew, and where the resulting token and key handle are kept are the data
+ * layer's (`AttestingCredential`, over its credential store).
  *
  * Only the APP process holds one (`AppDevicePorts`). The upload extension has none — App Attest is unavailable there,
  * measured on device (SE2, iOS 26.5.2) — so it only reads the token the app stored.

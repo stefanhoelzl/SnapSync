@@ -18,8 +18,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * The PhotoKit upload-job vocabulary mappings (capability `background-upload`). What a job then MEANS for the ledger is
- * the upload services', tested there (`UploadJobDecisionsTest`).
+ * The PhotoKit upload-job vocabulary mappings (capability `background-upload`). What a job then MEANS for the ledger
+ * is the data layer's (`OsQueueTest`, `:test:data`).
  *
  * Every assertion names the SDK's **own constants** rather than the integers behind them — the lesson
  * `PhotoKitResourceKindTest` records: a table over Apple's ABI asserted as bare integers against bare integers is

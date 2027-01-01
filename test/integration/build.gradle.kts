@@ -10,15 +10,15 @@ plugins {
 // cannot stand in for a thin unit suite. What it ALONE covers of each module is judged apart (`integrationCoverage`,
 // against the goal at the end of this file).
 
-// The seam-to-UI-state integration surface (`docs/testing.md`, "The seam-to-UI-state
-// integration surface"). Every test starts the control channel's JVM host in-process — the app the JVM root composes
-// by the same shared host composition the iOS shell calls, over the mocks — and drives it through the protocol's
-// typed client (`:test:control`) ONLY. So a test names no mock, port, flow or composition type, and one test
-// body could target any host: the client's compile path carries only the wire types and the read-model types
-// (the rig declares its own dependencies `implementation`), which is what holds that rule.
+// The seam-to-UI-state integration surface (`docs/testing.md`, "`:test:integration`: seam → observable outcome"). Every
+// test starts the control channel's JVM host in-process — the app the JVM root composes by the same shared host
+// composition the iOS shell calls, over the mocks — and drives it through the protocol's typed client (`:test:control`)
+// ONLY. So a test names no mock, port, flow or composition type, and one test body could target any host: the client's
+// compile path carries only the wire types and the read-model types (the rig declares its own dependencies
+// `implementation`), which is what holds that rule.
 //
 // JVM-only, and that FORGOES the composed graph's Kotlin/Native run over fakes (`docs/testing.md`,
-// "Every test runs on every target its module declares"): the host is an in-process HTTP server, a JVM target.
+// "Where each test runs"): the host is an in-process HTTP server, a JVM target.
 // The native composition is still exercised by the core's own `iosSimulatorArm64` unit tests, and by the
 // simulator app running the composed graph over real adapters under the contracts and the journeys.
 kotlin {

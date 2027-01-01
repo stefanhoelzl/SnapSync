@@ -2,7 +2,7 @@ package app.snapsync.ports
 
 /**
  * **What the running build is** — the constants its bundle carries, and the few facts of the running OS a process
- * reads once (`docs/architecture.md`, "Ports are the I/O boundary named for the need"). One per process: the app and
+ * reads once (`docs/architecture.md`, "Ports"). One per process: the app and
  * the upload extension each read their OWN bundle, so neither can bind the other's answer.
  *
  * A port rather than plain values handed to a composition, so every composition bundle holds ports and nothing else

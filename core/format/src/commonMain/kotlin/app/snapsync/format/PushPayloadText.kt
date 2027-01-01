@@ -5,7 +5,7 @@ import kotlin.math.floor
 
 /**
  * **What a silent push names**, read from the payload the platform delivers. The Swift shell forwards the OS-delivered
- * `userInfo` dictionary **whole** (the transcriber law, `docs/architecture.md` "Shells are wiring only"); this is the
+ * `userInfo` dictionary **whole** (the transcriber law, `docs/architecture.md` "Composition and shells"); this is the
  * one place that knows the APNs and FCM payload's shape.
  */
 object PushPayloadText {
@@ -14,7 +14,7 @@ object PushPayloadText {
      * the OS completion is still released (a malformed push must never strand the handler).
      *
      * An absent `eventId` key and a present-but-not-a-`String` one are both "this push names no event", and both lead
-     * to the identical outcome — no fan-out, handler released (`docs/architecture.md`, "Absence is never silent").
+     * to the identical outcome — no fan-out, handler released (`docs/architecture.md`, "Errors and containment").
      * There is no third cause: the payload is an already-materialised dictionary, so reading it cannot fail. Nor is the
      * outcome silent — the entry point logs it before returning.
      */

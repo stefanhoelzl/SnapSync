@@ -7,9 +7,9 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import java.io.File
 
 /**
- * `snapsync.quality`, applied once, by the root (`docs/architecture.md`, "Complexity ceilings"): every detekt
- * task the build runs — the shell PROOF (`detektAppShell`) and the complexity BUDGETS (one task per tier, the build
- * logic's own included) — the project's own rules on each, and their tests on `check`.
+ * `snapsync.quality`, applied once, by the root (`docs/architecture.md`, "Complexity ceilings (fall only)"): every
+ * detekt task the build runs — the shell PROOF (`detektAppShell`) and the complexity BUDGETS (one task per tier, the
+ * build logic's own included) — the project's own rules on each, and their tests on `check`.
  *
  * The plugin's own `detekt` task is disabled: it inspects the ROOT project's Kotlin source set, which does not exist,
  * so it would pass while inspecting nothing — a vacuous pass one tab-completion away from the real ones. Every detekt
@@ -172,7 +172,7 @@ class QualityPlugin : Plugin<Project> {
             task.doFirst {
                 check(!task.source.isEmpty) {
                     "detekt tier `$name` scanned ZERO files — its scope resolved empty, so it would have passed " +
-                        "while inspecting nothing (`docs/architecture.md`, \"Coverage is derived, never remembered\")."
+                        "while inspecting nothing (`docs/architecture.md`, \"How a gate is written\")."
                 }
             }
         }
@@ -221,7 +221,7 @@ class QualityPlugin : Plugin<Project> {
         )
 
         /**
-         * The shell roots, NAMED rather than derived from `:app:*` (`docs/architecture.md`, "The shell gates").
+         * The shell roots, NAMED rather than derived from `:app:*` (`docs/architecture.md`, "Composition and shells").
          * `:app:desktop` is an `:app:*` module this gate must not scan — it hosts the harness applications and is
          * measured as `harness`. `KotlinShellGuardTest.shellSourceRoots` mirrors this list and must move with it.
          */

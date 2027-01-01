@@ -10,8 +10,8 @@ package app.snapsync.ports
  * The version check lives inside the iOS adapter, so no root holds an `if` to leave the port unconstructed (phase
  * 11f).
  *
- * What an answer MEANS — the disable→enable ritual, which refusals are routine and which terminal — is
- * `model/registrationOutcome` and the feature's `OsDrivenRegistration`, both tested on every host.
+ * What an answer MEANS — the disable→enable ritual, which refusals are routine and which terminal — is the domain's
+ * `RegistrationVerdict`, taken by data's `ExtensionRegistrar`.
  *
  * ## The record is not ours
  *

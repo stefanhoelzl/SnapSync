@@ -23,9 +23,9 @@ class InAppContract(
 
 /**
  * A binding that needs a value only the run can supply — the loopback transfer fixture's address, which the
- * `journeys (ios)` job picks per run (`docs/architecture.md`, "An adapter bound per compilation target is
- * real for the clauses it runs there"). [accept] answers `null` when the parameters suffice, or the reason the
- * run must be refused, so a run missing its fixture is refused whole rather than failing clause by clause.
+ * `journeys (ios)` job picks per run (`docs/testing.md`, "Coverage: every clause runs against something real").
+ * [accept] answers `null` when the parameters suffice, or the reason the run must be refused, so a run missing its
+ * fixture is refused whole rather than failing clause by clause.
  */
 interface RunParameters {
     fun accept(params: Map<String, String>): String?
@@ -36,7 +36,7 @@ interface RunParameters {
  * answers the outcome table, prefixed by a header naming the contract and host.
  *
  * The entry is listed under [Binding.grant] ([InAppContract.grant]). [refusal] is the grant precondition
- * (`docs/architecture.md`, "An authorization the process cannot give itself is a precondition of the run"). When it
+ * (`docs/testing.md`, "Hosts"). When it
  * names a reason, the whole run is refused before any clause executes, so a mis-granted launch reports a refusal rather
  * than a table of outcomes that never ran.
  *

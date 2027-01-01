@@ -16,7 +16,7 @@ import kotlin.time.TimeSource
  * The event a journey waits on where the app cannot tell one: with the app closed, Android freezes its backgrounded
  * process, and the control channel answers nothing (measured 2026-11-07, API 36), so what the app did in the background
  * is told by the system it did it to. The file is followed as it grows — the file system tells each write (inotify,
- * through [java.nio.file.WatchService]) — never re-read on a timer.
+ * through the JDK's `WatchService`) — never re-read on a timer.
  */
 class BackendRequests(private val log: File) {
 

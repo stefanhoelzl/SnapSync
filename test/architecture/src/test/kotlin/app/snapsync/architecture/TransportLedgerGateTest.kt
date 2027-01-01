@@ -4,8 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **No transport adapter holds the ledger store** (`docs/architecture.md`, "The transport-ledger
- * gate"; law: `photo-sharing`, "Reader and writer capability split").
+ * **No transport adapter holds the ledger store** (`docs/architecture.md`, "Data and cross-process"; law:
+ * `photo-sharing`, "Reader and writer capability split").
  *
  * A transport — an implementation of an upload port (`OsUploadQueue`, `TransferSession`), or the target-bound
  * `uploadJobQueue` factory that picks one — holds no ledger at all; the data layer's upload tiers hold the rows (`JobRecord`: the guarded terminal writes and the one destination

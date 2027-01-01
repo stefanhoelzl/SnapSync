@@ -20,7 +20,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
 
 /**
- * **One thing the member can ask for** (`docs/architecture.md`, "Commands cross one door"): the entry point that runs it,
+ * **One thing the member can ask for** (`docs/architecture.md`, "Inbound and entry"): the entry point that runs it,
  * fired and never awaited. Its work runs on the composition lane under the entry point's own label, holding the
  * process's background time; what it came to is read from a status, under the request's id, never returned.
  */

@@ -34,8 +34,8 @@ import kotlin.test.assertTrue
  * direction and the one a transcriber-shaped extension can afford.
  *
  * **Imports and qualified references, never raw text.** `platform` is also an ordinary variable name in
- * this codebase — `platform.retryJob(…)`, `platform.fetch(…)` on the `BackgroundTransfer` seam — so a
- * substring match reports member access on a local as a framework reference.
+ * this codebase (`platform.fetch(…)`), so a substring match reports member access on a local as a framework
+ * reference.
  *
  * **The scope is DERIVED** from the extension binary's project-dependency closure, so a module newly
  * linked into the appex is covered with no gate edit. It previously claimed to be derived while being a
@@ -91,9 +91,8 @@ class ExtensionSafetyTest {
      * Restricted to `ios*`/`apple*`/`native*` deliberately, and not merely as an optimisation: a
      * `commonMain` file cannot reference a platform framework at all — the reference does not resolve on
      * the JVM target and the module would not compile — so scanning common source can only produce false
-     * positives. It produced them immediately: `platform` is an ordinary parameter name on the
-     * old `BackgroundTransfer` seam, so the old upload cycle's `platform.retryJob(…)` read as a framework
-     * reference to any pattern that does not know where it is looking.
+     * positives. `platform` is an ordinary parameter name there, and a call on it reads as a framework reference to
+     * any pattern that does not know where it is looking.
      */
     private fun scanned(): List<File> = linkedModules()
         .flatMap { sources(it) }
@@ -146,8 +145,8 @@ class ExtensionSafetyTest {
     }
 
     /**
-     * **Nothing the shipped extension links opts into `@AppProcessOnly`** (`docs/architecture.md`, "The composition
-     * layer"). The app-only pieces — the identity that mints, the credential that attests, the download store's
+     * **Nothing the shipped extension links opts into `@AppProcessOnly`** (`docs/architecture.md`, "Composition and
+     * shells"). The app-only pieces — the identity that mints, the credential that attests, the download store's
      * read-write file, the album's creator, the walk memo — carry the marker on their constructors, so building one
      * takes an opt-in; the extension's restrictions hold by type only while no module it links can take one.
      * `OptInPinsTest` pins each opt-in per file, where a pin is one reviewed line; this holds per binary, with no

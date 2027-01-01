@@ -36,9 +36,9 @@ class LinksUnderTest(
 )
 
 /**
- * What the link entry promises (`docs/architecture.md`, "entry ports"): every way the platform opens the app reaches
- * the handler as what it is — a link raw, its fragment intact; something that is not a link, named; a delivery with
- * no URL; an installation's referrer, raw and once. Whether a link is an event link, and what opening one does, is
+ * What the link entry promises (`docs/architecture.md`, "Inbound and entry"): every way the platform opens the app
+ * reaches the handler as what it is — a link raw, its fragment intact; something that is not a link, named; a delivery
+ * with no URL; an installation's referrer, raw and once. Whether a link is an event link, and what opening one does, is
  * the core's.
  */
 object LinksContract : Contract<LinksState, LinksUnderTest>("Links") {

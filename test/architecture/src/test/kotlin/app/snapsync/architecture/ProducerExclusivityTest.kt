@@ -41,8 +41,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * The upload transitions stop in-flight work only at a leave (`docs/architecture.md`, "The upload
- * transitions stop in-flight work only at a leave"; decision record `changes/both-uploaders-active`, D11).
+ * The upload transitions stop in-flight work only at a leave (`docs/architecture.md`, "Steps and scheduling"; decision
+ * record `changes/both-uploaders-active`, D11).
  *
  * **Re-pointed, not retired.** This guard used to assert that no reachable state admitted two ledger writers.
  * Both uploaders now run by design — an overlap is a duplicate of the same object, never a loss — so that is no

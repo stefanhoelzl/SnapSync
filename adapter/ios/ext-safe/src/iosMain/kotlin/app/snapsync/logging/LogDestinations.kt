@@ -20,7 +20,7 @@ import platform.Foundation.NSUserDomainMask
  * diagnostic dump. The file names are `model/`'s, shared with the log-tail service that reads them.
  *
  * Resolution — including the fallback and the sentence that announces it — lives here rather than in
- * the composition roots, which hold no decisions (`docs/architecture.md`, "Shells are wiring only").
+ * the composition roots, which hold no decisions (`docs/architecture.md`, "Composition and shells").
  */
 
 /**

@@ -34,7 +34,7 @@ class ControlChannelLoopbackTest {
             wide,
             "\nA control-channel server is bound to something other than the `LOOPBACK` constant.\n" +
                 "  The channel must be reachable only from the machine it runs on (capability\n" +
-                "  `docs/architecture.md`, \"A dev/test control channel binds the loopback address only\").\n",
+                "  `docs/architecture.md`, \"Platform, runtime identity and containment\").\n",
         )
     }
 

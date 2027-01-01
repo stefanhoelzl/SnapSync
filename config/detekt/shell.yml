@@ -33,8 +33,7 @@
 # stable, or at the first parse failure on newer syntax — whichever comes first.
 #
 # WHAT THIS TIER IS FOR. The shells' DECISIONS are not this file's business — `detektAppShell` holds
-# them at cyclomatic 2 and pins every suppression (`docs/architecture.md`, "The shell
-# gates"). `CyclomaticComplexMethod` is therefore absent here rather than set to some other number:
+# them at cyclomatic 2 and pins every suppression (`docs/architecture.md`, "Composition and shells"). `CyclomaticComplexMethod` is therefore absent here rather than set to some other number:
 # one measure, one owner. This tier covers what that proof does not — length, parameter counts,
 # naming — plus the OTHER decision measures, which are held tight because they restate the same
 # decision-free claim: a shell with a compound condition or a nested block is not wiring.

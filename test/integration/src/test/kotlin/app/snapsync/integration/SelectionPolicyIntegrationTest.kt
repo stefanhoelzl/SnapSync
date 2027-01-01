@@ -12,8 +12,8 @@ import app.snapsync.ui.state.SyncHealth
 import kotlin.test.Test
 
 /**
- * The selection policy over the **real** stack: the real `UploadCycle`, engine, ledger and device-manifest producer
- * over the backend mock, with only PhotoKit faked — driven through the control protocol.
+ * The selection policy over the **real** stack: the real upload pass, ledger and manifest publish over the backend
+ * mock, with only PhotoKit faked — driven through the control protocol.
  *
  * Each test asserts the consequences an exclusion must have, because getting one and missing another is exactly
  * the failure mode this change exists to close:

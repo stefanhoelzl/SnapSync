@@ -3,8 +3,8 @@ package app.snapsync.rig
 import app.snapsync.levers.DeviceAdvertisement
 
 /**
- * The control protocol's **closed vocabulary** (`docs/testing.md`, "One control protocol, served by two hosts"): every
- * typed service's method, as `<service>.<method>`, derived from its interface.
+ * The control protocol's **closed vocabulary** (`docs/testing.md`, "The control channel (`:test:rig`,
+ * `:test:control`)"): every typed service's method, as `<service>.<method>`, derived from its interface.
  *
  * Each host classifies every entry: **honoured** (it serves it) or **refused, with a reason** ([RigHooks.refusals] and
  * each served service's own). A refused entry answers `LeverRefused` with its reason; `GET /device` answers the

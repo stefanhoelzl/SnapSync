@@ -11,10 +11,10 @@ import kotlinx.serialization.Serializable
  * there is no second rendering of the state that could disagree with the screen. That is the property that lets this
  * module carry no tests.
  *
- * **Narrowed in 11g2** (`docs/testing.md`, "The control channel"): the ledger counts, the permission, the invite URL,
- * the event name and the create error are gone. The last four are inside [ui], so a second copy of them could only
- * disagree with it; the ledger is the app's own bookkeeping, which no assertion may read (bytes that landed are read
- * from the backend instead).
+ * **Narrowed in 11g2** (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"): the ledger counts,
+ * the permission, the invite URL, the event name and the create error are gone. The last four are inside [ui], so a
+ * second copy of them could only disagree with it; the ledger is the app's own bookkeeping, which no assertion may read
+ * (bytes that landed are read from the backend instead).
  */
 @Serializable
 data class RigState(

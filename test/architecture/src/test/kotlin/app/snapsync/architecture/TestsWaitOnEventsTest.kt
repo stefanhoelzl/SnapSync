@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 
 /**
  * **Tests wait on events, and the lane is the app's only source of timers** (`docs/testing.md`, "How a test waits";
- * `docs/architecture.md`, "Concurrency and failure").
+ * `docs/architecture.md`, "Steps and scheduling").
  *
  * An integration test waits in exactly one way: on the event it cares about, from the JVM host's stream, with time the
  * host's loop moves. So its sources name no wall clock and no thread of their own, and the app code the host runs names

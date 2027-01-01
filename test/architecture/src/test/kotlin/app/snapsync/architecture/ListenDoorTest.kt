@@ -5,10 +5,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **Events arrive through `inbound`, and every delivery is an entry point** (`docs/architecture.md`, "Events arrive
- * through `inbound`"). An event port's handlers are built in ONE zone and registered from it, so what the platform
- * tells the core is always one of the composition's entry points — never a callback some root or adapter wired up
- * for itself:
+ * **Events arrive through `inbound`, and every delivery is an entry point** (`docs/architecture.md`, "Inbound and
+ * entry"). An event port's handlers are built in ONE zone and registered from it, so what the platform tells the core
+ * is always one of the composition's entry points — never a callback some root or adapter wired up for itself:
  *
  *  - a `*Handlers` bundle is constructed only in the composition layer (production source), whose handlers are the
  *    entry points;

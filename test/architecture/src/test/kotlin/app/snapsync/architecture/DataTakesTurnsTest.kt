@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **Of scheduling, data takes turns and nothing else** (`docs/architecture.md`, "Concurrency and failure"): a store or a
+ * **Of scheduling, data takes turns and nothing else** (`docs/architecture.md`, "Steps and scheduling"): a store or a
  * transfer that two runs reach waits its turn (`Exclusion`), or joins the work already under way (`JoinedWork`). When
  * work runs, on what lane and for whom is never the data layer's: the runtime, the entry points and the steps stay out
  * of its reach.

@@ -10,9 +10,9 @@ import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
 import kotlin.concurrent.Volatile
 
-// The control channel's adapter (`docs/testing.md`, "The control channel"): what a rig build's `platformAdapters()`
-// supplies in place of the production ones. A production build contains none of this — the source is compiled only
-// under `-Psnapsync.rig=true`.
+// The control channel's adapter (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"): what a rig
+// build's `platformAdapters()` supplies in place of the production ones. A production build contains none of this — the
+// source is compiled only under `-Psnapsync.rig=true`.
 
 /**
  * The platform's UI, decorated for the channel: everything [inner] is shown it is still shown, and the channel's

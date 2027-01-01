@@ -6,7 +6,7 @@ import kotlin.concurrent.Volatile
 
 /**
  * What an event port does with a delivery that arrives before its composition listened (`docs/architecture.md`,
- * "Events arrive through `listen`"). Each port states its own — the answer is the port's, not this cell's: a
+ * "Inbound and entry"). Each port states its own — the answer is the port's, not this cell's: a
  * lifecycle tick a process not yet composed cannot use is nothing, while a link or a push the platform will not
  * repeat is a wiring fault worth a line in the device log.
  */

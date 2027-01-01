@@ -241,12 +241,12 @@ private fun linkTo(eventId: String) = InviteLinkText.format(InviteLink(EventId.p
 private fun str(res: StringResource, vararg args: Any): String = runBlocking { getString(res, *args) }
 
 /**
- * The status screen's tour, shared by every platform's [Ui] adapter binding (`docs/testing.md`, "The Ui contract"): the
- * screen the adapter hands its host — pulled through the adapter's own entry, [content] — inside a Compose UI test,
- * every control tapped. What the screen shows is a real [StatusContainerHost]'s state, pushed through the adapter's
- * `show`; each intent the clause's handler receives is reduced by that container ([react]), so a tap that opens a dialog
- * really opens it. The tour swaps the container between parts — a membership, a refusal, a grant — but never the
- * adapter, so every tap reaches the one handler the clause listened with.
+ * The status screen's tour, shared by every platform's [Ui] adapter binding (`docs/testing.md`, "Port contracts"):
+ * the screen the adapter hands its host — pulled through the adapter's own entry, [content] — inside a Compose UI
+ * test, every control tapped. What the screen shows is a real [StatusContainerHost]'s state, pushed through the
+ * adapter's `show`; each intent the clause's handler receives is reduced by that container ([react]), so a tap that
+ * opens a dialog really opens it. The tour swaps the container between parts — a membership, a refusal, a grant — but
+ * never the adapter, so every tap reaches the one handler the clause listened with.
  *
  * Compiled into each binding's test source set (as the Sentry adapter's `src/wireTest` is), never a module: the
  * binding itself — its host, its adapter — stays in the platform's file, where the contract-coverage gate reads it.

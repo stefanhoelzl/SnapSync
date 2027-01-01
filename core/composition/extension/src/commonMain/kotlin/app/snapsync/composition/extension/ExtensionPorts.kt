@@ -18,7 +18,7 @@ import app.snapsync.ports.SecureStore
 
 /**
  * **The upload extension's ports** — everything its composition consumes, and nothing but ports ([Port];
- * `docs/architecture.md`, "The composition layer"). The root constructs this process's adapters and supplies them
+ * `docs/architecture.md`, "Composition and shells"). The root constructs this process's adapters and supplies them
  * here; [composeExtension] starts the process first, then builds its [ExtensionGraph] over these ports.
  *
  * The extension has no screen, no lifecycle and no transfer session of its own: it reads the library, creates jobs on

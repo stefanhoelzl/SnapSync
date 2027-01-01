@@ -10,7 +10,7 @@ import app.snapsync.ui.state.UiState
 
 /**
  * The adapters a production build and a rig build supply differently — the one place the two builds differ
- * (`docs/architecture.md`, "A build-time-only module is contained by compilation"). `platformAdapters()` answers it
+ * (`docs/architecture.md`, "Platform, runtime identity and containment"). `platformAdapters()` answers it
  * from this module's `src/prod`, or — only under `-Psnapsync.rig=true` — from the control channel's source, which
  * decorates the UI, takes how it creates events from the launch's choice and hands the root the ports its launch-time
  * adapters chose (`docs/testing.md`, "Launch-time adapters"). There is no flag and no inert stub in either binary.

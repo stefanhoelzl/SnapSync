@@ -3,7 +3,7 @@ plugins {
     id("snapsync.layer")
 }
 
-// The core's composition layer, the upload extension's half (`docs/architecture.md`, "The composition layer"): the
+// The core's composition layer, the upload extension's half (`docs/architecture.md`, "Composition and shells"): the
 // extension process's ports and graph — only what an upload pass needs, its restrictions held by type. WIRING ONLY:
 // graph classes of `val`s built by constructor calls (`CompositionIsWiringTest`). It never links presentation, the
 // query layer or the screen's vocabulary, and no old zone; nothing it links opts into `@AppProcessOnly`

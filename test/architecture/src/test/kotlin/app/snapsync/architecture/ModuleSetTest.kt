@@ -24,8 +24,7 @@ import kotlin.test.fail
  *   error: usually a third-party or platform one, or another zone of the core, where a module boundary
  *   is the only construction that makes the zone edge unresolvable rather than merely forbidden.
  *   `:ui:components` is the only module that may depend on Material 3; `:ui:state`, the screen's vocabulary,
- *   references nothing project-internal, so the screens built on it cannot name a domain type; the host, `:core:host`, is the one
- *   zone that sees both the core's composition zone and presentation, so neither gains the other.
+ *   references nothing project-internal, so the screens built on it cannot name a domain type.
  * - **Contained** — each exists so that something is ABSENT from a production build, linked only under
  *   a build property (a build-time-only module is contained by compilation, not by a runtime check):
  *   `:test:rig`, `:test:contracts` and `:test:launch-adapters` under `-Psnapsync.rig`
@@ -160,8 +159,8 @@ class ModuleSetTest {
                 ":core:inbound", ":core:scheduling", ":core:domain", ":core:ports", ":core:application",
                 ":core:data", ":core:query", ":core:presentation", ":ui:state",
             ),
-            // The composition layer (`docs/architecture.md`, "The composition layer"), wiring only. Its shared half: what
-            // every process wires — every layer below presentation, and no old zone.
+            // The composition layer (`docs/architecture.md`, "Composition and shells"), wiring only. Its shared half:
+            // what every process wires — every layer below presentation, and no old zone.
             "composition/process" to setOf(
                 ":core:domain", ":core:inbound", ":core:ports", ":core:scheduling", ":core:data",
                 ":core:application", ":core:entrypoints",

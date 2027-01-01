@@ -23,7 +23,7 @@ import { withoutPreviewName } from "./preview-name.ts";
 export type FieldValue = string | number | boolean | FieldEntry;
 
 /**
- * One entry of a per-photo list in the delivery record (`docs/architecture.md`, "The delivery record"): a flat
+ * One entry of a per-photo list in the delivery record (`docs/architecture.md`, "The delivery record: the fields are a contract"): a flat
  * object of plain values, recorded once per photo under the list's key.
  */
 export type FieldEntry = Readonly<Record<string, string | number | boolean>>;

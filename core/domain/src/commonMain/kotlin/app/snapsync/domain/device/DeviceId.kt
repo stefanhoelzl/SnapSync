@@ -9,7 +9,8 @@ import kotlin.jvm.JvmInline
  * id (`api/openapi.yaml`, `Uuid`), kept **exactly as it arrived** — an id minted on iOS is upper-case
  * (`NSUUID().UUIDString`), and the backend's storage paths are case-sensitive. [parse] is the one way in.
  *
- * It renders in full: crash reports may carry device, event and photo ids (`docs/patterns.md`, "Secret types").
+ * It renders in full: crash reports may carry device, event and photo ids (`docs/patterns.md`, "Secret types and
+ * rendering").
  */
 @JvmInline
 value class DeviceId private constructor(val value: String) {

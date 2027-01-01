@@ -5,11 +5,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **Platform code lives in an adapter, behind a port** (`docs/architecture.md`, "Ports are the I/O boundary named for
- * the need"): the core (`:core:*`) and the UI (`:ui:*`) hold NO main source set but `commonMain`. A `jvmMain`,
- * `iosMain` or `androidMain` there is a platform's behaviour no port names, which one platform's tests cannot reach and
- * the coverage gates measure for one platform only — what `:ui:components`' `expect fun DateFormats` was, until it became
- * the `DateFormatting` port.
+ * **Platform code lives in an adapter, behind a port** (`docs/architecture.md`, "Ports"): the core (`:core:*`) and the
+ * UI (`:ui:*`) hold NO main source set but `commonMain`. A `jvmMain`, `iosMain` or `androidMain` there is a platform's
+ * behaviour no port names, which one platform's tests cannot reach and the coverage gates measure for one platform only
+ * — what `:ui:components`' `expect fun DateFormats` was, until it became the `DateFormatting` port.
  *
  * Derived, never listed: the modules are the build's own include set (`settings.gradle.kts`, as [ModuleSetTest] reads
  * it), and a module's source sets are the directories under its `src/`. A directory named `…Test` is a test source set,

@@ -22,8 +22,7 @@ import kotlin.coroutines.resume
  * The operating-system boundary of [IosUrlSessionUploadPlatform]: the background `URLSession` — brought up, given
  * transfers, asked for its live ones — what it delivers back (a transfer's end, the drain of a relaunch's events), and
  * the release of the relaunch's completion handler on the main thread UIKit requires. Nothing else, so what a phone's
- * relaunch delivered, recorded there, replays on every build (`docs/architecture.md`, "Hosts CI cannot reach are recorded
- * at the operating-system boundary").
+ * relaunch delivered, recorded there, replays on every build (`docs/testing.md`, "Record and replay").
  */
 internal interface UploadSessionApi : HandlerRelease {
 

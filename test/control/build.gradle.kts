@@ -5,8 +5,8 @@ plugins {
 }
 
 // `:test:control` — what a test says over the control channel's typed client (`:test:client`; `docs/testing.md`,
-// "One control protocol, served by two hosts"): a person's forms (`Person`), the behaviour DSL, `@Verifies` — and the
-// home of the JVM host's tests.
+// "The control channel (`:test:rig`, `:test:control`)"): a person's forms (`Person`), the behaviour DSL, `@Verifies` —
+// and the home of the JVM host's tests.
 //
 // Support group (`docs/architecture.md`, "The module set: three groups"): it links into no
 // shipped-format binary. JVM-only because every caller of the protocol is: a test drives the simulator app over
@@ -15,7 +15,7 @@ plugins {
 // THE COMPILE BOUNDARY IS THE READ-MODEL RULE. The wire types stay in `:test:rig`'s `commonMain` — the device
 // build needs them without a client — and the rig declares its own module dependencies `implementation()`, so
 // nothing it depends on reaches here. `RigState` embeds the real `UiState` (in `model/`), so this module declares
-// `:core:model` and `:core:presentation` itself — each explicitly, since the core's zones export nothing
+// `:core:domain` and `:core:presentation` itself — each explicitly, since the core's zones export nothing
 // transitively. Nothing on this compile path exports `ports/`, `flow/`, `compose/` or the host, so a client or test
 // naming one fails to compile: the compile boundary is the whole rule.
 kotlin {

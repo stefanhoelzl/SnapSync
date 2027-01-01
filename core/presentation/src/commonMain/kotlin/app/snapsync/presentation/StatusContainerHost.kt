@@ -65,13 +65,13 @@ class StatusContainerHost(
     // Everything this container reduces over (see [ScreenQueries]): values observed and folded into `UiState`, while
     // what the container INVOKES — its lookups and its commands — and the build's constants stay apart.
     queries: ScreenQueries,
-    // The screen's lookups (`docs/patterns.md`, "Lookups"): reads this container asks and reduces on, each read on the
-    // composition lane, never on the thread that asked. How many of the member's photos a range would share, `null`
-    // when no count can be stated…
+    // The screen's lookups (`docs/patterns.md`, "Queries and requests"): reads this container asks and reduces on, each
+    // read on the composition lane, never on the thread that asked. How many of the member's photos a range would
+    // share, `null` when no count can be stated…
     private val shareableCount: ScreenLookup<CaptureRange, Int?>,
     // …and the join gate's read of an invite's event.
     private val joinDetails: ScreenLookup<InviteLink, JoinDetails>,
-    // The user-tap **command door** (`docs/architecture.md`, "Commands cross one door"): every command an entry point,
+    // The user-tap **command door** (`docs/architecture.md`, "Inbound and entry"): every command an entry point,
     // fired and never awaited. Required: a host states every command it wires, so a forgotten one is a compile error
     // rather than an inert tap.
     //
@@ -85,7 +85,7 @@ class StatusContainerHost(
     // zone read once); tests pass a fixed instant and zone.
     private val cutoffFormatter: CutoffFormatter,
     scope: CoroutineScope,
-    // The lane presentation reduces on — the CPU lane (`docs/architecture.md`, "Concurrency and failure"): Orbit's
+    // The lane presentation reduces on — the CPU lane (`docs/architecture.md`, "Steps and scheduling"): Orbit's
     // event
     // loop, kept off the composition lane so a blocked platform call there never freezes the screen. Named by the
     // composition, never left to Orbit's default, so a host that must see every task (the control channel's JVM host)
@@ -254,9 +254,9 @@ class StatusContainerHost(
     }
 
     /**
-     * "Now", re-emitted whenever a clock-driven line can next change ([nextClockChange]) — and only while the app is in
-     * front: the not-started line, the dates line's countdown, the "guests can join until" line and the device's today
-     * are what it moves. Each return to the front starts it afresh, from a fresh "now".
+     * "Now", re-emitted whenever a clock-driven line can next change — and only while the app is in front: the
+     * not-started line, the dates line's countdown, the "guests can join until" line and the device's today are what
+     * it moves. Each return to the front starts it afresh, from a fresh "now".
      *
      * `SyncHealth.NotStarted` is the one health that depends on **wall-clock time** rather than the stores, so no
      * snapshot emission would ever retire it — without this, the clock line would sit there past the start until
@@ -519,8 +519,8 @@ class StatusContainerHost(
      * Delegates to the injected [UserCommands.rename] with [eventId] — the event the dialog was opened
      * for — so a switch that landed mid-edit makes the use-case a no-op rather than renaming a different
      * event. The outcome arrives on the rename status under the request's id and the new name via the config
-     * read-model. Unlike [onReconfigure], this writes the SHARED event, but it crosses the same one door. One rename
-     * at a time: the guard is held until this one is answered.
+     * read-model. Unlike a settings change, this writes the SHARED event, but it crosses the same one door. One
+     * rename at a time: the guard is held until this one is answered.
      */
     internal fun onRenameEvent(eventId: String, name: String) = guardedIntent(Guarded.Rename) {
         // The screen hands back the id it was shown; one that names no event renames nothing.

@@ -34,9 +34,9 @@ class UiUnderTest(
 )
 
 /**
- * What the screen promises the composition (`docs/architecture.md`, "entry ports"): it reports itself live when it is
- * brought up, and every control a person can touch reaches the handler as the intent it means — none dropped, none
- * missing. What an intent DOES is the presentation's (`StatusContainerHost.onIntent`), tested beside it; which tap
+ * What the screen promises the composition (`docs/architecture.md`, "Inbound and entry"): it reports itself live when
+ * it is brought up, and every control a person can touch reaches the handler as the intent it means — none dropped,
+ * none missing. What an intent DOES is the presentation's (`StatusContainerHost.onIntent`), tested beside it; which tap
  * means which intent is `statusActions`', click-tested in `:ui:screens`. This is what the adapter delivers.
  */
 object UiContract : Contract<UiStateForContract, UiUnderTest>("Ui") {

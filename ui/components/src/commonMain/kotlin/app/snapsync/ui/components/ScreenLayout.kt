@@ -50,10 +50,10 @@ import org.jetbrains.compose.resources.stringResource
  * button — the screens that withhold the menu — while the row keeps its height, so the label never moves between
  * them.
  *
- * [onEditHeading] is the heading's edit affordance. It is the deliberate
- * OPPOSITE of [onTitleDoubleTap]: a visible control with click semantics and an accessibility label,
- * because renaming an event is something a member should be able to find. The two never collide — they
- * sit on different slots (the app-name label and the heading), and only one of them is a control.
+ * [heading] carries its own edit affordance ([ScreenHeading]). It is the deliberate OPPOSITE of [onTitleDoubleTap]: a
+ * visible control with click semantics and an accessibility label, because renaming an event is something a member
+ * should be able to find. The two never collide — they sit on different slots (the app-name label and the heading),
+ * and only one of them is a control.
  *
  * The background `Surface` fills the whole screen (painting edge-to-edge under the iOS notch /
  * home indicator), while the content `Column` insets past the safe-area before applying the

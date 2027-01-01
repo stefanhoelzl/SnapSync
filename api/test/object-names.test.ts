@@ -1,5 +1,5 @@
 // A resource's wire object name (src/object-names.ts) — the union's `key`, which installed clients key their
-// records by, so its shape must never move. The cases mirror the client's `UploadKeysTest`.
+// records by, so its shape must never move. The client writes the same names.
 
 import { assertEquals } from "@std/assert";
 import { objectNameFor } from "../src/object-names.ts";

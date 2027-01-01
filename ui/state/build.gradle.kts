@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// The screen's vocabulary (`docs/architecture.md`, "The screen's vocabulary"): what the status screen shows
+// The screen's vocabulary (`docs/architecture.md`, "The module set: three groups"): what the status screen shows
 // (`UiState`, display values only) and what a person can do on it (`UiIntent`) — the one module presentation and the
 // screens both name. It references nothing project-internal: a screen sees no domain type, and presentation maps the
 // domain into these.

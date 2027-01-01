@@ -6,10 +6,8 @@ import app.snapsync.levers.WriteKind
 import kotlin.test.Test
 
 /**
- * **Manifest publishes are ordered by the ledger's manifest version** (`docs/architecture.md`), over the real
- * stack: the composed `uploadCore`, the real
- * `DeviceManifestProducer` and the manifest service, and the backend mock modelling the real route's
- * ordering.
+ * **Manifest publishes are ordered by the ledger's manifest version** (`docs/architecture.md`), over the real stack:
+ * the composed app, and the backend mock modelling the real route's ordering.
  *
  * The crossed-pair races this ordering closes (an older publish landing last is refused; an equal version is
  * applied) are contracted at the backend port — `BackendContract`'s

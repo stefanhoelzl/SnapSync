@@ -44,7 +44,7 @@ kotlin {
 dependencies {
     testImplementation(kotlin("test"))
     // ProducerExclusivityTest drives the REAL ReconcileUploader and ExtensionRegistrar over fakes
-    // (`docs/architecture.md`, "The upload transitions stop in-flight work only at a leave") — the one guard here
+    // (`docs/architecture.md`, "Steps and scheduling") — the one guard here
     // that executes domain code rather than reading source: the invariant is behavioral (no reachable sequence
     // orphans in-flight work), which no text scan can see.
     testImplementation(project(":core:domain"))
@@ -153,8 +153,24 @@ val guardedSources = listOf(
     // The specs every `@Verifies` names a heading of.
     "openspec/specs/*/spec.md",
     // The runbook pointers and the skills they name (`RunbookSkillsTest`).
-    "AGENTS.md",
     ".claude/skills/*/SKILL.md",
+    // What a person or an agent reads: its pointers into `docs/` and the names it uses (`DocPointersTest`,
+    // `NamesExistTest`) — and the configuration, whose comments point there too.
+    "docs/*.md",
+    "**/AGENTS.md",
+    ".ship/*.md",
+    "PENDING_CLEANUPS.md",
+    "settings.gradle.kts",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.py",
+    "**/*.sh",
+    "**/*.toml",
+    "**/*.xml",
+    "**/*.plist",
+    "**/*.entitlements",
+    "**/*.xcconfig",
+    "**/*.properties",
 )
 
 // Other tasks' outputs, and what a package manager installed: no guard reads them, wherever they are.

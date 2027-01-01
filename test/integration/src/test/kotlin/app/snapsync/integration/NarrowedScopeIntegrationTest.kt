@@ -12,8 +12,9 @@ import kotlin.test.Test
 import kotlin.time.Instant
 
 /**
- * **A narrowing takes effect on the bytes, not only on the manifest**, over the real stack: the composed core, the real
- * `UploadCycle`, the real `ReconfigureEvent` behind the settings' taps (`Person.reconfigure`), with only PhotoKit faked.
+ * **A narrowing takes effect on the bytes, not only on the manifest**, over the real stack: the composed core, the
+ * real upload pass, the real `ReconfigureEvent` behind the settings' taps (`Person.reconfigure`), with only PhotoKit
+ * faked.
  *
  * Every other selection test reasons about a policy that was already in force when a resource was discovered. This
  * one changes the policy *after* the rows exist, which is the hole the defect shipped through: a ledger row records

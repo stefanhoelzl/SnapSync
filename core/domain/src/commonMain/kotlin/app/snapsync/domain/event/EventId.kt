@@ -9,7 +9,7 @@ import kotlin.jvm.JvmInline
  * an id the backend could have issued.
  *
  * It renders in full: crash reports may carry device, event and photo ids — never an event key
- * (`docs/patterns.md`, "Secret types").
+ * (`docs/patterns.md`, "Secret types and rendering").
  */
 @JvmInline
 value class EventId private constructor(val value: String) {

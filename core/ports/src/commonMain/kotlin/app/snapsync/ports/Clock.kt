@@ -5,7 +5,7 @@ import kotlin.time.Instant
 
 /**
  * Wall-clock time and the device's local zone — ONE external system, the device's clock settings
- * (`docs/architecture.md`, "Ports are the I/O boundary named for the need"): nothing in the core — or in
+ * (`docs/architecture.md`, "Ports"): nothing in the core — or in
  * `:core:presentation`, whose `CutoffFormatter` seeds the cutoff picker and the event-start comparison — reads
  * the system clock or zone directly. One per process, in `ProcessPorts`.
  *

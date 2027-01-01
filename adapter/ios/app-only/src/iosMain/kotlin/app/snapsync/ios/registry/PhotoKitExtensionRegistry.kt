@@ -19,8 +19,8 @@ import platform.Photos.PHPhotoLibrary
  * `setUploadJobExtensionEnabled` or `isUploadJobExtensionEnabled`**.
  *
  * It reports the platform's three raw facts — did the write return true, and if not, which error domain and code —
- * and nothing else: what they mean is the domain's `RegistrationVerdict`, and the line that reports them is the feature's
- * `OsDrivenRegistration` (phase 11f moved it out of here).
+ * and nothing else: what they mean is the domain's `RegistrationVerdict`, and the line that reports them is the data
+ * layer's `ExtensionRegistrar`.
  *
  * ## Present on every OS; asks only where the selector exists
  *
@@ -83,9 +83,9 @@ internal class PlatformWriteAnswer(val ok: Boolean, val errorDomain: String?, va
 
 /**
  * The two `PHPhotoLibrary` calls [PhotoKitExtensionRegistry] makes, as a seam in this module
- * (`docs/architecture.md`, "Hosts CI cannot reach are recorded at the operating-system boundary and replayed on every
- * build"): the device run records every call and iOS's answer through it, and every CI build replays that
- * recording against the current adapter. Production binds [SystemExtensionRegistrationApi]; nothing else does.
+ * (`docs/testing.md`, "Record and replay"): the device run records every call and iOS's answer through it, and every CI
+ * build replays that recording against the current adapter. Production binds [SystemExtensionRegistrationApi]; nothing
+ * else does.
  */
 internal interface ExtensionRegistrationApi {
     fun setEnabled(enabled: Boolean): PlatformWriteAnswer

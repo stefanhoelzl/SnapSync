@@ -56,7 +56,7 @@ class DeletionLedgerTest {
             // 2026-07-17 judgement was that a single-implementation interface is ceremony, and that
             // reasoning does not survive the law it collides with. A port is not justified by a second
             // implementation — it is the declared boundary where the core stops and an external system
-            // begins (`docs/architecture.md`, "Ports are the I/O boundary named for the need"). With the
+            // begins (`docs/architecture.md`, "Ports"). With the
             // interface gone, the composition handed the core a `suspend (eventId) -> Unit` closure over
             // the adapter instead, which is the same crossing made invisible to every gate that reads
             // types. The row is deleted rather than narrowed because there is nothing left to keep dead.

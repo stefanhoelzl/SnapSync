@@ -4,7 +4,7 @@ import java.io.File
 import kotlin.test.assertTrue
 
 /**
- * **The gates' one way to the repository's files** (`docs/architecture.md`, "The gates").
+ * **The gates' one way to the repository's files** (`docs/architecture.md`, "The gates themselves").
  *
  * A gate that reads text reads it here, and only what the `test` task declares as its input (`guardedSources` in this
  * module's build file): a gate whose subject is undeclared stays UP-TO-DATE while that subject changes, which is a gate
@@ -86,6 +86,14 @@ internal object SourceScan {
     fun files(extensions: Set<String>): List<Source> = walk(repoRoot, extensions).map(::Source).also {
         assertTrue(it.isNotEmpty(), "the source scan matched no $extensions file — the repository's layout moved")
     }
+
+    /** As [files], of those at a repo-relative path [where] names: the others need no declaration. */
+    fun files(extensions: Set<String>, where: (String) -> Boolean): List<Source> = repoRoot.walkTopDown()
+        .onEnter { it.name !in skipped }
+        .filter { it.isFile && it.extension in extensions && where(relative(it)) }
+        .onEach { assertTrue(declared.covers(relative(it)), undeclared(relative(it))) }
+        .map(::Source).toList()
+        .also { assertTrue(it.isNotEmpty(), "the source scan matched no $extensions file — the layout moved") }
 
     private fun walk(root: File, extensions: Set<String>): List<File> = root.walkTopDown()
         .onEnter { it.name !in skipped }

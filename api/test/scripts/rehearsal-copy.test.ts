@@ -1,4 +1,4 @@
-// THE REHEARSAL COPY'S PROMISES (`docs/deployment.md`, "Gates"): what a migration may rely on survives the
+// THE REHEARSAL COPY'S PROMISES (`docs/deployment.md`, "Gates (pre-merge) and the deploy workflow (post-merge)"): what a migration may rely on survives the
 // pseudonymisation, and what is secret does not. No network — the store-to-store copy is exercised by the
 // `migration-rehearsal` job itself; this pins the rewrite, the allowlist and the two safety guards.
 

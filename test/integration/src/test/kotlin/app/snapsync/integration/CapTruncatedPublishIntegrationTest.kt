@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 
 /**
  * A device with more outstanding work than the platform will accept jobs for still reaches the other members —
- * over the **real** stack (same `snapSyncApp` core the device shells call; only PhotoKit and the edge are faked),
+ * over the **real** stack (the same `composeApp` the device shells call; only PhotoKit and the edge are mocked),
  * driven through the control protocol.
  *
  * This is the failure the change exists to remove, asserted where it was actually felt: not "the cycle returned the
@@ -17,8 +17,7 @@ import kotlin.test.assertEquals
  * event union that did not change for two hours while the app was open and working.
  *
  * That a truncated cycle's leftover resumes from the ledger without re-enumerating is an enumeration count, with
- * nothing outside the app to observe it; it is `UploadCycleTest`'s
- * `a_truncated_cycle_resumes_its_remainder_from_the_ledger_without_re_discovering`.
+ * nothing outside the app to observe it.
  */
 @Verifies(
     spec = "photo-sharing",

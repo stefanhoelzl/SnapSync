@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
  * *mapping* from a slot to a query — whether a shared slot names the shared group, and whether an unshared one
  * names none. A Kotlin/Native test binary is refused Keychain access outright (see
  * [IosSecureStoreTest]), so these assertions read back the address the adapter would have issued. The order and
- * roles of the resolution are pinned platform-free in `PersistedDeviceIdentityTest` and `AttestStateTest`.
+ * roles of the resolution are pinned platform-free in `DeviceIdentityTest` and `CredentialStoreTest`.
  */
 class SecureSlotAddressTest {
 
