@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * An upload key's one text form: every ledger row, object name and transfer tag a device holds was written in it, so
+ * An upload key's one text form: every ledger row, staged path and transfer tag a device holds was written in it, so
  * a change strands what an installed build uploaded.
  */
 class UploadKeyTextTest {

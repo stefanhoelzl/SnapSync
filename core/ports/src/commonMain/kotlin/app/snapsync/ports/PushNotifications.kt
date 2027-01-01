@@ -31,7 +31,7 @@ interface PushNotifications : EventPort<PushHandlers> {
     fun register()
 }
 
-/** What the push service tells the core. Built only by a composition (law "Commands cross one door"). */
+/** What the push service tells the core. Built only by a composition (`docs/architecture.md`, "The laws"). */
 class PushHandlers @CompositionOnly constructor(
     /** The platform issued (or re-delivered, or rotated) this device's token. */
     val onToken: Inbound<PushToken, Unit>,

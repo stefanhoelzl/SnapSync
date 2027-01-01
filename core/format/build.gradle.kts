@@ -7,7 +7,7 @@ plugins {
 
 // The core's `format` module (`docs/patterns.md`, "Formats live at the boundary"): the text a value takes on the wire
 // and in a store, written once per format — a timestamp's canonical text, an invite link's, an event key's. It holds
-// formats and nothing else, so a zone that needs one gains no other reach: a dependency on it hands over no DTO, no
+// formats and nothing else, so a layer that needs one gains no other reach: a dependency on it hands over no DTO, no
 // port and no store. It depends on the domain only, for the values it spells.
 
 // The invite link's origin, generated from the RESOLVED DEPLOYMENT (`docs/deployment.md`) by `snapsync.deployment`, so
@@ -32,5 +32,5 @@ kotlin {
 // Coverage (`docs/architecture.md`, "Coverage").
 coverage {
     unit()
-    integration() // at the goal since phase 50: damaged records, pushes and trails
+    integration()
 }

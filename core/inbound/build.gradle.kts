@@ -7,11 +7,8 @@ plugins {
 // event port's handlers are typed as, the `Trigger` naming what started a piece of work, and the structured `Log`
 // that reads it. It depends on no module: `ports` depends on it, so an adapter labels its lines the same way.
 
-// Coverage (`docs/architecture.md`, "Coverage"). Measured once the polling tests were gone (3g-b): steady at 99/100
-// over five runs — the goal. Branches back at the goal in phase 4.5 (receiving): the suite now reaches both of
-// `Log.emit`'s branches (a line written under a trigger and one written outside). Measured 100.00 %. Instructions → 99
-// in phase 38 (missing levers and world events). Measured 99.25 %, two runs.
+// Coverage (`docs/architecture.md`, "Coverage").
 coverage {
     unit()
-    integration() // at the goal since phase 46 (coverage to the goal)
+    integration()
 }

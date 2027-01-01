@@ -17,7 +17,7 @@ interface Clock : Port {
 
     /**
      * The device's current local zone — consumed wherever a local wall-clock pick converts to the canonical UTC
-     * cutoff string. Read once per process by the one place that renders local time.
+     * cutoff string. The screens read it once per process (`CutoffFormatter`); a bug report names it.
      */
     fun timeZone(): TimeZone
 }

@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 /** The trail's file: written as every build since the trail began wrote it, and read back from any of them. */
 class FootprintTrailTextTest {
 
-    /** A trail exactly as the last build that kept it in `model/Footprint.kt` wrote it — its serializer's own output. */
+    /** A trail exactly as an older build wrote it — its serializer's own output. */
     private val written =
         """[{"atEpochMillis":1000,"moment":"entering background","footprintBytes":83574000,"peakBytes":120000000},""" +
             """{"atEpochMillis":2000,"moment":"x","footprintBytes":1,"peakBytes":2,"headroomBytes":3},""" +

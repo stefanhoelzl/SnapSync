@@ -15,7 +15,7 @@ interface BuildInfo : Port {
 
     /**
      * The backend's device-facing base the build uploads to, carrying exactly one version prefix. Blank when the build
-     * carries none, which the upload cycle's gate treats as "cannot upload".
+     * carries none, which the upload pass's gate treats as "cannot upload".
      */
     val uploadHost: String
 

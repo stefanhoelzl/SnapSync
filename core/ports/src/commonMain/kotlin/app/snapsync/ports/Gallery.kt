@@ -121,8 +121,8 @@ class ImportPlaceholder(val correlation: String, val created: PlatformAssetId)
 class ImportSettled(val correlation: String, val outcome: ImportOutcome)
 
 /**
- * Rebuilding one foreign asset in the gallery — the one [Gallery] member the
- * download feature needs, on its own so the feature names nothing else of the app's gallery.
+ * Rebuilding one foreign asset in the gallery — the one [Gallery] member receiving needs, on its own so receiving
+ * names nothing else of the app's gallery.
  */
 interface GalleryImport : Port {
     /**

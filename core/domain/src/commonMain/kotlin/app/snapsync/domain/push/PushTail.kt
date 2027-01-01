@@ -14,10 +14,11 @@ sealed interface MemberOf {
 }
 
 /**
- * Whether a silent push's wake joins the tail — the upload arm's **active-event guard** (decision record
- * `changes/own-work-per-wake`, D1). The tail acts on the membership read fresh by every unit, so no push can name the
- * event it works on; what a push can still do wrong is wake it **for another event** — and a locally-left one is the
- * one that matters: leave is local first, so its backend membership persists and keeps pushing this device.
+ * Whether a silent push is acted on — its own read of the event's union, and the wake's work after it: the
+ * **active-event guard** (decision record `changes/own-work-per-wake`, D1). Both act on the membership this device
+ * holds, so no push can name the event they work on; what a push can still do wrong is start them **for another
+ * event** — and a locally-left one is the one that matters: leave is local first, so its backend membership persists
+ * and keeps pushing this device.
  */
 sealed interface PushTailVerdict {
     /** The push names the event this device is a member of. */

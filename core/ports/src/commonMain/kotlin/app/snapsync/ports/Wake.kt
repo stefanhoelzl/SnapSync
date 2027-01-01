@@ -12,8 +12,8 @@ import app.snapsync.inbound.Granted
  * One external system, deciding nothing. **When** a wake is wanted — after a tail that left work, never after one
  * that declined — and what its delay and network requirement are, is the domain's `HeartbeatCadence`; what a wake
  * runs is the composition's handler. A platform without a kind of wake answers [ScheduleResult.Unsupported] for it,
- * and the services arm and cancel every [WakeId] on every platform, so there is no platform branch above the port
- * (iOS has no library-change wake; Android has both).
+ * and the app arms and cancels every [WakeId] on every platform, so there is no platform branch above the port (iOS
+ * has no library-change wake; Android has both).
  *
  * An event port: [inbound] registers the composition's handlers once per adapter, and on iOS that registration is the
  * `BGTaskScheduler` launch-handler registration Apple requires before the app finishes launching — so the composition
@@ -36,8 +36,8 @@ interface Wake : EventPort<WakeHandlers> {
 }
 
 /**
- * What the operating system tells the core about its wakes. Built only by a composition (law "Commands cross one
- * door").
+ * What the operating system tells the core about its wakes. Built only by a composition (`docs/architecture.md`, "The
+ * laws").
  */
 class WakeHandlers @CompositionOnly constructor(
     /**

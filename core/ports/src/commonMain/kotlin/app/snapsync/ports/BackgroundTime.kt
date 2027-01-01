@@ -18,7 +18,7 @@ import app.snapsync.inbound.Running
  * core may take one for each wake without accounting between them.
  *
  * App process only. The upload extension has no such signal to offer — measured, its only end is a hard kill — so
- * this port is not bound in, linked into or faked for its composition.
+ * this port is not bound in, linked into or mocked for its composition.
  */
 interface BackgroundTime : Port {
 

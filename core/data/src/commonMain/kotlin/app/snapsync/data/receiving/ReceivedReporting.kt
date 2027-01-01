@@ -41,7 +41,7 @@ class ReceivedReporting(private val gateway: BackendGateway, private val identit
         ReceivedReport.ReceivesNothing -> Received(position = 0, receivesNothing = true, delivered = wire(delivered))
     }
 
-    /** None when there is nothing to tell: a report without facts is the one it always was. */
+    /** None when there is nothing to tell: a report without facts leaves the field out. */
     private fun wire(delivered: List<DeliveredPhoto>): List<Delivered>? =
         delivered.map(::wire).ifEmpty { null }
 

@@ -8,11 +8,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The canonical asset-id rule, and why it is a type: the two id-matching selection rules once went silently
- * inert on device because the facts reader handed a raw PhotoKit `localIdentifier` to sets holding the
- * converted form — the device re-uploaded photos it had downloaded from another event, and the WhatsApp/Telegram
- * denylist did nothing. With [AssetId] a raw identifier cannot be parsed at all, so that mismatch fails at
- * the first id instead of admitting everything in silence.
+ * The canonical asset-id rule, and why it is a type: a raw PhotoKit `localIdentifier` compared with sets holding the
+ * converted form makes the two id-matching selection rules silently inert — the device re-uploads photos it
+ * downloaded from another event, and the WhatsApp/Telegram denylist does nothing. With [AssetId] a raw identifier
+ * cannot be parsed at all, so that mismatch fails at the first id instead of admitting everything in silence.
  */
 class AssetIdTest {
 

@@ -2,7 +2,7 @@ package app.snapsync.ports
 
 /**
  * **The platform's protected small-value store** — one external system (on iOS the Keychain), and nothing decided
- * here. Each call addresses one [SecureSlot]; which items exist, and what their absence means, are the services'
+ * here. Each call addresses one [SecureSlot]; which items exist, and what their absence means, are the data layer's
  * (the device identity, the credential and the event key's store, in `:core:data`).
  *
  * It keeps a value confidential at rest, **outlives the app install**, and stays readable while the device is
@@ -12,14 +12,14 @@ package app.snapsync.ports
  *
  * ## The three-state read is the point of the seam
  *
- * A protected store answers a read with a *failure*, and the fatal historical mistake was mapping every failure to
- * "no value stored": the device id then **minted a new UUID** on a locked device (the build-297 crash; had the
- * write succeeded, a *new identity*, orphaning the device's byte partition and its ledger). So "absent" and "I could
- * not look" are different answers, and [SecureStoreRead] refuses to conflate them (`docs/architecture.md`,
- * "Errors and containment").
+ * A protected store answers a read with a *failure*, and the fatal mistake is mapping every failure to "no value
+ * stored": the device id then **minted a new UUID** on a locked device (the build-297 crash; had the write succeeded,
+ * a *new identity*, orphaning the device's byte partition and its ledger). So "absent" and "I could not look" are
+ * different answers, and [SecureStoreRead] refuses to conflate them (`docs/architecture.md`, "Errors and
+ * containment").
  *
- * Writes answer a [WriteOutcome] instead of throwing: a service decides what a refused write means (the device id
- * is then unavailable and never used unsaved; an attestation token is not accepted). A [write] may **replace by
+ * Writes answer a [WriteOutcome] instead of throwing: the caller decides what a refused write means (the device id is
+ * then unavailable and never used unsaved; an attestation token is not accepted). A [write] may **replace by
  * delete-then-add**, so after a refused write the old value may be gone.
  */
 interface SecureStore : Port {
@@ -67,8 +67,8 @@ sealed interface SecureStoreRead {
 }
 
 /**
- * How a stored item is protected, as much as the store is willing to say — the platform-free
- * replacement for a protection-class identifier crossing this seam.
+ * How a stored item is protected, as much as the store is willing to say — platform-free, so no protection-class
+ * identifier crosses this seam.
  *
  * Three members rather than a boolean because [RESTRICTED] and [UNREPORTED] are different facts even
  * though they drive the same action. Collapsing them would be a collapse nobody chose (law

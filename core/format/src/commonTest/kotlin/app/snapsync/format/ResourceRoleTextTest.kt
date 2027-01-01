@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * A resource role's one text form: every stored object key, manifest and ledger row carries it, so a changed token
+ * A resource role's one text form: every stored upload key, manifest and ledger row carries it, so a changed token
  * strands what an installed build uploaded.
  */
 class ResourceRoleTextTest {

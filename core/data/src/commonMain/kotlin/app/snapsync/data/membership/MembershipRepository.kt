@@ -93,7 +93,7 @@ class MembershipRepository(private val db: SharedDatabase) {
 
     /**
      * Replace [active]'s share with [share] and advance the manifest version — in ONE transaction, so a share that
-     * landed is always one a cycle publishes, and one that did not changed nothing.
+     * landed is always one a pass publishes, and one that did not changed nothing.
      */
     fun reconfigure(active: Membership.Active, share: Share): UpdateWrite =
         answered(

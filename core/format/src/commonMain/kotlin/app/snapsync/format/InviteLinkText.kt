@@ -24,8 +24,8 @@ import kotlin.io.encoding.Base64
  *   shared, its name for link previews in a query as `?n=<name>`, which nothing reads back ([shared]) — what a
  *   browser sends the server, so the event page can name the event (`changes/server-rendered-event-page`).
  *
- * Links once carried development hints (`autoJoin`, `minPhotoDate`, `maxPhotoDate`, `direction`, `saveToAlbum`). A
- * link that still does is read as the plain invite it is, its hints ignored: nothing a link says joins without a tap.
+ * An old link may carry development hints (`autoJoin`, `minPhotoDate`, `maxPhotoDate`, `direction`, `saveToAlbum`).
+ * It is read as the plain invite it is, its hints ignored: nothing a link says joins without a tap.
  *
  * The origin is matched strictly, as one prefix, and the text is never handed to a URL type: everything after `#` is
  * one opaque fragment, the shape a structured parser gets wrong.

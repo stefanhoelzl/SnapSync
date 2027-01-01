@@ -1,12 +1,11 @@
 plugins {
-    // A core layer (`snapsync.layer`): targets, coverage at zero, the shared test dependencies.
+    // A core layer (`snapsync.layer`): targets, the shared test dependencies.
     id("snapsync.layer")
     alias(libs.plugins.sqldelight)
 }
 
 // The core's `data` layer (`docs/architecture.md` §1): the repositories over the ports and the backend's
-// protocol over the transport — it TRANSLATES and never decides (`DataShape`): every branch is a domain verdict. The
-// old zones depend on it while they move (MIGRATING, `ModuleSetTest`); it never depends on them.
+// protocol over the transport — it TRANSLATES and never decides (`DataShape`): every branch is a domain verdict.
 
 kotlin {
     sourceSets {
@@ -76,5 +75,5 @@ coverage {
     )
     // The legacy copy (a shim) is run by the mocks' own suites, over the in-memory databases and files it reads.
     unit(alsoCoveredBy = listOf(":test:data"))
-    integration() // at the goal since phase 50: unusable answers, cut uploads, damaged files
+    integration() // unusable answers, cut uploads, damaged files
 }

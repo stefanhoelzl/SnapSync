@@ -3,7 +3,7 @@ package app.snapsync.ports
 /**
  * The operating system's queue of upload jobs that send a library resource's own bytes — PhotoKit's upload jobs. The
  * OS performs each job, offers a first failure once for its free retry, and presents every job that ended until it is
- * acknowledged. Thin: which ledger row a job belongs to and what its end means are the upload services'.
+ * acknowledged. Thin: which ledger row a job belongs to and what its end means are decided above it.
  */
 interface OsUploadQueue : Port {
     /** Make a job sending [resource]'s bytes to [target]. */

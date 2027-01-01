@@ -11,7 +11,7 @@ import app.snapsync.inbound.Log
  * rejects one it DROPS it — and nothing else. The extension cannot attest, so it cannot recover; dropping the rejected
  * token is still what heals the device: the app's next wake finds no token and obtains one, where a rejected-but-
  * unexpired token would have looked fine forever. It never offers a token to retry with, so the extension never
- * retries a rejected call: its cycle defers and the OS invokes it again.
+ * retries a rejected call: its pass defers and the OS invokes it again.
  */
 class DropOnlyCredential(private val store: CachedCredentialStore) : Credential {
     private val log = Log("DropOnlyCredential")

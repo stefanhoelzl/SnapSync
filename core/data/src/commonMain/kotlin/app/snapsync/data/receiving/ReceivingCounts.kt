@@ -29,7 +29,7 @@ class ReceivingCounts(private val store: DownloadStore) {
         is DownloadRead.Unavailable -> StagedImports.REMAIN
     }
 
-    /** The created local id of every imported photo of [event]'s union — the album gather's read (4.7's). */
+    /** The created local id of every imported photo of [event]'s union — the album gather's read. */
     fun importedOf(event: EventId): DownloadRead<Set<AssetId>> = store.read { q ->
         q.selectImportedLocalIdsOfEvent(valid(event)).executeAsList().flatMapTo(mutableSetOf()) { it.held() }
     }
@@ -70,10 +70,10 @@ class HeldFacts(val foreign: Int, val settled: Int, val waiting: StillWaiting)
 
 /**
  * The download projection's counts, read together, so a status line can never publish a torn composite. [stillArriving]
- * excludes unimportable rows (design D8): counting work that can never finish pegs the line below completion forever.
- * [inFlight] counts the photos with a transfer under way; [importing] those whose every file is staged and that are
- * not yet settled in the library — here, on their way into it. [importing], [known] and [othersDeclared] are an
- * event's only (change `count-declared-photos`).
+ * excludes unimportable rows: counting work that can never finish pegs the line below completion forever. [inFlight]
+ * counts the photos with a transfer under way; [importing] those whose every file is staged and that are not yet
+ * settled in the library — here, on their way into it. [importing], [known] and [othersDeclared] are an event's only
+ * (change `count-declared-photos`).
  */
 class DownloadCounts(
     val imported: Int,

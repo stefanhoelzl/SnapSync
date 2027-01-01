@@ -14,8 +14,8 @@ import app.snapsync.ports.Preferences
 
 /**
  * **The app's one-time copy of the shared records' legacy homes into `ledger.db`** — a shim, listed in
- * `PENDING_CLEANUPS.md`. Before the records moved into the database, they lived in files in the shared area and in
- * Preferences keys; an updated device still holds them there.
+ * `PENDING_CLEANUPS.md`. An older build keeps these records in files in the shared area and in Preferences keys, and
+ * an updated device still holds them there.
  *
  * Run by [SharedDatabase] once per process, right after the app's open; the extension never runs it and pauses until
  * it has run. Each source not yet in `legacyImport` is decided by what its legacy read answers:

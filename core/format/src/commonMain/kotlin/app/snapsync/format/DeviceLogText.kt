@@ -7,10 +7,9 @@ package app.snapsync.format
  */
 object DeviceLogText {
     /**
-     * The **app**'s device log: its own private area's `debug.log`, exactly where it has always been — a process can
-     * always read its own container, and every `pymobiledevice3 apps pull app.snapsync Documents/debug.log` in the
-     * runbook depends on it. One definition for the writer (the file sinks) and the reader (the log tails), so the two
-     * can never name different files.
+     * The **app**'s device log: its own private area's `debug.log` — a process can always read its own container, and
+     * every `pymobiledevice3 apps pull app.snapsync Documents/debug.log` in the runbook depends on it. One definition
+     * for the writer (the file sinks) and the reader (the log tails), so the two can never name different files.
      */
     const val APP_LOG: String = "debug.log"
 
@@ -22,8 +21,9 @@ object DeviceLogText {
 
     /**
      * One device-log line, without its stamp: `[<trigger>] [<Level>/<tag>] <message>`, with ` | <stack trace>` when a
-     * cause rides it. The `[<trigger>]` prefix — the entry point that triggered the line — is what lets a reader trace
-     * an engine or HTTP line back to its trigger; it is absent when none is claimed. Every sink writes this same text.
+     * cause rides it. The `[<trigger>]` prefix — the entry point that triggered the line — is what lets a reader
+     * trace an upload or HTTP line back to its trigger; it is absent when none is claimed. Every sink writes this
+     * same text.
      */
     fun body(trigger: String?, level: String, tag: String, message: String, cause: Throwable?): String = buildString {
         if (trigger != null) append('[').append(trigger).append("] ")

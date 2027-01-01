@@ -23,7 +23,7 @@ class UploadSealing(
     private val keys: EventKeyStore,
     private val cipher: FileCipher,
 ) {
-    /** How [asset]'s [role] goes up as [contributor] — whom the cycle's requests are sent as. */
+    /** How [asset]'s [role] goes up as [contributor] — whom the pass's requests are sent as. */
     fun sealFor(contributor: Contributor, asset: AssetId, role: ResourceRole): UploadSeal {
         val verdict = SealVerdict.of(held(membership.state.value), contributor.event, keys.state.value)
         return sealed(verdict, FileBinding(contributor.event, contributor.device, asset, role))

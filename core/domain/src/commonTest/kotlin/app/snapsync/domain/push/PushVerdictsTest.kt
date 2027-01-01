@@ -4,7 +4,7 @@ import app.snapsync.domain.event.EventId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** When a registration is published, and when a silent push's wake joins the tail. */
+/** When a registration is published, and when a silent push is acted on. */
 class PushVerdictsTest {
 
     @Test

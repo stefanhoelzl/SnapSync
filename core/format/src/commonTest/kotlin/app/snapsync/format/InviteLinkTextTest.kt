@@ -134,8 +134,8 @@ class InviteLinkTextTest {
             "$LINK_ORIGIN/join/",
             "$LINK_ORIGIN/join/not-a-uuid",
             "$LINK_ORIGIN/join/$id/extra",
-            // A query is no longer one: it is read past (an encrypted event's shared invite carries its preview name in
-            // one, `changes/seal-event-name`), so `/join/<id>?x=1` is the invite `/join/<id>` — pinned below.
+            // A query is not among them: it is read past (an encrypted event's shared invite carries its preview name
+            // in one, `changes/seal-event-name`), so `/join/<id>?x=1` is the invite `/join/<id>` — pinned below.
         )) {
             assertEquals(InviteLinkVerdict.NotAnInvite, InviteLinkText.parse(raw), raw)
         }

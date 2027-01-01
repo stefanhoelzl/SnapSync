@@ -7,9 +7,9 @@ import app.snapsync.inbound.Inbound
 /**
  * **The app's foreground life**: hear it become active and stop being active. On iOS the
  * application's `didBecomeActive` / `willResignActive` notifications — `willResignActive` includes the transient
- * inactive states (a permission prompt, the app switcher, Control Center), which the foreground flow treats as
- * leaving; `willEnterForeground` would lose the cold launch's first activation. On Android the process lifecycle's
- * `ON_START` / `ON_STOP`.
+ * inactive states (a permission prompt, the app switcher, Control Center), which the app treats as leaving;
+ * `willEnterForeground` would lose the cold launch's first activation. On Android the process lifecycle's `ON_START`
+ * / `ON_STOP`.
  *
  * One external system, deciding nothing: what an activation runs is the composition's handler. An event port,
  * registered once per adapter as the graph is composed; registering installs the platform's observers and runs no

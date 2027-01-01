@@ -33,8 +33,8 @@ import kotlinx.coroutines.sync.withLock
  */
 interface ReceivedPhotosRead {
     /**
-     * Whether this process can read the store now. The upload cycle asks it once, after its admission, before it
-     * touches anything: an older schema pauses the cycle, an unreadable store skips it.
+     * Whether this process can read the store now. The upload pass asks it once, after its admission, before it
+     * touches anything: an older schema pauses the pass, an unreadable store skips it.
      */
     suspend fun readiness(): ReceivedReadiness
 
@@ -142,10 +142,10 @@ class ReceivedPhotos(private val file: DownloadDatabaseFile) : ReceivedPhotosRea
 
 /**
  * The upload EXTENSION's received photos: the store opened **read-only** — it never creates, migrates or writes it,
- * because it may run before an updated app has. What it finds decides the cycle: no store is nothing received (the
- * cycle runs); an older schema pauses it — running without suppression would upload received photos back; an
- * unopenable one is "I could not look". Opened on first use and kept only once open; every other answer is asked again
- * next time, so a store the app creates or migrates meanwhile is seen at once.
+ * because it may run before an updated app has. What it finds decides the pass: no store is nothing received (the
+ * pass runs); an older schema pauses it — running without suppression would upload received photos back; an
+ * unopenable one is "I could not look". Opened on first use and kept only once open; every other answer is asked
+ * again next time, so a store the app creates or migrates meanwhile is seen at once.
  */
 class ReceivedPhotosReader(private val databases: Databases) : ReceivedPhotosRead {
     private val lock = Mutex()

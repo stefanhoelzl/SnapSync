@@ -4,12 +4,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// The core'"'"'s `ports` zone (`docs/architecture.md`, "The module set: three groups").
-// The need-named I/O boundary. Speaks the domain vocabulary and nothing else.
+// The core's `ports` layer (`docs/architecture.md`, "The module set: three groups"). The need-named I/O boundary.
+// Speaks the domain vocabulary and nothing else.
 //
-// Zone edges are declared with `implementation()`, never `api()`: a zone must not leak to a downstream
-// consumer transitively. A consumer that needs another zone declares it.
-// NO iosMain source directory, ever — the targets exist so iosMain elsewhere can compile against this.
+// Edges are declared with `implementation()`, never `api()`: a layer must not leak to a downstream consumer
+// transitively. A consumer that needs another layer declares it. NO iosMain source directory, ever — the targets
+// exist so iosMain elsewhere can compile against this.
 
 kotlin {
     sourceSets {
@@ -18,8 +18,8 @@ kotlin {
             implementation(project(":core:domain"))
             // How work enters: the inbound kinds the event ports' handlers are typed as, and the completion handles.
             implementation(project(":core:inbound"))
-            // The per-zone library allowlist (`docs/architecture.md`, "Layers and edges"): coroutines (StateFlow/Flow
-            // port shapes), serialization + datetime (the config/manifest vocabulary and cutoff codecs).
+            // The per-layer library allowlist (`docs/architecture.md`, "Layers and edges"): coroutines
+            // (StateFlow/Flow port shapes), datetime (`Clock`'s zone, the date `DateFormats` writes).
             api(libs.coroutines.core)
             // The one SQLDelight surface a port carries: `Databases` opens with a schema and answers a driver.
             // Runtime interfaces only — no driver, no plugin, no generated code (those are `:core:data`'s and the
@@ -36,9 +36,8 @@ kotlin {
 // a declaration layer and moves out.
 coverage {
     unit(alsoCoveredBy = listOf(":adapter:generic:mock", ":test:feature"))
-    // At the goal since phase 44. What it does not reach is the screens' date formatting (`DateFormatting`, read
-    // only by the UI, which this suite renders none of) and the platform answers no member's day gives: a file
-    // denied, a VIEW with no URI, a change PhotoKit refuses, a phone without App Attest. No branches: any branch
-    // target is met.
+    // What it does not reach is the screens' date formatting (`DateFormatting`, read only by the UI, which this suite
+    // renders none of) and the platform answers no member's day gives: a file denied, a VIEW with no URI, a change
+    // PhotoKit refuses, a phone without App Attest. No branches: any branch target is met.
     integration()
 }

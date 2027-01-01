@@ -12,7 +12,8 @@ import app.snapsync.ports.PrefRead
 import app.snapsync.ports.Preferences
 import app.snapsync.ports.WriteOutcome
 
-/** Where the record lived before it moved into [Preferences] — runtime identity: an updated device still holds it. */
+/** Where a build older than the [Preferences] record keeps it — runtime identity: an updated device still holds it.
+ */
 private const val LEGACY_FILE = "push-registration/last-registered.txt"
 
 /**

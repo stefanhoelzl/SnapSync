@@ -23,9 +23,9 @@ class DiagnosticDump(
     val ids: ReportedIds,
     /** Build, OS, device, membership, tier, permission, backend — the facts a log tail may not hold. */
     val state: Map<String, String>,
-    /** Upload and download counts. Five; no row lists (see `AssembleBugReport`). */
+    /** Upload and download counts. Five; no row lists (see `ReportLedger`). */
     val ledger: Map<String, String>,
-    /** The app process's log tail, line-aligned. Empty when unreadable. */
+    /** The app process's log tail, line-aligned. Empty when there is none, `failed (<reason>)` when unreadable. */
     val appLog: String,
     /** The extension process's log tail, line-aligned. Empty when the extension has never run. */
     val extensionLog: String,

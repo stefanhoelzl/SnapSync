@@ -19,8 +19,8 @@ package app.snapsync.ports
  * it refused. They suspend until the platform answers. [openSettings] answers nothing: the platform gives no answer
  * to read.
  *
- * **Runs on the main lane** (`AppPorts.uiLane`): presenting or leaving asserts the platform's UI thread. An
- * implementation names the lane itself anyway, so the adapter is correct for any caller.
+ * **Runs on the main lane**: presenting or leaving asserts the platform's UI thread. An implementation names the lane
+ * itself anyway, so the adapter is correct for any caller.
  *
  * Contracted by `SharePresenterContract` ([share]) and `LinkOpenerContract` ([openUrl]) in `:test:contracts` — two
  * contracts over this one port, named as they were recorded (`LinkOpener@IOS_DEVICE_APP.rec`).

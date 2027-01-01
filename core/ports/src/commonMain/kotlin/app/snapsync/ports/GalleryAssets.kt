@@ -6,7 +6,7 @@ import kotlin.time.Instant
 /**
  * An asset's id as the platform itself writes it — PhotoKit's `localIdentifier`, MediaStore's `_ID` — and the one
  * the gallery finds the asset by again. Opaque: no adapter rewrites it, and what the app keys its records on is the
- * gallery services' encoding of it.
+ * data layer's encoding of it.
  */
 @JvmInline
 value class PlatformAssetId(val value: String)

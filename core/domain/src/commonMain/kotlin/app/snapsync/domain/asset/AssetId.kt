@@ -9,13 +9,13 @@ import kotlin.jvm.JvmInline
  * side of the wire).
  *
  * **The rule** ([isCanonical]): non-empty, only RFC 3986 *unreserved* characters (`A–Z a–z 0–9 - . _ ~`),
- * and never `..`. That makes it a single URL path segment the backend's `validateFilename` accepts
- * (`api/src/validators.ts`) with an encoded spelling identical to the decoded one (the ledger's recorded
- * `destinationPath` relies on that), and free of the `\n` the download task tag joins its fields on.
- * [parse] is the one way in, so a non-canonical id is unrepresentable.
+ * and never `..`. That makes it a single URL path segment the backend's `AssetId` schema accepts (`api/openapi.yaml`)
+ * with an encoded spelling identical to the decoded one (the ledger's recorded `destinationPath` relies on that), and
+ * free of the `\n` the download task tag joins its fields on. [parse] is the one way in, so a non-canonical id is
+ * unrepresentable.
  *
- * **One reversible encoding mints it from the platform's own id**, in the gallery services — the core finds the
- * asset again by decoding it. PhotoKit's `localIdentifier` (`{UUID}/L0/NNN`) becomes `{UUID}_L0_NNN`, and a decimal
+ * **One reversible encoding mints it from the platform's own id**, in `AssetIdText` — the data layer finds the asset
+ * again by decoding it. PhotoKit's `localIdentifier` (`{UUID}/L0/NNN`) becomes `{UUID}_L0_NNN`, and a decimal
  * media-store id is itself.
  *
  * [toString] is the canonical string itself, so an id interpolates into a key or a log line unchanged.

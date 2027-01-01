@@ -45,11 +45,11 @@ sealed interface MetricNode {
  *
  * **Always present.** A process with no provider — the upload extension, which exists only for one invocation while
  * reports are handed out roughly daily, and every JVM composition — binds a no-provider one (`NoProcessMetrics`, in
- * `compose/`), which never delivers.
+ * `:adapter:generic:app`), which never delivers.
  *
  * ⚠️ **Listening is a commitment, not a query.** Delivery may be **one-shot**: a provider may hold a report
  * indefinitely while nobody listens, and hand it over exactly once thereafter. So the handlers must already be live
  * when [inbound] is called, and [MetricHandlers.onReport] completes its work before returning — on whatever thread
- * the provider chose (the lane law's MetricKit exception, `docs/architecture.md`).
+ * the provider chose (`docs/architecture.md`, "The laws").
  */
 interface ProcessMetrics : EventPort<MetricHandlers>

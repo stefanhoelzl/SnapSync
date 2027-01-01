@@ -7,10 +7,10 @@ plugins {
     id("snapsync.wire")
 }
 
-// The core's `wire` zone: the HTTP shapes of the backend's API — DTOs, typed routes, sealed replies — and no logic
-// beyond reading an answer into its reply. References nothing project-internal; seen by the gateway
-// (`:core:data`) and the backend mock (`:adapter:generic:mock`). NO iosMain source directory, ever — the targets
-// exist so iosMain elsewhere can compile against this.
+// The core's `wire` layer: the HTTP shapes of the backend's API — DTOs, typed routes, sealed replies — and no logic
+// beyond reading an answer into its reply. References nothing project-internal; seen by the gateway (`:core:data`)
+// and the backend mock (`:adapter:generic:mock`). NO iosMain source directory, ever — the targets exist so iosMain
+// elsewhere can compile against this.
 
 kotlin {
     sourceSets {
@@ -29,5 +29,5 @@ coverage {
         packages = listOf("app.snapsync.wire.api", "app.snapsync.wire.models"),
     )
     unit()
-    integration() // at the goal since phase 44: a saved photo's name escaped in its upload, and a publish refused
+    integration()
 }
