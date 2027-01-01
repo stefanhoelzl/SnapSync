@@ -1,4 +1,4 @@
-package app.snapsync.membership
+package app.snapsync.http
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin

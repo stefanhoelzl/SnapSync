@@ -3,7 +3,7 @@ package app.snapsync.logging
 import platform.Foundation.NSBundle
 
 /**
- * The process's **marketing version** alone — the value every versioned backend request declares.
+ * The **marketing version** of [bundle], the process's own unless one is given — the value every versioned backend request declares.
  *
  * The marketing version and not the build number, deliberately: every build between two releases shares
  * one marketing version, and it is the only version a user can act on. The gate exists so a screen can
@@ -17,6 +17,6 @@ import platform.Foundation.NSBundle
  * `?` when the bundle names none. That is a build misconfiguration rather than a state to handle: the gate refuses a
  * declaration it cannot read as too old, so a misconfigured build is told to update rather than being quietly served.
  */
-fun appMarketingVersion(): String =
-    (NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String)
+fun appMarketingVersion(bundle: NSBundle = NSBundle.mainBundle): String =
+    (bundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String)
         ?.takeIf { it.isNotBlank() } ?: "?"

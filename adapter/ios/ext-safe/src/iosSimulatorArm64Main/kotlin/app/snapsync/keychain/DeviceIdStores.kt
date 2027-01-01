@@ -2,7 +2,7 @@
 
 package app.snapsync.keychain
 
-import app.snapsync.engine.LEDGER_APP_GROUP
+import app.snapsync.config.APP_GROUP
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
@@ -31,7 +31,7 @@ import platform.Foundation.writeToFile
 actual fun platformSecureStore(): SecureStore = SimulatorSecureStore(
     keychain = IosSecureStore(),
     files = AppGroupFileSecureStore(
-        NSFileManager.defaultManager.containerURLForSecurityApplicationGroupIdentifier(LEDGER_APP_GROUP)?.path,
+        NSFileManager.defaultManager.containerURLForSecurityApplicationGroupIdentifier(APP_GROUP)?.path,
     ),
 )
 
@@ -62,7 +62,7 @@ internal class AppGroupFileSecureStore(private val directory: String?) : SecureS
 
     private fun path(slot: SecureSlot): String? = directory?.let { "$it/${fileName(slot)}" }
 
-    private val unavailable = "App Group container '$LEDGER_APP_GROUP' unavailable — is the build ad-hoc signed " +
+    private val unavailable = "App Group container '$APP_GROUP' unavailable — is the build ad-hoc signed " +
         "with iosApp/Configuration/simulator.entitlements? (scripts/sim-sign)"
 
     override fun read(slot: SecureSlot): SecureStoreRead = memScoped {

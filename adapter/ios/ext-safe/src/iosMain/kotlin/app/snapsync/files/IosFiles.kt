@@ -1,6 +1,6 @@
 package app.snapsync.files
 
-import app.snapsync.engine.LEDGER_APP_GROUP
+import app.snapsync.config.APP_GROUP
 import app.snapsync.objc.ObjCFailure
 import app.snapsync.objc.checkedObjC
 import app.snapsync.objc.checkedObjCValue
@@ -69,7 +69,7 @@ class IosFiles(private val sharedRoot: String?, private val privateRoot: String?
 
     /** Production: the App-Group container and this process's `Documents/` (a secondary constructor, not defaults). */
     constructor() : this(
-        NSFileManager.defaultManager.containerURLForSecurityApplicationGroupIdentifier(LEDGER_APP_GROUP)?.path,
+        NSFileManager.defaultManager.containerURLForSecurityApplicationGroupIdentifier(APP_GROUP)?.path,
         NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).firstOrNull() as? String,
     )
 

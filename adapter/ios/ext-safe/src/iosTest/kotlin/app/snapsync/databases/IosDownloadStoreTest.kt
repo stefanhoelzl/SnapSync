@@ -1,4 +1,4 @@
-package app.snapsync.downloadstore
+package app.snapsync.databases
 
 import app.snapsync.data.receiving.DOWNLOADS_DB_NAME
 import app.snapsync.data.receiving.DownloadDatabaseFile
@@ -7,7 +7,6 @@ import app.snapsync.data.receiving.ReceivedPhotosReader
 import app.snapsync.data.receiving.ReceivedRead
 import app.snapsync.data.receiving.RecognitionRead
 import app.snapsync.data.receiving.db.DownloadDatabase
-import app.snapsync.databases.IosDatabases
 import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.ports.DbOpen
 import app.snapsync.testids.testAssetId

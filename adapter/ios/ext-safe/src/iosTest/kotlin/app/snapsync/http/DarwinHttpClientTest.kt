@@ -1,4 +1,4 @@
-package app.snapsync.membership
+package app.snapsync.http
 
 import io.ktor.client.request.get
 import kotlinx.coroutines.runBlocking

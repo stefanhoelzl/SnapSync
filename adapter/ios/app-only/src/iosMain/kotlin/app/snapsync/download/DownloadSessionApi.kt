@@ -36,9 +36,6 @@ internal interface DownloadSessionApi : HandlerRelease {
 
     /** Brings the session [identifier] up — re-attaching to its transfers — delivering what it reports to [events]. */
     fun open(identifier: String, events: DownloadSessionEvents): DownloadSession
-
-    /** Releases a relaunch's completion [handler], on the thread the platform requires. */
-    override fun release(handler: () -> Unit)
 }
 
 /** What a session reports back, each on a thread the session chooses. */
