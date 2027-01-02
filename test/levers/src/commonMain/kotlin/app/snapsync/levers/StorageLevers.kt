@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 
 // The device's stores as typed services (`docs/testing.md`, "Typed services"): what a test may do to the disk, the
 // databases, the Keychain and the preferences the app keeps its state in, and to the device that protects them. Never
-// what they hold — the app's private files and databases are not observable (`docs/testing.md` §7, "The rules") — but
+// what they hold — the app's private files and databases are not observable (`docs/testing.md`, "The rules") — but
 // what the device itself sees of them: which databases a process opened, how many files sit in the staging directory,
 // and the storage the app takes (`WorldEvent.Settled.state` carries the last too).
 

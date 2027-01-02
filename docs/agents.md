@@ -3,7 +3,7 @@
 How the instructions coding agents load are organised, and the agent tooling this repo carries (`/ship`'s
 `.ship/`, the OpenSpec skills). Explanation, not contract.
 
-## 1. What goes in `AGENTS.md`
+## What goes in `AGENTS.md`
 
 The root `AGENTS.md` loads into **every** session, so every line costs every session. A line stays there only if a
 session that loads nothing else would **do damage or waste a cycle** without it: the mission, the traps, the
@@ -17,12 +17,12 @@ and where it goes depends on what it is:
 | explanation: why, history, mechanics | `docs/` | when a pointer is followed |
 
 The root carries no per-module inventory. The module graph is `architecture/modules.md` (generated), its groups and
-laws are `docs/architecture.md` §1–2, and grep finds where a class lives. Do not grow an inventory: it drifts, nothing
-gates it, and every session pays for it (one reached 65 KB, 58% of the file).
+laws are `docs/architecture.md`, "The core and its layers" and "The laws", and grep finds where a class lives. Do not
+grow an inventory: it drifts, nothing gates it, and every session pays for it (one reached 65 KB, 58% of the file).
 
 `RunbookSkillsTest` (`:test:architecture`) holds the *Runbooks* block's pointers to skills that exist.
 
-## 2. `/ship` and `.ship/`
+## `/ship` and `.ship/`
 
 `/ship` is a **global** skill (`~/.claude/skills/ship/`), not a file in this repo. Everything that varies per repo
 lives in `.ship/`:
@@ -42,9 +42,9 @@ file expecting ship to read it.
 
 The branch ruleset is **live-only**: ship owns it as an exhaustive baseline and there is no committed copy to edit.
 Read it with `gh api repos/stefanhoelzl/SnapSync/rulesets`. Required-check contexts accumulate from what actually
-ran on a PR; dropping one is a deliberate, confirmed act inside `/ship` (`docs/deployment.md` §4).
+ran on a PR; dropping one is a deliberate, confirmed act inside `/ship` (`docs/deployment.md`, "CI").
 
-## 3. OpenSpec tooling
+## OpenSpec tooling
 
 - **The CLI is not installed.** There is no global binary and no `package.json`. Invoke it through npx, pinned to
   the version CI uses: `npx --yes @fission-ai/openspec@1.13.2 <cmd>` (e.g. `… validate --specs --strict`, as
@@ -64,7 +64,7 @@ ran on a PR; dropping one is a deliberate, confirmed act inside `/ship` (`docs/d
   the code contradicts (measured with 28 audited drifts, four of them specs contradicting themselves within one file).
   Green means well-formed. It does not mean true, and nothing in CI does.
 
-## 4. Harness limits, with their history
+## Harness limits, with their history
 
 The root states the rules; this is why they are rules.
 

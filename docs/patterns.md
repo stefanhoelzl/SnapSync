@@ -18,7 +18,7 @@ platform ──delivery──▶ event port ──inbound kind──▶ entry po
 
 ---
 
-## 1. The inbound kinds
+## The inbound kinds
 
 Every delivery an event port makes is typed by one of four kinds (`:core:inbound`). The kind is what the platform
 promises about the delivery, so it decides how the core may answer it.
@@ -50,7 +50,7 @@ process; the extension's in `composeExtension` (`composition/extension`).
 
 ---
 
-## 2. Entry points
+## Entry points
 
 One entry point per operating-system trigger, **named for it** (`OnSilentPush`, `OnScheduledWake`), in
 `entrypoints/AppEntryPoints.kt` or `ExtensionEntryPoints.kt` — and one per request a member makes of the membership
@@ -82,8 +82,8 @@ class OnSilentPush(runtime: Runtime, private val prelude: Prelude, …) : Backgr
 - **`run` orders and never decides.** Each step makes one call; what the step does is that call's. A `when` over a
   fact a use case or a query answered selects between steps — with a subject, no `else`, as an expression — and
   nothing more. A decision is a domain verdict's, and so is one that hides in another form: `true ->`, `takeIf`, `&&`,
-  a `?.let` that runs a step only when there is a value (section 17 lists them; `EntryPointShape`). The `entrypoints`
-  detekt tier holds the claim (threshold 4).
+  a `?.let` that runs a step only when there is a value ("The rules, one by one" lists them; `EntryPointShape`). The
+  `entrypoints` detekt tier holds the claim (threshold 4).
 - **The screen host is assembled by a step, not by the graph**: `AssembleHost` (entrypoints) builds the
   `StatusContainerHost`, installs the permission subscriptions, follows network returns and starts the UI
   collection, once, when a person first reaches the app (`OnForeground`, the UI's `onLive` or intents). A push, a
@@ -118,15 +118,15 @@ class OnSilentPush(runtime: Runtime, private val prelude: Prelude, …) : Backgr
 - **A failure always says why** (`FailureCause`): the service failed (and how), it answered "no", or this phone could
   not. `ServiceFault.toldAs` is the condition told of an answer nothing could be done with. Neither is ever `null` or
   defaulted, so a new failure cannot be told as nothing.
-- A member's request is answered on its **status** (section 13): the entry point's first line marks it `begun`, so the
-  screen shows it running before anything can fail, and its first step is
+- A member's request is answered on its **status** ("Queries and requests"): the entry point's first line marks it
+  `begun`, so the screen shows it running before anything can fail, and its first step is
   `ensure("answer") { status.settle(id, …) }`, so a run that ends early still answers, and the step that knows the
   outcome writes it with `done`.
 - `entrypoints/` sees the ports' vocabulary for its arguments and calls no port (`EntryPointsCallNoPortTest`).
 
 ---
 
-## 3. Runs, steps and expiry
+## Runs, steps and expiry
 
 `Runtime` (`scheduling/`) is built once per process by its composition and handed to every entry point. It owns the
 process scope (supervised, on the composition lane, each task's thread labelled with its trigger), the
@@ -194,7 +194,7 @@ on a device, keeps nothing either: its events reach only its own log (`ext-debug
 
 ---
 
-## 4. Sequences and single flight
+## Sequences and single flight
 
 Work several triggers may ask for at once is a `Sequence` (`TopUp`, `WalkAndPublish`, `UploadOwn`) — or an
 `AskedSequence` (`ImportReceived`, `Recognition`) when each request names a value the pass needs — run single-flight
@@ -224,11 +224,11 @@ by its key across the process:
 
 ---
 
-## 5. Containment
+## Containment
 
 A failure is caught in exactly four places, each logging an `Error` line (which reaches the crash channel),
 and each rethrowing a `CancellationException` — a cancellation is the caller's scope ending, never a failure — and
-passing on an `InvalidProgramState`, which ends the process (§15):
+passing on an `InvalidProgramState`, which ends the process ("Invalid program state"):
 
 1. the `Runtime` entry: a run (`run failed`), an inline delivery (`delivery failed`), and an answered one, which
    answers its declared failure value — the delivering thread is an Objective-C boundary any Kotlin throwable
@@ -257,7 +257,7 @@ val read = try { store.read() } catch (e: Exception) { null }
 
 ---
 
-## 6. Logging
+## Logging
 
 New code writes the **structured log**, `Log` (`:core:inbound`):
 
@@ -285,7 +285,8 @@ log.i("top-up planned", "needing" of needing.size, "admitted" of plan.rows.size)
 does not suspend — an adapter's OS callback, a root — writes `log.unlabelled`: the runtime's lane writes each task's
 trigger into a per-thread slot, the `ThreadLabel` port (a `ThreadLocal` on the JVM and Android, a thread-local global
 on iOS), and the writers read it for a line that carries none, so an OS callback's line still says `[OnX]`. An `Error`
-line reaches the operator; everything but an event key rides the crash channel (§14).
+line reaches the operator; everything but an event key rides the crash channel
+("Secret types and rendering").
 
 ```kotlin
 // good
@@ -296,7 +297,7 @@ log.unlabelled.w("legacy $source unreadable ($read)")
 
 ---
 
-## 7. The domain
+## The domain
 
 `:core:domain` holds the **values and verdicts** the rest of the core speaks: the identities (`EventId`,
 `DeviceId`, `AssetId`), the one point in time (`Timestamp`), the dates each play one role (`EventStart`, `EventEnd`,
@@ -312,7 +313,8 @@ over them (`CaptureRange`). Packages are named for the concept: `time`, `event`,
   is inclusive, at most `EventWindow.MAX` long and overlapping its event. A verdict that can fail answers an
   `XVerdict` (`CaptureRangeVerdict.Ok(range)` or the reason), never a nullable fault.
 - **No format.** A `Timestamp` holds an instant and no text; a role holds a `Timestamp`. How a value is spelled on the
-  wire or in a store is §9's.
+  wire or in a store is the boundary's
+  ("Formats live at the boundary").
 - **A nullable or sentinel input that several rules re-check is a missing type.** `CaptureDate` is the worked
   example: `Dated(at) | Undated`, never a nullable date, so each capture rule matches both cases by name instead of
   remembering a null check. The claim below holds because of this: a rule above 4 re-checks such an input.
@@ -327,7 +329,7 @@ it does not name, and the world read inside a call, are review's.
 
 ---
 
-## 8. The data layer
+## The data layer
 
 `:core:data` holds the **repositories over the ports and the backend's protocol over the transport** — what the
 backend's routes say and how a store keeps a value. Its largest concepts are trust (`docs/architecture.md`, "Trust"):
@@ -343,25 +345,26 @@ scheduling's turns — never `application`.
 
 - **Data translates and never decides.** Its only branch is an exhaustive `when` over a fact or a domain verdict,
   with a subject and no `else`, **used as an expression** — its value is the answer, so no case can quietly do nothing
-  (`DataShape`). No `if`, and none of the forms that hide one (section 17). Loops, a safe call whose value is used, a
-  name for a missing value (`?: Parsed.Refused(…)`) and typed catches of a library's exceptions pass; the decision a
-  branch stands for is a domain verdict (`RenewalVerdict`, `CredentialVerdict`, `GuardedWrite`). A platform's or a
-  column's Boolean becomes a type where it is read (`AlbumChoice.of(saved)`).
+  (`DataShape`). No `if`, and none of the forms that hide one ("The rules, one by one"). Loops, a safe call whose value
+  is used, a name for a missing value (`?: Parsed.Refused(…)`) and typed catches of a library's exceptions pass; the
+  decision a branch stands for is a domain verdict (`RenewalVerdict`, `CredentialVerdict`, `GuardedWrite`). A platform's
+  or a column's Boolean becomes a type where it is read (`AlbumChoice.of(saved)`).
 - **Data takes values, never behaviour.** No function of the layer has a function-typed parameter but the few that only
   run a block inside what they hold open — a database, a transaction, a lock (`NoFunctionParameters`, which names them).
-- **Nothing throws** (§15). A store answers what it read (`TokenRead`, `KeyIdRead`, `DeviceIdRead`, `MembershipRead`:
-  the value, none, or `Unavailable` — never mistaken for absence) and what it wrote (`WriteOutcome`, `StoreWrite`). A
-  statement runs through the `Databases` port's `OpenDatabase.execute`, whose adapter catches its platform's SQL
-  exception and answers `DbResult.Failed`. An id column reads as a `Stored` — the id it spells, or `Empty` — since a
-  device's rows were also written by earlier builds and copied in by migrations, and two migrations left the empty
-  event; each reader says what a row that holds none means (the membership is unreadable, a leave fails), as an
-  exhaustive `when`. Any other text is an `InvalidProgramState`: no build wrote one.
+- **Nothing throws** ("Invalid program state"). A store answers what it read (`TokenRead`, `KeyIdRead`, `DeviceIdRead`,
+  `MembershipRead`: the value, none, or `Unavailable` — never mistaken for absence) and what it wrote (`WriteOutcome`,
+  `StoreWrite`). A statement runs through the `Databases` port's `OpenDatabase.execute`, whose adapter catches its
+  platform's SQL exception and answers `DbResult.Failed`. An id column reads as a `Stored` — the id it spells, or
+  `Empty` — since a device's rows were also written by earlier builds and copied in by migrations, and two migrations
+  left the empty event; each reader says what a row that holds none means (the membership is unreadable, a leave fails),
+  as an exhaustive `when`. Any other text is an `InvalidProgramState`: no build wrote one.
 - **A write is decided for one membership.** Every change after an entry names the membership it was decided for and
   changes the row only while it is still that one (compare-and-set); a change of several records — a leave, a share
   change — is ONE transaction, so it lands whole or not at all.
 - **A process holds the kind it may hold, by type.** Where two processes may do different things with one concept,
   they get two types, never a flag: `MintingDeviceIdentity` and `StoredDeviceIdentity`, `AttestingCredential` and
-  `DropOnlyCredential`. The app-only kinds carry `@AppProcessOnly` on their constructors (§10).
+  `DropOnlyCredential`. The app-only kinds carry `@AppProcessOnly` on their constructors
+  ("Opt-in capabilities").
 - **The claim: ≤ 3 cyclomatic, ≤ 3 cognitive** per function (`config/detekt/data.yml`). A `when` whose every entry is
   one expression counts once (`_base.yml`): it selects over a fact's cases. A function that needs more is deciding.
 - **A compatibility shim is the data layer's like any store**, written to its rules and listed in
@@ -373,7 +376,7 @@ translations are tested in its own `commonTest`.
 
 ---
 
-## 9. Formats live at the boundary
+## Formats live at the boundary
 
 A value's text — on the wire, in a store, in a JSON file — is the boundary's, never the domain's, and it is written
 **once per format**:
@@ -392,17 +395,17 @@ value can be (`ledgerRow.eventId`'s parked `''`) stays text, converted where it 
 
 ---
 
-## 10. Opt-in capabilities
+## Opt-in capabilities
 
 A `@RequiresOptIn(level = ERROR)` marker turns "only X may do Y" into a compile error everywhere else — stronger than
 a text scan, because the compiler resolves names: an anonymous object, a fully qualified call or a type alias cannot
 slip past it. Its hole is that anyone may write `@OptIn(X::class)`, so **every opt-in that is a decision is pinned**
 (`OptInPinsTest`), exact in both directions:
 
-- **The project's markers**, found rather than listed: `@InboundImplementation`, `@CompositionOnly` (§1) and
-  `@AppProcessOnly` — the walk memo (`MemoizedWalk`), which the upload extension's 32 MB process must never construct
-  or reach: its constructor carries the marker, and the app's composition opts in once, building its own photos
-  (`AppGraph.ownPhotos`).
+- **The project's markers**, found rather than listed: `@InboundImplementation`, `@CompositionOnly` ("The inbound
+  kinds") and `@AppProcessOnly` — the walk memo (`MemoizedWalk`), which the upload extension's 32 MB process must never
+  construct or reach: its constructor carries the marker, and the app's composition opts in once, building its own
+  photos (`AppGraph.ownPhotos`).
 - **The library markers the library itself calls delicate**: `DelicateCoroutinesApi`, `InternalCoroutinesApi`,
   `ExperimentalForInheritanceCoroutinesApi`, `DelicateCryptographyApi` — the sites where someone accepted a risk.
   The markers that only say "this is cinterop" or "not yet stable" are not pinned.
@@ -414,17 +417,17 @@ freely: it plays the core or the platform.
 
 ---
 
-## 11. Evidence types
+## Evidence types
 
 A verdict that gates a later step answers an **evidence type** the step requires: the step cannot be called without
 the verdict having said yes. Each evidence constructor carries its **own** `@RequiresOptIn(ERROR)` marker, opted into
-at exactly **one** call site (never module-wide), and listed by the pin (§10). Evidence is minted fresh for each use —
-never stored, never `@Serializable`, never a `data class`, never in API Swift can see — and a value class keeps it
-free. The membership's are `Enrolled` (the server admitted this device), `ConfirmedNotJoined` (the store answered with
-no membership), `LeftMembership` (the leave's transaction landed) and `ConfirmedDeletion` (the event's photos are
-deleted, by the server's word or the membership's own deadline); the selection's are `AdmittedAsset` (the policy
-admitted a read's photo, minted by `SelectionPolicy.admit`) and `AdmittedRow` (it admitted a ledger row's asset, by
-`admitRecorded`); settling's is `SettledShare` (a look since the member's own range ended, or a policy that shares
+at exactly **one** call site (never module-wide), and listed by the pin ("Opt-in capabilities"). Evidence is minted
+fresh for each use — never stored, never `@Serializable`, never a `data class`, never in API Swift can see — and a value
+class keeps it free. The membership's are `Enrolled` (the server admitted this device), `ConfirmedNotJoined` (the store
+answered with no membership), `LeftMembership` (the leave's transaction landed) and `ConfirmedDeletion` (the event's
+photos are deleted, by the server's word or the membership's own deadline); the selection's are `AdmittedAsset` (the
+policy admitted a read's photo, minted by `SelectionPolicy.admit`) and `AdmittedRow` (it admitted a ledger row's asset,
+by `admitRecorded`); settling's is `SettledShare` (a look since the member's own range ended, or a policy that shares
 nothing, minted by `ShareDeclaration.of`), which a manifest's settled declaration carries; the upload's are
 `CreatedJob` (the platform accepted a job: its row may be recorded requested), `ReportedLanding` and `ReportedFailure`
 (the platform reported its end), `StoredBytes` (the backend's listing holds its bytes) and `FullGrant` (the grant's
@@ -436,7 +439,7 @@ were recognised against a union read, minted by the store's recognition read onc
 
 ---
 
-## 12. Use cases are leaves
+## Use cases are leaves
 
 A use case (`VerbNoun`, one operation) never calls another: entry points orchestrate, use cases do one thing. The
 compiler holds it — `invoke` carries an `EntryPointCall` opt-in only an entry point takes, pinned where it is taken
@@ -456,7 +459,7 @@ decided through the structured log; `:core:application` claims 3 / 3, measured o
 
 ---
 
-## 13. Queries and requests
+## Queries and requests
 
 ### The change feed
 
@@ -497,7 +500,7 @@ any other, and its status is a read-model.
 
 ---
 
-## 14. Secret types and rendering
+## Secret types and rendering
 
 A value that must never reach the crash channel is a **secret type** whose `toString` is masked: an event's key, a
 bearer token (`BearerToken`, trust's, equal by its secret), an invite link with only its key masked (the rest of
@@ -522,7 +525,7 @@ sealed subclass cannot cross modules.
 
 ---
 
-## 15. Invalid program state
+## Invalid program state
 
 `InvalidProgramState` (`:core:domain`, `program/`) is **the one exception the core raises**. It is thrown only where
 something *guarantees* the state can never happen, and it is **fatal**: if it is ever thrown, one of our guarantees is
@@ -561,7 +564,7 @@ return AssetId.parse(encoded.toString()) ?: throw InvalidProgramState("the encod
 ---
 
 
-## 16. Composition is wiring
+## Composition is wiring
 
 The composition layer (`:core:composition:process`, `:core:composition:extension`, `:core:composition:app`;
 `docs/architecture.md`, "Composition and shells") says which instance goes where, and nothing else:
@@ -573,12 +576,12 @@ The composition layer (`:core:composition:process`, `:core:composition:extension
   `WorkGraph`, `CommandsGraph`, `HostGraph`). A companion factory (`UploadHost.of`), a collection builder
   (`listOfNotNull`) and a property read are wiring too: none branches. No `if`, `when`, loop, `try`, `?:`, `lazy`,
   lambda or member function.
-- **The graph is eager, and a constructor never touches a port** (`ConstructorsTouchNoPort`, §17). A store opens on
-  first use (`OwnedDatabase`), an identity resolves on its first read, a query reads when it is first collected — so
-  a graph built eagerly opens nothing, and nothing is deferred with `lazy` to make it so.
+- **The graph is eager, and a constructor never touches a port** (`ConstructorsTouchNoPort`, "The rules, one by one"). A
+  store opens on first use (`OwnedDatabase`), an identity resolves on its first read, a query reads when it is first
+  collected — so a graph built eagerly opens nothing, and nothing is deferred with `lazy` to make it so.
 - **What runs only for a person is a step, not a node.** The screen host is not built by the graph: `AssembleHost`
-  (entrypoints) is, and constructs nothing until the foreground or the UI runs it once (§2). The deferral is tested
-  behaviour in a layer, not a `lazy` in wiring.
+  (entrypoints) is, and constructs nothing until the foreground or the UI runs it once ("Entry points"). The deferral is
+  tested behaviour in a layer, not a `lazy` in wiring.
 - **What must happen in order is a class below the composition**, not a function in it: the process's start is
   `StartProcess` (data's), tested for its order, and its `run()` is `@CompositionOnly` and mints the `StartedProcess`
   every later graph takes — the order held by a type, not by a comment.
@@ -591,15 +594,16 @@ The composition layer (`:core:composition:process`, `:core:composition:extension
 
 ---
 
-## 17. The rules, one by one
+## The rules, one by one
 
 Each: the rule, why, and a short good and bad. What holds it stands in `docs/architecture.md`, under the theme named.
 
 **Business rules are types.** *Parse, don't validate*: a value that exists obeys its rule, and its only way in is the
-type's own (`EventId.parse`, `CaptureRange.of`). A fact only a check can establish is **evidence** (§11), minted at one
-site behind its own `@RequiresOptIn(ERROR)` marker. A state a value passes through is a **typestate** (`StagedDownload`
-→ `ImportedAsset`), and a transition between stored states is a **compare-and-set** write that changes the row only
-while it is still the one decided for (§8). *Why:* a rule checked at every use is a rule some use forgets.
+type's own (`EventId.parse`, `CaptureRange.of`). A fact only a check can establish is **evidence** ("Evidence types"),
+minted at one site behind its own `@RequiresOptIn(ERROR)` marker. A state a value passes through is a **typestate**
+(`StagedDownload` → `ImportedAsset`), and a transition between stored states is a **compare-and-set** write that changes
+the row only while it is still the one decided for ("The data layer"). *Why:* a rule checked at every use is a rule some
+use forgets.
 ```kotlin
 val range = CaptureRange.of(from, until) ?: return Unusable   // good: the type is the rule
 fun upload(from: Timestamp, until: Timestamp) { require(from <= until) }   // bad: validated, and forgotten elsewhere
@@ -625,14 +629,14 @@ A decision is one in whatever form it is written, so data, the queries and the e
 *Theme:* "Data and cross-process" and "Inbound and entry".
 
 **No exceptions: outcomes are sealed.** An expected failure is a case of the answer (`XResult`, `XRead`, `XReply`,
-`XOutcome`, `XVerdict`, §14), never a throw; a library's failure is caught where it is translated, typed (§5); the one
-exception the core raises is `InvalidProgramState` (§15). There is no `Result`, no Arrow: a sealed answer names its
-cases. *Why:* a throw crosses every layer untyped, and the caller that forgets it is never told.
-*Theme:* "Errors and containment".
+`XOutcome`, `XVerdict`, "Result naming"), never a throw; a library's failure is caught where it is translated, typed
+("Containment"); the one exception the core raises is `InvalidProgramState` ("Invalid program state"). There is no
+`Result`, no Arrow: a sealed answer names its cases. *Why:* a throw crosses every layer untyped, and the caller that
+forgets it is never told. *Theme:* "Errors and containment".
 
 **Results are returned, never pushed.** A use case answers its outcome to the entry point that called it; a request's
-answer is written on its status by the work (§13), read by the screen. Nothing calls back up a layer. *Why:* a pushed
-result is a callback, and a callback is a seam nobody names. *Theme:* "Inbound and entry".
+answer is written on its status by the work ("Queries and requests"), read by the screen. Nothing calls back up a layer.
+*Why:* a pushed result is a callback, and a callback is a seam nobody names. *Theme:* "Inbound and entry".
 
 **Lambdas: a call-site block, never injected behaviour.** A DSL block at a call site (`steps { }`, `required { }`,
 `transaction { }`, `membership { active { … } }`) is fine. Behaviour handed to a constructor or held in a property is
@@ -654,8 +658,8 @@ one class using it. The three composing functions are the only exception. *Why:*
 platform's Boolean is read into one at the boundary (`OsSupport.of(carried)`). *Why:* `true` at a call site says
 nothing. *Theme:* "Naming".
 
-**Secrets and ids are their own types** (§14): a secret's `toString` is masked and its bytes are an opt-in; an id is a
-parsed value that renders in full. *Theme:* "Logging and secrets".
+**Secrets and ids are their own types** ("Secret types and rendering"): a secret's `toString` is masked and its bytes
+are an opt-in; an id is a parsed value that renders in full. *Theme:* "Logging and secrets".
 
 **A constructor touches no port.** No property initializer or `init` block reads or calls a port-typed constructor
 parameter, reads a `.value` through a parameter, or starts a flow `Eagerly`. *Why:* the composition is eager, so a

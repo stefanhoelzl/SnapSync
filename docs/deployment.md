@@ -12,7 +12,7 @@ Architecture (state, the token gate, the HTTP contract, the code layout) is in
 
 ---
 
-## 1. Deployment configuration
+## Deployment configuration
 
 ### What a deployment is
 
@@ -23,7 +23,7 @@ everyone.
 
 ```
 deployments/prod.json                  production: extends the components below
-deployments/maintenance.json           prod + "maintenance": true (only difference; see §2)
+deployments/maintenance.json           prod + "maintenance": true (only difference; see "Backend deploy")
 deployments/local.json                 the local rig: filesystem storage, domain 127.0.0.1:8080
 deployments/components/build.json      build-scope values: sha (GITHUB_SHA), channel (SNAPSYNC_CHANNEL)
 deployments/components/policy.json     eventWindowMaxSeconds, eventLifetimeSeconds, eventStorageMaxSeconds,
@@ -69,7 +69,7 @@ Renderings, all emitted by one invocation (`python3 scripts/resolve-deployment.p
 | gradle-json | `build/deployment.json` | Gradle, for the Android build's values nobody reviewed (the crash-reporting DSN and environment), in a grammar that escapes |
 | xcconfig | `iosApp/Configuration/Deployment.xcconfig` | Xcode build settings, entitlements, `Info.plist` substitutions. **Literals only** |
 | plist | `iosApp/Configuration/Deployment.plist` | copied into **both** the app and the extension bundle |
-| metadata | `build/metadata/**` | both stores' listings, rendered from `metadata/listing/` (§6) |
+| metadata | `build/metadata/**` | both stores' listings, rendered from `metadata/listing/` ("Listing metadata") |
 | site | `site/src/deployment.json` | the Astro site |
 
 `scripts/resolve_deployment_test.py` runs in `ci.yml`'s `metadata` gate, on every push.
@@ -101,13 +101,13 @@ The deployment declares the **names**. Values come from the environment of which
 | `ATTEST_TOKEN_KEY` | Edge Script env | HMAC key for device tokens and attest challenges |
 | `BUNNY_DATABASE_URL` / `BUNNY_DATABASE_AUTH_TOKEN` | Edge Script env; GH secrets for the `api` deploy job and `nightly-cleanup` | the relational store |
 | `FCM_SERVICE_ACCOUNT_KEY` | Edge Script env | the Firebase service account's **JSON key file contents** (not a path), role *Firebase Cloud Messaging API Admin*. **Optional**: absent, the backend boots and the FCM sender skips every Android token |
-| `SENTRY_DSN` | GH secret, `ci.yml` (`ios-build`, `android-build`), `deploy.yml` (`api`'s resolving steps) | build-scope; baked only into distributed builds (§5), on both platforms, and into the api's `prod` and `maintenance` bundles |
+| `SENTRY_DSN` | GH secret, `ci.yml` (`ios-build`, `android-build`), `deploy.yml` (`api`'s resolving steps) | build-scope; baked only into distributed builds ("TestFlight and Play internal delivery"), on both platforms, and into the api's `prod` and `maintenance` bundles |
 
 - The backend validates every declared runtime secret **once at startup**. A missing or blank one throws,
-  and the script does not boot, so the post-publish probe (§2) fails the deploy. The one exception is
-  `FCM_SERVICE_ACCOUNT_KEY`: without it Android members get no silent wake (their photos arrive on the next opening),
-  and nothing else changes. The required set is derived from the deployment's declaration, not from a second list in
-  code.
+  and the script does not boot, so the post-publish probe ("Boot probe and `/health`") fails the deploy. The one
+  exception is `FCM_SERVICE_ACCOUNT_KEY`: without it Android members get no silent wake (their photos arrive on the next
+  opening), and nothing else changes. The required set is derived from the deployment's declaration, not from a second
+  list in code.
 - ⚠️ **Order matters when you add a secret**: set it in the Edge Script environment **before** merging the
   code that reads it. If you merge first, the next deploy produces a bundle that cannot boot. Removing a
   secret is safe in either order.
@@ -138,7 +138,7 @@ The deployment declares the **names**. Values come from the environment of which
   truncated the DSN to `https:` and shipped four silent TestFlight builds (644–673).
 - `BackgroundUploadURLBase` is **also** authored in each bundle's own `Info.plist`, because iOS reads it
   from there to validate the background-upload registration. The resolver's `DEVICE_API_PREFIX` pins
-  both. `ios-build` checks after archiving that the two are **exactly equal** in both bundles (§4). Moving
+  both. `ios-build` checks after archiving that the two are **exactly equal** in both bundles ("CI"). Moving
   the API version means changing both carriers together.
 - The URL scheme is derived from the host: `http` for a loopback IP literal, `https` for everything else.
   No ATS exception ships.
@@ -149,7 +149,7 @@ The deployment declares the **names**. Values come from the environment of which
 
 ---
 
-## 2. Backend deploy
+## Backend deploy
 
 ### Topology
 
@@ -399,7 +399,7 @@ websocket; a 403 or an empty answer is the first sign it changed.
 
 ---
 
-## 3. Scheduled jobs: the nightly sweep
+## Scheduled jobs: the nightly sweep
 
 The sweep is the only thing that deletes events. It runs outside the Edge Script, because the Edge
 runtime has no scheduler and a whole-store walk would exceed 50 subrequests / 30 s CPU.
@@ -454,17 +454,18 @@ Decision records: `changes/archive/2026-07-21-nightly-cleanup`,
 
 ---
 
-## 4. CI
+## CI
 
 `.github/workflows/ci.yml` holds **every merge gate**. Triggers: push to any branch (tags excluded, and **no path
 filter**, so docs-only merges build and deliver too; `/ship`'s `ship-gate/**` branches excluded), `workflow_dispatch`
-on any ref, and `workflow_call`, by which `/ship` runs the Linux gates alone before a PR exists (`docs/agents.md` §2).
+on any ref, and `workflow_call`, by which `/ship` runs the Linux gates alone before a PR exists (`docs/agents.md`,
+"`/ship` and `.ship/`").
 Newer pushes cancel older runs on the same ref and event, `main` included. `~/.gradle` and `~/.konan` are cached;
 signing material is **never** cached.
 
-**Required checks: every gate, plus `check-label`** (§7, pull-request-triggered, its own file). `/ship` owns the
-ruleset (read it with `gh api repos/stefanhoelzl/SnapSync/rulesets`) and requires every check that ran on a PR, so a
-new gate joins it on the next ship by having run; a **renamed or removed** gate must be dropped in that ship
+**Required checks: every gate, plus `check-label`** ("Changelog labels", pull-request-triggered, its own file). `/ship`
+owns the ruleset (read it with `gh api repos/stefanhoelzl/SnapSync/rulesets`) and requires every check that ran on a PR,
+so a new gate joins it on the next ship by having run; a **renamed or removed** gate must be dropped in that ship
 (`--drop-context`), because a required context never posted again freezes every merge. The aggregate `ci` `needs:`
 every gate, runs `if: always()`, and fails unless each succeeded; it is what `ios-deliver` and `android-deliver` wait
 on. `ios-deliver`, `android-deliver`, `deploy.yml`, `nightly-cleanup`, `screenshots` and `promote` must **never** be
@@ -482,8 +483,8 @@ doubled the iOS wall clock (~21 min against ~10).
 | Job | Runner | What it does |
 |---|---|---|
 | `build` | ubuntu | `./gradlew build` (every target compiled, every JVM test, every architecture gate, every generated committed file written; needs Deno), then ONE check: the build left the tree clean (`git status --porcelain`, untracked files included), failing with the fix — run `./gradlew build` and commit what it wrote (`docs/architecture.md`, "Generated files are written by the build"). |
-| `metadata` | ubuntu | `openspec validate --specs --strict` (pinned 1.13.2), that no OpenSpec change is un-archived (not on a dispatch), the resolver's suite (§1), and the App Store listing's offline validation (§6). |
-| `api-test`, `migration-rehearsal` | ubuntu | §2, "Gates". |
+| `metadata` | ubuntu | `openspec validate --specs --strict` (pinned 1.13.2), that no OpenSpec change is un-archived (not on a dispatch), the resolver's suite ("Deployment configuration"), and the App Store listing's offline validation ("Listing metadata"). |
+| `api-test`, `migration-rehearsal` | ubuntu | "Gates (pre-merge) and the deploy workflow (post-merge)". |
 | `site-build` | ubuntu | The site's build and `npm run check`. |
 | `ios-build` | xcode-27 | Signed `xcodebuild` archive of the device (`iosArm64`) app: the app's only device compile. **Release** on a delivering run (a push to `main`, or any dispatch), **Debug** otherwise (about 2.4 min faster; a Release-only failure shows up on `main`). It exports no IPA and uploads nothing to Apple. It verifies the baked deployment and the weak links (below), runs `./gradlew iosPlatformTest` — every module's `iosTest` on the simulator (host `IOS_SIM_KEXE`) — and on a delivering run tars the archive (artifacts lose symlinks and exec bits) and uploads it for `ios-deliver` (1-day retention). |
 | `android-build` | ubuntu | On a delivering run, `:app:android:assembleRelease`: the plain release, the store's (a PR skips it: `build` runs the same task) — R8 and resource shrinking over its whole graph, the R8 mapping in `app/android/build/outputs/mapping/release/` (that R8 output RUNS is `journeys (android)`'s, on the rig release). On a delivering run the same R8 run also produces the **bundle** (`bundleRelease`, channel `release`, the DSN, the computed version and the build number as `versionCode`); the job asserts the DSN is in the bundle's dex (compared, never printed) and uploads the unsigned bundle, its mapping and its version for `android-deliver` (1-day retention). Then every module's device tests on ONE Pixel 6 / API 36 emulator (`.github/actions/android-emulator`, booted once, the APKs built before it boots, and settled before the first test: the cold boot's ANR dialogs answered while nothing runs, the full logcat kept on a failure): `connectedAndroidDeviceTest` for the short-of-full grant modules first, on the clean device, then `:adapter:android` and the crash reporter, with the transfer fixture served by the build (host `ANDROID_EMU`, KVM). |
@@ -528,13 +529,13 @@ strong imports are correct. The check covers classes only: a newer C function or
 
 ---
 
-## 5. TestFlight and Play internal delivery
+## TestFlight and Play internal delivery
 
 **Every merge to `main` uploads a signed build to internal TestFlight and to Play's internal testing track**,
 automatically, docs-only merges included. It reaches **no external tester**: the builds go to TestFlight's internal
-`development` group and Play's internal testers only. Real users get builds only through the store release (§6). A
-**branch dispatch** delivers to TestFlight the same way, but on Play it goes out as an internal-app-sharing link and
-never reaches the internal track (below).
+`development` group and Play's internal testers only. Real users get builds only through the store release ("Store
+release and metadata"). A **branch dispatch** delivers to TestFlight the same way, but on Play it goes out as an
+internal-app-sharing link and never reaches the internal track (below).
 
 - **`ios-deliver`** (in `ci.yml`, `needs: ci` — every merge gate, both platforms; runs on delivering runs only):
   downloads and unpacks the archive, re-signs and exports an `app-store-connect` IPA **without recompiling**, and
@@ -588,7 +589,7 @@ never reaches the internal track (below).
   so the backend sees it as a **new device**: switching between the Play build and a link build enrols afresh, as
   another member of its event. The mapping is not uploaded to Play; `/bugsink` retraces against the artifact.
   `play_release.py status <package>` lists every track's releases read-only. No delivery touches the Play **store
-  listing**; a promote writes it (§6, "Google Play listing delivery"). Secrets: `PLAY_UPLOAD_KEYSTORE_BASE64` /
+  listing**; a promote writes it ("Google Play listing delivery"). Secrets: `PLAY_UPLOAD_KEYSTORE_BASE64` /
   `PLAY_UPLOAD_KEYSTORE_PASSWORD` (PKCS12, alias `upload`, key password = store password), `PLAY_SERVICE_ACCOUNT_JSON`
   (service account `play-ci`; locally `PLAY_SERVICE_ACCOUNT_KEY` through secrets-env).
 - **Signing**: two persistent certificates imported into an ephemeral keychain in **both** `ios-build`
@@ -619,7 +620,7 @@ never reaches the internal track (below).
 - The **api** carries the same DSN in its `prod` and `maintenance` bundles (`api/src/deployment.ts`), for
   uncaught exceptions only (`docs/architecture.md`, "The request log"; decision record
   `changes/api-request-log`). The nightly sweep resolves `prod` with it too, for its one daily 5xx report
-  (§3). Every `deploy.yml` step that resolves (`deno task bundle*` re-resolves) is
+  ("Scheduled jobs: the nightly sweep"). Every `deploy.yml` step that resolves (`deno task bundle*` re-resolves) is
   handed the secret on its own; `local` names none, so a dev rig or a test backend reports nothing. A
   reported api frame is a line of the bundle: `bundle-<sha>`'s `main.js.map` maps it back.
 - The Bugsink instance ingests no dSYMs. `ios-deliver` publishes each delivered build's dSYMs as
@@ -648,8 +649,8 @@ never reaches the internal track (below).
   **verbatim**. A fact or a log that could not be read is written `failed (<reason>)`, never left blank. It is
   deliberately invisible: no button, no semantics. On a build with no DSN the sheet says so, and **Save** keeps the
   report on the phone instead: `diagnostic-report.json` in the app's Documents, replaced by each report and pulled
-  like `debug.log`. To exercise the sending path, dispatch the branch (§5). Each report is its own issue, titled
-  `Bug Report: <what the member wrote>`.
+  like `debug.log`. To exercise the sending path, dispatch the branch ("TestFlight and Play internal delivery"). Each
+  report is its own issue, titled `Bug Report: <what the member wrote>`.
 - **The DSN lives in `Deployment.plist`, never `Deployment.xcconfig`**: in an xcconfig `//` opens a comment, which
   silently truncated the DSN to `https:` and shipped four mute TestFlight builds (644–673). `ios-build` reads all four
   deployment values back out of the app **and** the `.appex` after archiving, so a truncated value or a resource that
@@ -673,7 +674,7 @@ Decision records: `changes/archive/2026-07-14-gate-testflight-on-tests`,
 
 ---
 
-## 6. Store release and metadata
+## Store release and metadata
 
 ### Promote a build you already tested
 
@@ -702,7 +703,8 @@ and Play service account. Order of steps:
    resolved, fail; never guess.
 4. With `android`: require Play to hold a bundle with `versionCode` N (`play_release.py has`) — asked of the bundle
    list, since the internal track keeps only its latest release.
-5. Derive the release notes for both stores (§7). Apple's over 4000 characters fails here, having changed nothing.
+5. Derive the release notes for both stores ("Changelog labels"). Apple's over 4000 characters fails here, having
+   changed nothing.
 6. With `ios`, unless already submitted: find or create the `X.Y` version record and attach the build (idempotent). A
    **newly created** record gets the committed copyright (year of first publication). An existing record's copyright
    is left alone. Upload the listing screenshots, one set per store locale: that locale's use-case graphic first, then
@@ -804,9 +806,9 @@ a photograph of the real product.
   schema is closed. That is why the review notes and the
   screenshot headlines live in their own files: a new key in the canonical files would fail this gate
   and block merges.
-- **The App Store apply, at promote** (`asc_metadata_apply.sh`, step 6 of §6): resolves the **editable**
-  version (`PREPARE_FOR_SUBMISSION` / `DEVELOPER_REJECTED`) at run time, never through a stored id, and
-  overwrites the fields that are present. The committed file wins over console edits. It never touches a
+- **The App Store apply, at promote** (`asc_metadata_apply.sh`, step 6 of "Promote a build you already tested"):
+  resolves the **editable** version (`PREPARE_FOR_SUBMISSION` / `DEVELOPER_REJECTED`) at run time, never through a
+  stored id, and overwrites the fields that are present. The committed file wins over console edits. It never touches a
   version in review and never creates one. An **omitted** field is never deleted. That is what keeps it from
   clearing the release's `whatsNew`, which the committed files deliberately do not carry. It runs only at promote,
   like the screenshots and Play's listing: a merged listing change waits for the next release. Never at a merge: there
@@ -899,7 +901,7 @@ Decision records: `changes/archive/2026-07-19-promote-appstore-builds`,
 
 ---
 
-## 7. Changelog labels
+## Changelog labels
 
 The App Store "What's New" text is **derived from labelled pull requests**. App Store customers read it
 verbatim, so the label is a statement to customers. Every PR carries exactly one of:

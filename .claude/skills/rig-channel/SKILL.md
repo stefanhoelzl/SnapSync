@@ -950,7 +950,7 @@ The operating system as the app meets it (`docs/testing.md`, "Typed services") �
 
 The JVM host runs the app on **one loop** (`LaneLoop`): every lane of both processes, and the channel's own, is a lane
 of it, so the loop knows when the app is **settled** — nothing running or runnable, nothing outside the app in flight
-but an operator's hold (`docs/testing.md` §7, "How a test waits"). Every request is a task of that loop: a typed call
+but an operator's hold (`docs/testing.md`, "How a test waits"). Every request is a task of that loop: a typed call
 that is no read is an **act**, announced first; a read or a `GET` runs there unannounced. Two consequences when
 driving it by hand:
 

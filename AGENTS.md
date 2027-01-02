@@ -38,7 +38,8 @@ api/            the Deno backend (bunny Edge Scripting) - explained in docs/ (ar
 site/           the Astro landing page
 iosApp/         the Xcode project (app + upload-extension targets) - NOT a Gradle project
 core/            the core, one module per layer (domain format wire inbound ports scheduling data application query
-                entrypoints presentation composition/*) - layer table, placement guide, laws: docs/architecture.md §1-2
+                entrypoints presentation composition/*) - layer table, placement guide, laws:
+                docs/architecture.md, "Overview" and "The laws"
 adapter/ ui/ app/ test/   the platform adapters, the screens, the roots, the test equipment - graph in architecture/modules.md
 openspec/       specs/ (contract of record: user-observable outcomes) + changes/archive/ (decision records)
 docs/           architecture · testing · deployment · patterns · agents - engineering explanation, NOT contract
@@ -79,7 +80,8 @@ config/ gradle/            more build tooling
   lock) -> load **`snapsync-android`**. Every `adb` names its device (`-s`).
 - **Apple portal chores** - certificates, device UDIDs, provisioning profiles, bundle-id
   capabilities, App Store / TestFlight text metadata -> load **`asc-portal`**.
-- **Crash reports** -> load **`bugsink`**. **Releases, promotes and screenshots** -> `docs/deployment.md` §5–6.
+- **Crash reports** -> load **`bugsink`**. **Releases, promotes and screenshots** -> `docs/deployment.md`,
+  "TestFlight and Play internal delivery" and "Store release and metadata".
 
 ## Traps no skill gates
 
@@ -92,7 +94,7 @@ config/ gradle/            more build tooling
   a fresh event id, a leave, or deleting that event's/device's objects via bunny. Never
   re-introduce a `reset-storage`-style whole-zone delete.
 - ⚠️ **Never push a `vX.Y` tag by hand.** A tag that already exists makes that version permanently
-  unreleasable (`docs/deployment.md` §6).
+  unreleasable (`docs/deployment.md`, "Promote a build you already tested").
 
 ## Read first
 
@@ -102,8 +104,8 @@ config/ gradle/            more build tooling
   `design.md` (its rationale, rejected alternatives, trade-offs). **Behaviour rationale lives here.**
 - **`docs/architecture.md` · `docs/testing.md` · `docs/deployment.md` · `docs/patterns.md`** — engineering
   explanation for the app and the api, and **engineering rationale lives here**, beside each rule (the laws are
-  `docs/architecture.md` §2 — never copied into this file). Not contract: the gates in `./gradlew build` are the
-  authority.
+  `docs/architecture.md`, "The laws" — never copied into this file). Not contract: the gates in `./gradlew build` are
+  the authority.
 
 Changing an observable outcome: read its spec, then its decision record. Changing anything else: read the relevant
 `docs/` file and the code. Before moving code or changing a boundary, read `docs/architecture.md`; before adding a
@@ -119,7 +121,7 @@ test file, `docs/testing.md`.
   alive.
 - **Build logic goes into `build-logic/`**, never into a root build file.
 
-Where code goes is `docs/architecture.md`'s placement guide (§1).
+Where code goes: `docs/architecture.md`, "Where code goes — the placement guide".
 
 ## Agent harness limits
 
@@ -132,7 +134,7 @@ Where code goes is `docs/architecture.md`'s placement guide (§1).
 - **Don't prefix commands with `cd <workspace root>`**: every Bash call starts there, and shell state does not
   persist between calls. `cd` into a **sub**directory is still correct: `cd api && deno task dev:local`.
 
-History behind these: `docs/agents.md` §4.
+History behind these: `docs/agents.md`, "Harness limits, with their history".
 
 ## Build & test
 
@@ -144,8 +146,9 @@ History behind these: `docs/agents.md` §4.
 - Formatting findings are fixed by the tool: `./gradlew <tier task> -Psnapsync.detektAutoCorrect`.
 - **Every number in a `config/detekt/<tier>.yml` is a ceiling that may only fall.** Lowering one is ordinary work;
   raising one needs a stated forcing proof in the PR. Never fold `detektAppShell` into a tier
-  (`docs/architecture.md` §5).
-- Platform tests, CI gates and where each test runs: `docs/testing.md` §1, `docs/deployment.md` §4.
+  (`docs/architecture.md`, "Complexity ceilings (fall only)").
+- Platform tests, CI gates and where each test runs: `docs/testing.md`, "Where each test runs";
+  `docs/deployment.md`, "CI".
 
 ## Code rules no gate states for you
 
@@ -154,20 +157,22 @@ History behind these: `docs/agents.md` §4.
 - **Never write a word a person reads as a string literal** in `:ui:*`: use the module's
   `composeResources/values/strings.xml` and `stringResource`. Dates go through `DateFormats`. OS-shown text
   regenerates with `./gradlew nativeStrings` (`docs/architecture.md`, "Localization").
-- **Every line goes through the structured `Log` facade** (`docs/patterns.md` §6) — a literal event, its values as
-  fields, its `EntryPoint` trigger label read from the run (or, off a coroutine, the thread's `ThreadLabel`); there is
-  no other logging library. The crash channel carries everything but an event key. Work an entry point does not await
+- **Every line goes through the structured `Log` facade** (`docs/patterns.md`, "Logging") — a literal event, its values
+  as fields, its `EntryPoint` trigger label read from the run (or, off a coroutine, the thread's `ThreadLabel`); there
+  is no other logging library. The crash channel carries everything but an event key. Work an entry point does not await
   is a `detached` step, never a `scope.launch`, so its lines keep their trigger label.
 - **Errors are values**: an expected failure is a sealed case, reduced into `UiState`, never thrown; the core throws
   only `InvalidProgramState` and catches only typed library failures; an adapter's catch-all is a named
-  `PlatformCalls.attempt` site (`docs/patterns.md` §5, §15).
-- Device logs and the diagnostic dump: `snapsync-device`, `bugsink`, `docs/deployment.md` §5.
+  `PlatformCalls.attempt` site (`docs/patterns.md`, "Containment" and "Invalid program state").
+- Device logs and the diagnostic dump: `snapsync-device`, `bugsink`, `docs/deployment.md`,
+  "Crash reports and the diagnostic dump".
 
 ## Workflow
 
 - **All changes** go branch → PR → **`/ship`** (direct pushes to `main` are forbidden). Every PR carries exactly
   one changelog label — `enhancement` · `bug` · `internal` — and `internal` means "no customer sees this"
-  (`docs/deployment.md` §7). Every merge to `main` ships to internal TestFlight and Play's internal track.
+  (`docs/deployment.md`, "Changelog labels"). Every merge to `main` ships to internal TestFlight and Play's internal
+  track.
 - **Every backwards-compatibility or legacy shim gets an entry in `PENDING_CLEANUPS.md` in the same PR** — code that
   tolerates an older app build, stored or on-device format, api, or an OS transfer left by a previous build: what,
   where (file anchors), why, its unlock condition, and the removal steps. The PR that removes the shim deletes its
@@ -188,4 +193,4 @@ History behind these: `docs/agents.md` §4.
 - **The `openspec` CLI is not installed**: run `npx --yes @fission-ai/openspec@1.13.2 <cmd>`, never a bare
   `openspec …`. **Never hand-edit `.claude/opsx` or the `openspec-*` skills** — they are generated, and
   `openspec update` silently deletes edits. A rule an archive must enforce goes in `openspec/config.yaml`'s
-  `context:` (`docs/agents.md` §3).
+  `context:` (`docs/agents.md`, "OpenSpec tooling").

@@ -15,7 +15,9 @@ import app.snapsync.domain.store.LegacyProgress
 import app.snapsync.ports.Databases
 import app.snapsync.ports.DbResult
 
-/** The shared database's file — runtime identity (`docs/architecture.md`, section 9): a device holds it. */
+/**
+ * The shared database's file — runtime identity (`docs/architecture.md`, "On-device layout (iOS)"): a device holds it.
+ */
 const val LEDGER_DB_NAME: String = "ledger.db"
 
 /** One record's legacy home, as `legacyImport` names it once its rows are in the shared database. */

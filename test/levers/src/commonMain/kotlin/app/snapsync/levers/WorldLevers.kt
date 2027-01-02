@@ -440,8 +440,8 @@ sealed interface WorldEvent {
  * settle it waited for, never a later read.
  *
  * A field joins only when it is (a) something a system outside the app records — the observability rule
- * (`docs/testing.md` §7, "The rules") holds here too; (b) cheap to read at every settle; and (c) asserted by some test at a
- * settle. `null` where the system it reads is not the mock's.
+ * (`docs/testing.md`, "The rules") holds here too; (b) cheap to read at every settle; and (c) asserted by some test at
+ * a settle. `null` where the system it reads is not the mock's.
  */
 @Serializable
 data class SettledState(

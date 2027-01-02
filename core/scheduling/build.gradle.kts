@@ -3,7 +3,8 @@ plugins {
     id("snapsync.layer")
 }
 
-// The core's `scheduling` layer (`docs/architecture.md` §1): how work RUNS — the entry-point bases every
+// The core's `scheduling` layer (`docs/architecture.md`, "The core and its layers"):
+// how work RUNS — the entry-point bases every
 // delivery goes through, the step runner, single flight, the supervised process scope, the operating system's
 // expiry. Pure mechanism: it knows no use case and no trigger. It is the one module of the core that may start a
 // coroutine (`CoroutinesInScheduling`).
