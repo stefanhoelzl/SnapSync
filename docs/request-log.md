@@ -161,8 +161,11 @@ only `bugsink=<event id>` (capability `privacy-security`, "The service reports i
 - **Per request.** The request-log middleware runs each request in `Sentry.withIsolationScope`, because
   bunny serves through `Bunny.v1.serve`, which the SDK does not instrument. `onError` captures, then
   awaits `Sentry.flush(2000)` before answering, since the isolate may freeze once the response is out.
-- **Default integrations, no tracing.** A floating promise rejection is captured too. On bunny the
-  script keeps serving after one (measured; under a local `deno run` the SDK re-throws and Deno exits).
+- **Named integrations, no tracing.** `startErrorReporting` lists what may add to a report instead of taking the
+  SDK's defaults, which grow with its versions: 11's would send the request's body and session counts, and put trace
+  headers on the calls to Apple, Google and bunny. Cookies are left out, and a header whose name says it
+  holds a secret, such as `Authorization`, arrives as `[Filtered]`. A floating promise rejection is captured too. On
+  bunny the script keeps serving after one (measured; under a local `deno run` the SDK re-throws and Deno exits).
 - **Readable stacks.** A frame names the bundle (`/mod.ts:<line>:<col>`). `bundle-<sha>` holds
   `main.js.map`, and the `/bugsink` skill maps frames back to `api/src` through the map of the event's
   `release`.

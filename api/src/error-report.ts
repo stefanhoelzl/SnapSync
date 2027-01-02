@@ -94,14 +94,42 @@ export function reporterFor(
   return dsn ? startErrorReporting({ ...options, dsn }) : undefined;
 }
 
-/** Start reporting for this process. Default integrations, no tracing. */
+/**
+ * What a report is built from, NAMED rather than taken from the SDK's defaults: an SDK upgrade adds to those (11.0 added
+ * request bodies, session counts and trace headers on outbound calls), and what leaves here must only ever grow on purpose.
+ */
+const integrations = () => [
+  Sentry.eventFiltersIntegration(),
+  Sentry.functionToStringIntegration(),
+  Sentry.linkedErrorsIntegration(),
+  Sentry.dedupeIntegration(),
+  Sentry.requestDataIntegration(),
+  Sentry.breadcrumbsIntegration(),
+  Sentry.consoleIntegration(),
+  // The outbound calls as breadcrumbs, and nothing added to the calls themselves: they go to Apple, Google and bunny.
+  Sentry.fetchIntegration({ tracePropagation: false }),
+  Sentry.denoContextIntegration(),
+  Sentry.contextLinesIntegration(),
+  Sentry.normalizePathsIntegration(),
+  Sentry.globalHandlersIntegration(),
+];
+
+/** Start reporting for this process. Named integrations, no tracing. */
 export function startErrorReporting(options: ReporterOptions): ErrorReporter {
-  Sentry.init({
+  Sentry.initWithoutDefaultIntegrations({
     dsn: options.dsn,
     release: options.release,
     environment: options.environment,
     ...(options.transport ? { transport: options.transport } : {}),
     initialScope: { tags: { platform: "api" } },
+    integrations: integrations(),
+    // The SDK collects all three unless told not to. Headers whose name says they hold a secret, the device's
+    // bearer token among them, it replaces with "[Filtered]" by itself.
+    dataCollection: { userInfo: false, cookies: false, httpBodies: [] },
+    attachStacktrace: false,
+    sendClientReports: false,
+    enableOpenTelemetrySetup: false,
+    enableRuntimeChannelInjection: false,
     beforeSend: (event) => withoutAddress(event),
   });
   return {

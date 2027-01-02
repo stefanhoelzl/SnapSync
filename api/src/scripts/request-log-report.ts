@@ -156,11 +156,16 @@ const FLUSH_MS = 15_000;
  * characters and an object past depth 3 — the lines ARE the report.
  */
 export function bugsinkSender(dsn: string, release: string): ReportSender {
-  Sentry.init({
+  Sentry.initWithoutDefaultIntegrations({
     dsn,
     release,
     environment: "production",
-    defaultIntegrations: false,
+    // The event is the report and nothing else: no stack trace of this script, no count of what was dropped.
+    dataCollection: { userInfo: false, httpBodies: [] },
+    attachStacktrace: false,
+    sendClientReports: false,
+    enableOpenTelemetrySetup: false,
+    enableRuntimeChannelInjection: false,
     maxValueLength: 10_000,
     normalizeDepth: 5,
     initialScope: { tags: { platform: "api", source: "nightly-sweep" } },

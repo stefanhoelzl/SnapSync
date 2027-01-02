@@ -6,6 +6,7 @@ import { assert, assertEquals, assertThrows } from "@std/assert";
 import type { RequestRecord } from "../../src/request-log.ts";
 import { insertRequestRecord, type StoredRecord } from "../../src/request-log-store.ts";
 import {
+  bugsinkSender,
   dayWindow,
   previousUtcDay,
   runRequestLogPhase,
@@ -149,4 +150,31 @@ Deno.test("the phase → a report that did not leave is the outcome, which the r
   });
   assertEquals(outcome, { sendFailed: "bugsink 503" });
   db.close();
+});
+
+Deno.test("the sender → one event carrying the report whole, and nothing of the run that sends it", async () => {
+  const sent: string[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    sent.push(await new Request(input, init).text());
+    return new Response("{}");
+  };
+  try {
+    const line = "x".repeat(3000); // past the SDK's own cut for a string
+    const report = { day: "2026-10-06", total: 4, serverErrors: 1, lines: [line], omitted: 0 };
+    await bugsinkSender("https://public@ingest.invalid/1", "test-sha")(report);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assertEquals(sent.length, 1);
+  const [, item, body, ...more] = sent[0].split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  assertEquals([item.type, more.length], ["event", 0]);
+  assertEquals(body.message, "api: requests answered 5xx");
+  assertEquals(body.fingerprint, ["api-5xx-elevated"]);
+  assertEquals(body.extra.lines[0].length, 3000);
+  assertEquals(
+    body.exception,
+    undefined,
+    "a stack trace of this script says nothing about the day",
+  );
 });

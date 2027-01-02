@@ -19,8 +19,18 @@ type Sent = {
   breadcrumbs?: Sentry.Breadcrumb[];
   exception?: Sentry.Event["exception"];
   user?: Sentry.User;
+  sdk?: Sentry.SdkInfo;
 };
 const sent: Sent[] = [];
+/** Every item that left, by type, an event or not. */
+const itemTypes: string[] = [];
+
+/** The outbound calls as they would have left, seen below the SDK's own wrapper, which it puts on at start. */
+const outbound: Request[] = [];
+globalThis.fetch = (input, init) => {
+  outbound.push(new Request(input, init));
+  return Promise.reject(new TypeError("no network in the tests"));
+};
 
 const reporter = startErrorReporting({
   dsn: "https://public@ingest.invalid/1",
@@ -33,7 +43,10 @@ const reporter = startErrorReporting({
         : new TextDecoder().decode(request.body);
       const lines = text.split("\n");
       for (let i = 1; i < lines.length; i += 2) {
-        if (lines[i] && JSON.parse(lines[i]).type === "event") sent.push(JSON.parse(lines[i + 1]));
+        if (!lines[i]) continue;
+        const { type } = JSON.parse(lines[i]);
+        itemTypes.push(type);
+        if (type === "event") sent.push(JSON.parse(lines[i + 1]));
       }
       return Promise.resolve({ statusCode: 200 });
     }),
@@ -120,11 +133,71 @@ Deno.test("report → concurrent requests each carry only their own outbound cal
   assertEquals(sent.length, 2);
   for (const event of sent) {
     const n = event.exception?.values?.[0].value?.slice(-1);
-    const urls = (event.breadcrumbs ?? []).filter((b) => b.category === "fetch").map((b) =>
-      b.data?.url
-    );
-    assertEquals(urls, [`https://example.invalid/?n=${n}`]);
+    const calls = (event.breadcrumbs ?? []).filter((b) => b.category === "fetch").map((b) => [
+      b.data?.url,
+      b.data?.["url.query"],
+    ]);
+    assertEquals(calls, [["https://example.invalid/", `n=${n}`]]);
   }
+});
+
+// @sentry/deno 11 would by default send the request's body and session counts, and add trace headers to outbound calls.
+Deno.test("report → one event and nothing beside it: no body, no token, no session, nothing added to outbound calls", async () => {
+  sent.length = 0;
+  itemTypes.length = 0;
+  outbound.length = 0;
+  const { app } = reporting((a) => {
+    a.get("/fine", (c) => c.text("ok"));
+    a.post("/boom", async (c) => {
+      await c.req.text();
+      await fetch("https://example.invalid/up", {
+        method: "POST",
+        body: "outbound-body",
+        headers: { authorization: "AWS4 outbound-secret" },
+      }).catch(() => {});
+      throw new Error("boom");
+    });
+  });
+  await app.request("/fine");
+  await app.request("/boom", {
+    method: "POST",
+    body: "inbound-body",
+    headers: { authorization: "Bearer inbound-secret", cookie: "c=inbound-cookie" },
+  });
+  await Sentry.flush(1000);
+  assertEquals(itemTypes, ["event"]);
+  const { exception, ...rest } = sent[0];
+  // The stack's source context quotes this very file, so it is left out of the search.
+  const everything = JSON.stringify(rest) + exception?.values?.map((v) => v.value).join();
+  for (
+    const kept of [
+      "inbound-body",
+      "inbound-secret",
+      "inbound-cookie",
+      "outbound-body",
+      "outbound-secret",
+    ]
+  ) {
+    assert(!everything.includes(kept), `${kept} was sent: ${everything}`);
+  }
+  assertEquals(outbound.length, 1);
+  assertEquals([...outbound[0].headers.keys()], ["authorization", "content-type"]);
+  // What may add to a report, by name: bodies and sessions come from integrations that must not be in here.
+  assertEquals(sent[0].sdk?.integrations, [
+    "EventFilters",
+    "FunctionToString",
+    "LinkedErrors",
+    "Dedupe",
+    "RequestData",
+    "Breadcrumbs",
+    "Console",
+    "Fetch",
+    "DenoContext",
+    "ContextLines",
+    "NormalizePaths",
+    "GlobalHandlers",
+    "SpanStreaming", // the SDK's own, for spans; none is ever recorded, since no sample rate is set
+  ]);
 });
 
 // @Verifies(spec = "privacy-security", requirement = "The service reports its own failures to the operator", scenario = "The requester's address is never sent")

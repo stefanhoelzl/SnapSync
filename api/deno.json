@@ -53,7 +53,7 @@
     "@libsql/client/web": "npm:@libsql/client@^0.18.0/web",
     "hono": "npm:hono@^4.13.13",
     "zod": "npm:zod@^4.1.12",
-    "@sentry/deno": "npm:@sentry/deno@^10.76.0",
+    "@sentry/deno": "npm:@sentry/deno@^11.30.0",
     "aws4fetch": "npm:aws4fetch@^1.0.20",
     "jose": "npm:jose@^6.2.12",
     "@std/assert": "jsr:@std/assert@^1.0.19",
