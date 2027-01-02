@@ -15,7 +15,7 @@ asm = "9.9.1"
 # The wire generation (`build-logic`, `snapsync.wire`): Fabrikt writes the DTOs; our route generator reads the
 # description with swagger-parser and writes Kotlin with KotlinPoet — 2.2.x, whose stdlib floor (2.1) the Gradle
 # daemon's embedded Kotlin can load. All three run isolated from the build's classpath.
-fabrikt = "27.14.0"
+fabrikt = "30.1.0"
 swagger-parser = "2.1.48"
 kotlinpoet = "2.2.0"
 coroutines = "1.11.0"
