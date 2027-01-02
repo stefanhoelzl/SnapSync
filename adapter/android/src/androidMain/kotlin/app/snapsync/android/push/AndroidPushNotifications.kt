@@ -94,29 +94,20 @@ class AndroidPushNotifications(
     }
 
     /**
-     * Ask FCM for this device's token. `getToken()` is deprecated in Firebase Messaging 25 for `register()` +
-     * `onRegistered`, which deliver a token when it is issued; the core instead asks at every app entry and compares the
-     * answer against what the backend last accepted — `getToken()`'s semantics, which answers the current token every
-     * time. Whether `onRegistered` re-delivers an unchanged token to a new process is not measured; move only once it
-     * is.
+     * Register this phone with FCM. What addresses it arrives through [deliverToken], never in this call's own answer —
+     * at every call, an unchanged address included, so a process that asks always hears. It is the Firebase
+     * installation id where Google Play services can register one, and an FCM registration token where they are older:
+     * the backend sends to both alike (`api/src/fcm.ts`).
      */
-    @Suppress("DEPRECATION")
     override fun register() {
         val messaging = messaging ?: return failure("no push service on this build or phone")
-        messaging.token.addOnCompleteListener { task ->
-            // `task.result` THROWS on a failed task, and this runs on the main thread: read it only once the task
-            // succeeded, so a refused registration reaches `failure` instead of killing the process (it did, on the CI
-            // emulator: "FCM Registration failed!").
-            val token = if (task.isSuccessful) task.result?.takeIf { it.isNotBlank() } else null
-            if (token != null) {
-                handlers.orNull("a token")?.onToken?.deliver(PushToken(token))
-            } else {
-                failure(task.exception?.message ?: "FCM issued no token")
-            }
+        messaging.register().addOnCompleteListener { task ->
+            // A refused registration is the task's, and nothing else reports it ("FCM Registration failed!").
+            if (!task.isSuccessful) failure(task.exception?.message ?: "FCM registered nothing")
         }
     }
 
-    /** FCM issued (or rotated) this device's token. */
+    /** FCM registered this phone as [token], or told again what it is registered as. */
     internal fun deliverToken(token: String) {
         handlers.orNull("a token")?.onToken?.deliver(PushToken(token))
     }
@@ -146,13 +137,13 @@ class AndroidPushNotifications(
  * no UI) before any service runs, so the [AndroidPushNotifications] the composition listened on is already registered
  * here. None — a build that refused at start, or a rig launch whose push service is mocked — runs nothing.
  */
+@Suppress("MissingFirebaseInstanceTokenRefresh") // asks for `onNewToken`, which `onRegistered` replaces
 class SnapSyncMessagingService : FirebaseMessagingService() {
     private val log = Log("push")
 
-    // Deprecated with `getToken()` (see `AndroidPushNotifications.register`), and kept with it.
-    @Suppress("OVERRIDE_DEPRECATION")
-    override fun onNewToken(token: String) {
-        run { AndroidPushNotifications.registration.value?.deliverToken(token) }.also { log.unlabelled.i("onNewToken") }
+    override fun onRegistered(installationId: String) {
+        run { AndroidPushNotifications.registration.value?.deliverToken(installationId) }
+            .also { log.unlabelled.i("onRegistered") }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
