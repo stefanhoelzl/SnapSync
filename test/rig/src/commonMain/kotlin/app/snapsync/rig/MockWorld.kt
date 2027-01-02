@@ -105,7 +105,7 @@ class MockWorld(
         null
     } else {
         "${system.what} is REAL on this host, so there is no mock of it for this lever to move — mock `${system.key}` " +
-            "(POST /device/adapters on the app host) and relaunch"
+            "(`rig adapters` on the app host) and relaunch"
     }
 }
 
@@ -182,7 +182,7 @@ class BackendReach(
     suspend fun closedAtOf(eventId: String): String? =
         (send(Routes.GetEvent.request(eventId), anonymous = true) as? GetEventReply.Found)?.eventDetails?.closedAt
 
-    /** `POST /events` — an event the backend mints. */
+    /** An event the backend mints. */
     suspend fun createEvent(name: String, startsAt: String): String {
         val reply = send(Routes.CreateEvent.request(EventCreate(name = name, startsAt = startsAt)))
         return (reply as? CreateEventReply.Created ?: refused("create event", reply)).event.eventId
