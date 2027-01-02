@@ -70,8 +70,9 @@ on:
         description: "TestFlight 'What to Test', also shown beside the Play sharing link (blank → <branch> (<short sha>))"
         required: false
         type: string
-  # `/ship`'s CI gate: these same jobs before the PR exists, minus the platform ones (`docs/agents.md` §2). Ship
-  # generates the calling workflow; on every other trigger `inputs.light` is empty and every gate runs.
+  # `/ship`'s CI gate: these same jobs before the PR exists, minus the platform ones (`docs/agents.md`,
+  # "`/ship` and `.ship/`"). Ship generates the calling workflow; on every other trigger `inputs.light` is empty and
+  # every gate runs.
   workflow_call:
     inputs:
       light:

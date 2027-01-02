@@ -5,8 +5,8 @@ import org.gradle.api.Project
 import org.gradle.api.artifacts.VersionCatalogsExtension
 
 /**
- * A module of the core's LAYERS (`docs/architecture.md` §1) — every `:core:*` module. What they share is declared once,
- * here:
+ * A module of the core's LAYERS (`docs/architecture.md`, "The core and its layers") — every `:core:*` module.
+ * What they share is declared once, here:
  *
  *  - the allowed targets ([TargetsPlugin]) on Kotlin Multiplatform;
  *  - the simulator test run's standard streams ([SimulatorTestOutputPlugin]);

@@ -20,7 +20,7 @@ Main decision record: `changes/archive/2026-08-27-establish-testing-architecture
 
 ---
 
-## 1. The checks
+## The checks
 
 | command | what it is |
 |---|---|
@@ -60,7 +60,7 @@ tree carries tests.
 
 ---
 
-## 2. Where tests live and which targets they run on
+## Where tests live and which targets they run on
 
 ### A test lives with the code it tests
 
@@ -72,7 +72,7 @@ dependency to the module.
 
 `commonTest` runs on the JVM (see "Where each test runs"). A platform test source set holds only what that platform's
 toolchain cannot run anywhere else. Where two targets have equivalent implementations, they share one port contract
-(section 4).
+("Port contracts").
 
 `commonTest` is where a test *goes*. It is not a reason to *move* code. Do not move a platform-to-neutral translation
 into the core just to reach the faster JVM loop. The translation stays beside its inputs, so its test asserts against
@@ -154,7 +154,7 @@ Decision record: `changes/archive/2026-09-22-shell-as-driving-adapter`.
 
 ---
 
-## 3. The test-only modules
+## The test-only modules
 
 Each `:test:*` module exists because it provides something a production module may not have. They are
 exempt from the production-module laws. **No production main source set may depend on a `:test:*`
@@ -163,22 +163,23 @@ module.** The one exception is a source set that a build script adds only under 
 
 | module | what it provides |
 |---|---|
-| `:test:contracts` | the contract mechanism and every port contract (section 4). The only module whose **main** code depends on `kotlin-test`. Links into the app only under the rig property. |
-| `:test:rig` | the control channel: one HTTP protocol served by an iOS app host and a JVM host (section 6). The only module allowed `ktor-server-*`. |
+| `:test:contracts` | the contract mechanism and every port contract ("Port contracts"). The only module whose **main** code depends on `kotlin-test`. Links into the app only under the rig property. |
+| `:test:rig` | the control channel: one HTTP protocol served by an iOS app host and a JVM host ("The control channel (`:test:rig`, `:test:control`)"). The only module allowed `ktor-server-*`. |
 | `:test:client` | the typed JVM client of that protocol (`RigClient`, and `levers(…)` — kRPC's generated client — for the typed services), its connection, replaced when it drops, and the waits on a host's events (`awaitEvent`, `awaitScreen`). `rig` (`:test:cli`) sends over the same connection. |
 | `:test:control` | what a test says over that client: a person's forms (`Person`), the behaviour DSL, `@Verifies`, plus the JVM host's own tests. |
-| `:test:levers` | the operator faces' typed interfaces and their value types (section 6, "Typed services"). The mocks implement them and a test calls them; neither sees the other. The only module the kotlinx-rpc compiler plugin runs on. Links into the app only through the mocks and the rig, so only under the rig property. |
-| `:test:integration` | the seam → UI-state integration suite, driven only over the protocol (section 7). Also the `screenshots` source set, the store captures. |
+| `:test:levers` | the operator faces' typed interfaces and their value types ("Typed services"). The mocks implement them and a test calls them; neither sees the other. The only module the kotlinx-rpc compiler plugin runs on. Links into the app only through the mocks and the rig, so only under the rig property. |
+| `:test:integration` | the seam → UI-state integration suite, driven only over the protocol ("Integration tests and journeys"). Also the `screenshots` source set, the store captures. |
 | `:test:edge` | `LiveEdge`: the real `api/` as a local Deno process, one per test JVM. Used by the backend contracts' Live bindings and the rig's JVM host's second backend. |
 | `:test:architecture` | JVM guards over the repository's text. What each guard checks: `docs/architecture.md`. |
-| `:test:harness-driver` | serves either desktop harness headlessly over HTTP. Dev infra, not a gate (section 8). |
+| `:test:harness-driver` | serves either desktop harness headlessly over HTTP. Dev infra, not a gate ("The desktop harness (`:app:desktop`)"). |
 
-Two support modules outside `:test:*` belong with them: `:adapter:generic:mock`, the mocks (section 5), and
-`:app:jvm`, the JVM root the rig's JVM host and the desktop world harness compose the app with (section 5).
+Two support modules outside `:test:*` belong with them: `:adapter:generic:mock`, the mocks ("Mocks"), and
+`:app:jvm`, the JVM root the rig's JVM host and the desktop world harness compose the app with
+("The JVM root (`:app:jvm`)").
 
 ---
 
-## 4. Port contracts
+## Port contracts
 
 A **port contract** states what every implementation of a port must do, as executable clauses. The same
 clauses run against the mock and against each real adapter, so a double cannot quietly behave
@@ -188,7 +189,7 @@ and why that matters for architecture, is in `docs/architecture.md`.
 
 **Only ports have contracts, and a contract's subject IS the port.** A service built over a port is never a
 subject, even when the service is all a caller ever sees of the port: its rules are tested over the mocks
-(section 5), which are bound to the same contracts as the real adapters, so the mocks' fidelity is held where the
+("Mocks"), which are bound to the same contracts as the real adapters, so the mocks' fidelity is held where the
 adapters' is. What an entry port's handler RUNS is the composition's, pinned by rig tests over the JVM root (section
 7); an entry port's contract holds only its adapter's delivery to the handlers, driven through the adapter's own
 platform entries. A format a port's answers are framed into is not a port: the encrypted file format is held to shared
@@ -659,7 +660,7 @@ are under `openspec/changes/archive/`.
 
 ---
 
-## 5. Mocks and the JVM root
+## Mocks and the JVM root
 
 ### Mocks
 
@@ -711,10 +712,10 @@ use (`inMemoryGallery()`, ...) build the same classes over caller-held cells.
 - **`LibraryAssets`** builds the photos an operator adds — an ordinary 12 MP photo by default, and the kinds the
   selection policy excludes (or must not).
 - **`MockDevice`** is the device as mocks — one of each, in common code. The JVM root's `JvmMocks` is one; a rig build
-  of the iOS app keeps one for the systems its launch-time adapters mocks (section 6). Each mock's durable state
-  encodes to text system by system (`MockState`), and `DatabasesMock` takes a directory, where its databases are files
-  that outlive the process. The module compiles for `iosArm64` for the adapter choice alone: only a rig build links
-  it, and `MockContainmentTest` fails the build the day a shipped root names it outside that switch.
+  of the iOS app keeps one for the systems its launch-time adapters mocks ("Launch-time adapters"). Each mock's durable
+  state encodes to text system by system (`MockState`), and `DatabasesMock` takes a directory, where its databases are
+  files that outlive the process. The module compiles for `iosArm64` for the adapter choice alone: only a rig build
+  links it, and `MockContainmentTest` fails the build the day a shipped root names it outside that switch.
 
 ### The JVM root (`:app:jvm`)
 
@@ -758,7 +759,8 @@ grant at that moment — under a partial grant it refuses both directions, and k
 reading it as absent until access is full again, as the SE2 recorded (`ExtensionRegistryContract`). The operator's
 `extension-registry.registered` is the OS's record itself, whatever the grant.
 
-Its callers are the rig's JVM host (section 6) and the desktop world harness (section 8).
+Its callers are the rig's JVM host ("The control channel (`:test:rig`, `:test:control`)") and the desktop world
+harness ("The desktop harness (`:app:desktop`)").
 
 ### The JVM root boots cold
 
@@ -771,14 +773,14 @@ same graph and run the same steps. Decision record: `changes/archive/2026-09-23-
 
 ---
 
-## 6. The control channel (`:test:rig`, `:test:control`)
+## The control channel (`:test:rig`, `:test:control`)
 
 **One HTTP protocol, served by two hosts** from the same server, routes and `RigState`:
 - the **app host**: the rig build of the iOS app (`-Psnapsync.rig=true`) on a device or simulator, over
   real ports. It is contained at compile time.
-- the **JVM host**: the app the JVM root composes (section 5) over the mocks, with the backend mock or the real
-  `api/` behind the HTTP transport: `./gradlew :test:rig:runJvmHost -Psnapsync.rigBackend=mock|deno`. No device and no
-  lock needed.
+- the **JVM host**: the app the JVM root composes ("The JVM root (`:app:jvm`)") over the mocks, with the backend mock or
+  the real `api/` behind the HTTP transport: `./gradlew :test:rig:runJvmHost -Psnapsync.rigBackend=mock|deno`. No device
+  and no lock needed.
 
 The hosts differ only in the hook they hand the server. They never differ in a route or in the state
 encoding. Both bind loopback only.
@@ -878,7 +880,8 @@ operator has is refused with the reason.
   Relaunch and reinstall are the JVM host's alone; both app hosts refuse them, since the process they would end serves
   the channel.
 
-There are **no click, semantics or pixel verbs**. Taps and pixels belong to the UI tier (section 8).
+There are **no click, semantics or pixel verbs**. Taps and pixels belong to the UI tier
+("The desktop harness (`:app:desktop`)").
 
 - The typed services' methods form **one closed vocabulary** (`RigVocabulary`, derived from the interfaces). Every host
   classifies every entry as honoured or refused, with a reason. `GET /device` lists that classification. A refused
@@ -1126,7 +1129,7 @@ The **`world` service** (`WorldLevers`) is the channel's own, beside the adverti
 (`events()`, a `Flow` over kRPC, served from the host's start so a late subscriber misses nothing), the acts' tags
 (`tagActs`, `actsTagged`: a caller finds where its own acts begin and end), the clock (`advance` by a duration and
 `advanceTo` an instant, each an act; under the legacy real-time loop `advanceTo` moves only the clock the app reads) and
-`whyNotSettled()`. Every host serves the events; only the JVM host, whose loop runs every task (section 7, "How a test
+`whyNotSettled()`. Every host serves the events; only the JVM host, whose loop runs every task ("How a test
 waits"), serves the clock and settling.
 
 **A device host** (the iOS app host, the Android app host) serves `events()`, `tagActs` and `actsTagged`, and refuses
@@ -1278,7 +1281,7 @@ the read-model rule.** Decision record: `changes/archive/2026-09-23-add-rig-jvm-
 
 ---
 
-## 7. Integration tests and journeys
+## Integration tests and journeys
 
 ### `:test:integration`: seam → observable outcome
 
@@ -1493,7 +1496,7 @@ Decision records: `changes/archive/2026-09-24-integration-over-control`,
 
 ---
 
-## 8. The desktop harness (`:app:desktop`)
+## The desktop harness (`:app:desktop`)
 
 A Compose Desktop window, `./gradlew :app:desktop:run`: **test equipment, not a product**, and the one place every UI
 state is reviewed without a device. It mounts the real `:ui:screens` `StatusScreen` in a phone frame (about 390×844,
@@ -1506,8 +1509,8 @@ those exist for a moment no reviewer can catch; the inspector's **Hold** switche
 load, create, join, leave or manifest publish — or the library's enumeration — unanswered until released (the same
 levers are the typed `backend.hold` and `library.holdEnumeration` over the rig, `HeldScreenIntegrationTest`).
 
-**World.** The app is the one the JVM root composes (section 5) over a fresh set of mocks. The phone pane
-(`ScreenPane`) renders exactly what the app showed on its `Ui` port and hands every tap back as its `UiIntent`: the
+**World.** The app is the one the JVM root composes ("The JVM root (`:app:jvm`)") over a fresh set of mocks. The phone
+pane (`ScreenPane`) renders exactly what the app showed on its `Ui` port and hands every tap back as its `UiIntent`: the
 harness builds no status host, so the screen is the app's own, commands and all — create, the join gate, leave,
 reconfigure, rename, the bug report. The inspector plays the mocks' **operator faces** through a **single
 controller**, one named method per control, with no mutation inside composables, and reads only them and the
@@ -1540,7 +1543,7 @@ Decision records: `changes/archive/2026-07-03-add-full-stack-harness`,
 
 ---
 
-## 9. Backend tests (`api/`)
+## Backend tests (`api/`)
 
 ```bash
 cd api
@@ -1600,14 +1603,15 @@ Facts worth knowing:
   `401` drops its token and it attests anew.
 - `src/dev/` cannot ship: the bundle is rooted at `src/main.ts`, which imports nothing under it. Running
   `src/main.ts` directly targets the **real** zone and database.
-- Crossing backends with a device build requires uninstalling the app first (section 6).
+- Crossing backends with a device build requires uninstalling the app first
+  ("The control channel (`:test:rig`, `:test:control`)").
 
 Pointing a device or simulator build at the rig, and the step whose omission fails silently, are in
 `.claude/skills/local-backend`.
 
 ---
 
-## 10. Measured on hardware, not asserted
+## Measured on hardware, not asserted
 
 Behaviour that only hardware shows is **not** asserted by unit tests. Such a test only restates its own
 fixture. Instead:

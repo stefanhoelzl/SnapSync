@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds what a device run needs, then stops every Gradle and Kotlin daemon — the shell part of the `journeys
 # (ios|android)` CI jobs, and their reproduction on a Mac or this box. The run itself is the `journeys` program
-# (`:test:journeys`), started only once this has returned (`docs/testing.md`, "All-real journeys are the contracts'
+# (`:test:journeys`), started only once this has returned (`docs/testing.md`, "Journeys: the contracts'
 # safety net"):
 #
 #   scripts/journeys-build ios          # on macOS, with snapsync.rig=true in ~/.gradle; then `journeys run --platform ios`

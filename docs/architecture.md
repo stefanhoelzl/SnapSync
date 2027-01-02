@@ -3,7 +3,7 @@
 How the app and the backend are put together, which rules hold them in shape, what enforces each rule and why it
 exists. This is an engineering doc, not a contract: what a user can observe is specified in `openspec/specs/`, and the
 reasons behind a *behaviour* live in its decision record (`openspec/changes/archive/<id>`). The reasons behind an
-*engineering* rule live here, beside the rule (§2), and in `docs/patterns.md`, which is how to write code in the
+*engineering* rule live here, beside the rule ("The laws"), and in `docs/patterns.md`, which is how to write code in the
 layers. Testing lives in `docs/testing.md`; build, deploy and release in `docs/deployment.md`.
 
 **The gates are the authority, and this doc explains them.** Almost every rule below is a check that fails
@@ -26,15 +26,15 @@ rules: `changes/archive/2026-09-23-harden-seam-bug-classes`.
 
 ---
 
-## 1. Overview
+## Overview
 
 ```
-api/        the backend: Deno + Hono on bunny Edge Scripting, a relational store, a byte store (section 8)
+api/        the backend: Deno + Hono on bunny Edge Scripting, a relational store, a byte store ("Backend")
 site/       the Astro landing and no-app download pages (served by api/ from the storage zone)
 iosApp/     the Xcode project: the app target and the upload-extension target (Swift shells only)
 core/ adapter/ ui/ app/ test/      the Gradle modules (below)
-build-logic/    the included build: every convention plugin, the project's detekt rules, the diagrams (section 6)
-architecture/   GENERATED diagrams (section 6)
+build-logic/    the included build: every convention plugin, the project's detekt rules, the diagrams ("The build")
+architecture/   GENERATED diagrams ("Diagrams")
 ```
 
 ### The module set: three groups
@@ -107,7 +107,8 @@ Every core layer also holds the cross-cutting rules: no function-typed construct
 A constructor touches no port (`ConstructorsTouchNoPort`) in every layer that builds over ports — `inbound`,
 `scheduling`, `domain`, `data`, `application`, `query`, `entrypoints`, `presentation` and the composition — and
 `domain`, `format`, `inbound`, `scheduling`, `data`, `application`, `query` and `entrypoints` throw only an
-`InvalidProgramState` (`OnlyInvalidProgramStateThrows`). Every number in a tier is a ceiling that only falls (§5).
+`InvalidProgramState` (`OnlyInvalidProgramStateThrows`). Every number in a tier is a ceiling that only falls
+("Complexity ceilings (fall only)").
 
 ### Where code goes — the placement guide
 
@@ -183,7 +184,7 @@ Adapters are named for the technology and hold implementations only. Finer struc
 
 ---
 
-## 2. The laws
+## The laws
 
 Grouped by theme, one row each: the law, the gate that holds it, and why it exists — where it matters, the
 alternative that was rejected. Gates live in `:test:architecture`
@@ -276,7 +277,7 @@ stands here once; `docs/patterns.md`, "The rules, one by one", teaches them with
 
 | law | gate | why |
 |---|---|---|
-| Data translates and never decides: every branch is a domain verdict's, as an exhaustive `when` used as an expression, and no form hides one (`docs/patterns.md` §17) — in the queries too | `DataShape`, `QueryShape` | a decision in data is a decision no domain test sees |
+| Data translates and never decides: every branch is a domain verdict's, as an exhaustive `when` used as an expression, and no form hides one (`docs/patterns.md`, "The rules, one by one") — in the queries too | `DataShape`, `QueryShape` | a decision in data is a decision no domain test sees |
 | Storage by kind: event and membership state in the shared database (`ledger.db`); device-scoped values in `Preferences`; bytes in `Files`; secrets in `SecureStore`. A database that cannot be opened is unreadable, never "not joined" | **review**; `MembershipRepositoryTest`, `LegacyRecordsTest` | one consistency domain covers what must commit together |
 | A store opens on first use and keeps only a successful open | `StoreOpenTest`, `OwnedDatabaseTest` | a locked launch's failure is retried at the next use |
 | No raw statement: every write goes through the generated queries, so the change signal announces it | `StoreWritesAnnounceTest` | the screen follows the store's change signal, never a poll |
@@ -404,7 +405,7 @@ name. A rule stands in those tables, not here.
 | `SecureStore` | `SecureStore` writes answer a `WriteOutcome`, and trust's stores answer what they read and wrote as values — a refused write fails the operation where it is made (the device id is unavailable and never used unsaved; a token is not accepted; a key id is refused), an unreadable item is `Unavailable`, never mistaken for absence. A write may replace by delete-then-add, so after a refused one the old value may be gone | `SecureStoreContract` (`INACCESSIBLE_WRITE_REFUSES`) + `DeviceIdentityTest`, `CredentialStoreTest` |
 | `DateFormatting` | How a date reads is one thin port, `DateFormatting`, in the app's bundle only (the extension renders nothing): `deviceLocale()` states the device's language and region, and `formats(DateLocale)` answers a `DateFormats` (its vocabulary, in `ports`) in that locale over the platform's CLDR data — `java.time` on the JVM, ICU on Android, `NSDateFormatter` on iOS. Which locale a screen formats in is one rule every root applies: the adapter base's `DateLocales.forScreen` resolves it once (`DateLocales.resolve`). Each root builds a `ScreenDates` (`:ui:components`) over it, as `CutoffFormatter` over `Clock`, and hands that to its UI adapter — which may take no port — and on to `StatusScreen`; a rig build keeps the platform's, since it keeps no state to mock | `DateFormattingContract` (live on `JVM`, `IOS_SIM_KEXE`, `ANDROID_EMU`) + `DateLocaleTest`, `ScreenDateFormatsTest` |
 | `Crypto` | Cryptography is one thin port, `Crypto`: primitives only, each answered by the platform's own implementation (CryptoKit through cryptography-kotlin's bridge and CommonCrypto on iOS, the JCA provider on Android and the JVM). A cipher key and nonce — `AesKey` (32 bytes) and `GcmNonce` (12), the port's own vocabulary — are built by the data layer's cipher at the format's lengths, checked there (`InvalidProgramState`), so no member has a wrong length to refuse, and a seal that does not authenticate opens to `null`. No adapter knows the encrypted file format: its layout is `EncryptedFileFormat` (`:core:format`, in bytes; HKDF over an HMAC the data layer adapts over the port) and its files are sealed and opened a segment at a time by `FileCipher` (`data/crypto`). The TypeScript twin the edge and the event page run is `api/src/encrypted-file.ts` | `CryptoContract` (published vectors; live on `JVM`, `IOS_SIM_KEXE`, `ANDROID_EMU`) + both halves held to `test/vectors/encrypted-file.json` and, on the JVM, to Google Tink itself (`EncryptedFileFormatTest`, `api/test/encrypted-file.test.ts`) |
-| `HttpTransport` | The backend is reached over ONE plain port, `HttpTransport`: send a request, answer what came back — a status, headers and text, or `Unreachable` — whatever the status, and never throw. `KtorHttpTransport` is its one implementation on every platform, over the engine each composition supplies. What a route is, which token it carries and what an answer means are not the transport's: they are the backend boundary's ("The backend boundary", §8) | `HttpTransportContract` (live on `JVM`; `ANDROID_EMU` and the simulator compile it) |
+| `HttpTransport` | The backend is reached over ONE plain port, `HttpTransport`: send a request, answer what came back — a status, headers and text, or `Unreachable` — whatever the status, and never throw. `KtorHttpTransport` is its one implementation on every platform, over the engine each composition supplies. What a route is, which token it carries and what an answer means are not the transport's: they are the backend boundary's ("The backend boundary") | `HttpTransportContract` (live on `JVM`; `ANDROID_EMU` and the simulator compile it) |
 | `BackendGateway` | The backend's protocol is `BackendGateway`'s, in `data/`, and nowhere else (`BackendExchange` is it without a credential, for the `/attest/…` issuers); what an answer means is the domain's verdicts (`BackendAnswer`, `CredentialVerdict`, `RetryVerdict`, `VersionVerdict`): every request declares the build's version; the credential is read per request, and one that cannot be read sends nothing — the request is answered as no answer; an `Unauthorized` to a gated request that carried a token drops THAT token, recovers, and retries the request once with the recovered token; a request that must not go out without a token (create, join, the push registration — `sendObtainingFirst`) obtains one first; an `AppTooOld` on any route refuses the build; any answer from past the version check — a success, an `Unauthorized`, any other `4xx` — clears the refusal (a server issue or no answer says nothing). The app's credential re-attests; the extension's only drops the token and never retries. Every need-shaped backend service (directory, join, manifest, leave, union, device files, create, change, push token) sits over it and reads its route's generated reply; attestation reaches the open issuers through the exchange, so recovery never re-enters itself | `BackendGatewayTest` (`:test:data`), `BackendContract` (the real gateway against `api/` and the mock, `A_GATED_ROUTE_REFUSES_A_REQUEST_WITHOUT_A_TOKEN` included) |
 | `DeviceIntegrity` | `DeviceIntegrity` only proves: `attest(challenge)` answers a fresh key's attestation (`Proof.AppAttest`, or `Proof.AndroidKey` with its certificates), `renew(challenge, handle)` a signature by an existing one (`Proof.Renewal`) — two members, so a renewal can never reach the mint. Either answers `Ok`, or a `ProofRefused` carrying the platform's own words — one refusal, as nothing reads why, only the log. Only the app process holds one; the extension has none. The app's credential (`AttestingCredential`, `data/`) asks when the domain's verdicts say so, and the credential store (`SecureCredentialStore` behind the in-memory `CachedCredentialStore`) keeps the token and key handle | `DeviceIntegrityContract` (a missing service live on `IOS_SIM_KEXE` and `ANDROID_EMU`; the ceremony, an unknown key and an unreachable vendor recorded on a device, replayed every build; the ceremony, an unknown and an unusable key live on `ANDROID_EMU`) + `AttestingCredentialTest` (`:test:data`) |
 | `FileArea` | Paths are area-relative (`FileArea.SHARED`/`PRIVATE`); only an adapter resolves a platform path, and `locate` is the one exit, for a platform API that must be handed a file. No absolute container path is stored | **review** (the download store's staged paths: `PreZeroFourUpdateTest`) |
@@ -451,7 +452,7 @@ is received (`OnGrantChanged`) — and a returned network (`OnNetworkReturned`).
 
 ---
 
-## 3. How a gate is written
+## How a gate is written
 
 - **It fails closed on novelty.** A gate derives its scope from the repository at test time (directory
   listings, package patterns, "everything not allowlisted", the extension's dependency closure). It
@@ -469,7 +470,7 @@ is received (`OnGrantChanged`) — and a returned network (`OnNetworkReturned`).
 
 ---
 
-## 4. Ports and contracts
+## Ports and contracts
 
 A port's obligations are stated once, as executable **clauses**, and run against every implementation:
 the mock and each real adapter. A double therefore cannot quietly answer differently from the
@@ -516,12 +517,12 @@ system it stands in for. The contract code **is** the specification of a port's 
 
 Measured platform facts belong in clauses (so a fact that stops being true fails a test) or, where no
 host can exercise them, in the adapter's KDoc with their evidence. The full mechanism, the host matrix
-and the runners are in `docs/testing.md` section 4. Decision record:
+and the runners are in `docs/testing.md`, "Port contracts". Decision record:
 `changes/archive/2026-09-22-establish-port-contracts`.
 
 ---
 
-## 5. Complexity and coverage ratchets
+## Complexity and coverage ratchets
 
 Both are **ratchets carried by a written contract, not proofs**. A number may move one way. Nothing
 mechanical stops a change from moving it the other way, and a diff shows it if one does. An exact-match
@@ -717,7 +718,7 @@ measure — the branches a test reaches through one copy were not credited toget
 - Unit placement: `:core:ports` is also covered by `:adapter:generic:mock` and `:test:data`, the data, application and
   query layers by `:test:data`, and `:ui:components` and `:core:presentation` by `:ui:screens`.
 - **The wiring**: the composition modules, `:core:entrypoints` and `:app:jvm` are also covered by
-  `:test:integration`. "Composition and shells" (§2) says the wiring graph is not unit-tested and IS smoke-tested by
+  `:test:integration`. "Composition and shells" says the wiring graph is not unit-tested and IS smoke-tested by
   the integration surface, so for these the integration tests are the tests written for the code. The entry points
   join them for the same reason (and, like the process's and the extension's composition, are covered by `:test:data`
   too, whose suites drive the metric-report entry point and the extension's): each orders its trigger's steps and
@@ -736,7 +737,7 @@ measure — the branches a test reaches through one copy were not credited toget
 
 **Declaring nothing**: the test modules (`:test:*`; the mocks and `:app:desktop` declare a skip, as test equipment), the
 non-JVM shells (`:app:ios`, `:app:ios:extension`, `:app:android`) and the iOS/Android adapters, which Kover cannot see
-(it is JVM-only) and which the port contracts hold to clause completeness instead (§4).
+(it is JVM-only) and which the port contracts hold to clause completeness instead ("Ports and contracts").
 
 Decision record: `changes/archive/2026-08-28-add-coverage-bounds`, **partly superseded** by this section. D1 (Kover's
 default engine), D3 (`INSTRUCTION` and `BRANCH`, never `LINE`) and D5a (credit follows placement) stand. D2 (aggregate
@@ -748,7 +749,7 @@ composition sharing one with the core, and the composition has modules of its ow
 
 ---
 
-## 6. The build
+## The build
 
 Every piece of build logic lives in `build-logic/`, an included build: the convention plugins and their tasks
 (`src/`), and the project's detekt rules (`detekt-rules/`, a library the detekt tasks load by coordinate). The root
@@ -760,10 +761,10 @@ plugin `apply false`, so each module shares one classloader per plugin, and `sna
 root so no module opts in: warnings as errors, FULL test failures, the derived `iosPlatformTest`, the iOS test
 compiles off a Mac, the Kotlin/Native backend threads, dependency-analysis, and the build logic's own tests on
 `check`. It applies the root's other plugins:
-- `snapsync.quality` — every detekt task: the shell proof and the tiers (section 5). The build logic itself is in
-  the `buildscripts` tier, its tests in `tests`;
+- `snapsync.quality` — every detekt task: the shell proof and the tiers ("Complexity ceilings (fall only)"). The build
+  logic itself is in the `buildscripts` tier, its tests in `tests`;
 - `snapsync.archive-names` — archive names from the module path;
-- `snapsync.coverage` — every module's `coverage { }` (section 5);
+- `snapsync.coverage` — every module's `coverage { }` ("Coverage");
 - `snapsync.diagrams` — the diagrams (below).
 
 The plugins a module applies itself, by what it is: `snapsync.targets` / `snapsync.layer` / `snapsync.android` (the
@@ -778,7 +779,7 @@ A file generated from the repository and committed — so it reads on GitHub, an
 use it — is written by `./gradlew build`, by the build-logic task that owns it, only when its text changed. The task
 says so (`rewrote <path>: commit it`). Those files are:
 - the diagrams under `architecture/`;
-- the OS-shown strings (`nativeStrings`, section 7, "Localization").
+- the OS-shown strings (`nativeStrings`, "Localization").
 
 There is no freshness test per generator. One check after the build, in `ci.yml`'s `build` job and in `/ship`'s
 local gate, asserts the whole working tree is clean (`git status --porcelain`, untracked files included). So a stale
@@ -802,7 +803,7 @@ byte-deterministic for that reason: code-point order, `\n`, UTF-8, no timestamp,
 
 ---
 
-## 7. UI design-system rules
+## UI design-system rules
 
 Screens (`:ui:screens`) are written only against the `App*` components in `:ui:components`. All
 Material 3 styling lives in the components module (the "skin"), so a future skin (for example,
@@ -868,7 +869,7 @@ code change. Which languages SnapSync speaks, and what follows them, is capabili
   base first. The plugin turns it into iOS's `CFBundleLocalizations` and Android's
   `locales_config.xml`, so the OS offers exactly those languages, including in its per-app language
   setting. There is no language picker in the app. The generated files are committed and written by
-  `build` (`nativeStrings`, section 6, "Generated files are written by the build"); the same task fails while
+  `build` (`nativeStrings`, "Generated files are written by the build"); the same task fails while
   either UI module's `values-*` directories disagree with the list.
 - **The store pages speak the same languages.** `nativeStrings { storeLocales }` names each app language's store
   locale (`en` → `en-US`, `de` → `de-DE`; a tag has no portable store locale to derive). The task also fails while
@@ -889,7 +890,7 @@ The app screens inside the store screenshots, What's New, the site and the invit
 
 ---
 
-## 8. Backend (`api/`)
+## Backend (`api/`)
 
 A **streaming proxy** in Deno/TypeScript with **Hono** on **bunny Edge Scripting**. The device-facing
 origin is `snapsync.stho.net`, a CNAME in our Bunny DNS zone to the pull zone that fronts the script.
@@ -1078,11 +1079,11 @@ the ephemeral test backend) and as one row of the store's `request_log` table (m
 
 **Why the row.** bunny keeps a ring of the script's **last 100 console lines**, not a time window, so a burst
 of errors pushes out everything before it. The row is the history: kept 30 days (the nightly sweep deletes
-older ones, `docs/deployment.md` §3), read with `deno task logs` (filters and statistics, §2 "Reading the
-api's log"). The columns are the request's own shape (`at`, `reqid`, `method`, `url`, `status`, `ms`,
-`bytes_in`, `bytes_out`); every other fact, the declared app version included, is a key of `fields` (the delivery
-record's contract, below) — one JSON object, where a key recorded once holds its value, one recorded
-again an array of its values — and `errors` holds the fault tags, space-joined and each once, `NULL` when
+older ones, `docs/deployment.md`, "Scheduled jobs: the nightly sweep"), read with `deno task logs` (filters and
+statistics: `docs/deployment.md`, "Reading the api's log"). The columns are the request's own shape (`at`, `reqid`,
+`method`, `url`, `status`, `ms`, `bytes_in`, `bytes_out`); every other fact, the declared app version included, is a key
+of `fields` (the delivery record's contract, below) — one JSON object, where a key recorded once holds its value, one
+recorded again an array of its values — and `errors` holds the fault tags, space-joined and each once, `NULL` when
 there were none (`' ' || errors || ' ' LIKE '% fanout %'` finds one).
 
 **The response's end waits for the row.** The sink's insert is a subrequest the platform may cut off once
@@ -1210,7 +1211,8 @@ An exception no route caught is reported to the operator's Bugsink, project 1, t
 to (`src/error-report.ts`, over `@sentry/deno`, tagged `platform=api`). It is answered `500`, and its line carries
 only `bugsink=<event id>` (capability `privacy-security`, "The service reports its own failures to the operator"). A
 `Refusal` is an answer, never a report. Caught upstream and best-effort failures stay faults on the record. A day's
-**5xx** reach Bugsink too, as one nightly report from the kept log (`docs/deployment.md` §3).
+**5xx** reach Bugsink too, as one nightly report from the kept log (`docs/deployment.md`,
+"Scheduled jobs: the nightly sweep").
 
 - **Only the deployed service reports.** `main.ts` starts the SDK only when the bundle carries a DSN,
   which the resolver renders for `prod` and `maintenance` (`docs/deployment.md`). `createApp` takes the
@@ -1628,11 +1630,11 @@ test/              Deno tests over app.request() with fetch/db/config injected, 
 ```
 
 Configuration, secrets, deploy, maintenance windows and Edge limits: `docs/deployment.md`. Tests and
-the local rig: `docs/testing.md` section 9 and the `local-backend` skill.
+the local rig: `docs/testing.md`, "Backend tests (`api/`)", and the `local-backend` skill.
 
 ---
 
-## 9. Manifest and storage layout
+## Manifest and storage layout
 
 None of these is a user contract. The manifest is re-derived from the ledger every pass, and a
 re-upload after an app update is acceptable. They are still the data real devices and the backend hold
@@ -1650,8 +1652,9 @@ The body of `PUT /api/v2/events/<eventId>/devices/<deviceId>/manifest`, one full
                 "resources": [ { "role": "primary", "contentType": "image/heic" } ] } ] }
 ```
 
-- **`assetId`** is the device's canonical `AssetId` (section 2), sent and stored as it is. The iOS form is the
-  PhotoKit identifier with `/` mapped to `_`; changing it would strand every stored row, object name and ledger key.
+- **`assetId`** is the device's canonical `AssetId` ("The ports, the entries and the state, in detail"), sent and stored
+  as it is. The iOS form is the PhotoKit identifier with `/` mapped to `_`; changing it would strand every stored row,
+  object name and ledger key.
 - **Roles** are platform-neutral: `primary` (exactly one: the original still or video) and `live`
   (at most one: a Live Photo's paired video). Originals only, never edits. Image vs video is carried by
   `contentType`.
@@ -1909,7 +1912,7 @@ names `SnapSyncKit` and `SnapSyncUploadKit`. The pinned inventory, including ret
 
 ---
 
-## 10. Background execution: each wake's own work, then the wake's work
+## Background execution: each wake's own work, then the wake's work
 
 How the app process spends an OS wake. The user-visible promises this serves are in
 `openspec/specs/delivery` and `receiving-photos`. The code of record is `entrypoints/AppEntryPoints.kt` (one entry
@@ -2083,7 +2086,7 @@ safe retry. It walks afresh every call and holds no memo.
 
 ---
 
-## 11. The iOS platform layer (`:app:ios`, `:app:ios:extension`, `iosApp/`)
+## The iOS platform layer (`:app:ios`, `:app:ios:extension`, `iosApp/`)
 
 The iOS composition roots and the Xcode host are **wiring only and untested**: all testable logic, shared or
 iOS-specific, lives in tested modules, and nothing testable is parked here. This section explains the structure; the

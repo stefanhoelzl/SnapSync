@@ -1,7 +1,8 @@
 # adapter/ios: the iOS adapters
 
 PhotoKit, the Keychain, App Attest, the background `URLSession`s and the iOS storage adapters. Structure and
-rationale: `docs/architecture.md` §11 and the module build files. The Xcode host's own rules are in
+rationale: `docs/architecture.md`, "The iOS platform layer (`:app:ios`, `:app:ios:extension`,
+`iosApp/`)" and the module build files. The Xcode host's own rules are in
 `iosApp/AGENTS.md`, the composition roots' in `app/ios/AGENTS.md`.
 
 ## Limited (partial) photo access: three measured platform facts

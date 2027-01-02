@@ -26,7 +26,8 @@ import app.snapsync.ports.SecureStoreRead
  * the denied set (its keys; a process is handed the live key view).
  *
  * The inspector's hand on the disk — read, write, list — is here, on the mock: plumbing for the channel and the other
- * mocks, never a lever a test pulls (the app's private files are not observable, `docs/testing.md` §7).
+ * mocks, never a lever a test pulls (the app's private files are not observable,
+ * `docs/testing.md`, "The rules").
  */
 class FileSystemMock {
     internal val shared = SnapshotMap<String, ByteArray>()

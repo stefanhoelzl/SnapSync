@@ -158,6 +158,10 @@ val guardedSources = listOf(
     // What a person or an agent reads: its pointers into `docs/` and the names it uses (`DocPointersTest`,
     // `NamesExistTest`) — and the configuration, whose comments point there too.
     "docs/*.md",
+    "api/README.md",
+    "api/deno.json",
+    "metadata/messaging.md",
+    "metadata/listing/en-US.json",
     "**/AGENTS.md",
     ".ship/*.md",
     "PENDING_CLEANUPS.md",
