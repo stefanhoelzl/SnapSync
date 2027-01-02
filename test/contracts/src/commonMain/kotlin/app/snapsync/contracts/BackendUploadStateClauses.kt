@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Where an upload stands (`docs/architecture.md`, "Resumable uploads") — asked before a failed upload is sent again.
+ * Where an upload stands (`docs/storage.md`, "Resumable uploads") — asked before a failed upload is sent again.
  * Part of [BackendContract]'s clause list.
  */
 internal fun ClauseList<BackendState, EdgeSubject<BackendClient>>.uploadStateClauses() {

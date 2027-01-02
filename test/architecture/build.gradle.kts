@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kover)
 }
-// NOT INSTRUMENTED (`docs/architecture.md`, "Coverage"):
+// NOT INSTRUMENTED (`docs/build.md`, "Coverage"):
 // structural guards over the repository's own text. A guard passing is not evidence that the
 // code it inspects is tested - measured, it adds zero incremental coverage anywhere.
 //
@@ -87,7 +87,7 @@ dependencies {
     testImplementation(libs.kotlin.metadata.jvm)
 }
 
-// The per-adapter gate's subject (`docs/testing.md`, "Every adapter is covered"): every production module's compiled
+// The per-adapter gate's subject (`docs/contracts.md`, "Every adapter is covered"): every production module's compiled
 // code, per target — JVM and Android classes, iOS klibs. Production is derived, never listed: every module but the
 // test-only ones (`:test:*`), the mocks, and the desktop harness, which is test equipment. A module that
 // gains a target is read the day it does. Resolved when the task graph is built, so every project has registered

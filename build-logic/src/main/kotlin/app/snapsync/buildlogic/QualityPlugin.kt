@@ -7,7 +7,7 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 import java.io.File
 
 /**
- * `snapsync.quality`, applied once, by the root (`docs/architecture.md`, "Complexity ceilings (fall only)"): every
+ * `snapsync.quality`, applied once, by the root (`docs/build.md`, "Complexity ceilings (fall only)"): every
  * detekt task the build runs — the shell PROOF (`detektAppShell`) and the complexity BUDGETS (one task per tier, the
  * build logic's own included) — the project's own rules on each, and their tests on `check`.
  *

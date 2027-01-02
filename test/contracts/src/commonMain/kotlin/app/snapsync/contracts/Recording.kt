@@ -7,7 +7,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * What an adapter asked the operating system during one run of a contract on one host, what it was answered, and
- * what the operating system delivered into it unasked (`docs/testing.md`, "Record and replay"). Input to a clause on
+ * what the operating system delivered into it unasked (`docs/contracts.md`, "Record and replay"). Input to a clause on
  * replay — never an expectation.
  *
  * Text form, at `test/contracts/recordings/<Contract>@<HOST>.rec`, or `<Contract>@<HOST>.<GRANT>.rec` for a
@@ -153,7 +153,7 @@ class Recorder(from: Recording? = null) {
 }
 
 /**
- * Answers one clause's calls from its recorded block, EXACTLY and IN ORDER (`docs/testing.md`,
+ * Answers one clause's calls from its recorded block, EXACTLY and IN ORDER (`docs/contracts.md`,
  * "Record and replay"). Any other call — a different request,
  * a reordering, or a call past the end — is a [Divergence]: the recording must be retaken.
  *

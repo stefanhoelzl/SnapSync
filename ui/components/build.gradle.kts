@@ -14,7 +14,7 @@ kotlin {
             // Compose's test renderer draws offscreen; headless skips AWT's display probe so the
             // tests need no X server on Linux (no Xvfb, no stale-lock hang).
             jvmArgs("-Djava.awt.headless=true")
-            // One locale for every run (`docs/architecture.md`, "Localization"): the strings resolve to the base
+            // One locale for every run (`docs/ui.md`, "Localization"): the strings resolve to the base
             // language and a date reads as en-GB writes it, whatever machine runs the suite.
             jvmArgs("-Duser.language=en", "-Duser.country=GB")
         }
@@ -56,7 +56,7 @@ kotlin {
     }
 }
 
-// The module's strings (`docs/architecture.md`, "Localization"): `src/commonMain/composeResources/values/`
+// The module's strings (`docs/ui.md`, "Localization"): `src/commonMain/composeResources/values/`
 // is the base language, `values-<lang>/` a translation. The generated `Res` is public only so `:ui:screens`' tests
 // can name the words a component shows; a screen passes its OWN words to a component, never borrows these.
 compose.resources {
@@ -64,7 +64,7 @@ compose.resources {
     publicResClass = true
 }
 
-// Coverage (`docs/architecture.md`, "Coverage"). `:ui:screens`' Compose tests render the real screens, and with them
+// Coverage (`docs/build.md`, "Coverage"). `:ui:screens`' Compose tests render the real screens, and with them
 // these components.
 coverage {
     skipped(

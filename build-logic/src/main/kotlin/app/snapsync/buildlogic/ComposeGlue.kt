@@ -14,7 +14,7 @@ import org.objectweb.asm.tree.TypeInsnNode
 import org.objectweb.asm.tree.VarInsnNode
 
 /**
- * The Compose compiler's glue on BODY lines (`docs/architecture.md`, "Coverage"), read from the bytecode by the shape
+ * The Compose compiler's glue on BODY lines (`docs/build.md`, "Coverage"), read from the bytecode by the shape
  * the compiler gives it — the two shapes [CoverageZero] excuses besides the declaration lines. Each is reported per
  * source line as an ALLOWANCE: the most instructions and branches that shape can account for there. The gate excuses
  * a line only when its misses fit inside the allowance, so anything beyond — a user branch, an unrun lambda — fails.

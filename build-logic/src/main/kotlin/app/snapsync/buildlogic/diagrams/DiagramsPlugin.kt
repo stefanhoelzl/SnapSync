@@ -5,7 +5,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 
 /**
- * `snapsync.diagrams`, applied once, by the root through `snapsync.conventions` (`docs/architecture.md`, "Diagrams"):
+ * `snapsync.diagrams`, applied once, by the root through `snapsync.conventions` (`docs/build.md`, "Diagrams"):
  * the two diagrams under `architecture/`, written by `build` and committed — readable on GitHub, and current because
  * CI fails while the build leaves the tree dirty.
  *
@@ -43,7 +43,7 @@ class DiagramsPlugin : Plugin<Project> {
         }
         val diagrams = root.tasks.register("architectureDiagrams") {
             group = "documentation"
-            description = "Writes every diagram under architecture/ (`docs/architecture.md`, \"Diagrams\")."
+            description = "Writes every diagram under architecture/ (`docs/build.md`, \"Diagrams\")."
             dependsOn(modules, ports)
         }
         root.tasks.named("build") { dependsOn(diagrams) }

@@ -2,7 +2,7 @@ plugins {
     // A core layer (`snapsync.layer`): targets, the shared test dependencies.
     id("snapsync.layer")
     alias(libs.plugins.kotlin.serialization)
-    // The wire, generated from `api/openapi.yaml` at build time and never committed (`docs/architecture.md`, "The
+    // The wire, generated from `api/openapi.yaml` at build time and never committed (`docs/backend.md`, "The
     // backend boundary"): Fabrikt's DTOs and the routes, replies and limits, both into `commonMain`.
     id("snapsync.wire")
 }
@@ -21,7 +21,7 @@ kotlin {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage").
+// Coverage (`docs/build.md`, "Coverage").
 coverage {
     skipped(
         "generated from api/openapi.yaml (`snapsync.wire`): the routes, replies and limits, and the DTOs; the " +

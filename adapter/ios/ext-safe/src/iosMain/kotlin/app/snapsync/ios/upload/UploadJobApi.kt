@@ -46,7 +46,7 @@ internal class UploadJobFacts(
 internal class ChangeAnswer(val ok: Boolean, val code: Long?, val description: String?)
 
 /**
- * The operating-system effects [IosPhotoKitUploadPlatform] makes, as a seam in this module (`docs/testing.md`,
+ * The operating-system effects [IosPhotoKitUploadPlatform] makes, as a seam in this module (`docs/contracts.md`,
  * "Record and replay"): the upload extension's contract run records every call and iOS's answer through it, and every
  * CI build replays that recording against the current adapter. Production binds [SystemUploadJobApi]; nothing else
  * does.

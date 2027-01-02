@@ -13,9 +13,9 @@ import app.snapsync.ports.ExtensionHost
 import app.snapsync.ports.NewEvents
 
 // A rig extension's adapter set, compiled into `:app:ios:extension` in place of its `src/entries` only under
-// `-Psnapsync.rig=true`. Both read the launch-time adapters (`docs/testing.md`, "Launch-time adapters") — the one the
-// app already read, when the control channel runs this root inside the app; the extension's own read, in its own
-// process. Wiring only: every decision is `LaunchAdapters`'s, in `:test:launch-adapters`.
+// `-Psnapsync.rig=true`. Both read the launch-time adapters (`docs/control-channel.md`, "Launch-time adapters") — the
+// one the app already read, when the control channel runs this root inside the app; the extension's own read, in its
+// own process. Wiring only: every decision is `LaunchAdapters`'s, in `:test:launch-adapters`.
 
 /**
  * The adapter, decorated so a port-contract run the app's rig requested through the App Group takes the place of a

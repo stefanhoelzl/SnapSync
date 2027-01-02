@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * **Every clause declares the port-grid cells it covers, and every declared cell exists** (`docs/testing.md`, "Every
+ * **Every clause declares the port-grid cells it covers, and every declared cell exists** (`docs/contracts.md`, "Every
  * clause declares the cells it covers").
  *
  * The contracts are loaded as values ([ContractCatalog]), so a declaration is read as every host renders it — through
@@ -14,8 +14,8 @@ import kotlin.test.fail
  * clause with no declared cell, and on a declared cell the grid does not hold: a stale name, or a combination no
  * adapter can answer.
  *
- * **Every grid cell is covered** (`docs/testing.md`, "Every cell is covered"): declared by a clause that runs against a
- * real implementation on some host ([ContractCoverage.coveredCells]). There is no exception: new port surface without
+ * **Every grid cell is covered** (`docs/contracts.md`, "Every cell is covered"): declared by a clause that runs against
+ * a real implementation on some host ([ContractCoverage.coveredCells]). There is no exception: new port surface without
  * a clause fails at once, and the fix is the clause, or a port that no longer has the cell.
  *
  * REPORTS the grid cells no clause claims, and — separately — the cells claimed only by clauses that run against no
@@ -23,8 +23,8 @@ import kotlin.test.fail
  * one-of groups — a weak claim does not cover a cell, since a run may see the group's other cell every time. All are
  * written to `build/reports/port-grid/clause-covers.txt`.
  *
- * Whether a declared cell really occurs is the runner's check, on every host a clause runs (`docs/testing.md`, "A declared
- * cell must occur"); this gate holds the declarations to the grid.
+ * Whether a declared cell really occurs is the runner's check, on every host a clause runs (`docs/contracts.md`, "A
+ * declared cell must occur"); this gate holds the declarations to the grid.
  */
 class ClauseCoversTest {
 

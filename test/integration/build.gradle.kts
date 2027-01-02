@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kover)
 }
-// INSTRUMENTED, credited to the WIRING and the entry points only (`docs/architecture.md`, "Coverage"): the three
+// INSTRUMENTED, credited to the WIRING and the entry points only (`docs/build.md`, "Coverage"): the three
 // `:core:composition:*` modules, `:core:entrypoints` and `:app:jvm`, whose `coverage { }` name this module in
 // `alsoCoveredBy`. The wiring graph is not unit-tested by law ("The composition layer") and is smoke-tested here, so
 // this suite is the test written for it. For every other module it runs, it counts for nothing: a module's report is
@@ -41,7 +41,7 @@ dependencies {
 }
 
 // ---- The marketing screenshots ----
-// (`docs/deployment.md`, "Screenshots")
+// (`docs/release.md`, "Screenshots")
 //
 // The capture of the six raws from the REAL app: the rig build on a simulator over launch adapters, driven to each
 // shot by the scenarios in the test source set (`Shots.kt`, which `ShotsTest` runs on the JVM host on every build),
@@ -74,7 +74,7 @@ tasks.test {
     providers.gradleProperty("snapsync.lanes").orNull?.let { systemProperty("snapsync.lanes", it) }
 }
 
-// The GOAL of the integration measurement (`docs/architecture.md`, "Coverage"): what this suite ALONE covers of each
+// The GOAL of the integration measurement (`docs/build.md`, "Coverage"): what this suite ALONE covers of each
 // module, judged right after it by `integrationCoverage`; it credits no module. A module's `integration(…)` below the
 // goal is an EXCEPTION — its lowest measurement when it was set, rounded down — which only rises (lowering one needs a
 // reason stated in its PR) and fails the build once the module meets the goal. A measurement that moves between two

@@ -1,6 +1,6 @@
 {
   "_comment": [
-    "THE listing copy, for BOTH stores (`docs/deployment.md`, \"Listing metadata\"). scripts/resolve-deployment.py renders",
+    "THE listing copy, for BOTH stores (`docs/release.md`, \"Listing metadata\"). scripts/resolve-deployment.py renders",
     "it into App Store Connect's files (build/metadata/app-info, build/metadata/version/current) and Google Play's",
     "(build/metadata/play); neither store's files are committed.",
     "",

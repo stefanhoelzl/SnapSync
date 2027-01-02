@@ -364,7 +364,7 @@ internal class BackendRouter(private val state: BackendState) : HttpTransport {
 
     /**
      * A byte upload, answered as [BackendState.receive] answers the OS transfer that carries one — but a body that ends
-     * short of the range it declared keeps what arrived, as the real byte route does (`docs/architecture.md`,
+     * short of the range it declared keeps what arrived, as the real byte route does (`docs/storage.md`,
      * "Resumable uploads").
      */
     private fun bytes(call: Call): HttpResult {

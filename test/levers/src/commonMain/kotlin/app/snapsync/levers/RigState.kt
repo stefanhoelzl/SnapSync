@@ -10,10 +10,10 @@ import kotlinx.serialization.Serializable
  * never transformation — the encoder for [ui] is compiler-generated from the declaration in `:ui:state`, so there is
  * no second rendering of the state that could disagree with the screen.
  *
- * **Narrow on purpose** (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"): the permission,
- * the invite URL, the event name and the create error are inside [ui], so a second copy of them could only disagree
- * with it; the ledger is the app's own bookkeeping, which no assertion may read (bytes that landed are read from the
- * backend instead).
+ * **Narrow on purpose** (`docs/control-channel.md`, "The control channel (`:test:rig`, `:test:control`)"): the
+ * permission, the invite URL, the event name and the create error are inside [ui], so a second copy of them could only
+ * disagree with it; the ledger is the app's own bookkeeping, which no assertion may read (bytes that landed are read
+ * from the backend instead).
  */
 @Serializable
 data class RigState(

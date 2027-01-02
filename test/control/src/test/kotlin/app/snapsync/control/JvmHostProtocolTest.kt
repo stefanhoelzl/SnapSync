@@ -50,7 +50,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * The control protocol's JVM host, driven the way any caller drives either host: through [RigClient] and nothing
- * else (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)").
+ * else (`docs/control-channel.md`, "The control channel (`:test:rig`, `:test:control`)").
  *
  * What this proves is the PROTOCOL's fidelity to the application — the routes, the compiler-generated state
  * encoding, the vocabulary's advertisement and refusals, the lanes entry points run on, the client — over both of
@@ -283,8 +283,8 @@ class JvmHostProtocolTest {
 
     /**
      * Every typed service's method is an entry the host classifies — derived from its interface, never listed — served
-     * over kRPC (`docs/testing.md`, "Typed services"); the advertisement is itself a typed service, and `GET /device`
-     * answers the same.
+     * over kRPC (`docs/control-channel.md`, "Typed services"); the advertisement is itself a typed service, and
+     * `GET /device` answers the same.
      */
     @Test
     fun the_typed_services_are_advertised_and_resolve_the_joined_event() = onHost { client ->

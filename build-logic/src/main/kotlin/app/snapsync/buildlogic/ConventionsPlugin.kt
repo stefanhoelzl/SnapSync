@@ -9,7 +9,7 @@ import org.gradle.kotlin.dsl.extra
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
 /**
- * `snapsync.conventions`, the one plugin the root build file applies (`docs/architecture.md`, "The build"): what every
+ * `snapsync.conventions`, the one plugin the root build file applies (`docs/build.md`, "The build"): what every
  * module of this build has the day it is included, and the root's own lifecycle. It configures every subproject from
  * the root, so no module opts in and none can forget to.
  *

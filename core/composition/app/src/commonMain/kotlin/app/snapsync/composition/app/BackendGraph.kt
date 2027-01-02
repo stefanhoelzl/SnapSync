@@ -28,7 +28,7 @@ import app.snapsync.data.version.AppVersionGate
 import app.snapsync.inbound.AppProcessOnly
 
 /**
- * **The backend's protocol and the app's credential** (`docs/architecture.md`, "The backend boundary"): ONE exchange
+ * **The backend's protocol and the app's credential** (`docs/backend.md`, "The backend boundary"): ONE exchange
  * over [AppPorts.http] and ONE gateway, so no request can go without the credential or without the version verdicts,
  * and every need-shaped backend service over it. Only the app process attests: `DCAppAttestService.isSupported` is
  * false in an app extension (measured), and the extension reads the token this writes.

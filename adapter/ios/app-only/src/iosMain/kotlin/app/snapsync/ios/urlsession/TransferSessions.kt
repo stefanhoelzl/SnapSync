@@ -48,7 +48,7 @@ import platform.Foundation.NSURLSessionConfiguration
  *
  * What it DOES evidence is everything after this lookup, and that is asserted rather than assumed:
  * `TransferSessionContract` and `DownloadContract` run both transports live in the simulator app on every push
- * (`docs/testing.md`, "Coverage: every clause runs against something real"). What follows is what no contract can
+ * (`docs/contracts.md`, "Coverage: every clause runs against something real"). What follows is what no contract can
  * reach.
  *
  * A default session runs in-process and dies with it. A simulator run is **not** evidence of: transfers

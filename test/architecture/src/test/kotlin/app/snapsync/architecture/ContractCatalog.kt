@@ -8,7 +8,8 @@ import kotlin.reflect.full.allSupertypes
 import kotlin.test.assertTrue
 
 /**
- * **Every port contract, loaded as the value it is** (`docs/testing.md`, "Every clause declares the cells it covers").
+ * **Every port contract, loaded as the value it is** (`docs/contracts.md`, "Every clause declares the cells it
+ * covers").
  *
  * The contracts are read from `:test:contracts`' compiled JVM classes, not from their source: a clause's id may be
  * computed (the schema clauses), and its `covers` is rendered by the same common code every host runs, so reading

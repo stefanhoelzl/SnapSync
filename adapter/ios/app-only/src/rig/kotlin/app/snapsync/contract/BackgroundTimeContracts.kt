@@ -26,7 +26,7 @@ import kotlin.time.TimeSource
 
 /*
  * `UIApplication`'s background-task pair as TEXT — the two calls and the expiry the system delivers — and the entitled
- * device's binding of `BackgroundTimeContract` with the app on the home screen (`docs/testing.md`, "Record and
+ * device's binding of `BackgroundTimeContract` with the app on the home screen (`docs/contracts.md`, "Record and
  * replay").
  *
  * Compiled into this module's `iosMain` only under `-Psnapsync.rig=true` (where the device records), and into `iosTest`

@@ -18,15 +18,15 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
  * The operating system's side of the completion handlers the control channel hands the app when it PLAYS the
- * operating system (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"): what the OS itself would
- * know about them — how many it handed over, how many the app released, and how many releases arrived for a handler
- * already released — and the one thing only an OS can do to them, **expire** them. The `played-os` service
+ * operating system (`docs/control-channel.md`, "The control channel (`:test:rig`, `:test:control`)"): what the OS
+ * itself would know about them — how many it handed over, how many the app released, and how many releases arrived for
+ * a handler already released — and the one thing only an OS can do to them, **expire** them. The `played-os` service
  * ([PlayedOsLevers]).
  *
  * Played wherever the system is mocked: always on the JVM host, and on the app host for the systems an adapter choice mocks
- * (`docs/testing.md`, "Launch-time adapters"). A real operating system's expiry is its own, so the verb needs the
- * background-time holds mocked — the same signal a `BGTask`'s expiration handler and `UIApplication`'s background-time
- * expiry deliver, through the run each delivery answered and the background-time mock.
+ * (`docs/control-channel.md`, "Launch-time adapters"). A real operating system's expiry is its own, so the verb needs
+ * the background-time holds mocked — the same signal a `BGTask`'s expiration handler and `UIApplication`'s
+ * background-time expiry deliver, through the run each delivery answered and the background-time mock.
  */
 class PlayedOs(
     private val device: MockDevice,

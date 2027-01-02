@@ -13,7 +13,8 @@ import app.snapsync.ui.state.UiState
  * (`docs/architecture.md`, "Platform, runtime identity and containment"). `platformAdapters()` answers it
  * from this module's `src/prod`, or — only under `-Psnapsync.rig=true` — from the control channel's source, which
  * decorates the UI, takes how it creates events from the launch's choice and hands the root the ports its launch-time
- * adapters chose (`docs/testing.md`, "Launch-time adapters"). There is no flag and no inert stub in either binary.
+ * adapters chose (`docs/control-channel.md`, "Launch-time adapters"). There is no flag and no inert stub in either
+ * binary.
  */
 internal class PlatformAdapters(
     /** How this build creates events: plain in production, for now ([app.snapsync.ports.BuildInfo.newEvents]). */

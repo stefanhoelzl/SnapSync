@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 
 /**
  * **No shipped binary links a mock** (`docs/architecture.md`, "Platform, runtime identity and containment";
- * `docs/testing.md`, "Launch-time adapters").
+ * `docs/control-channel.md`, "Launch-time adapters").
  *
  * `:adapter:generic:mock` compiles for `iosArm64` so a RIG build of the app can hand a launch-time adapters' mocked
  * systems their mocks on a phone. So a device framework CAN link it: the containment is the build-time switch alone,

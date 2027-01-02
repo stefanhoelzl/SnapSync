@@ -19,7 +19,7 @@ import kotlin.test.Test
  * contract its real implementation passes on a device, or this fails naming the clause it answers differently.
  *
  * Each clause gets a fresh [SimulatorRecord] in its state — never the process-wide one the rig's levers reach. It is
- * the code the simulator app runs, so its run is a Live one (`docs/testing.md`, "Every adapter is covered"), and it
+ * the code the simulator app runs, so its run is a Live one (`docs/contracts.md`, "Every adapter is covered"), and it
  * enters every state the real registry answers in — a partial grant, an OS without the mechanism — so a scenario on
  * the simulator can meet each answer a device gives.
  */

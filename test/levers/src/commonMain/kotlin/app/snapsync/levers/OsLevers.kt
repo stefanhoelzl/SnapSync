@@ -6,10 +6,10 @@ import kotlinx.rpc.internal.utils.ExperimentalRpcApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// The operating system as the app meets it (`docs/testing.md`, "Typed services"): what it delivers to the app's entry
-// points, what only an operating system that is PLAYED can do (its expiry), the upload extension's invocations, and what
-// each of its systems recorded of the app. A delivery that hands the app a live completion handler crosses no wire, so
-// the services name the delivery and the host hands the handler over.
+// The operating system as the app meets it (`docs/control-channel.md`, "Typed services"): what it delivers to the app's
+// entry points, what only an operating system that is PLAYED can do (its expiry), the upload extension's invocations,
+// and what each of its systems recorded of the app. A delivery that hands the app a live completion handler crosses no
+// wire, so the services name the delivery and the host hands the handler over.
 
 /**
  * **The operating system's deliveries to the app's entry points** — each the delivery the iOS shell's entry point of the

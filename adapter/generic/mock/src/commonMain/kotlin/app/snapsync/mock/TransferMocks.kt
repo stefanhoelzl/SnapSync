@@ -756,8 +756,8 @@ class DownloadSessionMock(
 
         /**
          * What a mocked download's temporary file holds: a 16×16 JPEG — real image bytes, so a launch whose adapters
-         * keep the REAL photo library imports a mocked event photo as it imports any other (`docs/testing.md`, "Launch-time
-         * adapters"). The in-memory library reads only their presence.
+         * keep the REAL photo library imports a mocked event photo as it imports any other (`docs/control-channel.md`,
+         * "Launch-time adapters"). The in-memory library reads only their presence.
          */
         @OptIn(ExperimentalEncodingApi::class)
         private val TEMP_BYTES = Base64.decode(

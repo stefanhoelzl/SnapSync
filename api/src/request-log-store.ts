@@ -1,4 +1,4 @@
-// The request log, KEPT (`docs/architecture.md`, "The request log"; migration 0012): every request's record
+// The request log, KEPT (`docs/request-log.md`, "The request log"; migration 0012): every request's record
 // as one `request_log` row beside its console line, because bunny keeps only the script's last 100 lines.
 // The edge writes through {@link storeSink}; the nightly sweep ages rows out and reports a day's 5xx rows;
 // `deno task logs` reads them.

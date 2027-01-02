@@ -1,4 +1,4 @@
-// The resumable byte route (`docs/architecture.md`, "Resumable uploads"; `routes/resumable-upload.ts`): a body
+// The resumable byte route (`docs/storage.md`, "Resumable uploads"; `routes/resumable-upload.ts`): a body
 // stored as S3 multipart parts, the tail a dropped request keeps, the status read a retry asks, and the partial
 // PUT that continues. Run over the dev filesystem shim, which models bunny's native API and the S3 multipart
 // subset — so these tests assert what is STORED, byte for byte, not which calls were made.

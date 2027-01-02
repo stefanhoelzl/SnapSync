@@ -57,7 +57,7 @@ import app.snapsync.scheduling.SharedState
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Receiving in the app process (`docs/architecture.md`, "Receiving"): its store over `downloads.db` — the app its one
+ * Receiving in the app process (`docs/concepts.md`, "Receiving"): its store over `downloads.db` — the app its one
  * writer and migrator — the staging area, the transfers, the library's import and presence, the union read, and the
  * use cases the entry points order. Nothing here opens the store as it is built.
  */

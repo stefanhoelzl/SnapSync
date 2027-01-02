@@ -29,7 +29,7 @@ internal data class PathReading(
 
 /**
  * **The operating-system boundary of [IosNetworkMonitor]**: the `nw_path_monitor` it runs, reduced to the values the
- * adapter decides on ([PathReading]) (`docs/testing.md`, "Record and replay"). It sits below every decision the
+ * adapter decides on ([PathReading]) (`docs/contracts.md`, "Record and replay"). It sits below every decision the
  * adapter makes — how a reading maps to an access — so a replay runs the CURRENT mapping against what iOS reported on
  * a device. Same shape as `BackgroundTaskApi`.
  *

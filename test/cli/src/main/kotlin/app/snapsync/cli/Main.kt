@@ -17,7 +17,7 @@ import kotlin.time.Duration.Companion.seconds
 // `rig`: a command line made into a typed service's call, sent through kRPC's client as a test's call is — the same
 // route (`ws://…/rpc`), the same serialization — and its answer printed. A refusal (`LeverRefused`, which kRPC rebuilds
 // by name) prints the host's reason; any other failure the message it arrived with, which from an iOS host is kRPC's
-// stand-in exception's (`docs/testing.md`, "Typed services").
+// stand-in exception's (`docs/control-channel.md`, "Typed services").
 
 fun main(args: Array<String>) {
     // Ktor's client logs through SLF4J, which has no provider here and says so on every call.

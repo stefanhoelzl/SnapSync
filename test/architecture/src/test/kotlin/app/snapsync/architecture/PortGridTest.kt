@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **The port grid: every answer an adapter can give, as cells** (`docs/testing.md`, "The port grid"). A REPORT — it
+ * **The port grid: every answer an adapter can give, as cells** (`docs/contracts.md`, "The port grid"). A REPORT — it
  * fails nothing but its own scan breaking, and a port member that declares a throw.
  *
  * The contract-coverage gate ([ContractCoverageTest]) asks whether every clause runs against something real. This asks

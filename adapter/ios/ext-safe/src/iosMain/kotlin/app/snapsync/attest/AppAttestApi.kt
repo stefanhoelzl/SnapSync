@@ -6,7 +6,7 @@ import platform.Foundation.NSError
 
 /**
  * **The operating-system boundary of [IosDeviceIntegrity]**: the three `DCAppAttestService` calls it makes, and
- * nothing else (`docs/testing.md`, "Record and replay").
+ * nothing else (`docs/contracts.md`, "Record and replay").
  *
  * It exists so the adapter can be run against a *recording* of what App Attest answered on a device, where
  * alone the ceremony exists. The seam sits below every decision the adapter makes — above all the SHA-256

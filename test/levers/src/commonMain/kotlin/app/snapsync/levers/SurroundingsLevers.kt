@@ -5,9 +5,9 @@ import kotlinx.rpc.descriptor.serviceDescriptorOf
 import kotlinx.rpc.internal.utils.ExperimentalRpcApi
 import kotlinx.serialization.Serializable
 
-// The device's surroundings as typed services (`docs/testing.md`, "Typed services"): what the operating system tells
-// the app about its network, its power and its own process, the wall clock, and what the app hands the platform's own
-// UI and the crash reporter. Each is a mock's operator face; a host whose app runs the real system refuses it.
+// The device's surroundings as typed services (`docs/control-channel.md`, "Typed services"): what the operating system
+// tells the app about its network, its power and its own process, the wall clock, and what the app hands the platform's
+// own UI and the crash reporter. Each is a mock's operator face; a host whose app runs the real system refuses it.
 
 /** **The device's network** as the operating system reports it to the app. */
 @Rpc

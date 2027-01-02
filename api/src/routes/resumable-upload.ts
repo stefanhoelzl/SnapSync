@@ -1,4 +1,4 @@
-// How a byte route STORES a body, so that a dropped upload resumes where it stopped (`docs/architecture.md`,
+// How a byte route STORES a body, so that a dropped upload resumes where it stopped (`docs/storage.md`,
 // "Resumable uploads"; Bugsink SNAPSYNC-54). On a slow link the pull zone ends a request after 60 s without
 // progress, and a retry that starts again from byte 0 may never finish.
 //

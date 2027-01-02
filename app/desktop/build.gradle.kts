@@ -66,7 +66,7 @@ compose.desktop {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage").
+// Coverage (`docs/build.md`, "Coverage").
 coverage {
     skipped("test equipment: the world harness, where a person reviews every UI state")
 }

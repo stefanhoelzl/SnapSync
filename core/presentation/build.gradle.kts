@@ -38,7 +38,7 @@ kotlin {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage").
+// Coverage (`docs/build.md`, "Coverage").
 coverage {
     unit(alsoCoveredBy = listOf(":ui:screens"))
     integration() // at the goal

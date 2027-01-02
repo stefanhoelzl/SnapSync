@@ -34,7 +34,7 @@ object SimulatorExtensionRecord : SimulatorRecord()
 /**
  * One registration record, as [SimulatorExtensionRegistry] holds it. The process-wide [SimulatorExtensionRecord]
  * is the one the app composes and the rig's levers reach; a contract binding constructs a fresh one per clause,
- * in the state the clause needs, so no clause inherits another's record (`docs/testing.md`, "Clauses, states,
+ * in the state the clause needs, so no clause inherits another's record (`docs/contracts.md`, "Clauses, states,
  * bindings").
  */
 open class SimulatorRecord(

@@ -264,7 +264,7 @@ class ModuleSetTest {
             // agree on lives here, not in the core, so an adapter reaches it without linking the core.
             ":adapter:generic:motionphoto",
             // The operator faces' typed interfaces: it withholds the mocks from the tests, which compile against these and
-            // call them through the control channel, while the mocks implement them (`docs/testing.md`, "Typed
+            // call them through the control channel, while the mocks implement them (`docs/control-channel.md`, "Typed
             // services"). Linked, like the mocks, only into a rig build.
             ":test:levers",
             ":app:ios", ":app:ios:extension", ":app:android", ":app:desktop",

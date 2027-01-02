@@ -3,7 +3,7 @@
 `:app:ios` (framework `SnapSyncKit`, the app process) and `:app:ios:extension` (framework `SnapSyncUploadKit`, the
 upload extension). **Wiring only and untested**: all testable logic lives in tested modules, and nothing testable
 is parked here. Structure and rationale, including why there are two frameworks and how both uploaders coexist:
-`docs/architecture.md`, "The iOS platform layer (`:app:ios`, `:app:ios:extension`,
+`docs/ios.md`, "The iOS platform layer (`:app:ios`, `:app:ios:extension`,
 `iosApp/`)". The Xcode host's rules are in `iosApp/AGENTS.md`, the adapters' in
 `adapter/ios/AGENTS.md`.
 

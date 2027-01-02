@@ -83,9 +83,9 @@ internal class PlatformWriteAnswer(val ok: Boolean, val errorDomain: String?, va
 
 /**
  * The two `PHPhotoLibrary` calls [PhotoKitExtensionRegistry] makes, as a seam in this module
- * (`docs/testing.md`, "Record and replay"): the device run records every call and iOS's answer through it, and every CI
- * build replays that recording against the current adapter. Production binds [SystemExtensionRegistrationApi]; nothing
- * else does.
+ * (`docs/contracts.md`, "Record and replay"): the device run records every call and iOS's answer through it, and every
+ * CI build replays that recording against the current adapter. Production binds [SystemExtensionRegistrationApi];
+ * nothing else does.
  */
 internal interface ExtensionRegistrationApi {
     fun setEnabled(enabled: Boolean): PlatformWriteAnswer

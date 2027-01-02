@@ -2,7 +2,7 @@
 
 The Xcode project: the app target and the `BackgroundUploadExtension` target. **Not a Gradle project.** The Swift
 shells and the project compile **only on macOS CI** (`xcode-27`) or through the `ssh-mac-build` skill; there is no
-Swift toolchain on this machine. Structure and rationale: `docs/architecture.md`, "The iOS platform layer (`:app:ios`,
+Swift toolchain on this machine. Structure and rationale: `docs/ios.md`, "The iOS platform layer (`:app:ios`,
 `:app:ios:extension`, `iosApp/`)". The Kotlin roots' rules are in
 `app/ios/AGENTS.md`, the adapters' in `adapter/ios/AGENTS.md`.
 
@@ -35,7 +35,7 @@ build/install/scan cycle. From Swift, route diagnostics through Kotlin (`SnapSyn
 - **`PHPhotoLibraryPreventAutomaticLimitedAccessAlert = true` must be in BOTH plists**: each process reads it from
   its own bundle (`adapter/ios/AGENTS.md`, fact 1).
 - Deployment values go in the generated `Deployment.plist`, **never** `Deployment.xcconfig`, where `//` truncated
-  the DSN to `https:` (`docs/deployment.md`, "Crash-reporting DSN and dSYMs").
+  the DSN to `https:` (`docs/release.md`, "Crash-reporting DSN and dSYMs").
 
 ## Entitlements
 

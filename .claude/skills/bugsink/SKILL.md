@@ -21,7 +21,7 @@ never without the operator confirming first. Muting, reopening, commenting and d
 - **Instance:** `https://steho.bugsink.com` — **project 1** (`snapsync`). The iOS app, its background-upload extension
   and the Android app report to this one project/DSN, and so does the **api** (the Edge Script, tag `platform=api`)
   for exceptions no route caught — its log line for the same request carries `bugsink=<event id>` and the event's
-  `reqid` tag (`docs/architecture.md`, "The request log").
+  `reqid` tag (`docs/request-log.md`, "The request log").
 - **API namespace:** `/api/canonical/0/` (Bugsink-native). The Sentry-compat `/api/0/`
   is sentry-cli / debug-file upload ONLY — its `/organizations`, `/teams`, `/projects`
   read paths are unimplemented here (they 404). Do not use them.
@@ -225,7 +225,7 @@ symbols (inlined frames included). It prints a clear per-frame line and degrades
 
 **When `dsyms-<build>` is gone (build > 90 days old → artifact expired): fail loud.**
 Show the raw frames (from `stacktrace_md`), state the build number and that its
-`dsyms-<build>` artifact has expired, and point at `docs/deployment.md`, "Crash-reporting DSN and dSYMs". Never
+`dsyms-<build>` artifact has expired, and point at `docs/release.md`, "Crash-reporting DSN and dSYMs". Never
 symbolicate against a *different* build's dSYMs — that produces subtly-wrong frames.
 
 ### 3b. Android: retrace against the build's R8 mapping

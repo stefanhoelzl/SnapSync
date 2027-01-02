@@ -1,7 +1,7 @@
 package app.snapsync.architecture
 
 /**
- * **Which clauses run against a real implementation on some host** (`docs/testing.md`, "Coverage: every clause runs
+ * **Which clauses run against a real implementation on some host** (`docs/contracts.md`, "Coverage: every clause runs
  * against something real"): the one reading [ContractCoverageTest] fails on and [ClauseCoversTest] counts a cell
  * COVERED through ([coveredCells]).
  *

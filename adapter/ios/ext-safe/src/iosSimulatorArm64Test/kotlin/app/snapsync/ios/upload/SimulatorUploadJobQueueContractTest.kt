@@ -50,7 +50,7 @@ class SimulatorUploadJobQueueContractTest {
     private val binding = object : Binding<OsUploadQueueState, QueueUnderTest> {
         override val host = Host.IOS_SIM_KEXE
 
-        // The code the simulator app runs, so its run is a Live one (`docs/testing.md`, "Every adapter is covered").
+        // The code the simulator app runs, so its run is a Live one (`docs/contracts.md`, "Every adapter is covered").
         override val kind = BindingKind.Live
         override val adapter = SimulatorUploadJobQueue::class
         override val reaches = setOf(

@@ -34,7 +34,7 @@ interface Crypto : Port {
 
     /**
      * SHA-256 of [chunks] concatenated, in order — 32 bytes. A sequence, so a file is hashed as it is read rather than
-     * held whole: what a resumable upload declares its bytes by (`docs/architecture.md`, "Resumable uploads").
+     * held whole: what a resumable upload declares its bytes by (`docs/storage.md`, "Resumable uploads").
      */
     fun sha256(chunks: Sequence<ByteArray>): ByteArray
 }

@@ -9,7 +9,7 @@ import platform.Foundation.NSError
  * terminal state, the counterpart of `PhotoKitJobMapping.kt`'s state mapping. What that state then means for the
  * ledger is the data layer's.
  *
- * Tier asymmetry is this project's recurring failure mode (see `docs/architecture.md`, "iOS-version deviation & the
+ * Tier asymmetry is this project's recurring failure mode (see `docs/ios.md`, "iOS-version deviation & the
  * two uploaders"): a decision that is tested on the PhotoKit tier and welded to a delegate callback on this one is that
  * asymmetry in a small form, so both tiers' decisions are functions a test calls.
  *

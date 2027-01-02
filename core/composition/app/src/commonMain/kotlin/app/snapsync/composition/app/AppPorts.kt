@@ -69,7 +69,7 @@ class AppPorts(
      */
     val download: Download,
     /**
-     * HTTP, and nothing above it (`docs/architecture.md`, "The backend boundary") — production passes
+     * HTTP, and nothing above it (`docs/backend.md`, "The backend boundary") — production passes
      * `:adapter:generic:app`'s `KtorHttpTransport` over the platform's HTTP client. The backend's protocol is composed
      * over it here — ONE exchange, ONE gateway — so no root can wire a call without the credential or without the
      * version verdicts.
@@ -87,7 +87,7 @@ class AppPorts(
      *  own work and its tail, and the only "time is up" those wakes get. */
     val backgroundTime: BackgroundTime,
     /**
-     * The operating system's scheduled wakes (`docs/architecture.md`, "Background execution: each wake's own work, then
+     * The operating system's scheduled wakes (`docs/background.md`, "Background execution: each wake's own work, then
      * the wake's work"): the heartbeat every wake's work re-arms, and — through its `inbound`, registered as the
      * graph is composed — the wakes it delivers.
      */
@@ -119,8 +119,8 @@ class AppPorts(
  * **The app process's ports onto the device's systems** — what an iOS or Android app root composes over, each resolved
  * on first use: the root hands its REAL adapters in as `lazy { … }` and composes over what its build's adapter set
  * hands back — the same bundle on a production build, and on a rig build the launch-time adapters', a mocked system's
- * ports swapped for its mock's faces (`docs/testing.md`, "Launch-time adapters"). Nothing is built until it is asked
- * for, so a mocked system's real adapter is never constructed.
+ * ports swapped for its mock's faces (`docs/control-channel.md`, "Launch-time adapters"). Nothing is built until it is
+ * asked for, so a mocked system's real adapter is never constructed.
  *
  * Every port is required: a process's bundle names exactly the ports it has, so a port its root did not supply is a
  * compile error, never a runtime one. The upload extension has its own bundle ([ExtensionDevicePorts]).
@@ -158,7 +158,7 @@ class AppDevicePorts(
     val ui: Lazy<Ui<UiState, UiIntent>>,
     /**
      * How a date reads on the screen — the platform's CLDR data. The root's screen renders through it; the core formats
-     * no date (`docs/architecture.md`, "Localization"), so it is none of [AppPorts].
+     * no date (`docs/ui.md`, "Localization"), so it is none of [AppPorts].
      */
     val dateFormatting: Lazy<DateFormatting>,
 ) {

@@ -1,4 +1,4 @@
-// The DELIVERY CONTEXT (decision record `changes/delivery-record`, D8; `docs/architecture.md`, "The request log"):
+// The DELIVERY CONTEXT (decision record `changes/delivery-record`, D8; `docs/request-log.md`, "The request log"):
 // the device a request comes from, its platform and its conditions, which every app request carries in ONE header
 // — `x-snapsync-context: device=<uuid>;os=ios;os_version=18.6;…` — for the request log only. No route reads it and
 // nothing is refused for it: a key this backend does not know, or a value that does not read as its key's shape, is

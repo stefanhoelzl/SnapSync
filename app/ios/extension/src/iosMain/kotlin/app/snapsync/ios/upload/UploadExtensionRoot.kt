@@ -67,7 +67,7 @@ object UploadExtensionRoot {
      * This process's ports onto the device's systems, as its REAL adapters (`ExtensionDevicePorts`), each built on first use —
      * and [device], what its cycle composes over: these on a production build, and on a rig build the launch-time adapters',
      * where a mocked system's are its mock's (`extensionPorts()`, from `src/entries` or the rig's source;
-     * `docs/testing.md`, "Launch-time adapters").
+     * `docs/control-channel.md`, "Launch-time adapters").
      */
     private val real: ExtensionDevicePorts = ExtensionDevicePorts(
         clock = lazyOf(SystemClock),

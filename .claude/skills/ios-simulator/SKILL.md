@@ -422,9 +422,9 @@ the build is not signed — the store's message says so and names `scripts/sim-s
 ## Some systems mocked — the launch-time adapters
 
 A rig build here can run with **some systems mocked and the rest real** (`rig-channel`, "Some systems mocked in the
-real app"; `docs/testing.md`, "Launch-time adapters") — e.g. a mocked backend under a real, seeded photo library, with
-no local `api/` at all. On a simulator the adapters file is reachable from the Mac, so a script may write it
-**before** the first launch instead of going through the verb (which writes and exits the app):
+real app"; `docs/control-channel.md`, "Launch-time adapters") — e.g. a mocked backend under a real, seeded photo
+library, with no local `api/` at all. On a simulator the adapters file is reachable from the Mac, so a script may write
+it **before** the first launch instead of going through the verb (which writes and exits the app):
 
 ```
 # `simctl get_app_container … groups` lists NOTHING for this ad-hoc-signed app (measured 2026-09-28), so ask the

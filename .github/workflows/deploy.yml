@@ -10,7 +10,7 @@ name: deploy
 #   * site                     — mirror-deploys the Astro site to the storage `site/` prefix (every push)
 #
 # THE STORE LISTINGS ARE NOT HERE EITHER: both stores' listing text and images are written by the release
-# (promote.yml), onto the version it prepares — never by a push (`docs/deployment.md`, "Listing metadata").
+# (promote.yml), onto the version it prepares — never by a push (`docs/release.md`, "Listing metadata").
 #
 # ⚠️ NO JOB IN THIS FILE MAY EVER BE A REQUIRED STATUS CHECK. This workflow never runs on a pull request, so
 # its contexts are never posted there, and GitHub treats a required check that is never posted as

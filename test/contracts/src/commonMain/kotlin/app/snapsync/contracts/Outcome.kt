@@ -1,7 +1,8 @@
 package app.snapsync.contracts
 
 /**
- * How one clause ended against one binding (`docs/testing.md`, "Outcomes"). Every clause ends in exactly one of these.
+ * How one clause ended against one binding (`docs/contracts.md`, "Outcomes"). Every clause ends in exactly one of
+ * these.
  */
 sealed interface Outcome {
     /** The clause held. */

@@ -2,8 +2,8 @@ package app.snapsync.rig
 
 import app.snapsync.mock.MockedSystem
 
-// What a typed service needs of the world it is served in (`docs/testing.md`, "Typed services"): a service over a system
-// this host runs REAL is refused, with that reason, in the advertisement and at the call.
+// What a typed service needs of the world it is served in (`docs/control-channel.md`, "Typed services"): a service over
+// a system this host runs REAL is refused, with that reason, in the advertisement and at the call.
 
 /** What a typed service needs before a host can honour it (`LeverDispatch.kt`). */
 internal sealed interface Need {

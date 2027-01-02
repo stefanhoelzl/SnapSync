@@ -6,7 +6,7 @@ import kotlinx.rpc.internal.utils.ExperimentalRpcApi
 import kotlin.reflect.KClass
 
 /**
- * **A mocked system's operator face as a typed service** (`docs/testing.md`, "Typed services"): an `@Rpc`
+ * **A mocked system's operator face as a typed service** (`docs/control-channel.md`, "Typed services"): an `@Rpc`
  * interface whose companion object extends this, naming the service once — its [name] and what a host must offer
  * before any of its methods is honoured ([needs]).
  *

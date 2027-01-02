@@ -9,7 +9,7 @@ plugins {
 
 // The dev/test CONTROL CHANNEL (`:test:rig`) — an HTTP server that runs INSIDE the app so an agent can force
 // OS-callback entry points and read live state over `usbmux forward` or `adb forward`. Its protocol is specified
-// (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)") and its JVM host is tested in the
+// (`docs/control-channel.md`, "The control channel (`:test:rig`, `:test:control`)") and its JVM host is tested in the
 // canonical check; beyond that it is honest because every surface is a projection of a contract specified elsewhere
 // (`host.state()` is a compiler-generated encoder over the real `UiState`, the `os` service delivers through the real
 // adapters, `host.logs()` passes a log file's tail through verbatim), so there is no second way-to-drive that can rot
@@ -24,9 +24,9 @@ plugins {
 // source from here at all — not a stub, not an inert branch. That is why no user-observable outcome changes: nothing
 // shipped can observe this module or the env var its hook reads.
 //
-// THREE HOSTS, ONE PROTOCOL (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"). `commonMain`
-// is the server, the routes, the state projection, the closed verb vocabulary and the dispatch every host shares.
-// `iosMain` + `src/hook/` are the iOS app host, `androidMain` + `src/android-hook/` the Android one (above).
+// THREE HOSTS, ONE PROTOCOL (`docs/control-channel.md`, "The control channel (`:test:rig`, `:test:control`)").
+// `commonMain` is the server, the routes, the state projection, the closed verb vocabulary and the dispatch every host
+// shares. `iosMain` + `src/hook/` are the iOS app host, `androidMain` + `src/android-hook/` the Android one (above).
 // `jvmMain` is the JVM host: the app the JVM root (`:app:jvm`) composes over the mocks — the same `composeApp` the
 // iOS root calls — handed to the same server through its own hook, with the operating system played through the
 // mocks' operator faces. The JVM target links into no shipped-format binary; only test equipment consumes it
@@ -72,8 +72,8 @@ kotlin {
             // hand it the ports and the composition (`docs/architecture.md`, "The module set: three groups").
             implementation(project(":test:contracts"))
             // The mocks the operator levers move (`LeverDispatch.kt`) — every system's on the JVM host, and on the app
-            // host the ones its launch-time adapters mocks (`docs/testing.md`, "Launch-time adapters"). Contained with
-            // this module: a production build links neither.
+            // host the ones its launch-time adapters mocks (`docs/control-channel.md`, "Launch-time adapters").
+            // Contained with this module: a production build links neither.
             implementation(project(":adapter:generic:mock"))
             // The adapters' boundary catch-all, for the rig's own platform calls.
             implementation(project(":adapter:generic:app"))

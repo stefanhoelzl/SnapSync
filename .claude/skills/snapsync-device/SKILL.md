@@ -162,7 +162,7 @@ installed apps on its own.
 ## Verifying real uploads
 
 By default on-device uploads go to the **deployed HTTPS backend** (the device-facing host baked into
-`Deployment.plist`). Confirm one landed by checking the backend's bunny **storage zone** (`docs/architecture.md`,
+`Deployment.plist`). Confirm one landed by checking the backend's bunny **storage zone** (`docs/storage.md`,
 "Manifest and storage layout"), **not** the app status screen — the screenshot's status counts are informational, not
 the authoritative landing check. Connections are HTTPS-only — default ATS, no `NSAllowsLocalNetworking` exception, on
 any host.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The screens' words (`docs/architecture.md`, "Localization"). This file is the BASE language; a translation is
+  The screens' words (`docs/ui.md`, "Localization"). This file is the BASE language; a translation is
   values-<lang>/strings.xml with the same names. The design system's own words live in :ui:components.
   Keys prefixed ios_ / android_ are text the OS shows outside the app's screens; the build generates the
   platforms' own files from them (`./gradlew nativeStrings`).

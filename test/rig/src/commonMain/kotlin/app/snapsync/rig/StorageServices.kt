@@ -31,10 +31,10 @@ import app.snapsync.ports.FileArea
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.TrustSlots
 
-// The store services the channel implements itself rather than a mock's operator (`docs/testing.md`, "Typed services"):
-// each names what it acts on in the app's own terms — a device log by its process, the staging directory, a Keychain
-// item by what it is, an older build's leftovers by what that build wrote — which only code that sees the app's
-// services can map to the stores' addresses.
+// The store services the channel implements itself rather than a mock's operator (`docs/control-channel.md`, "Typed
+// services"): each names what it acts on in the app's own terms — a device log by its process, the staging directory, a
+// Keychain item by what it is, an older build's leftovers by what that build wrote — which only code that sees the
+// app's services can map to the stores' addresses.
 
 /**
  * [FilesLevers] over the mocked disk: a device log grown, and what the device's files hold, counted as the app's own

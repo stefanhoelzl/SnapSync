@@ -86,7 +86,7 @@ import kotlin.concurrent.atomics.incrementAndFetch
 
 /*
  * The RELAUNCH run: what the operating system delivers to an app it launched in the background for a session's events,
- * recorded across the two processes it takes (`docs/testing.md`, "Record and replay"), and replayed on every build.
+ * recorded across the two processes it takes (`docs/contracts.md`, "Record and replay"), and replayed on every build.
  *
  * The background `URLSession` as TEXT — its calls, the events it delivers, the release of the relaunch's handler — and
  * the share sheet with no window to present from, which the same background launch is the one state of.

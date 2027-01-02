@@ -1,7 +1,7 @@
 package app.snapsync.buildlogic
 
 /**
- * The store listing's language files held to the app's languages (`docs/architecture.md`, "Localization"), since
+ * The store listing's language files held to the app's languages (`docs/ui.md`, "Localization"), since
  * the store pages speak exactly the languages the app does: each family (`metadata/listing/`,
  * `metadata/screenshots/`) holds one `<store-locale>.json` per language the app speaks — no more, no fewer — and
  * every translation carries exactly the base's keys, so a dropped or misspelt key fails the PR that made it rather

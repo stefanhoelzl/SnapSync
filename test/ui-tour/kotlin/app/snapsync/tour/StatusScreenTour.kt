@@ -241,7 +241,7 @@ private fun linkTo(eventId: String) = InviteLinkText.format(InviteLink(EventId.p
 private fun str(res: StringResource, vararg args: Any): String = runBlocking { getString(res, *args) }
 
 /**
- * The status screen's tour, shared by every platform's [Ui] adapter binding (`docs/testing.md`, "Port contracts"):
+ * The status screen's tour, shared by every platform's [Ui] adapter binding (`docs/contracts.md`, "Port contracts"):
  * the screen the adapter hands its host — pulled through the adapter's own entry, [content] — inside a Compose UI
  * test, every control tapped. What the screen shows is a real [StatusContainerHost]'s state, pushed through the
  * adapter's `show`; each intent the clause's handler receives is reduced by that container ([react]), so a tap that

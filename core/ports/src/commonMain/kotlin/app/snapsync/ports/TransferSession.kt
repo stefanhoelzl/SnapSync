@@ -33,7 +33,7 @@ interface TransferSession : Port, EventPort<TransferHandlers> {
 sealed interface TransferSource {
     /**
      * A file at the platform [path], sent from byte [from] on: a resumed upload sends the file's rest
-     * (`docs/architecture.md`, "Resumable uploads"), however the platform manages to send part of a file.
+     * (`docs/storage.md`, "Resumable uploads"), however the platform manages to send part of a file.
      */
     class File(val path: String, val from: Long = 0) : TransferSource
 

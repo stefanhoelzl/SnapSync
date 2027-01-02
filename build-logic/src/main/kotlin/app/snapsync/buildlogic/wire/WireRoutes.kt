@@ -10,7 +10,7 @@ import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.asTypeName
 
 /**
- * The app's half of the wire, written from a [WireDescription] (`docs/architecture.md`, "The backend boundary"):
+ * The app's half of the wire, written from a [WireDescription] (`docs/backend.md`, "The backend boundary"):
  *
  * - `Replies.kt` — the sealed [Reply] hierarchy: the groups (`Success`, `ClientError`, `ServerIssue`, `NoAnswer`),
  *   each shared outcome ONCE, implementing every route reply that answers with it, and one sealed `<Op>Reply` per

@@ -3,7 +3,7 @@ package app.snapsync.ports
 import kotlinx.datetime.LocalDateTime
 
 /**
- * How a date READS for this user (`docs/architecture.md`, "Localization"): month and weekday names, the order of
+ * How a date READS for this user (`docs/ui.md`, "Localization"): month and weekday names, the order of
  * day and month, a 12- or 24-hour clock — all the platform's, from its CLDR data, never spelled out here. The
  * platform's own answer is the `DateFormatting` port's.
  *

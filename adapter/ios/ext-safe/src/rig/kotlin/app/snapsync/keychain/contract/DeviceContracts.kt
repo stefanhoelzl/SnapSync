@@ -109,7 +109,7 @@ internal class DeviceOfflineIntegrityBinding(
 }
 
 /**
- * The contracts the rig can run on a device, by name — `contract.run(<name>)` (`docs/testing.md`,
+ * The contracts the rig can run on a device, by name — `contract.run(<name>)` (`docs/contracts.md`,
  * "How each host is run"): this module's adapters' — the
  * Keychain, App Attest and the network monitor.
  *

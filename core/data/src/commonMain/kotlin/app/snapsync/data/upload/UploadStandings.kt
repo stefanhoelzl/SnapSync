@@ -20,7 +20,7 @@ import app.snapsync.wire.api.Unreachable
 import app.snapsync.wire.api.UploadStateReply
 
 /**
- * **Where a failed upload stands** (`docs/architecture.md`, "Resumable uploads"): asked of the backend before the same
+ * **Where a failed upload stands** (`docs/storage.md`, "Resumable uploads"): asked of the backend before the same
  * file is sent again, so the retry goes on where the last attempt stopped rather than at byte 0 — on a slow link each
  * attempt dies after a minute, and restarting never finishes a large video (Bugsink SNAPSYNC-54).
  *

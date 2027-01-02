@@ -128,7 +128,7 @@ class SnapSyncRoot(internal val application: Application) {
         // The crash-reporting seat both platforms share. It starts only when the build carries a destination — a
         // distributed one — and is never touched otherwise.
         crashReporter = lazy { SentryCrashReporter() },
-        // ICU's CLDR data: how a date reads on the screen (`docs/architecture.md`, "Localization").
+        // ICU's CLDR data: how a date reads on the screen (`docs/ui.md`, "Localization").
         dateFormatting = lazy { AndroidDateFormatting() },
     )
 

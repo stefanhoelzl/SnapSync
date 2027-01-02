@@ -41,7 +41,7 @@ class AndroidTargetPlugin : Plugin<Project> {
                 compileSdk = version("android-compileSdk").toInt()
                 minSdk = version("android-minSdk").toInt()
                 compilerOptions.jvmTarget.set(JvmTarget.fromTarget(version("android-jvmTarget")))
-                // A module with strings (`docs/architecture.md`, "Localization") must package them: the KMP
+                // A module with strings (`docs/ui.md`, "Localization") must package them: the KMP
                 // Android library ships no resources unless asked, and the app then renders every string blank.
                 val strings = listOf("src/commonMain/composeResources", "src/androidMain/res")
                 if (strings.any { project.file(it).isDirectory }) androidResources.enable = true

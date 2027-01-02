@@ -14,11 +14,15 @@ and where it goes depends on what it is:
 |---|---|---|
 | a task you start (a device, a Mac, a release) | a skill under `.claude/skills/`, pointed at from the root's *Runbooks* block | when its description matches, or when the pointer is followed |
 | facts tied to one directory | a nested `AGENTS.md` in that directory (`app/ios/`, `adapter/ios/`, `iosApp/`) | when a file there is read |
-| explanation: why, history, mechanics | `docs/` | when a pointer is followed |
+| explanation: why, history, mechanics | `docs/`, one file per task | when a pointer is followed |
 
 The root carries no per-module inventory. The module graph is `architecture/modules.md` (generated), its groups and
 laws are `docs/architecture.md`, "The core and its layers" and "The laws", and grep finds where a class lives. Do not
 grow an inventory: it drifts, nothing gates it, and every session pays for it (one reached 65 KB, 58% of the file).
+
+**A doc is cut by task, and stays readable whole.** An agent reads the file for its work, not all of `docs/`. One that
+grows well past about 8 000 words is split by task. No check measures it: a size gate would push people to drop a
+reason to pass. A pointer into `docs/` is the file and the quoted heading; `DocPointersTest` holds both to exist.
 
 `RunbookSkillsTest` (`:test:architecture`) holds the *Runbooks* block's pointers to skills that exist.
 

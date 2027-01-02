@@ -20,7 +20,7 @@ kotlin {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage").
+// Coverage (`docs/build.md`, "Coverage").
 coverage {
     unit(alsoCoveredBy = listOf(":test:data"))
     integration() // at the goal

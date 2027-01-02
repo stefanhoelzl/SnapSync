@@ -33,10 +33,10 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 /*
- * What the two APP hosts — iOS and Android — share of a launch over the launch-time adapters (`docs/testing.md`,
- * "Launch-time adapters"), and the JVM host does not: the world a launch's mocked systems make, the saving of their
- * state, the exit that hands the next start a new choice, and the adapter choice verbs. Where the platforms differ,
- * each says so through [AdapterVerbs].
+ * What the two APP hosts — iOS and Android — share of a launch over the launch-time adapters
+ * (`docs/control-channel.md`, "Launch-time adapters"), and the JVM host does not: the world a launch's mocked systems
+ * make, the saving of their state, the exit that hands the next start a new choice, and the adapter choice verbs. Where
+ * the platforms differ, each says so through [AdapterVerbs].
  */
 
 private val log = Log("rig")
@@ -150,7 +150,7 @@ internal class AdapterVerbs(
 )
 
 /**
- * The adapter choice verbs (`docs/testing.md`, "Launch-time adapters"), as the typed `adapters` service:
+ * The adapter choice verbs (`docs/control-channel.md`, "Launch-time adapters"), as the typed `adapters` service:
  *
  * - `current` — the choice this launch runs, the file behind it and the folder it lives in, and the host's own facts
  *   ([AdapterVerbs.current]).

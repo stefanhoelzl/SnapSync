@@ -42,7 +42,7 @@ class RigClient(
 
     private val base = baseUrl.trimEnd('/')
 
-    /** The typed services' kRPC connection (`docs/testing.md`, "Typed services") — opened by the first call. */
+    /** The typed services' kRPC connection (`docs/control-channel.md`, "Typed services") — opened by the first call. */
     private val connection = lazy { RpcConnection(base) }
 
     /**

@@ -89,7 +89,7 @@ class LiveEdgeContractsTest {
     }
 
     /**
-     * The gateway against a wire fixture (`docs/testing.md`, "Hosts"): a loopback server that answers every route one
+     * The gateway against a wire fixture (`docs/contracts.md`, "Hosts"): a loopback server that answers every route one
      * way — success in bytes no backend version this build speaks would send, a failing store, a migration window, or
      * the refusals only an event that ended for good still gives.
      * It stands in for a backend in that condition, and counts as live for those states alone, because each clause

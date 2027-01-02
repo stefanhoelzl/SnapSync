@@ -35,12 +35,13 @@ import kotlin.system.exitProcess
 import kotlin.time.Clock
 
 /**
- * **The Android rig build's launch** (`docs/testing.md`, "Launch-time adapters"): the app composed over the adapter choice
- * read once at the process's start from the adapters file, as the iOS app host reads one — with two differences. **No
- * file is not "all real"**: it is [ANDROID_DEFAULT], every system mocked but the screen and its foreground life. And
- * **a choice may leave real only the systems Android has an adapter for** ([ANDROID_REAL_ADAPTERS]) — naming another
- * `real`, or omitting it (which the file's grammar reads as real), refuses the launch: it would compose over an
- * adapter nobody wrote. A refused launch composes nothing; the process stops at start naming why.
+ * **The Android rig build's launch** (`docs/control-channel.md`, "Launch-time adapters"): the app composed over the
+ * adapter choice read once at the process's start from the adapters file, as the iOS app host reads one — with two
+ * differences. **No file is not "all real"**: it is [ANDROID_DEFAULT], every system mocked but the screen and its
+ * foreground life. And **a choice may leave real only the systems Android has an adapter for**
+ * ([ANDROID_REAL_ADAPTERS]) — naming another `real`, or omitting it (which the file's grammar reads as real), refuses
+ * the launch: it would compose over an adapter nobody wrote. A refused launch composes nothing; the process stops at
+ * start naming why.
  *
  * A launch read from an adapters file keeps its mocked systems' state, as the iOS host does — saved beside the file and
  * restored at the next start — because a real system then outlives the process and the mocks must too: a real config

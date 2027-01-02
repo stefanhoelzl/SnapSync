@@ -4,9 +4,9 @@ plugins {
     id("snapsync.live-edge")
 }
 
-// `:test:control` — what a test says over the control channel's typed client (`:test:client`; `docs/testing.md`,
-// "The control channel (`:test:rig`, `:test:control`)"): a person's forms (`Person`), the behaviour DSL, `@Verifies` —
-// and the home of the JVM host's tests.
+// `:test:control` — what a test says over the control channel's typed client (`:test:client`;
+// `docs/control-channel.md`, "The control channel (`:test:rig`, `:test:control`)"): a person's forms (`Person`), the
+// behaviour DSL, `@Verifies` — and the home of the JVM host's tests.
 //
 // Support group (`docs/architecture.md`, "The module set: three groups"): it links into no
 // shipped-format binary. JVM-only because every caller of the protocol is: a test drives the simulator app over

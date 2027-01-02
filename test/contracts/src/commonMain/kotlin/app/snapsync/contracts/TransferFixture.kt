@@ -10,7 +10,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * How one fixture route answers a transfer — chosen by the clause, not by the system under contract
- * (`docs/testing.md`, "Coverage: every clause runs against something real": a server a
+ * (`docs/contracts.md`, "Coverage: every clause runs against something real": a server a
  * transport's clauses exchange bytes with is a clause input).
  */
 sealed interface FixtureAnswer {

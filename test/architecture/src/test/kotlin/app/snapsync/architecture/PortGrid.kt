@@ -29,7 +29,7 @@ import kotlin.reflect.jvm.javaMethod
 import kotlin.test.assertTrue
 
 /**
- * **The port grid's derivation** (`docs/testing.md`, "The port grid"): every cell an adapter can answer, read by
+ * **The port grid's derivation** (`docs/contracts.md`, "The port grid"): every cell an adapter can answer, read by
  * reflection over the compiled `:core:ports` — and every outcome the backend can answer, read off the generated
  * replies of `:core:wire` ([wireCells]). [PortGridTest] reports it; [ClauseCoversTest] holds every clause's declared
  * cells to it. One derivation, so the two can never disagree about what a cell's text is.
@@ -76,7 +76,7 @@ internal object PortGrid {
     private val throwing = mutableListOf<String>()
 
     /**
-     * The backend's cells (`docs/architecture.md`, "The backend boundary"): one per outcome of every operation's
+     * The backend's cells (`docs/backend.md`, "The backend boundary"): one per outcome of every operation's
      * generated reply — `Backend.<operationId> → <Outcome>` for the operation's own, and ONE `Backend.* → <Outcome>`
      * for an outcome several operations answer with a single type. The backend is no port: the app reaches it over
      * the `HttpTransport` port through the gateway, so its owner is named, not a port class.

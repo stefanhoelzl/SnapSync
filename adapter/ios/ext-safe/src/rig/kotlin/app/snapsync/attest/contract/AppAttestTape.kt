@@ -20,17 +20,17 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /*
- * App Attest's operating-system boundary as TEXT (`docs/testing.md`, "Record and replay").
+ * App Attest's operating-system boundary as TEXT (`docs/contracts.md`, "Record and replay").
  *
  * Compiled into this module's `iosMain` only under `-Psnapsync.rig=true` (where the device records), and into
  * `iosTest` otherwise (where CI replays) — one file, so the recorder and the replayer cannot spell a call
  * differently.
  *
- * WHAT IS MASKED, AND WHY (`docs/testing.md`, "Record and replay"). Recordings are committed to a public repository, so
- * App Attest's credential material never enters one: an attestation carries Apple's certificate chain and a receipt for
- * this device's key, and an assertion is a signature by it. Both are recorded as [MASKED]. A `keyId` the service minted
- * is masked too, in the answer AND in every later request that carries it — so on replay the adapter is handed the
- * placeholder, passes it back, and the request still matches. A `keyId` the clause invented (an unknown key) is
+ * WHAT IS MASKED, AND WHY (`docs/contracts.md`, "Record and replay"). Recordings are committed to a public repository,
+ * so App Attest's credential material never enters one: an attestation carries Apple's certificate chain and a receipt
+ * for this device's key, and an assertion is a signature by it. Both are recorded as [MASKED]. A `keyId` the service
+ * minted is masked too, in the answer AND in every later request that carries it — so on replay the adapter is handed
+ * the placeholder, passes it back, and the request still matches. A `keyId` the clause invented (an unknown key) is
  * deterministic and kept.
  *
  * What stays in the clear is what the adapter decides: the `clientDataHash` it hands the service — the SHA-256

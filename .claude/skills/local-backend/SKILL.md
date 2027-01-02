@@ -11,7 +11,7 @@ description: >-
 
 # local-backend — testing a backend change on a real device
 
-This is an **index**, not a duplicate. The rig itself is documented in **`docs/testing.md`, "The local rig"** — read
+This is an **index**, not a duplicate. The rig itself is documented in **`docs/backend.md`, "The local rig"** — read
 that for `dev:local` / `dev:tunnel`, the `.localstore` layout and the reset. What lives here is the part **no single
 document owns**: the three-hop chain from "I changed the backend" to "the device really uploaded to it", and the one
 step whose omission fails **silently**.
@@ -31,7 +31,7 @@ about to exit, and it runs beside your `dev:local` without colliding. It exits w
    `deno task dev:tunnel` (adds a cloudflared quick tunnel so a real device can reach it). Both print
    the origin and the store path, and write the origin to `api/.localdev/host`. It is a long-lived server rather than
    the work itself, so wrap it in **`ch bg`** (AGENTS.md, *Agent harness limits*) to keep the workspace able to go
-   idle: `ch bg deno task dev:tunnel`. Detail: `docs/testing.md`, "The local rig".
+   idle: `ch bg deno task dev:tunnel`. Detail: `docs/backend.md`, "The local rig".
 2. **Rebuild the IPA against it** — the upload host is **compile-time** (PhotoKit forces it), so this
    needs a rebuild. 🚫 **Not via `BACKGROUND_UPLOAD_URL_BASE=` on the xcodebuild line**: that value lives in a
    generated bundle resource no build setting can reach, so the override is accepted, ignored, and the build silently

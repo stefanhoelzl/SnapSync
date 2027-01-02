@@ -47,7 +47,7 @@ class UnitCoverage(val alsoCoveredBy: List<String>) : Measurement()
 class IntegrationCoverage(val instructions: Int?, val branches: Int?, val targeted: Boolean) : Measurement()
 
 /**
- * A module's `coverage { }` (`docs/architecture.md`, "Coverage"), in its own build file: it settles each measurement —
+ * A module's `coverage { }` (`docs/build.md`, "Coverage"), in its own build file: it settles each measurement —
  * a target, or a [Measurement.skipped] with its reason:
  *
  * ```
@@ -86,7 +86,7 @@ open class ModuleCoverage @Inject constructor(val path: String) : Measurement() 
     }
 
     /**
-     * The zero gate (`docs/architecture.md`, "Coverage"): no instruction and no branch missed, outside compiler glue.
+     * The zero gate (`docs/build.md`, "Coverage"): no instruction and no branch missed, outside compiler glue.
      * The module's own tests count, and so do [alsoCoveredBy]'s — modules whose tests a placement rule put elsewhere.
      * No number: zero is the only state, so a miss is fixed by a test.
      */

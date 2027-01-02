@@ -33,7 +33,7 @@ import platform.Network.nw_path_unsatisfied_reason_wifi_denied
 /*
  * `nw_path_monitor`'s operating-system boundary as TEXT, and the bindings of `NetworkMonitorContract` on the entitled
  * device, recorded — the simulator app's live one is `:adapter:ios:app-only`'s, beside every simulator binding
- * (`docs/testing.md`, "Record and replay").
+ * (`docs/contracts.md`, "Record and replay").
  *
  * Compiled into this module's `iosMain` only under `-Psnapsync.rig=true` (where the device records), and into `iosTest`
  * otherwise (where CI replays) — one file, so the recorder and the replayer cannot spell a call differently.

@@ -8,7 +8,7 @@ plugins {
 // event port's handlers are typed as, the `Trigger` naming what started a piece of work, and the structured `Log`
 // that reads it. It depends on no module: `ports` depends on it, so an adapter labels its lines the same way.
 
-// Coverage (`docs/architecture.md`, "Coverage").
+// Coverage (`docs/build.md`, "Coverage").
 coverage {
     unit()
     integration()
