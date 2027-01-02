@@ -51,18 +51,20 @@ ran on a PR; dropping one is a deliberate, confirmed act inside `/ship` (`docs/d
 ## OpenSpec tooling
 
 - **The CLI is not installed.** There is no global binary and no `package.json`. Invoke it through npx, pinned to
-  the version CI uses: `npx --yes @fission-ai/openspec@1.13.2 <cmd>` (e.g. `… validate --specs --strict`, as
+  the version CI uses: `npx --yes @fission-ai/openspec@2.5.0 <cmd>` (e.g. `… validate --specs --strict`, as
   `.github/workflows/ci.yml` runs it). The generated skills say bare `openspec …`; translate each call.
-- **`.claude/opsx` and the `openspec-*` skills are generated.** They assume the machine-global profile in
-  `~/.config/openspec/config.json` is `core` (workflows propose · update · explore · apply · sync · archive) with
-  `delivery: both`. Regenerate with `npx --yes @fission-ai/openspec@1.13.2 config profile core`, then `… update`,
-  and commit the output verbatim. On a default profile `update` emits only four workflows and **deletes** the `sync`
-  skill and command.
-- **Regenerating is a no-op today, and must stay one**: `.claude/` is byte-identical to generated output, so
-  `update --force` changes nothing. A gate hand-patched into a `SKILL.md` reaches that skill and not its `/opsx`
-  command, and `update --force` silently deletes it, with a green run. Anything an archive must *enforce* belongs in
-  `openspec/config.yaml`'s `context:` block, which is hand-authored, injected into every OpenSpec agent, and the one
-  surface `update` does not rewrite.
+- **The `openspec` and `openspec-*` skills are generated**, into `.agents/skills/`, with a relative link to each in
+  `.claude/skills/` for Claude Code. This repo's own skills stay real directories in `.claude/skills/`. There are no
+  slash commands beside them: `/openspec-propose` is the skill itself. Regenerate with
+  `npx --yes @fission-ai/openspec@2.5.0 update` (`--dry-run` previews it) and commit the output verbatim.
+  `skillsScope: project` in `openspec/config.yaml` keeps the skills in the repo; without it an interactive `update`
+  offers to move them to the home directory, where no other machine gets them. The output assumes the machine-global
+  profile (`~/.config/openspec/config.json`) is `core`, which is the default; a custom profile generates another set,
+  and `… config profile core` restores it.
+- **Regenerating is a no-op today, and must stay one**: the generated skills are byte-identical to the CLI's output, so
+  `update --force` changes nothing. `update --force` silently deletes a gate hand-patched into a `SKILL.md`, with a
+  green run. Anything an archive must *enforce* belongs in `openspec/config.yaml`'s `context:` block, which is
+  hand-authored, injected into every OpenSpec agent, and the one surface `update` does not rewrite.
 - **`openspec validate --specs --strict` checks structure, not truth.** It asks whether a spec has a Purpose,
   Requirements, and SHALL/WHEN/THEN with a scenario; it has never opened a `.kt` file. It passes on a tree whose specs
   the code contradicts (measured with 28 audited drifts, four of them specs contradicting themselves within one file).

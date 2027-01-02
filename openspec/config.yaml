@@ -1,4 +1,6 @@
 schema: spec-driven
+# The generated skills are committed here, never installed per machine (docs/agents.md §3).
+skillsScope: project
 
 context: |
   SnapSync: an iOS and Android app for sharing photos from an event (Kotlin
@@ -15,8 +17,9 @@ context: |
   live in AGENTS.md. Read them rather than restating them here.
 
   ARCHIVING — two gates, both BEFORE reporting success. They live here rather
-  than in .claude/ because `openspec update` regenerates that directory and
-  deletes anything written there (measured). Decision record:
+  than in the generated skills (.agents/skills/openspec*) because
+  `openspec update` regenerates those and deletes anything written there
+  (measured). Decision record:
   changes/archive/2026-09-25-spec-diet.
 
   1. Placeholder Purpose. No spec's `## Purpose` may contain the CLI's minted

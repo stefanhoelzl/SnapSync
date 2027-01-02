@@ -201,13 +201,13 @@ History behind these: `docs/agents.md`, "Harness limits, with their history".
   remove a user-observable outcome** go through it (propose → apply → sync/archive), but *entering* the flow is the
   user's call, and so is **every phase boundary** inside it. On a behaviour-touching request: name the affected
   capability, say it needs a change, and **stop** — no code, no `openspec/` file — until the user picks the route
-  (OpenSpec proposal or direct change). Then run **only the phase asked for**. Never invoke an `opsx` skill or the
-  `openspec` CLI unbidden. **Reading is the opposite, and is mandatory**: read the capability's spec and its decision
-  record before changing anything.
+  (OpenSpec proposal or direct change). Then run **only the phase asked for**. Never invoke an `openspec` or
+  `openspec-*` skill or the `openspec` CLI unbidden. **Reading is the opposite, and is mandatory**: read the
+  capability's spec and its decision record before changing anything.
 - Work no user could observe — build/CI, dependency bumps, refactors, a new mechanism, a platform workaround,
   docs — touches no spec and skips OpenSpec (the swap test in `openspec/config.yaml`). Classify honestly and **ask
   when unsure**.
-- **The `openspec` CLI is not installed**: run `npx --yes @fission-ai/openspec@1.13.2 <cmd>`, never a bare
-  `openspec …`. **Never hand-edit `.claude/opsx` or the `openspec-*` skills** — they are generated, and
-  `openspec update` silently deletes edits. A rule an archive must enforce goes in `openspec/config.yaml`'s
-  `context:` (`docs/agents.md`, "OpenSpec tooling").
+- **The `openspec` CLI is not installed**: run `npx --yes @fission-ai/openspec@2.5.0 <cmd>`, never a bare
+  `openspec …`. **Never hand-edit the `openspec` and `openspec-*` skills** (`.agents/skills/`, linked from
+  `.claude/skills/`) — they are generated, and `openspec update` overwrites edits. A rule an archive must
+  enforce goes in `openspec/config.yaml`'s `context:` (`docs/agents.md`, "OpenSpec tooling").

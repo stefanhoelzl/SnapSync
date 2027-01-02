@@ -165,13 +165,13 @@ jobs:
       # requirement and a scenario. Pinned, so an upstream rule change cannot turn CI red without a deliberate bump.
       # Structure, not truth: green means well-formed.
       - name: Validate the specs
-        run: npx --yes @fission-ai/openspec@1.13.2 validate --specs --strict
+        run: npx --yes @fission-ai/openspec@2.5.0 validate --specs --strict
       # Nothing merges with an un-archived change. `list` prints them and exits 0, so the assertion is explicit. Not on
       # a dispatch: delivering a branch to testers while its change is still open is legitimate.
       - name: No un-archived OpenSpec changes
         if: github.event_name != 'workflow_dispatch'
         run: |
-          npx --yes @fission-ai/openspec@1.13.2 list --json | jq -e '
+          npx --yes @fission-ai/openspec@2.5.0 list --json | jq -e '
             if (.changes | length) == 0 then true
             else error("un-archived OpenSpec changes: " + ([.changes[].name] | join(", "))) end' > /dev/null
       # The deployment resolver's own suite (`docs/deployment.md`, "What a deployment is"), and the only place it runs.
