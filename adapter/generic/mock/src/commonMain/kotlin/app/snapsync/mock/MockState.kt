@@ -181,8 +181,17 @@ private val CODECS: Map<MockedSystem, Codec> = mapOf(
         { device, values -> values[EVER_ACTIVE]?.let { device.lifecycle.everActive = it.toBoolean() } },
     ),
     MockedSystem.PUSH to scalars(
-        { mapOf(REGISTRATIONS to it.pushService.registrations.toString()) },
-        { device, values -> values[REGISTRATIONS]?.let { device.pushService.registrations = it.toInt() } },
+        { device ->
+            val push = device.pushService
+            listOfNotNull(
+                REGISTRATIONS to push.registrations.toString(),
+                push.issued?.let { ISSUED to it },
+            ).toMap()
+        },
+        { device, values ->
+            values[REGISTRATIONS]?.let { device.pushService.registrations = it.toInt() }
+            device.pushService.issued = values[ISSUED]
+        },
     ),
     MockedSystem.SYSTEM_UI to codec(
         SystemUiDto.serializer(),
@@ -203,6 +212,7 @@ private const val CARRIED = "carried"
 private const val REGISTERED = "registered"
 private const val EVER_ACTIVE = "everActive"
 private const val REGISTRATIONS = "registrations"
+private const val ISSUED = "issued"
 
 @Serializable
 private class StringsDto(val values: Map<String, String>)

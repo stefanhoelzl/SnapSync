@@ -236,6 +236,14 @@ class MockStateTest {
     }
 
     @Test
+    fun a_phone_keeps_the_push_token_it_was_issued() {
+        val device = MockDevice()
+        device.pushService.issued = "token-1"
+        assertEquals("token-1", copyOf(device).pushService.issued)
+        assertNull(copyOf(MockDevice()).pushService.issued, "and one that was issued none has none")
+    }
+
+    @Test
     fun systems_a_process_holds_keep_nothing() {
         val device = MockDevice()
         listOf(MockedSystem.DATABASES, MockedSystem.BACKGROUND_TIME, MockedSystem.LINKS, MockedSystem.SCREEN).forEach {
