@@ -202,25 +202,25 @@ private class AndroidEntryDriver(
 
     override fun background() = lifecycle.deliverBackground()
 
-    override fun pushToken(hex: String) = mocked("push")
+    override fun pushToken(hex: String) = undeliverable("push")
 
-    override fun pushTokenFailure(description: String) = mocked("push")
+    override fun pushTokenFailure(description: String) = undeliverable("push")
 
-    override fun silentPush(eventId: String?, announced: Long?, done: () -> Unit) = mocked("push")
+    override fun silentPush(eventId: String?, announced: Long?, done: () -> Unit) = undeliverable("push")
 
-    override fun pushCarrying(payload: Map<Any?, Any?>, done: () -> Unit) = mocked("push")
+    override fun pushCarrying(payload: Map<Any?, Any?>, done: () -> Unit) = undeliverable("push")
 
     // An App Link as the platform hands it to a running activity: a VIEW intent carrying the URL, fragment and all.
     override fun continueLink(url: String) =
         links.deliverIntent("onNewIntent", Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
-    override fun backgroundTask(identifier: String, done: () -> Unit) = mocked("wake")
+    override fun backgroundTask(identifier: String, done: () -> Unit) = undeliverable("wake")
 
-    override fun backgroundTransfers(identifier: String, done: () -> Unit) = mocked("the transfer sessions")
+    override fun backgroundTransfers(identifier: String, done: () -> Unit) = undeliverable("the transfer sessions")
 
-    private fun mocked(system: String): Nothing =
+    private fun undeliverable(system: String): Nothing =
         error(
-            "$system is mocked on the Android rig build, so its delivery is the mock's — this driver was routed wrongly",
+            "$system is real on this launch, so only Android delivers it: mock $system in the adapters file to play it",
         )
 }
 
