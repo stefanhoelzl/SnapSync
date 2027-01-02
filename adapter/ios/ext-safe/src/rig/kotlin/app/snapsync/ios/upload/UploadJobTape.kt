@@ -47,7 +47,7 @@ private fun resourceKind(resource: Any?): String = when (resource) {
 
 private fun UploadJobFacts.render(): String =
     "url=${destinationUrl.orNone()} ct=${contentTypeHeader.orNone()} state=${state.name} " +
-        "res=${resourceKind(resource)} type=${resourceType.orNone()}"
+        "res=${resourceKind(resource)}"
 
 private fun factsCall(set: JobSet) = "fetch(${set.name})"
 private fun ackCall(job: UploadJobFacts) = "acknowledge(url=${job.destinationUrl.orNone()})"
@@ -93,7 +93,6 @@ private fun parseFacts(rendered: String): List<UploadJobFacts> =
                 NONE -> null
                 else -> ReplayOther
             },
-            resourceType = f.getValue("type").noneAsNull(),
         )
     }.toList()
 

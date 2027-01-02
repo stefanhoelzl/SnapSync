@@ -42,7 +42,6 @@ private class Presenting(private val states: List<UploadJobState>) : UploadJobAp
             contentTypeHeader = null,
             state = state,
             resource = null,
-            resourceType = null,
         )
     }
 
