@@ -7,7 +7,6 @@ import app.snapsync.ports.PlatformDeviceId
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.TrustSlots
 import app.snapsync.testids.testDeviceId
 import kotlin.test.Test
@@ -19,8 +18,7 @@ private const val LOCKED = "OSStatus -25308" // errSecInteractionNotAllowed, as 
 
 private val SHARED = TrustSlots.DEVICE_ID
 
-private fun found(value: String, protection: StoredProtection = StoredProtection.BACKGROUND_READABLE) =
-    SecureStoreRead.Found(value, protection)
+private fun found(value: String) = SecureStoreRead.Found(value)
 
 /**
  * The device identity, on the two axes that have actually failed in the field (capability `photo-sharing`):
@@ -127,13 +125,10 @@ class DeviceIdentityTest {
         assertTrue(store.untouched())
     }
 
-    /**
-     * An item filed under another protection is read as it is — reported in the log line, never rewritten: the
-     * id is written once, at mint, and a re-mint would orphan the partition and the ledger.
-     */
+    /** The id is written once, at mint: a re-mint would orphan the partition and the ledger. */
     @Test
-    fun `an item under another protection is read verbatim and never rewritten`() {
-        store.answers[SHARED] = found(testDeviceId("provisioned-in-june").value, StoredProtection.RESTRICTED)
+    fun `a stored id is read verbatim and never rewritten`() {
+        store.answers[SHARED] = found(testDeviceId("provisioned-in-june").value)
         val identity = minting()
 
         assertEquals(
@@ -292,7 +287,7 @@ class DeviceIdentityTest {
 
     @Test
     fun `current answers the stored id without writing`() {
-        store.answers[SHARED] = found(testDeviceId("device-42").value, StoredProtection.RESTRICTED)
+        store.answers[SHARED] = found(testDeviceId("device-42").value)
 
         assertEquals(
             DeviceIdRead.Ok(testDeviceId("device-42"), DeviceIdRead.Via.READ),
@@ -303,7 +298,7 @@ class DeviceIdentityTest {
 
     @Test
     fun `the extension's current is the stored id, and its own resolution once it has one`() {
-        store.answers[SHARED] = found(testDeviceId("device-42").value, StoredProtection.RESTRICTED)
+        store.answers[SHARED] = found(testDeviceId("device-42").value)
         val identity = readOnly()
         assertEquals(DeviceIdRead.Ok(testDeviceId("device-42"), DeviceIdRead.Via.READ), identity.current())
         assertEquals(identity.id(), identity.current())

@@ -7,7 +7,6 @@ import app.snapsync.inbound.Log
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.WriteOutcome
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -71,8 +70,8 @@ val ACCESSIBLE_AFTER_FIRST_UNLOCK: String =
  * that "every Keychain item is background-readable" is provable rather than merely intended).
  *
  * **This class owns both platform encodings the port refuses to carry.** An `OSStatus` becomes an
- * opaque diagnostic string, and `kSecAttrAccessible`'s value becomes a [StoredProtection] — resolved
- * against [ACCESSIBLE_AFTER_FIRST_UNLOCK], which is the single place the required class is named.
+ * opaque diagnostic string, and `kSecAttrAccessible`'s value stays here: every write sets
+ * [ACCESSIBLE_AFTER_FIRST_UNLOCK], and a read logs an item filed under anything else.
  * Decision record: `changes/…/reshape-keychain-port` (D3, D4).
  *
  * [accessGroup] names the Keychain access group **explicitly**, and every operation this class
@@ -158,39 +157,27 @@ internal class KeychainItem(
         val accessibility = attributes?.get(KEY_ACCESSIBLE) as? String
 
         // A matched item whose data will not decode is not an absence either — refuse to mint over it.
-        value?.let { SecureStoreRead.Found(it, protectionOf(accessibility)) }
+        value?.let { SecureStoreRead.Found(it).also { reportProtection(accessibility) } }
             ?: SecureStoreRead.Unavailable("matched item did not decode")
     }
 
     /**
-     * `kSecAttrAccessible`'s raw value → the port's platform-free [StoredProtection]. The comparison
-     * is against [ACCESSIBLE_AFTER_FIRST_UNLOCK] itself, so the class this adapter *requires* and the
-     * class it *recognises* cannot drift apart.
-     *
-     * The observed class is **logged** when it is not the required one. [StoredProtection.RESTRICTED]
-     * deliberately does not say which class an item was filed under (the port would be carrying an
-     * `kSecAttrAccessible` value inward only to be printed), so the detail is recorded here, where it
-     * was read — and never for a healthy one.
+     * Logs the class an item is filed under when it is not [ACCESSIBLE_AFTER_FIRST_UNLOCK], the one every write sets.
+     * Logged, never repaired: every build since v0.1 writes that class.
      */
-    private fun protectionOf(accessibility: String?): StoredProtection = when (accessibility) {
-        ACCESSIBLE_AFTER_FIRST_UNLOCK -> StoredProtection.BACKGROUND_READABLE
-        null -> {
-            log.unlabelled.i(
-                "<service>/<account> reports no accessibility class",
-                "service" of service,
-                "account" of account,
-            )
-            StoredProtection.UNREPORTED
-        }
-        else -> {
-            log.unlabelled.i(
-                "<service>/<account> is stored `<accessibility>`, not the required class",
-                "service" of service,
-                "account" of account,
-                "accessibility" of accessibility,
-            )
-            StoredProtection.RESTRICTED
-        }
+    private fun reportProtection(accessibility: String?) = when (accessibility) {
+        ACCESSIBLE_AFTER_FIRST_UNLOCK -> Unit
+        null -> log.unlabelled.i(
+            "<service>/<account> reports no accessibility class",
+            "service" of service,
+            "account" of account,
+        )
+        else -> log.unlabelled.i(
+            "<service>/<account> is stored `<accessibility>`, not the required class",
+            "service" of service,
+            "account" of account,
+            "accessibility" of accessibility,
+        )
     }
 
     /**

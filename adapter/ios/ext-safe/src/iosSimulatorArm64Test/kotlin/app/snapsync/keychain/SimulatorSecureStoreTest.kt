@@ -3,7 +3,6 @@ package app.snapsync.keychain
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.WriteOutcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,7 +21,7 @@ class SimulatorSecureStoreTest {
 
         override fun read(slot: SecureSlot): SecureStoreRead {
             touched += slot
-            return items[slot]?.let { SecureStoreRead.Found(it, StoredProtection.BACKGROUND_READABLE) }
+            return items[slot]?.let { SecureStoreRead.Found(it) }
                 ?: SecureStoreRead.Absent
         }
 
@@ -48,7 +47,7 @@ class SimulatorSecureStoreTest {
         assertEquals(WriteOutcome.Ok, store.write(DEVICE_ID, "an-id"))
 
         assertEquals(
-            SecureStoreRead.Found("an-id", StoredProtection.BACKGROUND_READABLE),
+            SecureStoreRead.Found("an-id"),
             store.read(DEVICE_ID),
         )
         assertEquals(WriteOutcome.Ok, store.delete(DEVICE_ID))
@@ -61,7 +60,7 @@ class SimulatorSecureStoreTest {
         store.write(ATTEST_TOKEN, "bearer-abc")
 
         assertEquals(
-            SecureStoreRead.Found("bearer-abc", StoredProtection.BACKGROUND_READABLE),
+            SecureStoreRead.Found("bearer-abc"),
             store.read(ATTEST_TOKEN),
         )
         store.read(ATTEST_KEY_ID)

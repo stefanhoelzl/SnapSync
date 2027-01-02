@@ -3,7 +3,6 @@ package app.snapsync.data
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.WriteOutcome
 
 /**
@@ -44,7 +43,7 @@ internal class RecordingSecureStore(
     override fun write(slot: SecureSlot, value: String): WriteOutcome {
         writes += slot to value
         if (refuseWrites) return writeRefusal
-        answers[slot] = SecureStoreRead.Found(value, StoredProtection.BACKGROUND_READABLE)
+        answers[slot] = SecureStoreRead.Found(value)
         return WriteOutcome.Ok
     }
 

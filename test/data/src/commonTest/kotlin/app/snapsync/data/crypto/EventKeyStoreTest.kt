@@ -22,7 +22,6 @@ import app.snapsync.ports.Crypto
 import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.NewEvents
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.testids.testEventId
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -70,7 +69,7 @@ class EventKeyStoreTest {
     private val secure = RecordingSecureStore()
     private val keys = EventKeyStore(secure, ids)
 
-    private fun found(text: String) = SecureStoreRead.Found(text, StoredProtection.BACKGROUND_READABLE)
+    private fun found(text: String) = SecureStoreRead.Found(text)
 
     @Test
     fun `a kept key reads back with its id, and nothing kept reads as none`() {

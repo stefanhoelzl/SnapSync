@@ -23,7 +23,6 @@ import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.fakeCrypto
 import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.testids.testEventId
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -102,7 +101,7 @@ class EventKeyQueryTest {
         device.membership.enter(enrolled())
         device.membership.reload()
         secure.answers[EncryptionSlots.EVENT_KEY] =
-            SecureStoreRead.Found(EventKeyText.encode(key.key), StoredProtection.BACKGROUND_READABLE)
+            SecureStoreRead.Found(EventKeyText.encode(key.key))
         val query = EventKeyQuery(device.membership, keys)
         assertEquals(KeyPresence.NotNeeded, query.presence.value)
         assertEquals(

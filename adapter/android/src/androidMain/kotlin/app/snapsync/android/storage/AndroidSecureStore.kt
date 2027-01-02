@@ -8,7 +8,6 @@ import app.snapsync.platform.PlatformCalls
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.WriteOutcome
 import java.io.File
 import java.io.IOException
@@ -30,8 +29,7 @@ import java.nio.file.Files as Nio
  * The Android [SecureStore]: each slot is one app-private file under [directory], holding its value encrypted with
  * AES-GCM under ONE Android Keystore key ([alias]) — the key never leaves the Keystore, so a copied file is unreadable
  * anywhere else. The key requires no user authentication, so background work reads it whenever the app runs at all
- * (the app is not direct-boot aware: nothing of it runs before the first unlock), which is every item's
- * [StoredProtection.BACKGROUND_READABLE].
+ * (the app is not direct-boot aware: nothing of it runs before the first unlock).
  *
  * **Slots stay distinct by all three coordinates.** A slot's [SecureSlot.shared] flag means nothing on Android — one
  * process, nobody to share with — but it is kept in the address, because the address is what the installed items are
@@ -80,7 +78,7 @@ class AndroidSecureStore(
     private fun opened(file: File, sealed: ByteArray, slot: SecureSlot): SecureStoreRead = try {
         when (val key = existingKey()) {
             null -> lost(file, slot, "the Keystore holds no key '$alias'")
-            else -> SecureStoreRead.Found(open(key, sealed, slot), StoredProtection.BACKGROUND_READABLE)
+            else -> SecureStoreRead.Found(open(key, sealed, slot))
         }
     } catch (e: KeyPermanentlyInvalidatedException) {
         lost(file, slot, e.describe())

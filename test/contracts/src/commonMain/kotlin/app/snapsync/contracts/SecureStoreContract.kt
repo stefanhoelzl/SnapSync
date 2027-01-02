@@ -3,7 +3,6 @@ package app.snapsync.contracts
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.WriteOutcome
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -121,7 +120,7 @@ object SecureStoreContract : Contract<SecureStoreState, SecureStore>("SecureStor
             val value = written("EMPTY_WRITE_THEN_READ")
             assertEquals(WriteOutcome.Ok, store.write(slot("EMPTY_WRITE_THEN_READ"), value))
             assertEquals(
-                SecureStoreRead.Found(value, StoredProtection.BACKGROUND_READABLE),
+                SecureStoreRead.Found(value),
                 store.read(slot("EMPTY_WRITE_THEN_READ")),
             )
         }
@@ -150,7 +149,7 @@ object SecureStoreContract : Contract<SecureStoreState, SecureStore>("SecureStor
             },
         ) { store ->
             assertEquals(
-                SecureStoreRead.Found(seedValue("HOLDING_READS_BACK"), StoredProtection.BACKGROUND_READABLE),
+                SecureStoreRead.Found(seedValue("HOLDING_READS_BACK")),
                 store.read(slot("HOLDING_READS_BACK")),
             )
         }
@@ -165,7 +164,7 @@ object SecureStoreContract : Contract<SecureStoreState, SecureStore>("SecureStor
             val value = written("HOLDING_WRITE_REPLACES")
             store.write(slot("HOLDING_WRITE_REPLACES"), value)
             assertEquals(
-                SecureStoreRead.Found(value, StoredProtection.BACKGROUND_READABLE),
+                SecureStoreRead.Found(value),
                 store.read(slot("HOLDING_WRITE_REPLACES")),
             )
         }
@@ -208,24 +207,23 @@ object SecureStoreContract : Contract<SecureStoreState, SecureStore>("SecureStor
                 store.write(slot("LOST_KEY_WRITE_THEN_READ"), minted("LOST_KEY_WRITE_THEN_READ")),
             )
             assertEquals(
-                SecureStoreRead.Found(minted("LOST_KEY_WRITE_THEN_READ"), StoredProtection.BACKGROUND_READABLE),
+                SecureStoreRead.Found(minted("LOST_KEY_WRITE_THEN_READ")),
                 store.read(slot("LOST_KEY_WRITE_THEN_READ")),
                 "the store seals under a fresh key and reads it back",
             )
         }
 
         clause(
-            "RESTRICTED_READS_AS_NOT_BACKGROUND_READABLE",
+            "RESTRICTED_READS_BACK",
             SecureStoreState.HOLDING_RESTRICTED,
             covers = cells {
                 on<SecureStore>().answers(SecureStore::read).with(SecureStoreRead.Found::class)
             },
         ) { store ->
-            val read = assertIs<SecureStoreRead.Found>(store.read(slot("RESTRICTED_READS_AS_NOT_BACKGROUND_READABLE")))
-            assertEquals(seedValue("RESTRICTED_READS_AS_NOT_BACKGROUND_READABLE"), read.value)
-            assertTrue(
-                read.protection != StoredProtection.BACKGROUND_READABLE,
-                "an item filed under another protection must say so truthfully, not read as background-readable",
+            assertEquals(
+                SecureStoreRead.Found(seedValue("RESTRICTED_READS_BACK")),
+                store.read(slot("RESTRICTED_READS_BACK")),
+                "an item filed under another protection still reads as the value it holds",
             )
         }
     }

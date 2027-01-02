@@ -35,7 +35,6 @@ import app.snapsync.levers.WriteKind
 import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.HttpResult
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.testids.testEventId
 import app.snapsync.wire.models.EventChange
 import app.snapsync.wire.models.EventDetails
@@ -291,7 +290,7 @@ class MembershipChangesTest {
 
     @Test
     fun `an encrypted event is renamed sealed under its kept key, and refreshed by opening its name`() = runTest {
-        keyKept(SecureStoreRead.Found(EventKeyText.encode(sealedKey.key), StoredProtection.BACKGROUND_READABLE))
+        keyKept(SecureStoreRead.Found(EventKeyText.encode(sealedKey.key)))
         device.transport.answer = { request ->
             when (request.method) {
                 "GET" -> sealedFound("Lake weekend")
@@ -318,7 +317,7 @@ class MembershipChangesTest {
         answering(sealedFound("Lake week 2"))
         val other = Device().apply { EnterMembership(membership)(enrolled(encryptedEvent)) }
         other.secure.answers[EncryptionSlots.EVENT_KEY] =
-            SecureStoreRead.Found(EventKeyText.encode(sealedKey.key), StoredProtection.BACKGROUND_READABLE)
+            SecureStoreRead.Found(EventKeyText.encode(sealedKey.key))
         other.keys.reload()
         other.transport.answer = { sealedFound("Lake week 2") }
         val refreshed = RefreshMembership(
