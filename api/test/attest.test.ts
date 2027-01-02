@@ -1,6 +1,6 @@
 import { emptyStore, enrolDevice } from "./support/db.ts";
 import { type Db, insertEvent } from "../src/db.ts";
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertRejects } from "@std/assert";
 import { createApp, type FetchLike } from "../src/app.ts";
 import {
   b64ToBytes,
@@ -9,11 +9,12 @@ import {
   mintToken,
   type RefusalReason,
   refusalReason,
+  verifyAssertion,
   verifyAttestation,
   verifyToken,
 } from "../src/attest.ts";
 import { type Config, readConfig } from "../src/config.ts";
-import { ATTESTATION_SAMPLE } from "./fixtures/attestation-sample.ts";
+import { ASSERTION_SAMPLE, ATTESTATION_SAMPLE } from "./fixtures/attestation-sample.ts";
 import { CONFIG as HARNESS_CONFIG, D, E, lineSink, NOW, V2 } from "./support/harness.ts";
 
 // The gate (capability `privacy-security`). app.test.ts wraps `createApp` so every request carries a
@@ -165,6 +166,57 @@ Deno.test("attestation: an expired certificate chain is rejected", () =>
   rejects("an expired chain", (o) => {
     o.at = new Date(SAMPLE_AT.getTime() + 3650 * DAY);
   }));
+
+Deno.test("attestation: a CBOR envelope cut short, or followed by more bytes, is rejected", async () => {
+  const whole = b64ToBytes(SAMPLE.attestationBase64);
+  for (const length of [0, 1, 40, 1000, whole.length - 1]) {
+    await rejects(`an envelope cut to ${length} bytes`, (o) => {
+      o.attestation = whole.slice(0, length);
+    });
+  }
+  await rejects("a trailing byte", (o) => {
+    o.attestation = new Uint8Array([...whole, 0]);
+  });
+});
+
+// ── The assertion a renewal carries ───────────────────────────────────────────────────────────────
+
+/** The real assertion, checked against the key the real attestation attested — the renewal, end to end. */
+const assertion = async (change: Partial<Parameters<typeof verifyAssertion>[0]> = {}) =>
+  await verifyAssertion({
+    assertion: b64ToBytes(ASSERTION_SAMPLE.assertionBase64),
+    challenge: new TextDecoder().decode(b64ToBytes(ASSERTION_SAMPLE.clientDataBase64)),
+    publicKey: (await verifyAttestation(SAMPLE_CONFIG, {
+      attestation: b64ToBytes(SAMPLE.attestationBase64),
+      challenge: SAMPLE_CHALLENGE,
+      keyId: b64ToBytes(SAMPLE.keyIdBase64),
+      at: SAMPLE_AT,
+    })).publicKey,
+    appId: SAMPLE_CONFIG.attestAppId,
+    ...change,
+  });
+
+Deno.test("assertion: a REAL assertion verifies against the key its device attested", async () => {
+  await assertion();
+  await assertion({ publicKey: b64ToBytes(ASSERTION_SAMPLE.publicKeySpkiBase64).slice(-65) });
+});
+
+Deno.test("assertion: another challenge, app or key, or a changed envelope, is rejected", async () => {
+  const whole = b64ToBytes(ASSERTION_SAMPLE.assertionBase64);
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+    "sign",
+    "verify",
+  ]);
+  const otherKey = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  const counter = whole.slice();
+  counter[counter.length - 1] ^= 1; // the signed counter is authenticatorData's tail
+  await assertRejects(() => assertion({ challenge: "another" }), Error, "does not verify");
+  await assertRejects(() => assertion({ appId: CONFIG.attestAppId }), Error, "not this app");
+  await assertRejects(() => assertion({ publicKey: otherKey }), Error, "does not verify");
+  await assertRejects(() => assertion({ assertion: counter }), Error, "does not verify");
+  await assertRejects(() => assertion({ assertion: whole.slice(0, -1) }));
+  await assertRejects(() => assertion({ assertion: new Uint8Array([...whole, 0]) }));
+});
 
 // ── The token ─────────────────────────────────────────────────────────────────────────────────────
 

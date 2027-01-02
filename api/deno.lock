@@ -1,7 +1,7 @@
 {
   "version": "5",
   "specifiers": {
-    "jsr:@levischuck/tiny-cbor@~0.3.6": "0.3.6",
+    "jsr:@levischuck/tiny-cbor@~0.4.2": "0.4.2",
     "jsr:@std/assert@^1.0.19": "1.0.19",
     "jsr:@std/encoding@^1.0.11": "1.0.11",
     "jsr:@std/fs@1": "1.0.24",
@@ -25,8 +25,8 @@
     "npm:zod@^4.1.12": "4.6.5"
   },
   "jsr": {
-    "@levischuck/tiny-cbor@0.3.6": {
-      "integrity": "ba06c8c1cd45d2daebd56defcb63c3bfafec3a1a56721467ccdfdafbab995ae7"
+    "@levischuck/tiny-cbor@0.4.2": {
+      "integrity": "0bce01189fa6a29dc362dac2989dde6e526da652ff06e5537e313245120ce6f5"
     },
     "@std/assert@1.0.19": {
       "integrity": "eaada96ee120cb980bc47e040f82814d786fe8162ecc53c91d8df60b8755991e",
@@ -414,7 +414,7 @@
   },
   "workspace": {
     "dependencies": [
-      "jsr:@levischuck/tiny-cbor@~0.3.6",
+      "jsr:@levischuck/tiny-cbor@~0.4.2",
       "jsr:@std/assert@^1.0.19",
       "jsr:@std/encoding@^1.0.11",
       "jsr:@std/path@^1.1.6",
