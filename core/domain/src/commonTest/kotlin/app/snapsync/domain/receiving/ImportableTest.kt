@@ -86,4 +86,15 @@ class ImportableTest {
         assertEquals(RecognitionNeed.DUE, need(RecognitionAsk.BEFORE_IMPORTING, RecognitionRecord.RECORDED))
         assertEquals(RecognitionNeed.DUE, need(RecognitionAsk.BEFORE_IMPORTING, RecognitionRecord.NOT_RECORDED))
     }
+
+    @Test
+    fun one_pass_for_two_asks_is_due_whenever_either_is() {
+        for (one in RecognitionAsk.entries) for (other in RecognitionAsk.entries) {
+            for (recorded in RecognitionRecord.entries) {
+                fun need(ask: RecognitionAsk) = RecognitionNeed.of(PhotoAccess.FULL, ranHere = false, ask, recorded)
+                val either = if (need(one) == RecognitionNeed.DUE) RecognitionNeed.DUE else need(other)
+                assertEquals(either, need(one.with(other)), "$one with $other, $recorded")
+            }
+        }
+    }
 }

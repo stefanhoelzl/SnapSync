@@ -48,6 +48,7 @@ import app.snapsync.domain.network.NetworkSighting
 import app.snapsync.domain.push.PushTailVerdict
 import app.snapsync.domain.push.PushTrigger
 import app.snapsync.domain.receiving.ReceivedAsk
+import app.snapsync.domain.receiving.RecognitionAsk
 import app.snapsync.domain.receiving.TransferFacts
 import app.snapsync.domain.receiving.UnionTrigger
 import app.snapsync.domain.request.KeyRestoreRequest
@@ -447,7 +448,8 @@ class OnSelectionChanged(
 ) : BackgroundEntryPoint<Unit>(runtime) {
     @OptIn(EntryPointCall::class)
     override suspend fun run(arg: Unit, on: DeliveryRun) = on.steps {
-        run(recognition, UnionTrigger.GRANT) // a partial grant's selection is the photo access it gives
+        // A partial grant's selection is the photo access it gives.
+        run(recognition, RecognitionRequest(UnionTrigger.GRANT, RecognitionAsk.AFTER_SELECTION))
         isolated("total") { count() }
         run(walkAndPublish)
         required { wake.full(WakeKind.SELECTION_CHANGE, on) }

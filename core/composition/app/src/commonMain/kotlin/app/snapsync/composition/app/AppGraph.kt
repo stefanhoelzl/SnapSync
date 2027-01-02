@@ -289,7 +289,7 @@ class AppGraph(
     /** One selection-change emission → ONE read serving both the status total and the enqueue. */
     val selectionChanged: OnSelectionChanged = OnSelectionChanged(
         runtime,
-        work.selectionRecognitionPass,
+        work.recognition,
         status.count,
         work.walkAndPublish,
         work.wakeWork,

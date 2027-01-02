@@ -7,6 +7,7 @@ import app.snapsync.control.behaviour.Expectations
 import app.snapsync.control.behaviour.Given
 import app.snapsync.control.behaviour.behaviour
 import app.snapsync.domain.sharing.Direction
+import app.snapsync.levers.BackendCall
 import app.snapsync.levers.BackendFault
 import app.snapsync.levers.NetworkState
 import app.snapsync.levers.PhotoGrant
@@ -466,6 +467,48 @@ class ReinstallIntegrationTest {
             never<WorldEvent.UploadJobCreated>()
             never<WorldEvent.ManifestPublished> { it.added.isNotEmpty() }
             settled { it.state.inFlight?.sessionTransfers == listOf(primaryKey("OWN")) }
+        }
+    }
+
+    @Test
+    @Verifies(
+        spec = "receiving-photos",
+        requirement = "Received photos are never shared back",
+        scenario = "A reinstall does not share received photos back",
+    )
+    fun access_a_selection_and_an_opening_at_once_recognise_the_received_photos_together() = behaviour {
+        given {
+            extensionUploadsOnly()
+            val event = joinedEvent().also { received("FA", "FB") }
+            reinstalled()
+            gateOpenOn(event)
+            step("rejoined, with no photo access yet", act = { confirmJoin() }, until = {
+                screen<Layer.Joined>()
+                settled { true }
+            })
+        }
+
+        // Each of the three needs the photos recognised, and none can be while the event's photos cannot be read.
+        whenever {
+            backend.hold(BackendCall.UNION)
+            library.permission(PhotoGrant.LIMITED)
+            library.changeSelection(listOf(imported("FA", OTHER), imported("FB", OTHER)))
+            os.foreground()
+        }
+        then {
+            event<WorldEvent.BackendHeld> { it.call == BackendCall.UNION }
+            never<WorldEvent.ManifestPublished> { it.device != OTHER && it.added.isNotEmpty() }
+        }
+
+        whenever {
+            backend.release(BackendCall.UNION)
+            cycle()
+        }
+        then {
+            never<WorldEvent.LibraryAssetCreated>()
+            never<WorldEvent.UploadJobCreated>()
+            never<WorldEvent.ManifestPublished> { it.device != OTHER && it.added.isNotEmpty() }
+            settled { true }
         }
     }
 
