@@ -64,7 +64,7 @@ it from the emulator's own loopback (load `local-backend` for the api side):
 ./gradlew :app:android:assembleDebug -Psnapsync.rig=true -Psnapsync.deployment=local   # base http://127.0.0.1:8080/api/v2
 (cd api && ch bg deno task dev:local)                                                  # run_in_background
 $A -s $S reverse tcp:8080 tcp:8080     # the device's 127.0.0.1:8080 is now the host's — no 10.0.2.2, no tunnel
-# then the choice above with integrity=real and backend=real; the api logs `attest: <id> attested (android, software)`
+# then the choice above with integrity=real and backend=real; the api logs `POST …/attest/token 201`
 ```
 
 `adb reverse` works the same over USB, so the A40 reaches the local api with no tunnel either.
@@ -72,9 +72,9 @@ $A -s $S reverse tcp:8080 tcp:8080     # the device's 127.0.0.1:8080 is now the 
 Plain HTTP to `127.0.0.1` is allowed only in the rig build
 (`test/rig/src/android-hook/res/xml/rig_network_security.xml`, merged under the property). The emulator's KeyMint
 attests in SOFTWARE under a per-AVD test root, which only the local rig's `androidAttestationTrust: any` accepts. The
-A40 attests in its own hardware — `any` accepts that too; what the api logs for it is not yet measured. The local
-backend serves no request without a token, so a working join means the phone attested — the api's `attest:` log line
-says how.
+A40 attests in its own hardware, which `any` accepts too. The local backend serves no request without a token, so a
+working join means the phone attested; the api logs the `POST …/attest/token` it answered `201`, not which kind of key
+attested.
 
 ```bash
 R="test/cli/build/install/rig/bin/rig --url http://127.0.0.1:$H"      # ./gradlew :test:cli:installDist -q, once
@@ -155,7 +155,7 @@ then the recipes below with `S=<the A40's serial>` and `H=18103`, and at the end
 `ch lock release A40`. Nothing carries over between holds: reinstall, and re-check the photo grant and the adapter
 choice, every time. What a script cannot see (a permission dialog, the screen) is the `device` skill's `ask`.
 
-What differs from the emulator — none of it measured yet, so check before relying on it:
+What differs from the emulator:
 
 - **Android version.** The A40 tops out at Android 11 (API 30) — exactly our minSdk. So **no partial photo access**
   (that is Android 14+): the grant is full or none. Read it: `$A -s $S shell getprop ro.build.version.sdk`.
@@ -165,6 +165,10 @@ What differs from the emulator — none of it measured yet, so check before rely
 - **Samsung**: a locked screen lets `am start` succeed behind the lock screen (`ask` the user to unlock, or
   `$A -s $S shell svc power stayon usb`), and its battery management may defer WorkManager work more than the
   emulator does.
+
+- **Push works for real.** With the local api holding the key (`local-backend`) and `push=real`, the phone registers a
+  Firebase installation id (22 characters) through `onRegistered`, and a push to it reaches the app in the background
+  (measured 2027-01-02, Play services 26.45).
 
 ## Build, install, drive
 
