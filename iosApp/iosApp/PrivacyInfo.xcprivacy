@@ -5,8 +5,8 @@
      collected for app functionality only, linked to the device identity the backend keys objects by, never for
      tracking. Crash data is NOT declared here on purpose: the crash-reporting SDK collects it and ships its own
      manifest which Xcode aggregates with this one. Keep this file and the ASC labels telling one story. The
-     accessed-API declaration covers NSUserDefaults: CA92.1 (app-private reads/writes) and 1C8F.1 (the App-Group suite
-     shared between the app and the upload extension — the mobile-data choice and the last push registration). -->
+     accessed-API declaration covers NSUserDefaults: 1C8F.1 alone, since the app reads and writes only the App-Group
+     suite it shares with the upload extension (the mobile-data choice and the last push registration). -->
 <dict>
 	<key>NSPrivacyTracking</key>
 	<false/>
@@ -46,7 +46,6 @@
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
-				<string>CA92.1</string>
 				<string>1C8F.1</string>
 			</array>
 		</dict>
