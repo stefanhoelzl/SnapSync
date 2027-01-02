@@ -20,7 +20,8 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -414,10 +415,10 @@ class EventRangeTest {
     fun `with the end time blank the start keeps the last day inside the window across a clock change`() {
         // The window is measured in instants, as the app measures it: on 25 Oct 2026 Berlin's clocks go back an
         // hour, so 30 days from 00:30 on 1 Oct end at 23:30 on the 30th.
-        val berlin = TimeZone.of("Europe/Berlin")
+        val berlin = TimeZoneContext.System.get("Europe/Berlin")
         val instants = RangeBounds.lastingAtMost(
             latestEnd { from ->
-                from.toInstant(berlin).plus(30.days).toLocalDateTime(berlin)
+                from.toInstant(berlin, TransitionHandler.USE_OFFSET_BEFORE).plus(30.days).toLocalDateTime(berlin)
             },
         )
         val range = EventRange(from = LocalDateTime(2026, 10, 1, 18, 4)).pickDay(LocalDate(2026, 10, 31), instants)

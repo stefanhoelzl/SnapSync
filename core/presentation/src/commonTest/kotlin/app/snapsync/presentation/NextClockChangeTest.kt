@@ -6,7 +6,7 @@ import app.snapsync.domain.event.OpenUntil
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.testids.testEventId
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -14,7 +14,8 @@ import kotlin.time.Instant
 /** When the joined screen's clock-driven lines can next change. */
 class NextClockChangeTest {
 
-    private val clock = CutoffFormatter(now = instants({ Instant.DISTANT_PAST }), zone = TimeZone.of("Europe/Berlin"))
+    private val berlin = TimeZoneContext.System.get("Europe/Berlin")
+    private val clock = CutoffFormatter(now = instants({ Instant.DISTANT_PAST }), zone = berlin)
 
     private val running = TestMembership(
         eventId = testEventId("11111111-1111-4111-8111-111111111111"),

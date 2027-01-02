@@ -24,7 +24,7 @@ import app.snapsync.ports.Clock
 import app.snapsync.ports.NewEvents
 import app.snapsync.ports.StoreListing
 import app.snapsync.ports.SystemUi
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 
 /**
@@ -76,7 +76,7 @@ class ProcessMockContractBindingsTest {
         override val reaches = setOf(ClockState.RUNNING)
         override fun create(state: ClockState, clauseId: String, log: CallLog): Entered<Clock> {
             // A stopped clock, set to now by its operator — as a test that wants the wall clock sets it.
-            val mock = ClockMock(kotlin.time.Clock.System.now(), TimeZone.of("Europe/Berlin"))
+            val mock = ClockMock(kotlin.time.Clock.System.now(), TimeZoneContext.System.get("Europe/Berlin"))
             return Entered.Ready(mock.port().recorded(log))
         }
     }

@@ -19,7 +19,7 @@ import app.snapsync.ports.Reading
 import app.snapsync.ports.RefreshStatus
 import app.snapsync.ports.ThermalState
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -30,7 +30,7 @@ class DeviceConditionsReadTest {
     private val process = ProcessInfoMock()
     private val read = DeviceConditionsRead(
         conditions.port(),
-        fixedClock(Instant.parse("2026-07-06T12:00:00Z"), TimeZone.of("Europe/Vienna")),
+        fixedClock(Instant.parse("2026-07-06T12:00:00Z"), TimeZoneContext.System.get("Europe/Vienna")),
         FootprintReading(process.port()),
     )
 

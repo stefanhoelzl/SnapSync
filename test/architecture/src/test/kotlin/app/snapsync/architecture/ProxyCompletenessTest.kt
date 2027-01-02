@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
@@ -449,6 +450,8 @@ class ProxyCompletenessTest {
             return when {
                 // Every date role wraps a Timestamp and refuses one that is not an instant; a port is called with real ones.
                 k == Timestamp::class -> TimestampText.parse("2026-01-01T00:00:00Z")!!
+                // Abstract, so it cannot be allocated as the concrete types below are.
+                k == TimeZone::class -> TimeZone.UTC
                 k == String::class -> "d"
                 k == Int::class -> 0
                 k == Long::class -> 0L

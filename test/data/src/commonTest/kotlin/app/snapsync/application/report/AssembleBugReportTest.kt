@@ -77,6 +77,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -675,7 +676,7 @@ class AssembleBugReportTest {
     }
 
     private companion object {
-        val VIENNA: TimeZone = TimeZone.of("Europe/Vienna")
+        val VIENNA: TimeZone = TimeZoneContext.System.get("Europe/Vienna")
     }
 }
 

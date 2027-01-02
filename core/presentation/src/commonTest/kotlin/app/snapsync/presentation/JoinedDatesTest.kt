@@ -10,6 +10,7 @@ import app.snapsync.presentation.JoinedLayer.shown
 import app.snapsync.testids.testEventId
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -36,7 +37,7 @@ class JoinedDatesTest {
             maxPhotoDate = CaptureCeiling(timestamp("2026-07-15T22:00:00Z")),
             deletesAt = DeletesAt(timestamp("2099-12-31T00:00:00Z")),
         )
-        val shown = event.shown(zone = TimeZone.of("UTC+02:00"))
+        val shown = event.shown(zone = TimeZoneContext.System.get("UTC+02:00"))
         assertEquals(LocalDateTime(2026, 7, 14, 0, 0), shown.startsAt)
         assertEquals(LocalDateTime(2026, 7, 16, 0, 0), shown.endsAt)
         assertEquals(

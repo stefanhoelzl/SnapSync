@@ -14,12 +14,14 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.periodUntil
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 /**
  * Bridges the join screen's **local** date-time picker and the capture dates.
@@ -48,7 +50,7 @@ class CutoffFormatter(
     fun millisToNextMinute(): Long = MILLIS_PER_MINUTE - now.now().toEpochMilliseconds().mod(MILLIS_PER_MINUTE)
 
     /** A picked local wall-clock value as the capture date it names. */
-    fun toCutoff(local: LocalDateTime): Timestamp = Timestamp.of(local.toInstant(zone))
+    fun toCutoff(local: LocalDateTime): Timestamp = Timestamp.of(local.instant())
 
     /** A capture date as a local value for the picker. */
     fun toLocal(date: Timestamp): LocalDateTime = date.at.toLocalDateTime(zone)
@@ -90,7 +92,7 @@ class CutoffFormatter(
      * local days later" is an hour more or less than the limit, and the hour more is a refusal.
      */
     override fun latestEnd(from: LocalDateTime): LocalDateTime =
-        (from.toInstant(zone) + EventWindow.MAX).toLocalDateTime(zone)
+        (from.instant() + EventWindow.MAX).toLocalDateTime(zone)
 
     /**
      * The earliest start a range ending at [until] may have — the mirror of [latestEnd], measured in instants for the
@@ -98,7 +100,7 @@ class CutoffFormatter(
      * seconds.
      */
     override fun earliestStart(until: LocalDateTime): LocalDateTime =
-        (until.toInstant(zone) - EventWindow.MAX).toLocalDateTime(zone)
+        (until.instant() - EventWindow.MAX).toLocalDateTime(zone)
 
     /**
      * The open-until date of an event ending at [end], created now, that guests may join for [days] more days: counted
@@ -108,11 +110,11 @@ class CutoffFormatter(
      * than the 30 days it admits.
      */
     fun openFor(days: Int, end: LocalDateTime): OpenUntil =
-        OpenUntil(Timestamp.of(maxOf(end.toInstant(zone), now.now()) + days.days))
+        OpenUntil(Timestamp.of(maxOf(end.instant(), now.now()) + days.days))
 
     /** Whether `[from, until]` is no longer than the backend's event window — see [latestEnd]. */
     fun fitsEventWindow(from: LocalDateTime, until: LocalDateTime): Boolean =
-        until.toInstant(zone) - from.toInstant(zone) <= EventWindow.MAX
+        until.instant() - from.instant() <= EventWindow.MAX
 
     /**
      * The duration between [from] and [until] by its coarsest single unit, for the create screen's live hint
@@ -121,7 +123,7 @@ class CutoffFormatter(
      * unit to name.
      */
     fun coarseDuration(from: LocalDateTime, until: LocalDateTime): CoarseDuration {
-        val period = from.toInstant(zone).periodUntil(until.toInstant(zone), zone)
+        val period = from.instant().periodUntil(until.instant(), zone)
         val totalDays = period.years * DAYS_PER_YEAR + period.months * DAYS_PER_MONTH + period.days
         return when {
             totalDays >= 2 * DAYS_PER_WEEK -> CoarseDuration.Weeks(totalDays / DAYS_PER_WEEK)
@@ -131,6 +133,13 @@ class CutoffFormatter(
             else -> CoarseDuration.UnderAMinute
         }
     }
+
+    /**
+     * The instant a wall-clock value names in [zone] — the one conversion every date here goes through, so a picked
+     * start, its limits and its duration agree on a day the clocks change. A time the clocks skip reads as if they had
+     * not moved yet (02:30 is 03:30 after the jump); a time they show twice is its first showing.
+     */
+    private fun LocalDateTime.instant(): Instant = toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
 
     private companion object {
         const val DAYS_PER_WEEK = 7

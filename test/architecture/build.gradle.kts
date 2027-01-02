@@ -70,6 +70,8 @@ dependencies {
     // LeverFacesTest holds every operator face to its typed interface, through the interfaces' descriptors.
     testImplementation(project(":test:levers"))
     testImplementation(libs.coroutines.test)
+    // The zone a `Clock` answers, which the proxy drive hands out as a real one.
+    testImplementation(libs.kotlinx.datetime)
     // PortGridTest reads the ports' compiled shapes — sealed subtypes, enum entries, handler bundles — by reflection:
     // a text scan counts the generic `Reply<T>` as having no subtypes. Versioned by the Kotlin plugin.
     testImplementation(kotlin("reflect"))

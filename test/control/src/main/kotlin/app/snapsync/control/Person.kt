@@ -11,6 +11,7 @@ import app.snapsync.ui.state.UiIntent
 import app.snapsync.ui.state.UiState
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -28,7 +29,7 @@ interface Person {
     val screen: ScreenLevers
 
     /** The zone a person's wall-clock bounds are read in — the device's own. */
-    val zone: TimeZone get() = TimeZone.currentSystemDefault()
+    val zone: TimeZone get() = TimeZoneContext.System.currentTimeZone()
 
     /** Returns once the screen shows what [shown] asks for — [what] names it when it never does. */
     suspend fun awaitScreen(what: String, shown: (UiState) -> Boolean)
@@ -162,7 +163,7 @@ const val DEFAULT_OPEN_UNTIL_DAYS: Int = 7
  * A person on this host, outside a behaviour — a device, or a JVM host serving its events as a device does — who waits
  * for the screen on the host's events ([RigClient.awaitScreen]), up to [SCREEN_WAIT].
  */
-fun RigClient.person(zone: TimeZone = TimeZone.currentSystemDefault()): Person = object : Person {
+fun RigClient.person(zone: TimeZone = TimeZoneContext.System.currentTimeZone()): Person = object : Person {
     override val screen: ScreenLevers = levers(ScreenLevers)
     override val zone: TimeZone = zone
 

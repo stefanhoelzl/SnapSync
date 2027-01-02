@@ -30,7 +30,7 @@ import app.snapsync.ports.WakeId
 import app.snapsync.ports.WakeNetwork
 import app.snapsync.ports.WakeTrigger
 import app.snapsync.wire.models.PushRegistration
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -137,7 +137,7 @@ private val CODECS: Map<MockedSystem, Codec> = mapOf(
         { ClockDto(it.clock.now.toEpochMilliseconds(), it.clock.zone.id) },
         { device, clock ->
             device.clock.now = Instant.fromEpochMilliseconds(clock.nowEpochMillis)
-            device.clock.zone = TimeZone.of(clock.zone)
+            device.clock.zone = TimeZoneContext.System.get(clock.zone)
         },
     ),
     MockedSystem.WAKE to codec(WakeDto.serializer(), { WakeDto.of(it.wakes) }, { d, dto -> dto.into(d.wakes) }),

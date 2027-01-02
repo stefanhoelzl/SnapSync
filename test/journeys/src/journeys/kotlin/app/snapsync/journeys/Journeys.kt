@@ -30,6 +30,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
@@ -146,7 +147,7 @@ class Journeys {
                 it.layer !is Layer.Joined
             }
         }
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val today = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone())
         // Today through three days out: contains the seeded photos, which are dated an hour ahead of now.
         val startsAt = today.plus(-1, DateTimeUnit.DAY).atTime(LocalTime(0, 0))
         val endsAt = today.plus(3, DateTimeUnit.DAY).atTime(LocalTime(0, 0))

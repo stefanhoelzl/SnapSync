@@ -43,7 +43,7 @@ import app.snapsync.wire.models.MintRequest
 import app.snapsync.wire.models.PushRegistration
 import app.snapsync.wire.models.Role
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -152,7 +152,7 @@ class MockStateTest {
         assertEquals("{}", copy.disk.read(FileArea.SHARED, "eventconfig.json")?.decodeToString())
         assertTrue(copy.disk.isDenied(FileArea.PRIVATE, "secret"))
         assertEquals(Instant.parse("2026-07-01T12:00:00Z"), copy.clock.now)
-        assertEquals(TimeZone.of("Europe/Berlin"), copy.clock.port().timeZone())
+        assertEquals(TimeZoneContext.System.get("Europe/Berlin"), copy.clock.port().timeZone())
         assertEquals(
             mapOf(WakeId.Heartbeat to WakeTrigger.After(1.hours, network = WakeNetwork.ANY)),
             copy.wakes.pending.value,
@@ -305,7 +305,7 @@ class MockStateTest {
         device.connectivity.access = NetworkAccess.Blocked
         device.deviceConditions.reading = CONDITIONS
         device.clock.now = Instant.parse("2026-07-01T12:00:00Z")
-        device.clock.zone = TimeZone.of("Europe/Berlin")
+        device.clock.zone = TimeZoneContext.System.get("Europe/Berlin")
         device.wakes.port().schedule(WakeId.Heartbeat, WakeTrigger.After(1.hours, network = WakeNetwork.ANY))
         device.uploadQueue.port().create(
             InMemoryResource(PlatformAssetId("photo")),
