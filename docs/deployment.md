@@ -26,10 +26,12 @@ deployments/prod.json                  production: extends the components below
 deployments/maintenance.json           prod + "maintenance": true (only difference; see §2)
 deployments/local.json                 the local rig: filesystem storage, domain 127.0.0.1:8080
 deployments/components/build.json      build-scope values: sha (GITHUB_SHA), channel (SNAPSYNC_CHANNEL)
-deployments/components/policy.json     eventWindowMaxSeconds, eventLifetimeSeconds, attestTokenTtlSeconds
+deployments/components/policy.json     eventWindowMaxSeconds, eventLifetimeSeconds, eventStorageMaxSeconds,
+                                       attestTokenTtlSeconds
 deployments/components/apple.json      bundleId, teamId, apnsKeyId, appStoreUrl, appAttestRootCa
 deployments/components/android.json    androidPackageName, playStoreUrl, the attestation roots/trust/digests,
                                        the Firebase values
+deployments/components/android-local.json  androidAttestationTrust: any (the local rig)
 deployments/components/storage-*.json  storage kind / zone / host / s3Region + the access-key env reference
 deployments/components/prod-core.json  domain + the env references for every secret, shared by prod and
                                        maintenance
@@ -102,9 +104,10 @@ The deployment declares the **names**. Values come from the environment of which
 | `SENTRY_DSN` | GH secret, `ci.yml` (`ios-build`, `android-build`), `deploy.yml` (`api`'s resolving steps) | build-scope; baked only into distributed builds (§5), on both platforms, and into the api's `prod` and `maintenance` bundles |
 
 - The backend validates every declared runtime secret **once at startup**. A missing or blank one throws,
-  and the script does not boot. The one exception is `FCM_SERVICE_ACCOUNT_KEY`: without it Android members
-  get no silent wake (their photos arrive on the next opening), and nothing else changes. Then the post-publish probe (§2) fails the deploy. The required set is
-  derived from the deployment's declaration, not from a second list in code.
+  and the script does not boot, so the post-publish probe (§2) fails the deploy. The one exception is
+  `FCM_SERVICE_ACCOUNT_KEY`: without it Android members get no silent wake (their photos arrive on the next opening),
+  and nothing else changes. The required set is derived from the deployment's declaration, not from a second list in
+  code.
 - ⚠️ **Order matters when you add a secret**: set it in the Edge Script environment **before** merging the
   code that reads it. If you merge first, the next deploy produces a bundle that cannot boot. Removing a
   secret is safe in either order.
@@ -123,12 +126,8 @@ The deployment declares the **names**. Values come from the environment of which
   `playStoreUrl` is **required**: exactly `https://play.google.com/store/apps/details?id=<androidPackageName>`,
   which the resolver enforces because the event page appends `&referrer=<invite>` (the install referrer). Both
   pages always show the Play badge. Decision record: `changes/archive/2026-10-01-play-badge-and-install-referrer`.
-- The Play closed test is over. Until Google granted production access, the site offered Google Play as three
-  tester steps (`changes/archive/2026-10-02-advertise-play-closed-test`). The production launch came in 2026-11: the
-  first production release, 0.6 (2421), was promoted from the closed track by hand in the Play Console, its tag
-  having been spent on `alpha`, and `promote.yml` releases to `production` since ("Promote a build you already
-  tested"). The tester steps, their `playTestGroupUrl` key and the site's "no Google Play" state were removed
-  afterwards (`changes/archive/2026-11-17-drop-play-closed-test`).
+- The site offers Google Play through its badge alone, with no tester steps
+  (`changes/archive/2026-11-17-drop-play-closed-test`).
 
 ### iOS: the baked values
 
@@ -161,8 +160,8 @@ The deployment declares the **names**. Values come from the environment of which
   the runtime is a DNS repoint, never a new iOS build**. That matters because the upload extension allows
   exactly one host, fixed at compile time. Keep it that way: never bake a provider hostname.
   Decision record: `changes/archive/2026-06-30-add-custom-domain`.
-- Photo **downloads** skip the runtime entirely. They are presigned S3 GET URLs on bunny's
-  `<region>-s3.storage.bunnycdn.com`.
+- Photo **downloads** start at the api's redirect; the bytes skip the runtime. They come from presigned S3 GET URLs on
+  bunny's `<region>-s3.storage.bunnycdn.com`.
 - Anything a device depends on must hold **as seen through the pull zone**. The pull zone may answer
   `OPTIONS` itself, and it caches based on `Cache-Control`. That is why listings and `/health` send
   `no-store, no-cache, max-age=0`.
@@ -186,11 +185,10 @@ The deployment declares the **names**. Values come from the environment of which
   `__bunny_migrations` byte-exact, counts only in the log), runs the deploy's own
   `bunny db migrations apply` against it through a loopback TLS proxy (`src/scripts/tls-proxy.ts` — the CLI
   refuses unencrypted URLs and has no flag to lift it), then `assert-schema.ts`. That catches, before merge,
-  the two failures that used to surface only in the deploy's window: **history drift** (an applied file edited
-  — c19b6c4b edited comments in 0001–0003 and 0004 then failed three deploys) and **data** (a precondition
-  that aborts, a constraint the real rows break). It holds only the **read-only** database token. Drift made
-  outside a branch (a hand edit to `__bunny_migrations`, a CLI release changing its checksum) still surfaces
-  at the deploy.
+  the two failures that would otherwise surface only in the deploy's window: **history drift** (an applied file edited
+  — c19b6c4b edited comments in 0001–0003 and 0004 then failed three deploys) and **data** (a precondition that
+  aborts, a constraint the real rows break). It holds only the **read-only** database token. Drift made outside a
+  branch (a hand edit to `__bunny_migrations`, a CLI release changing its checksum) still surfaces at the deploy.
 - **`deploy.yml`** runs on push to `main` only, in one concurrency group (`deploy`,
   `cancel-in-progress: false`), so every published bundle is probed by the run that published it. Jobs:
   - `changes` decides whether the api changed since the commit that is **live** (read from `/health`),
@@ -220,9 +218,9 @@ an un-migrated store.
   1. Read the live sha from `/health`, and prove its archived `bundle-<sha>` artifact can be retrieved.
      If it cannot, refuse to open the window.
   2. Publish the **maintenance bundle**: the same commit resolved from `deployments/maintenance.json`.
-     While it serves, every `/api/` route answers `503` + `Retry-After` before the token gate. Root routes
-     (`/`, `/join`, `/join/<eventId>`, the AASA, `/_astro/*`, `/health`) keep serving; the event page reads
-     the database, so mid-migration it may answer `502` rather than a stale or invalid page.
+     While it serves, every `/api/` and `/web/` route answers `503` + `Retry-After` before the token gate. The other
+     root routes (`/`, `/join`, `/join/<eventId>`, the AASA, `/_astro/*`, `/health`) keep serving; the event page
+     reads the database, so mid-migration it may answer `502` rather than a stale or invalid page.
   3. Probe that the window is **open**.
   4. `bunny db migrations apply --dir migrations …` (the platform runner).
   5. `assert-schema.ts` again, inside the window.
@@ -252,11 +250,11 @@ bundle that disagreed with the schema", never "certainly".
 
 ### Rollback
 
-- Every green deploy archives `bundle-<sha>` as a GitHub Actions artifact (90 days, the platform
-  maximum): `main.js` and its source map `main.js.map`, which the `/bugsink` skill reads to map a reported
-  api stack back to `api/src` (a rollback restores `main.js` alone). The archive is **not** in the storage zone: the deploy job must not hold that key, and a
-  rollback must still work when bunny is what is failing. Bunny's own release re-publish needs the
-  account key (the deploy key gets `401` there).
+- Every green deploy archives `bundle-<sha>` as a GitHub Actions artifact (90 days, the platform maximum): `main.js`
+  and its source map `main.js.map`, which the `/bugsink` skill reads to map a reported api stack back to `api/src` (a
+  rollback restores `main.js` alone). The archive is **not** in the storage zone: the deploy job must not hold that
+  key, and a rollback must still work when bunny is what is failing. Bunny's own release re-publish needs the account
+  key (the deploy key gets `401` there).
 - Only a **migrating** deploy rolls back automatically. There is **no rebuild fallback**: a missing
   archive fails loudly and names the commit. If a **non**-migrating deploy goes red, the live bundle stays
   live and a human fixes forward.
@@ -264,12 +262,12 @@ bundle that disagreed with the schema", never "certainly".
   `changes/delivery-record`, D10): the bundle before it still writes `union_log.at` with every landing (uploads
   answer `502`), `devices.attested_at` with every attestation and `push_updated_at` with every push registration —
   all columns 0018 drops. If that deploy goes red and rolls back, roll forward to a 0018-or-newer bundle at once.
-- ⚠️ **A bundle older than migration 0015 running on the migrated store** (that migration's deploy rolled
-  back, or any later rollback past it) records each photo it receives without `resources.landed_at`, which
-  the newer bundle reads as "still uploading": out of every union, while the phone holds a `201` and never
-  sends it again. Once a 0015-or-newer bundle is live again, repair those rows — the newer bundle never leaves
-  `landed_at` NULL without an upload under way, so they are exactly these:
-  `UPDATE resources SET landed_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE landed_at IS NULL AND upload_sha256 IS NULL;`
+- ⚠️ **A bundle older than migration 0015 running on the migrated store** (that migration's deploy rolled back, or any
+  later rollback past it) records each photo it receives without `resources.landed_at`, which the newer bundle reads
+  as "still uploading": out of every union, while the phone holds a `201` and never sends it again. Once a
+  0015-or-newer bundle is live again, repair those rows — the newer bundle never leaves `landed_at` NULL without an
+  upload under way, so they are exactly these: `UPDATE resources SET landed_at = strftime('%Y-%m-%dT%H:%M:%SZ','now')
+  WHERE landed_at IS NULL AND upload_sha256 IS NULL;`
 
 ### Credentials the deploy path holds
 
@@ -365,11 +363,11 @@ Decision records: `changes/archive/2026-08-25-record-uploads-in-database`,
   the fan-out below); everything else stays within it.
 - **The wake fan-out is bounded by `FANOUT_MAX_RECIPIENTS` (40, `src/routes/support.ts`), not by the event's
   size.** Every libSQL call and every push is a subrequest. A v2 byte upload or manifest publish costs at most
-  40 pushes + about 5 (the storage PUT, three or four statements, the token query, sometimes an FCM token
-  fetch; the publish one more, recording the app version), whatever the member count. The byte upload records
-  no app version for exactly this reason. An event of more than 41 devices wakes a random 40 per photo, and the
-  others catch up as from a lost wake. A new call on these paths eats into that headroom. Decision record:
-  `changes/archive/2026-10-12-remove-event-device-cap` (the device cap it replaced: `changes/archive/2026-10-05-raise-event-capacity`).
+  40 pushes + about 5 (the storage PUT, three or four statements, the token query, sometimes an FCM token fetch),
+  whatever the member count. An event of more than 41 devices wakes a random 40 per photo, and the others catch up as
+  from a lost wake. A new call on these paths eats into that headroom. Decision record:
+  `changes/archive/2026-10-12-remove-event-device-cap` (the device cap it replaced:
+  `changes/archive/2026-10-05-raise-event-capacity`).
 - **An event admits any number of devices, so photo volume is the next ceiling, and it is unmeasured.** A
   full union read (join, foreground, leave check) costs about 0.2 KB per asset. Around 100k assets in one
   event its rows and their JS objects approach the 128 MB isolate, and the phone's full read and planning grow
@@ -414,12 +412,13 @@ runtime has no scheduler and a whole-store walk would exceed 50 subrequests / 30
   `db.ts`, `lifecycle.ts`, `storage.ts` and config, so the rules cannot drift. It **marks from the
   database and deletes from storage**. It makes no request to the Edge Script and sends no notification.
   Members find out the event is gone on their next foreground fetch.
-- **Event phase:** delete every event past its derived delete-by (the earlier of `max(createdAt, openUntil) +
-  lifetimeSeconds` and `max(createdAt, startsAt) + eventStorageMaxSeconds`, the guarantee), and complete one that is **finished** (past its open-until date, every
-  member still in it has shared and received everything), **empty** (has memberships and none are present) or
-  past its clock (`max(openUntil, last join, last landing) + 3 days`). Emptiness is opportunistic, not promised.
-  An event nobody ever joined is none of these. The decision runs inside an interactive transaction against the primary. One `DELETE` cascades
-  memberships, assets and resources; a completion deletes the memberships, and with them the same.
+- **Event phase:** delete every event past its derived delete-by (the earlier of
+  `max(createdAt, openUntil) + lifetimeSeconds` and `max(createdAt, startsAt) + eventStorageMaxSeconds`, the
+  guarantee), and complete one that is **finished** (past its open-until date, every member still in it has shared and
+  received everything), **empty** (has memberships and none are present) or past its clock
+  (`max(openUntil, last join, last landing) + 3 days`). Emptiness is opportunistic, not promised. An event nobody ever
+  joined is none of these. The decision runs inside an interactive transaction against the primary. One `DELETE`
+  cascades memberships, assets and resources; a completion deletes the memberships, and with them the same.
 - **Byte phase:** an event's bytes are one folder, `files/<eventId>/`. The sweep lists `files/`, then reads
   which events still live (present and not completed) **on the primary**, in that order — a folder listed
   had its event row committed first, and a stale read could delete a live event's photos. Every folder
@@ -431,14 +430,14 @@ runtime has no scheduler and a whole-store walk would exceed 50 subrequests / 30
 - **What it did** is in the request log, not in a summary: each event it completes or deletes leaves one record
   in the same transaction (method `SWEEP`, `event=`, `outcome=completed|deleted`; `deno task logs --method SWEEP`),
   and its progress is in the job's log. A dry run writes no record and says what it would do.
-- **Request-log phase** (`src/scripts/request-log-report.ts`): deletes `request_log` rows older than 30
-  days and — when the previous UTC day (`[00:00, 24:00)`) had **any 5xx** — sends one Bugsink report (project 1, `platform=api`, fixed
-  fingerprint `api-5xx-elevated` and fixed message `api: requests answered 5xx` — the day and its counts ride
-  as the `day` tag and the extras — so a run of bad days is one issue that alerts on its first event and again
-  after it is resolved). The report carries every 5xx row as its console line, newest first, cut at a
-  512 KB budget (`omitted` counts the rest) to stay well under Bugsink's 1 MiB event cap. The DSN is the
-  deployment's: the resolve step is handed `SENTRY_DSN`. ⚠️ **A report that did not leave fails the run** —
-  including a run with no DSN to send with. A dry run prints the report instead.
+- **Request-log phase** (`src/scripts/request-log-report.ts`): deletes `request_log` rows older than 30 days and —
+  when the previous UTC day (`[00:00, 24:00)`) had **any 5xx** — sends one Bugsink report (project 1, `platform=api`,
+  fixed fingerprint `api-5xx-elevated` and fixed message `api: requests answered 5xx` — the day and its counts ride as
+  the `day` tag and the extras — so a run of bad days is one issue that alerts on its first event and again after it
+  is resolved). The report carries every 5xx row as its console line, newest first, cut at a 512 KB budget (`omitted`
+  counts the rest) to stay well under Bugsink's 1 MiB event cap. The DSN is the deployment's: the resolve step is
+  handed `SENTRY_DSN`. ⚠️ **A report that did not leave fails the run** — including a run with no DSN to send with. A
+  dry run prints the report instead.
 - **Storage it touches:** only the `files/<eventId>/` folders — a folder not named by an event id is skipped.
   Never `site/`.
 - **Failure mode:** best-effort per folder and per device. A single failed delete is logged, and the next night
@@ -446,8 +445,8 @@ runtime has no scheduler and a whole-store walk would exceed 50 subrequests / 30
   only on a systemic failure (auth, or storage cannot be listed at all) or a 5xx report that did not leave.
 - **Before raising `minAppVersion`:** `deno task logs --devices --since 30d` counts each device seen once, at the
   app version it last declared, per platform (`PENDING_CLEANUPS.md`).
-- ⚠️ The old guard that refused to sweep an empty store is gone. If the database stops describing this
-  zone, the sweep would delete every byte in it.
+- ⚠️ Nothing refuses to sweep with an empty store. If the database stops describing this zone, the sweep would delete
+  every byte in it.
 
 Decision records: `changes/archive/2026-07-21-nightly-cleanup`,
 `changes/archive/2026-07-24-decouple-event-window-from-lifetime`,
@@ -458,26 +457,27 @@ Decision records: `changes/archive/2026-07-21-nightly-cleanup`,
 ## 4. CI
 
 `.github/workflows/ci.yml` holds **every merge gate**. Triggers: push to any branch (tags excluded, and **no path
-filter**, so docs-only merges build and deliver too; `/ship`'s `ship-gate/**` branches excluded), `workflow_dispatch` on
-any ref, and `workflow_call`, by which `/ship` runs the Linux gates alone before a PR exists (`docs/agents.md` §2). Newer pushes cancel older
-runs on the same ref and event, `main` included. `~/.gradle` and `~/.konan` are cached; signing material is **never**
-cached.
+filter**, so docs-only merges build and deliver too; `/ship`'s `ship-gate/**` branches excluded), `workflow_dispatch`
+on any ref, and `workflow_call`, by which `/ship` runs the Linux gates alone before a PR exists (`docs/agents.md` §2).
+Newer pushes cancel older runs on the same ref and event, `main` included. `~/.gradle` and `~/.konan` are cached;
+signing material is **never** cached.
 
 **Required checks: every gate, plus `check-label`** (§7, pull-request-triggered, its own file). `/ship` owns the
 ruleset (read it with `gh api repos/stefanhoelzl/SnapSync/rulesets`) and requires every check that ran on a PR, so a
 new gate joins it on the next ship by having run; a **renamed or removed** gate must be dropped in that ship
 (`--drop-context`), because a required context never posted again freezes every merge. The aggregate `ci` `needs:`
-every gate, runs `if: always()`, and fails unless each succeeded; it is what `ios-deliver` and `android-deliver` wait on. `ios-deliver`, `android-deliver`, `deploy.yml`, `nightly-cleanup`, `screenshots` and
-`promote` must **never** be required: none of them runs on a PR push.
+every gate, runs `if: always()`, and fails unless each succeeded; it is what `ios-deliver` and `android-deliver` wait
+on. `ios-deliver`, `android-deliver`, `deploy.yml`, `nightly-cleanup`, `screenshots` and `promote` must **never** be
+required: none of them runs on a PR push.
 
-**No gate `needs:` another**: each compiles what it needs, so a red gate never skips another's run. The artifact
-edges are `ios-build` → `ios-deliver` and `android-build` → `android-deliver`. The marketing version both builds carry
-is one script both run (`scripts/marketing-version.py`), not a job they wait on. The shared `commonTest` runs once, on the JVM, in `build`; each platform runs the
-same two gates — its build followed by its platform-bound tests on the same runner, and its journeys
-(`docs/testing.md`, "Where each test runs"). Build and tests share a runner because together they stay under the
-journeys (~8 min against ~10 on iOS), so the critical path does not move and a push holds one macOS runner fewer (the
-account gets about three). The journeys stay separate: a one-job-per-platform spike doubled the iOS wall clock (~21
-min against ~10).
+**No gate `needs:` another**: each compiles what it needs, so a red gate never skips another's run. The artifact edges
+are `ios-build` → `ios-deliver` and `android-build` → `android-deliver`. The marketing version both builds carry is
+one script both run (`scripts/marketing-version.py`), not a job they wait on. The shared `commonTest` runs once, on
+the JVM, in `build`; each platform runs the same two gates — its build followed by its platform-bound tests on the
+same runner, and its journeys (`docs/testing.md`, "Where each test runs"). Build and tests share a runner because
+together they stay under the journeys (~8 min against ~10 on iOS), so the critical path does not move and a push holds
+one macOS runner fewer (the account gets about three). The journeys stay separate: a one-job-per-platform spike
+doubled the iOS wall clock (~21 min against ~10).
 
 | Job | Runner | What it does |
 |---|---|---|
@@ -492,18 +492,19 @@ min against ~10).
 | `ci` | ubuntu | The aggregate above. |
 
 **The Kotlin/Native cache is one family**, `-device-`: `ios-build` restores it inside `.github/actions/ios-archive`
-and saves it after its simulator tests, so it holds the device and the simulator library caches both, and `journeys
-(ios)` and `screenshots.yml` restore it read only (a second family was a ~0.9 GB copy of nearly the same caches), through
-`.github/actions/konan-restore` and `konan-save`. The primary key carries the run id so it never hits and every save
-writes fresh; only `main` saves, and each save deletes the family's superseded entries (the repo's 10 GB budget is
-full). The Gradle caches are shared the same way: `android-build` and `journeys (android)` read `build`'s, `journeys
-(ios)` reads `ios-build`'s (`GRADLE_BUILD_ACTION_CACHE_KEY_JOB`), and only the build jobs write. The one exception is
-what `ios-build`'s cache cannot hold: the rig app `journeys (ios)` builds compiles differently from `ios-build`'s
-(the `local` deployment's domain is generated into `:core:model`, so every module above it differs, and the rig
-adds its own), so that cell keeps the rig app's Gradle build-cache entries and its two frameworks' Kotlin/Native
-incremental-link caches (`kotlin.incremental.native`, `gradle.properties`) as one `journeys-ios-build-` entry of
-~150 MB, restored over `ios-build`'s, saved by `main` only on success, superseded entries reclaimed. A link cache
-that names a source file since renamed or moved fails the link; `scripts/journeys-build` then links once more without it.
+and saves it after its simulator tests, so it holds the device and the simulator library caches both, and
+`journeys (ios)` and `screenshots.yml` restore it read only (a second family was a ~0.9 GB copy of nearly the same
+caches), through `.github/actions/konan-restore` and `konan-save`. The primary key carries the run id so it never hits
+and every save writes fresh; only `main` saves, and each save deletes the family's superseded entries (the repo's 10
+GB budget is full). The Gradle caches are shared the same way: `android-build` and `journeys (android)` read
+`build`'s, `journeys (ios)` reads `ios-build`'s (`GRADLE_BUILD_ACTION_CACHE_KEY_JOB`), and only the build jobs write.
+The one exception is what `ios-build`'s cache cannot hold: the rig app `journeys (ios)` builds compiles differently
+from `ios-build`'s (the `local` deployment's domain is generated into `:core:format`, so every module above it
+differs, and the rig adds its own), so that cell keeps the rig app's Gradle build-cache entries and its two
+frameworks' Kotlin/Native incremental-link caches (`kotlin.incremental.native`, `gradle.properties`) as one
+`journeys-ios-build-` entry of ~150 MB, restored over `ios-build`'s, saved by `main` only on success, superseded
+entries reclaimed. A link cache that names a source file since renamed or moved fails the link;
+`scripts/journeys-build` then links once more without it.
 
 **Archive verification** (delivering runs): read the bundle id, `uploadBase`, APNs environment,
 crash-reporting environment and DSN back out of **both** the app and the nested `.appex`, and compare
@@ -535,14 +536,14 @@ automatically, docs-only merges included. It reaches **no external tester**: the
 **branch dispatch** delivers to TestFlight the same way, but on Play it goes out as an internal-app-sharing link and
 never reaches the internal track (below).
 
-- **`ios-deliver`** (in `ci.yml`, `needs: ci` — every merge gate, both platforms; runs on delivering runs only): downloads and unpacks
-  the archive, re-signs and exports an `app-store-connect` IPA **without recompiling**, and uploads it
-  with one `app-store-connect publish --whats-new …` call (codemagic-cli-tools). That call waits for the
-  build to become visible. There is no `--testflight` flag and no beta-group change. Any red gate — on
-  either platform — means nothing is uploaded: `main` is red. Delivery therefore starts only when the
-  slowest gate finishes, and a flaky gate skips that commit's upload until it is re-run. Decision record:
-  `changes/archive/2026-09-25-deliver-needs-ios-contracts`. The job is **not** required and does **not** use `continue-on-error`: a
-  failed delivery shows red and blocks nothing.
+- **`ios-deliver`** (in `ci.yml`, `needs: ci` — every merge gate, both platforms; runs on delivering runs only):
+  downloads and unpacks the archive, re-signs and exports an `app-store-connect` IPA **without recompiling**, and
+  uploads it with one `app-store-connect publish --whats-new …` call (codemagic-cli-tools). That call waits for the
+  build to become visible. There is no `--testflight` flag and no beta-group change. Any red gate — on either platform
+  — means nothing is uploaded: `main` is red. Delivery therefore starts only when the slowest gate finishes, and a
+  flaky gate skips that commit's upload until it is re-run. Decision record:
+  `changes/archive/2026-09-25-deliver-needs-ios-contracts`. The job is **not** required and does **not** use
+  `continue-on-error`: a failed delivery shows red and blocks nothing.
 - **"What to Test" note**: `<PR title> (#<num>, <short sha>)`, resolved through
   `GET repos/{repo}/commits/{sha}/pulls`. It falls back to `<head subject> (<short sha>)`. On a dispatch
   it uses the operator's note, or `<ref> (<short sha>)`. Arbitrary text reaches the shell only through
@@ -553,45 +554,43 @@ never reaches the internal track (below).
   diagnostic dump.
 - **Build numbers**: `CFBundleVersion` = Android's `versionCode` = `ci.yml`'s `github.run_number` +
   `BUILD_NUMBER_OFFSET` (2000; monotonic across refs) — one number names one run's build in both stores, and an
-  Android crash report's `dist`. (Play had seen only `versionCode` 1, the manual first upload.) A local Android build
-  is `versionCode` 1, set through `-Psnapsync.versionCode`. Earlier builds (all below 2000) were numbered by the retired `ios.yml`'s run number, and App Store Connect refuses
-  a build number not above the last one for the same version, so the new workflow's count starts above it. Never
-  lower the offset.
-  `MARKETING_VERSION` = `max(floor, latest vX.Y tag with minor + 1)`, compared as integer tuples
+  Android crash report's `dist`. A local Android build is `versionCode` 1, set through `-Psnapsync.versionCode`.
+  Earlier builds (all below 2000) were numbered by the retired `ios.yml`'s run number, and App Store Connect refuses a
+  build number not above the last one for the same version, so the new workflow's count starts above it. Never lower
+  the offset. `MARKETING_VERSION` = `max(floor, latest vX.Y tag with minor + 1)`, compared as integer tuples
   (`v0.9 → 0.10`), computed by `scripts/marketing-version.py` in both `ios-build` and `android-build` on a delivering
   run — the iOS `MARKETING_VERSION`, and Android's `versionName` and declared `APP_VERSION`
-  (`-Psnapsync.versionName`); every other build declares the floor. The floor is committed in `Config.xcconfig`, so a major jump (`→ 1.0`) is a PR that
-  raises the floor.
+  (`-Psnapsync.versionName`); every other build declares the floor. The floor is committed in `Config.xcconfig`, so a
+  major jump (`→ 1.0`) is a PR that raises the floor.
 - **`android-deliver`** (in `ci.yml`, `needs: ci`, the same runs as `ios-deliver`): downloads the bundle
   `android-build` built, keeps its R8 mapping as artifact **`r8-mapping-<build>`** (90 days), signs the bundle with
   `jarsigner` and the **upload key** (Play re-signs it with the Google-held app signing key — the certificate prod's
-  `androidSigningCertDigests` pins — and adds its automatic-protection code). On a **push to `main`** it uploads it with
-  `.github/scripts/play_release.py deliver`: ONE Play edit that uploads the bundle, makes it the internal track's one
-  release (named `<version> (<build>)`, status `completed`, the same note as TestFlight's cut to Play's 500
+  `androidSigningCertDigests` pins — and adds its automatic-protection code). On a **push to `main`** it uploads it
+  with `.github/scripts/play_release.py deliver`: ONE Play edit that uploads the bundle, makes it the internal track's
+  one release (named `<version> (<build>)`, status `completed`, the same note as TestFlight's cut to Play's 500
   characters) and commits — or, on any failure, is deleted, so nothing half-lands. Not required, no
   `continue-on-error`: a failed upload shows red and blocks nothing, and the next delivery carries a higher number.
-  The internal track serves only its **latest** release, so a **branch dispatch** never touches it: it uploads the same
-  signed bundle through **internal app sharing** (`play_release.py share`; no edit, no track, no listing) and puts the
-  install link in the run's summary with the build number, branch and short sha, and a QR code of it (drawn by the
-  public api.qrserver.com, since a summary renders no `data:` image; the link opens only for the Console's email list). Play re-signs a sharing build with a
-  second Google-held key, and prod's `androidSigningCertDigests` lists that certificate too — a deliberate widening:
-  without it a link-installed build cannot attest, so it cannot create or join an event, and uploading one needs Play
-  account access anyway. The digest also lands in `/.well-known/assetlinks.json`, so event links open a link-installed
-  app as well. `share` fails the step (the link still reaches the summary, marked) when Play signed with a certificate
-  `android.json` does not list. Setup, measured 2026-10-02: the internal-app-sharing terms must be accepted once in the
-  Console (until then every upload is `400 TOS_NOT_ACCEPTED`), the Console's internal-app-sharing settings restrict
-  installs to an email list, and each tester's Play Store needs its "Internal app sharing" toggle (Play Store →
-  Settings → About → tap the version seven times → Settings). ⚠️ A sharing build is signed with another key, so it
-  cannot update the Play-installed app: over it, Play offers to **uninstall** the installed one and then installs
-  the link build (measured 2026-10-02, over the closed-track build), which wipes that install's local state. The
-  different key also means a different `ANDROID_ID`, so the backend sees it as a **new device**: switching between the Play build and a link
-  build enrols afresh, and each enrolment counts against an event's device capacity. The
-  mapping is not uploaded to Play; `/bugsink` retraces against the artifact. `play_release.py status <package>` lists
-  every track's releases read-only. No delivery touches the Play **store listing**; a promote writes it (§6, "Google
-  Play listing delivery"). Secrets:
-  `PLAY_UPLOAD_KEYSTORE_BASE64` / `PLAY_UPLOAD_KEYSTORE_PASSWORD` (PKCS12, alias `upload`, key password = store
-  password), `PLAY_SERVICE_ACCOUNT_JSON` (service account `play-ci`; locally `PLAY_SERVICE_ACCOUNT_KEY` through
-  secrets-env).
+  The internal track serves only its **latest** release, so a **branch dispatch** never touches it: it uploads the
+  same signed bundle through **internal app sharing** (`play_release.py share`; no edit, no track, no listing) and
+  puts the install link in the run's summary with the build number, branch and short sha, and a QR code of it (drawn
+  by the public api.qrserver.com, since a summary renders no `data:` image; the link opens only for the Console's
+  email list). Play re-signs a sharing build with a second Google-held key, and prod's `androidSigningCertDigests`
+  lists that certificate too — a deliberate widening: without it a link-installed build cannot attest, so it cannot
+  create or join an event, and uploading one needs Play account access anyway. The digest also lands in
+  `/.well-known/assetlinks.json`, so event links open a link-installed app as well. `share` fails the step (the link
+  still reaches the summary, marked) when Play signed with a certificate `android.json` does not list. Setup, measured
+  2026-10-02: the internal-app-sharing terms must be accepted once in the Console (until then every upload is
+  `400 TOS_NOT_ACCEPTED`), the Console's internal-app-sharing settings restrict installs to an email list, and each
+  tester's Play Store needs its "Internal app sharing" toggle (Play Store → Settings → About → tap the version seven
+  times → Settings). ⚠️ A sharing build is signed with another key, so it cannot update the Play-installed app: over
+  it, Play offers to **uninstall** the installed one and then installs the link build (measured 2026-10-02, over the
+  closed-track build), which wipes that install's local state. The different key also means a different `ANDROID_ID`,
+  so the backend sees it as a **new device**: switching between the Play build and a link build enrols afresh, as
+  another member of its event. The mapping is not uploaded to Play; `/bugsink` retraces against the artifact.
+  `play_release.py status <package>` lists every track's releases read-only. No delivery touches the Play **store
+  listing**; a promote writes it (§6, "Google Play listing delivery"). Secrets: `PLAY_UPLOAD_KEYSTORE_BASE64` /
+  `PLAY_UPLOAD_KEYSTORE_PASSWORD` (PKCS12, alias `upload`, key password = store password), `PLAY_SERVICE_ACCOUNT_JSON`
+  (service account `play-ci`; locally `PLAY_SERVICE_ACCOUNT_KEY` through secrets-env).
 - **Signing**: two persistent certificates imported into an ephemeral keychain in **both** `ios-build`
   and `ios-deliver`: Apple Distribution **and** Apple Development. `archive` also provisions a
   development identity, so without the imported Development cert CI would mint a new one every run and
@@ -609,13 +608,14 @@ never reaches the internal track (below).
 
 ### Crash-reporting DSN and dSYMs
 
-- `SENTRY_DSN` is a GitHub secret, declared as a **build-scope** env reference in `prod-core.json`, and
-  rendered **only** into `Deployment.plist` (iOS) and `build/deployment.json` (Android, read into `BuildConfig`
-  as escaped string literals) and **only** when the channel is `release`. Never into `deployment.properties`:
-  its values are interpolated raw, like the xcconfig's. A stray export on a dev build still produces no DSN.
-  No DSN means the SDK never starts, and a bug report is saved on the phone instead of sent. On Android only
-  `android-build`'s bundle step of a delivering run resolves `release` (the platform tests after it resolve `dev`). ⚠️ Injecting `SENTRY_DSN` on a dev `xcodebuild` line does nothing, because a build
-  setting cannot substitute into a bundled resource. Dispatch the branch instead.
+- `SENTRY_DSN` is a GitHub secret, declared as a **build-scope** env reference in `prod-core.json`, and rendered
+  **only** into `Deployment.plist` (iOS) and `build/deployment.json` (Android, read into `BuildConfig` as escaped
+  string literals) and **only** when the channel is `release`. Never into `deployment.properties`: its values are
+  interpolated raw, like the xcconfig's. A stray export on a dev build still produces no DSN. No DSN means the SDK
+  never starts, and a bug report is saved on the phone instead of sent. On Android only `android-build`'s bundle step
+  of a delivering run resolves `release` (the platform tests after it resolve `dev`). ⚠️ Injecting `SENTRY_DSN` on a
+  dev `xcodebuild` line does nothing, because a build setting cannot substitute into a bundled resource. Dispatch the
+  branch instead.
 - The **api** carries the same DSN in its `prod` and `maintenance` bundles (`api/src/deployment.ts`), for
   uncaught exceptions only (`docs/architecture.md`, "The request log"; decision record
   `changes/api-request-log`). The nightly sweep resolves `prod` with it too, for its one daily 5xx report
@@ -635,14 +635,14 @@ never reaches the internal track (below).
 
 ### Crash reports and the diagnostic dump
 
-- **What reports** (capability `privacy-security`): production builds report crashes and `Error`/`Assert`-severity
-  lines (lower severities ride as breadcrumbs), in **both** iOS processes, through the `CrashReporter` port that
-  `startProcess` starts as every composition's first act. Ids ride **in full** (the operator already holds every
-  event's unencrypted data; an encrypted event's key never reaches a line, by type — `InviteText`, `EventKey`), and
-  SnapSync's own ids — `event`, `device`, `process` — ride in every report's `snapsync` section, apart from the SDK's
-  own `event_id`; the SDK's random per-install `user.id` counts the installs a problem affects. A failed line is
-  titled by its event (`ReportedFailure: <event>`, or the event alone with no cause), grouped by its tag and event
-  (the fingerprint), never by an id. Triage is the `/bugsink` skill.
+- **What reports** (capability `privacy-security`): production builds report crashes and `Error`-severity lines (lower
+  severities ride as breadcrumbs), in **both** iOS processes, through the `CrashReporter` port that `startProcess`
+  starts as every composition's first act. Ids ride **in full** (the operator already holds every event's unencrypted
+  data; an encrypted event's key never reaches a line, by type — `InviteText`, `EventKey`), and SnapSync's own ids —
+  `event`, `device`, `process` — ride in every report's `snapsync` section, apart from the SDK's own `event_id`; the
+  SDK's random per-install `user.id` counts the installs a problem affects. A failed line is titled by its event
+  (`ReportedFailure: <event>`, or the event alone with no cause), grouped by its tag and event (the fingerprint),
+  never by an id. Triage is the `/bugsink` skill.
 - **The diagnostic dump**: double-tap the "SnapSync" label at the top of any screen → a confirm dialog → one dump
   reaches Bugsink: the `snapsync` ids, state, counts and the tail of BOTH processes' logs (~700 KB), sent
   **verbatim**. A fact or a log that could not be read is written `failed (<reason>)`, never left blank. It is
@@ -689,39 +689,41 @@ gh workflow run promote.yml -f build_number=2140 -f ios=false               # Go
 There is no `version` input: the store version is **derived** from the build's own marketing version, read from
 App Store Connect's build N **for either store** (Play's API carries no version name; both platforms build one
 version line). The stores are checkboxes: `ios` and `android`, both default on; neither is
-refused. Play's target is the workflow constant `PLAY_TRACK`, `production` (it was `alpha`, closed
-testing, until Google granted production access in 2026-11). A promote **always submits**; there is no submit flag. The workflow is a single `ubuntu` job: no Xcode,
-no Gradle, no signing, only the existing Admin ASC key and Play service account. Order of steps:
+refused. Play's target is the workflow constant `PLAY_TRACK`, `production`. A promote **always submits**; there is no
+submit flag. The workflow is a single `ubuntu` job: no Xcode, no Gradle, no signing, only the existing Admin ASC key
+and Play service account. Order of steps:
 
 1. Resolve build N in App Store Connect and derive `X.Y`. It must match `^\d+\.\d+$`. Also read whether the `X.Y`
    record already left the editable states **with build N** (a rerun after the App Store submit); with another
    build, fail.
 2. **Refuse if tag `vX.Y` already exists.** This happens before any store change.
-3. Resolve the origin commit: `build_number` → the delivering run on `main` (`ci.yml` run `build_number − 2000`
-   above the offset, otherwise the retired `ios.yml` run `build_number`, by its workflow id) → `head_sha`. If it cannot be resolved, fail; never guess.
+3. Resolve the origin commit: `build_number` → the delivering run on `main` (`ci.yml` run `build_number − 2000` above
+   the offset, otherwise the retired `ios.yml` run `build_number`, by its workflow id) → `head_sha`. If it cannot be
+   resolved, fail; never guess.
 4. With `android`: require Play to hold a bundle with `versionCode` N (`play_release.py has`) — asked of the bundle
    list, since the internal track keeps only its latest release.
 5. Derive the release notes for both stores (§7). Apple's over 4000 characters fails here, having changed nothing.
-6. With `ios`, unless already submitted: find or create the `X.Y` version record and attach the build (idempotent).
-   A **newly created** record gets the committed copyright (year of first publication). An existing record's
-   copyright is left alone. Upload the listing screenshots, one set per store locale: that locale's use-case graphic
-   first, then the app captures composed from `screenshots/ios/*.png` (English in every locale) under
+6. With `ios`, unless already submitted: find or create the `X.Y` version record and attach the build (idempotent). A
+   **newly created** record gets the committed copyright (year of first publication). An existing record's copyright
+   is left alone. Upload the listing screenshots, one set per store locale: that locale's use-case graphic first, then
+   the app captures composed from `screenshots/ios/*.png` (English in every locale) under
    `metadata/screenshots/<locale>.json`'s headlines (ImageMagick). Only an **editable** version is written to, and
-   each set is **replaced**. The upload refuses a locale the version lacks, so each committed locale missing from
-   the version is created first (`asc_lib.sh`'s `asc_ensure_localizations`). That only happens in a locale's first
+   each set is **replaced**. The upload refuses a locale the version lacks, so each committed locale missing from the
+   version is created first (`asc_lib.sh`'s `asc_ensure_localizations`). That only happens in a locale's first
    release. Then apply the committed listing text to every localization ("Listing metadata" below), which fills a
    just-created locale too. Apply the `whatsNew` to **every** localization: the same English notes, created for a
    committed locale the version lacks. What's New stays English by decision (capability `localization`), and Apple
-   refuses an update while any localization lacks it. Then apply the App Review details (notes from `metadata/review/notes.md`;
-   contact details from secrets because the repo is public; "no demo account").
+   refuses an update while any localization lacks it. Then apply the App Review details (notes from
+   `metadata/review/notes.md`; contact details from secrets because the repo is public; "no demo account").
 7. **Preflight** every selected store before either submit: `asc review doctor` must report no blocking check;
    Play validates an edit holding the exact release the submit will commit, with the store listing's differences
    ("Google Play listing delivery" below), then the edit is deleted.
    `dry_run` stops here.
-8. **Submit Play, then the App Store.** Play: `versionCode` N becomes `PLAY_TRACK`'s one release, named
-   `X.Y (N)`, status `completed`, with the compact notes and the store listing's differences, in a fresh edit —
-   skipped when the track already carries N (its listing landed with it). App Store: `asc review submit` — skipped when step 1 found it submitted. Play goes first because its commit is
-   all-or-nothing and it is the likelier refusal, so a refusal there leaves nothing in front of App Review.
+8. **Submit Play, then the App Store.** Play: `versionCode` N becomes `PLAY_TRACK`'s one release, named `X.Y (N)`,
+   status `completed`, with the compact notes and the store listing's differences, in a fresh edit — skipped when the
+   track already carries N (its listing landed with it). App Store: `asc review submit` — skipped when step 1 found it
+   submitted. Play goes first because its commit is all-or-nothing and it is the likelier refusal, so a refusal there
+   leaves nothing in front of App Review.
 9. **Last**, once every selected store accepted: create tag `vX.Y` on the origin commit, its message naming the
    build and the stores (`release 0.12 (build 2140): ios, android`). "Accepted" is the submission going through;
    both stores review afterwards, and a review split ships that version on one store only.
@@ -735,11 +737,10 @@ Operator rules:
   never gets that version. Correcting an already-promoted version's screenshots or release notes is a **manual
   console upload**. A **failed** run leaves no tag and is simply dispatched again: before the Play commit nothing
   was submitted; between the two submits the rerun skips Play; at the tag it skips both.
-- **The draft-app phase is over.** While the Play app was a draft (never published), Play refused any release
-  outside the internal track that was not itself a draft — measured 2026-10-01: *"Only releases with status draft
-  may be created on draft app."* The first closed release (build 2118) was therefore sent by hand in the Play
-  Console; Google approved it on 2026-10-02, and since then an `android` promote passes Play's preflight (dry run of
-  build 2128, run 37003660144). This only matters again for a brand-new Play app.
+- **A brand-new Play app needs its first release by hand.** While a Play app is a draft (never published), Play
+  refuses any release outside the internal track that is not itself a draft — measured 2026-10-01: *"Only releases
+  with status draft may be created on draft app."* Send the first closed release in the Play Console; once Google
+  approves it, an `android` promote passes Play's preflight.
 - Play's API can answer a transient `5xx` (a `503` on `edits:validate` was seen 2026-10-02). Nothing was committed;
   re-dispatching (or re-running the failed job) completes it.
 - ⚠️ `asc review doctor` is not the whole preflight. It once passed a version that `asc review submit`
@@ -763,21 +764,21 @@ from a bitmap. One run writes:
 Every output is committed and none may be edited by hand. Change the geometry or the colours and re-run.
 `--check` asserts the vector path still matches the raster mark.
 
-**The use-case graphic** is the other store art: two generic phones on the brand green, one camera taking a photo
-and it arriving in the other's gallery, with the tagline. `metadata/graphic/graphic.py` builds it as HTML and
+**The use-case graphic** is the other store art: two generic phones on the brand green, one camera taking a photo and
+it arriving in the other's gallery, with the tagline. `metadata/graphic/graphic.py` builds it as HTML and
 `uv run metadata/graphic/render.py` renders it in headless Chromium into committed PNGs. The three that carry words
 feed a store page, so they are rendered once per store locale (`metadata/screenshots/<locale>.json`): Play's 1024×500
 feature graphic (`metadata/play/images/<locale>/featureGraphic.png`) and the first store screenshot for each store
 (`metadata/graphic/<locale>/frame-appstore.png` 1320×2868, `frame-play.png` 1080×1920). The rest are rendered once,
-from `en-US`: the landing page's hero
-(`metadata/graphic/site-hero.png`, the feature graphic's composition without words, which the page sets as text,
-and `site-hero-narrow.png`, the phones alone on a transparent background for phone-width pages),
-and the store screenshots' background for each store (`bg-appstore.png`, `bg-play.png`): the graphic's gradient alone,
-which `compose_screenshots.sh` lays every app capture on, so all four frames of a set share one green. Its words are
-the `tagline` in each locale's `metadata/screenshots/<locale>.json`. Each render carries the tagline it was made with,
-and the `metadata` gate (`metadata/graphic/check.py`) fails when a locale's JSON has moved on (or a locale was added)
-without a re-render. Look at every locale's render: a longer translation wraps differently. The phones must stay generic (no Dynamic Island, no Apple layout): Apple allows its
-hardware in listing images only as a photograph of the real product.
+from `en-US`: the landing page's hero (`metadata/graphic/site-hero.png`, the feature graphic's composition without
+words, which the page sets as text, and `site-hero-narrow.png`, the phones alone on a transparent background for
+phone-width pages), and the store screenshots' background for each store (`bg-appstore.png`, `bg-play.png`): the
+graphic's gradient alone, which `compose_screenshots.sh` lays every app capture on, so all four frames of a set share
+one green. Its words are the `tagline` in each locale's `metadata/screenshots/<locale>.json`. Each render carries the
+tagline it was made with, and the `metadata` gate (`metadata/graphic/check.py`) fails when a locale's JSON has moved
+on (or a locale was added) without a re-render. Look at every locale's render: a longer translation wraps differently.
+The phones must stay generic (no Dynamic Island, no Apple layout): Apple allows its hardware in listing images only as
+a photograph of the real product.
 
 ### Listing metadata
 
@@ -808,27 +809,27 @@ hardware in listing images only as a photograph of the real product.
   overwrites the fields that are present. The committed file wins over console edits. It never touches a
   version in review and never creates one. An **omitted** field is never deleted. That is what keeps it from
   clearing the release's `whatsNew`, which the committed files deliberately do not carry. It runs only at promote,
-  like the screenshots and Play's listing: a merged listing change waits for the next release. It once ran on every
-  push to `main` (`deploy.yml`), where it could act only while an editable version happened to exist, and nothing
-  re-ran it once it failed. 0.7's last merge-time apply did: Apple answered its create of the de-DE localization with
-  an error yet created it without the text, `asc`'s retry got "already exists" (2.8.2 does not fall back to an
-  update), and the version reached `asc review doctor` with an empty de-DE. At promote the apply runs after the
-  screenshot upload has created every missing locale, so it only ever updates, and a retried update cannot collide.
+  like the screenshots and Play's listing: a merged listing change waits for the next release. Never at a merge: there
+  it could act only while an editable version happens to exist, and nothing would re-run it once it failed. One can
+  fail half-way: Apple answers the create of a localization with an error yet creates it without the text, `asc`'s
+  retry gets "already exists" (2.8.2 does not fall back to an update), and the version reaches `asc review doctor`
+  with an empty locale. At promote the apply runs after the screenshot upload has created every missing locale, so it
+  only ever updates, and a retried update cannot collide.
 - The `asc` CLI is pinned and SHA-256 verified (`.github/scripts/asc_fetch.sh`). No fastlane, no Ruby.
   App previews (video) are manual.
 
 ### Google Play listing delivery
 
-- **At promote, inside the Play release's edit.** Play's listing is one per app, not per version or track, so
-  nothing in Play ties it to a release. It once followed `main`, written by every merge's `android-deliver`, and so
-  ran ahead of the build testers could install: a merged screen redesign reached the listing while the closed track
-  still served the previous version. It is now written only by `promote.yml`, like the App Store's version-bound
-  listing. With `android`, the promote renders the listing (`build/metadata/play/<language>.json`, one per language),
-  checks it, and stages per language the committed icon and that language's feature graphic. It composites each
-  language's phone screenshots from `screenshots/android/` under that language's headlines (the `play` target).
-  Play keeps every image per language, so each language's set is compared and written on its own. All of it comes from the promote's own checkout (the dispatched ref), as the App Store screenshots do.
-  `play_release.py promote … --listing … --images …` then compares each part with what Play holds, inside the edit
-  that releases build N to `PLAY_TRACK`:
+- **At promote, inside the Play release's edit.** Play's listing is one per app, not per version or track, so nothing
+  in Play ties it to a release. Written at every merge, it would run ahead of the build people can install: a merged
+  screen redesign would reach the listing while the track still serves the previous version. So it is written only by
+  `promote.yml`, like the App Store's version-bound listing. With `android`, the promote renders the listing
+  (`build/metadata/play/<language>.json`, one per language), checks it, and stages per language the committed icon and
+  that language's feature graphic. It composites each language's phone screenshots from `screenshots/android/` under
+  that language's headlines (the `play` target). Play keeps every image per language, so each language's set is
+  compared and written on its own. All of it comes from the promote's own checkout (the dispatched ref), as the App
+  Store screenshots do. `play_release.py promote … --listing … --images …` then compares each part with what Play
+  holds, inside the edit that releases build N to `PLAY_TRACK`:
   - each language's three text fields, by value;
   - the contact website, and the contact email from the `ASC_REVIEW_CONTACT_EMAIL` secret (the App Store review
     contact; never committed, never printed);
@@ -842,26 +843,26 @@ hardware in listing images only as a photograph of the real product.
   Merges and branch dispatches never touch it, so a merged listing change waits for the next promote.
 - **One edit, one fate.** A listing Play rejects fails the promote's Play preflight, before anything is submitted
   anywhere. The `metadata` gate checks Play's limits on every PR so that this stays theoretical.
-- **Preview before promoting.** `uv run .github/scripts/play_release.py listing-diff <package> build/metadata/play <images
-  dir>` (under secrets-env) prints what would change. `--try` also writes it into an edit that is then deleted, never
-  committed, so Play validates it.
+- **Preview before promoting.** `uv run .github/scripts/play_release.py listing-diff <package> build/metadata/play
+  <images dir>` (under secrets-env) prints what would change. `--try` also writes it into an edit that is then
+  deleted, never committed, so Play validates it.
 - **Not in the API, so set by hand in the Console:** the privacy-policy URL, the category and every App-content
   declaration. `metadata/play/declarations.md` records each answer and why.
 
 ### Screenshots
 
-Six committed raws in `screenshots/ios/` (3 states × light/dark) feed **both** the App Store listing
-(uploaded at promote time only) and the `site/` landing page (on merge). A merge that changes them
-changes **no** listing; neither does one that changes `screenshots/android/`. The raws show the English app and
-serve every store locale; only the headline over them and the opening graphic are the locale's (capability
-`localization`). Each capture is the **real app** — the rig build on a simulator — in a state its real
-reduction reached: `screenshots.yml` sets its launch adapters to mock every system but the screen and the app's
-foreground life, and `:test:integration`'s capture drives it to each state through the control channel (`Shots.kt`:
-`create`, `joining`, `in_sync`) and captures it light and dark. The backend, the photo library, the Keychain and App
-Attest are all mocks, so no real member's content can reach the listing. The clock is mocked at a fixed instant and the
-status bar overridden, and the event id the `in_sync` QR encodes is fixed, so an unchanged UI captures identically —
-save the simulator's anti-aliasing of the Dynamic Island's rim (≤~120 pixels, each ≤2/255), which is noise. `ShotsTest` runs the same scenarios on the JVM
-host inside `build`, so they cannot rot between dispatches.
+Six committed raws in `screenshots/ios/` (3 states × light/dark) feed **both** the App Store listing (uploaded at
+promote time only) and the `site/` landing page (on merge). A merge that changes them changes **no** listing; neither
+does one that changes `screenshots/android/`. The raws show the English app and serve every store locale; only the
+headline over them and the opening graphic are the locale's (capability `localization`). Each capture is the **real
+app** — the rig build on a simulator — in a state its real reduction reached: `screenshots.yml` sets its launch
+adapters to mock every system but the screen and the app's foreground life, and `:test:integration`'s capture drives
+it to each state through the control channel (`Shots.kt`: `create`, `joining`, `in_sync`) and captures it light and
+dark. The backend, the photo library, the Keychain and App Attest are all mocks, so no real member's content can reach
+the listing. The clock is mocked at a fixed instant and the status bar overridden, and the event id the `in_sync` QR
+encodes is fixed, so an unchanged UI captures identically — save the simulator's anti-aliasing of the Dynamic Island's
+rim (≤~120 pixels, each ≤2/255), which is noise. `ShotsTest` runs the same scenarios on the JVM host inside `build`,
+so they cannot rot between dispatches.
 
 ```
 gh workflow run screenshots.yml --ref <branch>          # ~11-19 min
@@ -874,9 +875,10 @@ gh run download "$RID" -n screenshots-raw -D screenshots/ios   # refuses to over
 Android rig build on an emulator, by `screenshots.yml`'s `android` job. It uses the DEBUG build, because the capture
 resets the mocked systems' saved state through `run-as`; the status bar is SystemUI's demo mode. They feed only the
 Google Play listing: `compose_screenshots.sh`'s `play` target puts the use-case graphic first (`CONCEPT_FRAME=off`
-leaves it out of a target), then composites the light set with the same headlines onto a
-1080×1920 (9:16) canvas, since a raw 1080×2400 breaks Play's 2:1 limit, and a promote uploads them when they changed
-("Google Play listing delivery" above). The landing page keeps the iPhone raws. An unchanged UI captures byte-identically on the emulator too.
+leaves it out of a target), then composites the light set with the same headlines onto a 1080×1920 (9:16) canvas,
+since a raw 1080×2400 breaks Play's 2:1 limit, and a promote uploads them when they changed ("Google Play listing
+delivery" above). The landing page keeps the iPhone raws. An unchanged UI captures byte-identically on the emulator
+too.
 
 ```
 gh workflow run screenshots.yml --ref <branch>          # both jobs
@@ -885,10 +887,9 @@ gh run download "$RID" -n screenshots-android-raw -D screenshots/android
 ```
 
 ⚠️ **Looking at them is the only check there is.** A system notification ("Ready for Apple
-Intelligence") landed in 1 of 2 runs under the forge; the rig path reuses the same pre-booted simulator, so the risk
-is unchanged. Re-dispatch if one does. On an unchanged UI every raw comes back identical, `create` included, bar
-that Dynamic Island noise. A
-headline or size change needs no re-capture.
+Intelligence") can land in a capture (1 of 2 runs, measured), since the job boots the runner image's own simulator.
+Re-dispatch if one does. On an unchanged UI every raw comes back identical, `create` included, bar that Dynamic Island
+noise. A headline or size change needs no re-capture.
 
 Decision records: `changes/archive/2026-07-19-promote-appstore-builds`,
 `changes/archive/2026-07-16-dispatch-driven-release-and-submission`,

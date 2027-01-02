@@ -51,8 +51,8 @@ build-logic/    the included build: every convention plugin and task, and the pr
 config/ gradle/            more build tooling
 ```
 
-**There is no `backend/`** - it split into `api/` + `site/`. Capability names are whatever `ls openspec/specs/`
-prints; never guess a spec path. Where a class lives: grep.
+**There is no `backend/`**: the api is `api/`, the web pages `site/`. Capability names are whatever
+`ls openspec/specs/` prints; never guess a spec path. Where a class lives: grep.
 
 ## Runbooks (load the skill before you start)
 
@@ -71,8 +71,8 @@ prints; never guess a spec path. Where a class lives: grep.
   three-hop chain and the one step whose omission is silent.
 - **Driving the app on device** — joining, creating, leaving, seeding, wiping, reading live state —
   over the build-time-only control channel (`-Psnapsync.rig=true`, the `rig` CLI) -> load **`rig-channel`**. It
-  needs the same phone lock as `snapsync-device`. There are no `SNAPSYNC_*` launch triggers any more, and a guard
-  fails the build if one returns.
+  needs the same phone lock as `snapsync-device`. There are no `SNAPSYNC_*` launch triggers; a guard fails the build
+  if one appears.
 - **Running the app on a SIMULATOR** — two members of one event at once, a headlessly seeded/wiped
   photo library, headless permission state -> load **`ios-simulator`**. No phone lock.
 - **Running the ANDROID app** — on an emulator on this Linux box (headless, no lock) or on the A40 (under its

@@ -9,7 +9,8 @@ alone.** A phone the version gate refuses keeps its event, and it updates later 
 capability `app-update-required`), so its old state must stay readable for as long as an event of that era can live.
 The request log's device count (`deno task logs --devices --since 30d`: each device once, at the app version it last
 declared, per platform) showing no device below the version is what proves no such phone remains: a phone in a live
-event is woken daily, so one silent for 30 days is the accepted gap (decision record `openspec/changes/archive/2026-11-11-delivery-record`, D9).
+event is woken daily, so one silent for 30 days is the accepted gap (decision record
+`openspec/changes/archive/2026-11-11-delivery-record`, D9).
 
 **An app shim's entry names what covers it**: `AppUpdateIntegrationTest` updates a device from every version the
 migration chain still builds, over the state `older-install.installedAt` writes (`test/rig/.../OlderInstalls.kt`,
@@ -140,9 +141,9 @@ such membership is live.
   - **What:** 12.sqm moved every row under the empty event `''`; the membership's legacy copy adopts them into the
     event it copies, or drops them when there is none (`LegacyMembershipCopy`, `Ledger.sq` `adoptParked` /
     `dropParked`).
-  - **Remove:** both queries, their calls in `LegacyMembershipCopy`, and `LedgerMigrationTest`'s parked-row cases. Squash
-    the ledger chain to a v13 baseline in the same PR: a v12 device's rows would stay parked, and the update test's v12
-    case re-uploads them.
+  - **Remove:** both queries, their calls in `LegacyMembershipCopy`, and `LedgerMigrationTest`'s parked-row cases.
+    Squash the ledger chain to a v13 baseline in the same PR: a v12 device's rows would stay parked, and the update
+    test's v12 case re-uploads them.
   - **Also owns** `Stored.Empty` (`core/data/.../store/DomainColumnAdapters.kt`) with the download rows below: the empty
     event is the one text an id column holds that spells no id. Once both shims are gone, `Stored` is the id alone —
     delete `Empty`, its `''` decoding, and every reader's `Empty` arm.
@@ -152,8 +153,8 @@ such membership is live.
     written by a transfer that ≤0.4 started.
   - **Covered by:** the update test's downloads.db v3–v6 cases, whose received photo in flight finishes under 0.4's tag
     (`OlderInstalls.kt`, `startedWithNoEvent`).
-  - **Remove:** it and its cases in `StagedTransferTextTest`, and `startedWithNoEvent`. Squash the downloads chain to a v7
-    baseline in the same PR, or the v3–v6 cases lose that photo.
+  - **Remove:** it and its cases in `StagedTransferTextTest`, and `startedWithNoEvent`. Squash the downloads chain to
+    a v7 baseline in the same PR, or the v3–v6 cases lose that photo.
 - **Download rows with an empty event.**
   - **What:** rows planned before 6.sqm, handled in:
     - `StagingFolder.Legacy` (`core/domain/.../receiving/Transfers.kt`), which `StagedPathText.of` stages in the root,
@@ -205,8 +206,8 @@ release after 0.7.
 
 ### Shipped builds create encrypted events again (app + site + spec)
 - **What:** 0.6 ships with encrypted creation switched off in production, so every invite it shares opens on 0.4
-  (`openspec/changes/archive/2026-10-12-defer-encrypt-by-default`). Every encrypted-event path stays built and tested; only creation is
-  off. A rig build already encrypts by default.
+  (`openspec/changes/archive/2026-10-12-defer-encrypt-by-default`). Every encrypted-event path stays built and tested;
+  only creation is off. A rig build already encrypts by default.
   - The production adapter sets say `NewEvents.PLAIN`: `app/ios/src/prod/.../ProdPlatformAdapters.kt`,
     `app/ios/extension/src/entries/.../ExtensionAdapters.kt` and `app/android/src/prod/.../ProdPlatformAdapters.kt`,
     pinned by `ShippedNewEventsTest`.
@@ -236,9 +237,12 @@ release after 0.7.
     > link a member shares also carries the name readable; our service reads it there only to show that page or
     > preview, and keeps it in no record or log. The event's QR code does not carry it.
   - Staged here, not published, until this release: before it no shipped build seals a name
-    (`openspec/changes/archive/2026-11-09-seal-event-name`, task 7.3; `openspec/changes/archive/2026-11-09-seal-file-names`).
-- **Record:** `openspec/changes/archive/2026-10-12-defer-encrypt-by-default` (design D1–D5), `openspec/changes/archive/2026-10-08-encrypt-events-by-default`,
-  `openspec/changes/archive/2026-11-09-seal-event-name` (design D7), `openspec/changes/archive/2026-11-09-seal-file-names` (design, Migration Plan).
+    (`openspec/changes/archive/2026-11-09-seal-event-name`, task 7.3;
+    `openspec/changes/archive/2026-11-09-seal-file-names`).
+- **Record:** `openspec/changes/archive/2026-10-12-defer-encrypt-by-default` (design D1–D5),
+  `openspec/changes/archive/2026-10-08-encrypt-events-by-default`,
+  `openspec/changes/archive/2026-11-09-seal-event-name` (design D7),
+  `openspec/changes/archive/2026-11-09-seal-file-names` (design, Migration Plan).
 
 ### The delivery record's retention rises to 12 months (api + site + spec)
 - **What:** the request log — the delivery record — is kept 30 days (`REQUEST_LOG_RETENTION_DAYS` in
@@ -258,9 +262,9 @@ release after 0.7.
   group can open them. Wording rule: `metadata/messaging.md` (no "encrypted", "secure" or "safe").
   - the `privacy-story` section of `site/src/pages/index.astro`
   - `metadata/listing/en-US.json` (the description), which both stores render from at the promote
-- **Why not earlier:** the site deploys on every merge, and before that release no shipped build creates an
-  encrypted event (0.6 creates plain ones, `openspec/changes/archive/2026-10-12-defer-encrypt-by-default`). It stays untrue for the plain
-  events 0.5 and 0.6 create until those are retired (below); accepted.
+- **Why not earlier:** the site deploys on every merge, and before that release no shipped build creates an encrypted
+  event (0.6 creates plain ones, `openspec/changes/archive/2026-10-12-defer-encrypt-by-default`). It stays untrue for
+  the plain events 0.5 and 0.6 create until those are retired (below); accepted.
 - **Ship:** merge just before dispatching that release's promote, after the floor and the re-enable above.
 - **Record:** `openspec/changes/archive/2026-10-08-encrypt-events-by-default` (design D7).
 
@@ -302,12 +306,13 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
   the album is kept, the pending leave reaches the backend. Their state is `OlderInstalls.kt`'s `writeLegacyRecords`
   (0.4's formats, each citing its source) and `forgetLegacyRecords` (what 0.6's copy left).
 - **Remove:** `data/legacy/` and its tests (`LegacyRecordsTest`, `LegacyFailuresTest`, `LegacyFiles`);
-  `SharedDatabase`'s `legacy` parameter (and the `LegacyCopy`
-  interface and `NoLegacyCopy` beside it, `core/data/.../store/SharedDatabase.kt`), `readiness`; the pause reason and its gate branch; the membership read's legacy answer; the push record's legacy
-  copy and its two tests; the four `Legacy…Text` decoders and their tests (`LegacyMembershipTextTest`, `LegacyRecordsTextTest`), `LegacyProgress`; `writeLegacyRecords`, `forgetLegacyRecords` and the `RECORDS_MOVED` layer
-  in `OlderInstalls.kt`. Squash the ledger chain to a v14 baseline, or the update test's v12–v13 cases lose their
-  membership. Add a migration that drops `legacyImport`. Then the `Files` adapter's
-  not-found classification is no longer load-bearing for the leave decision (`FileAbsence.kt`, `docs/architecture.md`,
+  `SharedDatabase`'s `legacy` parameter (and the `LegacyCopy` interface and `NoLegacyCopy` beside it,
+  `core/data/.../store/SharedDatabase.kt`), `readiness`; the pause reason and its gate branch; the membership read's
+  legacy answer; the push record's legacy copy and its two tests; the four `Legacy…Text` decoders and their tests
+  (`LegacyMembershipTextTest`, `LegacyRecordsTextTest`), `LegacyProgress`; `writeLegacyRecords`, `forgetLegacyRecords`
+  and the `RECORDS_MOVED` layer in `OlderInstalls.kt`. Squash the ledger chain to a v14 baseline, or the update test's
+  v12–v13 cases lose their membership. Add a migration that drops `legacyImport`. Then the `Files` adapter's not-found
+  classification is no longer load-bearing for the leave decision (`FileAbsence.kt`, `docs/architecture.md`,
   "Entitlements & Info.plist (the cross-process glue)").
 - **Record:** this file's PR (phase 2b, "ports: sql + shared records").
 
@@ -382,7 +387,7 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
   the id alone.
 - **Why:** builds up to 0.8 register an FCM registration token. A later build registers the installation id, but on a
   phone whose Google Play services are older than version 26.12 the same call still hands it a token
-  (`GmsRegistrationClient`, firebase-messaging 26.0.0), so the app cannot say which of the two it holds.
+  (read from the library, firebase-messaging 26.0.0), so the app cannot say which of the two it holds.
 - **Unlock condition:** the floor is above 0.8, and Google has dropped that fallback from the messaging library — or
   has named the day `token` stops working, whichever is first.
 - **Remove:** send `fid` instead of `token` in `fcmBody`, its comment, and its tests (`api/test/fcm.test.ts`).
@@ -414,8 +419,9 @@ build in use keys a photo by the name it holds, and puts no names in its manifes
   first that refuses a role it cannot name, so an update from 0.6 or older may find such a row.
 - **Covered by:** the update test's downloads.db v3–v5 cases, which hold one beside every resource still to download
   (`OlderInstalls.kt`, `resourcesOfAnUnknownRole`), and `DownloadMigrationTest`, v14 to v15.
-- **Remove:** squash the downloads chain to a v15 baseline, which drops `14.sqm`; then delete `resourcesOfAnUnknownRole`,
-  that migration test, and this entry. The adapter stays: this build writes only roles it names.
+- **Remove:** squash the downloads chain to a v15 baseline, which drops `14.sqm`; then delete
+  `resourcesOfAnUnknownRole`, that migration test, and this entry. The adapter stays: this build writes only roles it
+  names.
 
 ## Once `MIN_APP_VERSION` ≥ the release that re-enables encrypted creation, and no plain event is open
 
@@ -433,7 +439,8 @@ build in use keys a photo by the name it holds, and puts no names in its manifes
 ### Plain events (api + app + site)
 - **What:** everything that still creates, joins, uploads to, downloads from or shows an event without a key:
   - the rig's plain create: `BuildInfo.newEvents` with `NewEvents` (nothing is left to say), the adapters file's
-    `new-events` line, `build.newEvents`, the tests that use it (`EncryptedEventIntegrationTest`, `PathFormLinkIntegrationTest`)
+    `new-events` line, `build.newEvents`, the tests that use it (`EncryptedEventIntegrationTest`,
+    `PathFormLinkIntegrationTest`)
   - the api's keyless `POST /events` (`keyId` optional in `api/src/routes/shared.ts`, `key_id` NULL in
     `api/src/db.ts`) and the plain branch of `api/src/routes/encrypted-upload.ts`
   - the app's plain branches: `Encryption.Plain` (`openedBy`), `InviteLinkText.format`'s fragment form,

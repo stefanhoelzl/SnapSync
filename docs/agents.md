@@ -16,10 +16,9 @@ and where it goes depends on what it is:
 | facts tied to one directory | a nested `AGENTS.md` in that directory (`app/ios/`, `adapter/ios/`, `iosApp/`) | when a file there is read |
 | explanation: why, history, mechanics | `docs/` | when a pointer is followed |
 
-The root carried a per-module inventory until 2026-10 (65 KB, 58% of the file). It was deleted after an audit moved
-each still-unique fact into the KDoc of the code it described or into these docs. The module graph is
-`architecture/modules.md` (generated), its groups and laws are `docs/architecture.md` §1–2, and grep finds where a
-class lives. Do not grow a new inventory: it drifts, and nothing gates it.
+The root carries no per-module inventory. The module graph is `architecture/modules.md` (generated), its groups and
+laws are `docs/architecture.md` §1–2, and grep finds where a class lives. Do not grow an inventory: it drifts, nothing
+gates it, and every session pays for it (one reached 65 KB, 58% of the file).
 
 `RunbookSkillsTest` (`:test:architecture`) holds the *Runbooks* block's pointers to skills that exist.
 
@@ -56,14 +55,14 @@ ran on a PR; dropping one is a deliberate, confirmed act inside `/ship` (`docs/d
   and commit the output verbatim. On a default profile `update` emits only four workflows and **deletes** the `sync`
   skill and command.
 - **Regenerating is a no-op today, and must stay one**: `.claude/` is byte-identical to generated output, so
-  `update --force` changes nothing. It was not always: the archive's placeholder gate was hand-patched into
-  `SKILL.md` (and only there, which is why `/opsx:archive` never had it), and `update --force` silently deleted it,
-  with a green run. Anything an archive must *enforce* belongs in `openspec/config.yaml`'s `context:` block, which
-  is hand-authored, injected into every OpenSpec agent, and the one surface `update` does not rewrite.
+  `update --force` changes nothing. A gate hand-patched into a `SKILL.md` reaches that skill and not its `/opsx`
+  command, and `update --force` silently deletes it, with a green run. Anything an archive must *enforce* belongs in
+  `openspec/config.yaml`'s `context:` block, which is hand-authored, injected into every OpenSpec agent, and the one
+  surface `update` does not rewrite.
 - **`openspec validate --specs --strict` checks structure, not truth.** It asks whether a spec has a Purpose,
-  Requirements, and SHALL/WHEN/THEN with a scenario; it has never opened a `.kt` file. It passed 50/50 on a tree
-  carrying 28 audited drifts (four specs contradicting themselves within one file), and it passes 50/50 now that
-  they are swept. Green means well-formed. It does not mean true, and nothing in CI does.
+  Requirements, and SHALL/WHEN/THEN with a scenario; it has never opened a `.kt` file. It passes on a tree whose specs
+  the code contradicts (measured with 28 audited drifts, four of them specs contradicting themselves within one file).
+  Green means well-formed. It does not mean true, and nothing in CI does.
 
 ## 4. Harness limits, with their history
 

@@ -48,7 +48,7 @@ group, with the group's argument in the commit.
 |---|---|---|
 | **Withholding** | withholds a dependency (third-party, platform, or another layer) from its consumers by compile error | the core's layers (below) · `:ui:state` `:ui:screens` `:ui:components` · `:adapter:ios:ext-safe` `:adapter:ios:app-only` `:adapter:ios:ui` `:adapter:generic:app` `:adapter:generic:mock` `:adapter:generic:sentry` `:adapter:generic:motionphoto` `:adapter:android` · `:test:levers` (the mocks withheld from the tests that call their typed faces) · `:app:ios` `:app:ios:extension` `:app:android` `:app:desktop` |
 | **Contained** | exists so that something is **absent** from a production build, and is linked only under a build property | `:test:rig`, `:test:contracts`, `:test:launch-adapters` (`-Psnapsync.rig`) |
-| **Support** | never linked into a shipped-format binary, exempt from production-module laws | `:app:jvm` `:test:integration` `:test:architecture` `:test:harness-driver` `:test:edge` `:test:client` `:test:control` `:test:cli` `:test:journeys` `:test:feature` `:test:data` `:test:partial-grant` `:test:no-grant` `:test:verifies` |
+| **Support** | never linked into a shipped-format binary, exempt from production-module laws | `:app:jvm` `:test:integration` `:test:architecture` `:test:harness-driver` `:test:edge` `:test:client` `:test:control` `:test:cli` `:test:journeys` `:test:data` `:test:ids` `:test:partial-grant` `:test:no-grant` `:test:verifies` |
 
 Key placements:
 
@@ -64,11 +64,11 @@ There is no per-module prose inventory: each module's build file and its code's 
 ### The core and its layers
 
 The core is the modules under `core/` (a path grouping, not a module): one module per **layer**, each with its
-package at `app.snapsync.<layer>` — so `domain` names both the grouping and one layer of it, `:core:domain`
-(`app.snapsync.domain`). Each layer declares only the edges its law permits, always with `implementation()`, so a
-forbidden reference does not resolve — fully-qualified names, typealiases and generated source included, which a text
-scan would miss. The permitted edges are `ModuleSetTest`'s `permitted` map; the one edge outside a layer's law is its
-tests' `:test:verifies`, inside `commonTest.dependencies` only (an annotation that depends on nothing).
+package at `app.snapsync.<layer>` — so `:core:domain` is `app.snapsync.domain`. Each layer declares only the edges its
+law permits, always with `implementation()`, so a forbidden reference does not resolve — fully-qualified names,
+typealiases and generated source included, which a text scan would miss. The permitted edges are `ModuleSetTest`'s
+`permitted` map; the one edge outside a layer's law is its tests' `:test:verifies`, inside `commonTest.dependencies`
+only (an annotation that depends on nothing).
 
 ```
                  domain  ◀── every layer that names its values (it depends on nothing)
@@ -103,11 +103,11 @@ proves it:
 | `composition/*` | construction only: named graph classes of `val`s and one composing function per process — `process` (every process's), `extension`, `app` | the layers they wire (`ModuleSetTest`) | 2 / 1 (`composition`) | `CompositionIsWiringTest`, `PortBundleTest` |
 
 Every core layer also holds the cross-cutting rules: no function-typed constructor parameter or property, no
-`fun interface` (`NoFunctionTypes`), no top-level function but a process's composing function
-(`NoTopLevelFunctions`). A constructor touches no port (`ConstructorsTouchNoPort`) in every layer that builds over
-ports — `inbound`, `scheduling`, `domain`, `data`, `application`, `query`, `entrypoints`, `presentation` and the
-composition — and `domain`, `format`, `inbound`, `scheduling`, `data`, `application`, `query` and `entrypoints` throw
-only an `InvalidProgramState` (`OnlyInvalidProgramStateThrows`). Every number in a tier is a ceiling that only falls (§5).
+`fun interface` (`NoFunctionTypes`), no top-level function but a process's composing function (`NoTopLevelFunctions`).
+A constructor touches no port (`ConstructorsTouchNoPort`) in every layer that builds over ports — `inbound`,
+`scheduling`, `domain`, `data`, `application`, `query`, `entrypoints`, `presentation` and the composition — and
+`domain`, `format`, `inbound`, `scheduling`, `data`, `application`, `query` and `entrypoints` throw only an
+`InvalidProgramState` (`OnlyInvalidProgramStateThrows`). Every number in a tier is a ceiling that only falls (§5).
 
 ### Where code goes — the placement guide
 
@@ -137,16 +137,16 @@ runtime, say). Adding a target is an edit to the plugin and this list, not to an
 
 The `android` target is its own plugin, `snapsync.android` (AGP's `com.android.kotlin.multiplatform.library`), which
 `snapsync.targets` applies and which every other multiplatform module the Android app links applies beside its own
-`jvm`/iOS list (`:adapter:generic:*`, and the rig's `:test:rig`, `:test:launch-adapters`, `:test:contracts`). It
-reads the SDK levels from `libs.versions.toml` (minSdk 30 — scoped storage enforced, one code path, and the level the device tests run at too) and **lowers the bytecode
-to `android-jvmTarget` (17)** while the toolchain stays JDK 25: D8/R8 dexes what the Android compilations emit, and
-R8 over the whole graph is built on every push (`ci.yml`'s `android-build`, the plain release) and run by every
-Android journey (`journeys (android)`, the rig release). It declares no host tests —
-`commonTest` runs on the JVM — and device tests only where a module has `src/androidDeviceTest` (the adapters'
-contract bindings), run on a Gradle-managed emulator by `androidPlatformTest`. The Android app itself is ONE process with ONE composition
-(`:app:android`'s `SnapSyncRoot`, built in `Application.onCreate`) and ONE adapter module (`:adapter:android`):
-iOS splits its adapters because its upload extension is a second process with linkage limits, and Android has no
-second process.
+`jvm`/iOS list (`:adapter:generic:*`, and the rig's `:test:rig`, `:test:launch-adapters`, `:test:contracts`). It reads
+the SDK levels from `libs.versions.toml` (minSdk 30 — scoped storage enforced, one code path, and the level the device
+tests run at too) and **lowers the bytecode to `android-jvmTarget` (17)** while the toolchain stays JDK 25: D8/R8
+dexes what the Android compilations emit, and R8 over the whole graph is built on every push (`ci.yml`'s
+`android-build`, the plain release) and run by every Android journey (`journeys (android)`, the rig release). It
+declares no host tests — `commonTest` runs on the JVM — and device tests only where a module has
+`src/androidDeviceTest` (the adapters' contract bindings), run on a Gradle-managed emulator by `androidPlatformTest`.
+The Android app itself is ONE process with ONE composition (`:app:android`'s `SnapSyncRoot`, built in
+`Application.onCreate`) and ONE adapter module (`:adapter:android`): iOS splits its adapters because its upload
+extension is a second process with linkage limits, and Android has no second process.
 
 The layer split is the one place where withholding is done by an internal boundary. It was chosen because the text
 gates it replaced had to enumerate violation forms, could not see generated code, and passed green when their
@@ -188,8 +188,8 @@ Adapters are named for the technology and hold implementations only. Finer struc
 Grouped by theme, one row each: the law, the gate that holds it, and why it exists — where it matters, the
 alternative that was rejected. Gates live in `:test:architecture`
 (`test/architecture/src/test/kotlin/app/snapsync/architecture/`) or are detekt rules (`build-logic/detekt-rules`,
-configured in `config/detekt/`) unless noted. **review** = no gate. The rule inventory at the end of this section lists
-every rule once, with its gate.
+configured in `config/detekt/`) unless noted. **review** = no gate. Every rule
+stands here once; `docs/patterns.md`, "The rules, one by one", teaches them with examples.
 
 ### Layers and edges
 
@@ -201,6 +201,8 @@ every rule once, with its gate.
 | Only `:ui:components` sees Material 3, its icons, or the QR library | the compiler | the design system is one module's |
 | Core and `:ui:*` modules declare no target list of their own | **review** (`snapsync.targets` declares them) | one place to add a target |
 | Every core module is scanned by exactly one detekt tier | `DetektTierCoverageTest` | a module no tier reads holds no rule |
+| The UI modules declare only their permitted edges: `:ui:state` nothing of ours, `:ui:components` the state, `:ui:screens` both | `ModuleSetTest` | no domain type can be named in a screen |
+| Every path filter of a detekt tier, `includes` and `excludes`, matches a file | `DetektGlobs` | a filter left behind by a move silently stops checking |
 
 ### Ports
 
@@ -215,7 +217,7 @@ every rule once, with its gate.
 | An adapter's constructor takes no function; an adapter declares, with `@NeverAnswers`, the answers its code cannot give | `AdapterConstructorTest`, `NeverAnswersCheck` + `AdapterCoverageTest` | a callback wired past `inbound` is a seam nobody tests; an unclaimed cell is an untested answer |
 | Every port-grid cell is covered by a clause run against a real implementation, and recorded by its port's proxy | `ClauseCoversTest`, `ProxyCompletenessTest`, `ContractCoverageTest` | a mock that answers what no real adapter does tests nothing |
 | A platform's magic values, ABI integers and error tables stay in adapters | `PhotoKitAbiContainmentTest` + **review** | a bare literal no gate can see collides with the next platform's |
-| Production has no development control. What a rig build does differently is an adapter its launch chose; `EntryEvents` is the one port only a rig listens to, and it answers nothing | `ModuleSetTest` + `MockContainmentTest` (what a rig launch chooses from is linked by no shipped root) | a switch the core reads is a branch shipped for a test. This replaces an earlier rule that kept one `DevControls` port and rejected moving the uploader pin into the composition as hiding the variability: it is now a declared line of the launch's adapter choice, not a hidden substitution |
+| Production has no development control. What a rig build does differently is an adapter its launch chose; `EntryEvents` is the one port only a rig listens to, and it answers nothing | `ModuleSetTest` + `MockContainmentTest` (what a rig launch chooses from is linked by no shipped root) | a switch the core reads is a branch shipped for a test; a declared line of the launch's adapter choice shows the same variability where a rig build is composed |
 
 ### Inbound and entry
 
@@ -227,6 +229,7 @@ every rule once, with its gate.
 | One entry point per operating-system trigger, named for it, ordering steps and deciding nothing; it calls no port | `EntryPointShape`, `EntryPointsCallNoPortTest`, the `entrypoints` tier | read top to bottom, the entry points are what the app does on every trigger |
 | **Host-first:** only a person reaching the app assembles the screen host — `OnForeground` and the UI's `onLive`/intents run `AssembleHost`; a push, a wake or a relaunch builds no host and installs no subscription | `EntryIntegrationTest`, `OsCompletionIntegrationTest` | a cold background launch must not run the launch reconcile (it re-registers the extension) or follow the grant; an eager host in the graph (rejected) would have |
 | Commands cross one door: presentation fires every command through `UserCommands`, each a `UserCommand` over an entry point, fired and never awaited | the compiler (presentation has no `application`/`entrypoints` edge) | a screen that calls work directly bypasses the entry point that labels it |
+| Only an entry point calls a use case | the compiler (`@EntryPointCall`) + `OptInPinsTest` | a use case called from another becomes a hidden sequence |
 
 ### Steps and scheduling
 
@@ -235,22 +238,25 @@ every rule once, with its gate.
 | Only the runtime starts coroutines and shares a flow as state (`SharedState`); work a run does not await is `detached` | `CoroutinesInScheduling` | a launch past the runtime escapes its label, its background-time hold and its containment |
 | A step is one call: `required`, `isolated`, `child`, `ensure`, `detached` blocks each hold one statement | `OneCallPerStep` | the step's name is what it does, so the list reads as the trigger's overview |
 | Work several triggers ask for runs single-flight (`Sequence`) | `SingleFlightTest` | one more pass however many join; a waiter whose time is up withdraws without cancelling others |
-| Two runs that must not overlap name an `Exclusion`: the run that holds it releases its own `turn` in an `ensure` step, work that yields skips and says so, work that must run waits its turn `alone`; callers of work already under way join it (`JoinedWork`) | `ExclusionTest`, `JoinedWorkTest` + `CoroutinesInScheduling` (no `Mutex` outside this layer but a class's own, `ownLock`) | when work runs is scheduling's; a mutex in the old services (`MembershipTransition`, retired) hid the rule in a feature |
+| Two runs that must not overlap name an `Exclusion`: the run that holds it releases its own `turn` in an `ensure` step, work that yields skips and says so, work that must run waits its turn `alone`; callers of work already under way join it (`JoinedWork`) | `ExclusionTest`, `JoinedWorkTest` + `CoroutinesInScheduling` (no `Mutex` outside this layer but a class's own, `ownLock`) | when work runs is scheduling's; a mutex inside a class of another layer hides the rule from the runs that must obey it |
 | Data reaches scheduling for its turns — `Exclusion`, `JoinedWork` — and nothing else | `DataTakesTurnsTest` | a store two runs reach must take turns; when and on what lane work runs is still not data's |
 | The lanes are the app's only source of timers and threads; the main thread is named only by allowlisted platform-UI adapters | `TestsWaitOnEventsTest`, `MainLaneContainmentTest` | a host that owns the lanes owns the app's time, so tests wait on events, never on time |
 | A delivery the platform makes once is persisted before its entry point returns | **review** | after the callback returns, the process's runtime is not ours to assume |
 | No OS completion handler is stored in a mutable field: it rides its delivery as a `Completion`, answered once | `OsHandlerContainmentTest` + `EntryPointTest` | a stored handler is answered twice or never |
 | Mutable state touched from an OS callback thread is confined to a named lane (`@ConfinedTo`) or is a thread-safe primitive | `ConfinementGateTest` (heuristic) | a callback arrives on threads it does not choose |
+| `steps { }` is written only inside a run | the compiler (a member of `Run`) | a step outside a run has no label, no expiry and no containment |
+| In-flight uploads are stopped only at a leave | `ProducerExclusivityTest` | nothing repairs an orphaned upload, so its photo would never arrive |
 
 ### Errors and containment
 
 | law | gate | why |
 |---|---|---|
 | The layers throw nothing but an `InvalidProgramState`, whose `because` is a literal (`domain`, `format`, `inbound`, `scheduling`, `data`, `application`, `query`, `entrypoints`); nothing catches it | `OnlyInvalidProgramStateThrows`, `InvalidProgramStateBecause` | an expected failure is a value; a broken guarantee ends the process with its crash report rather than limping on |
-| The core catches only typed third-party failures (in `data`, `format`, `wire`); a bug is contained at the runtime's three sites only — a run's containment, `isolated`, a pass's outcome | `CatchSitesTest` (the core's map empty) + `CatchGateTest` | a catch-all in the core turns a bug into a silently wrong answer |
+| The core catches only typed third-party failures (in `data`, `format`, `wire`); a bug is contained at the sites `CatchSitesTest` licenses only — a run's containment, `isolated`, a pass's outcome, a root scope's handler, the screen container's intents | `CatchSitesTest` (the core's map empty) + `CatchGateTest` | a catch-all in the core turns a bug into a silently wrong answer |
 | An adapter catches what its platform throws: typed where the platform documents it, else at a named `PlatformCalls.attempt` site that keeps cancellation | `CatchSitesTest` (named adapter sites, exact, shrink-only) | an undocumented platform throw becomes a value, never a crash; each catch-all states what it guards |
 | No Kotlin throw escapes into ObjC; no ObjC `Boolean`/`NSError**` result is dropped | `ObjCBoundaryGateTest` (heuristic) | an exception unwinding into ObjC frames ends the process |
 | A read that can be unknown returns a sealed result with an explicit *unreadable*; absence is never silent | **review** | "could not look" folded into "nothing" is how an unreadable membership once read as a leave |
+| An `InvalidProgramState` ends the process, and its report is delivered on the next start | `CrashReporterContract` (`AFTER_A_PROCESS_DEATH`) | a broken guarantee that leaves no report is never repaired |
 
 ### Types and evidence
 
@@ -262,6 +268,9 @@ every rule once, with its gate.
 | No top-level function in the core but a process's composing function (`composeApp`, `composeExtension`, `startProcess`) | `NoTopLevelFunctions` | a function lives on the type it belongs to, so "where is it?" has one answer |
 | A constructor never touches a port: no initializer or `init` block reads or calls a port-typed parameter, reads a `.value` through a parameter, or starts a flow `Eagerly` | `ConstructorsTouchNoPort` | a graph built eagerly opens nothing, so a locked background launch is never forced into a read |
 | A photo's identity is one canonical `AssetId`, minted from the platform's id by one reversible encoding (`AssetIdText`) | construction + `AssetIdTest`, `AssetIdTextTest` | the core, both stores, the manifest and the backend carry it unchanged |
+| A marker, ours or a delicate library one, is opted into only where pinned; no build script opts a module in | `OptInPinsTest` | a module-wide opt-in silences every pin in it |
+| A format is written once, at the boundary | **review**; a missing column adapter is a compile error | two writers of one format drift |
+| The capture-date bounds are compared in one place, `CaptureRange.holds` | `SelectionPolicyContainmentTest` | a second comparison is a second sharing policy |
 
 ### Data and cross-process
 
@@ -276,12 +285,14 @@ every rule once, with its gate.
 | No transport adapter holds the upload rows; each kind of durable write has one owner, a guarded single transaction | `TransportLedgerGateTest` + **review** | two processes running the owner is fine; two owners is not |
 | A shipped migration is never edited | `MigrationPinTest` | a phone that already ran it would never run the edit |
 | Paths are area-relative; `Files` answers `NotFound` only for a definite absence | `FilesContract` (`DENIED_IS_NEVER_NOT_FOUND`) | an unreadable file read as absent was a false leave |
+| A query only reads | `QueryReadOnlyTest` | the screen following state must not change it |
+| Authority lives behind ports, adapters included: after a process death every fact comes back from a store or the external system | **review** | a fact held only in memory is lost with the process |
 
 ### Logging and secrets
 
 | law | gate | why |
 |---|---|---|
-| Every line goes through `Log`: a literal event, its varying values as fields, its trigger from the coroutine context — or, unlabelled, from the thread's `ThreadLabel` | `EventNameLiteralTest` + the build (no logging library but `Log` resolves) | a line reads, and a failure report groups, by what happened; Kermit and its bridge (retired) carried free text with no fields |
+| Every line goes through `Log`: a literal event, its varying values as fields, its trigger from the coroutine context — or, unlabelled, from the thread's `ThreadLabel` | `EventNameLiteralTest` + the build (no logging library but `Log` resolves) | a line reads, and a failure report groups, by what happened; free text with no fields would do neither |
 | Every line reaches each process sink once and the crash channel once; the crash channel carries everything but an event key | `SinkLinesTest`, `CrashChannelTest` + the secret types | an event key in a crash report hands the event's photos to whoever reads it |
 | A secret is its own type, rendered only where it is meant to leave | the secret types (`docs/patterns.md`, "Secret types and rendering") | a `String` secret is logged by the first `toString` |
 
@@ -289,13 +300,22 @@ every rule once, with its gate.
 
 | law | gate | why |
 |---|---|---|
-| **The composition layer is wiring only:** a root hands its composition ports and nothing else; named graph classes hold only `val`s built by constructor calls — no branch, no `lazy`, no lambda, no member function — and each process has one straight-line composing function whose first act is `startProcess` | `CompositionIsWiringTest`, `ExtensionSafetyTest`, `PortBundleTest`, the `composition` tier | the graph is not unit-tested; it can only be trusted if it cannot decide. A lazy graph (the old `compose/`, retired) let a root's touch change what a launch built |
+| **The composition layer is wiring only:** a root hands its composition ports and nothing else; named graph classes hold only `val`s built by constructor calls — no branch, no `lazy`, no lambda, no member function — and each process has one straight-line composing function whose first act is `startProcess` | `CompositionIsWiringTest`, `ExtensionSafetyTest`, `PortBundleTest`, the `composition` tier | the graph is not unit-tested; it can only be trusted if it cannot decide. In a lazy graph a root's touch would change what a launch builds |
 | The upload's layers are one graph both processes build (`UploadGraph`); the app-only pieces (`@AppProcessOnly`) cannot be built from what the extension links | `ExtensionSafetyTest`, `OptInPinsTest` | the extension's linkage is a platform limit, held by types |
-| Shells (`:app:ios`, `:app:ios:extension`, `:app:android`, `:app:jvm`, rig-contributed shell source) hold zero decisions | `detektAppShell` + `KotlinShellGuardTest` | every decision a root once held is unit-tested where it moved |
+| Shells (`:app:ios`, `:app:ios:extension`, `:app:android`, `:app:jvm`, rig-contributed shell source) hold zero decisions | `detektAppShell` + `KotlinShellGuardTest` | a root has no test source set, so a decision in it is untested |
 | Swift is a transcriber: decision keywords only at pinned occurrences | `SwiftShellGuardTest` | Swift cannot be tested from Linux |
 | The build's adapter set is chosen at build time, by compilation: no flag is read, no inert stub ships, no shipped binary links a mock | the build scripts + `MockContainmentTest` | a remote-control affordance present in every binary is inert only by how it is started |
 | A tap crosses as a `UiIntent`, decided by one exhaustive intent table | `HostStatusActionsTest` + the compiler | the table clicked is the table that ships |
 | `:ui:screens` takes no `suspend` parameter; a function-typed `var` or a defaulted function parameter appears nowhere outside the core | `ScreensTakeNoSuspendSeamTest`, `LambdaSeamShapeTest` | the adapters, roots and screens are outside the core rules' scan |
+| Identity, attestation, the walk memo and the making of an event album belong to the app's process | `@AppProcessOnly` + `OptInPinsTest` | the extension would mint a second identity or album |
+| A fact about the build or the device is read from `BuildInfo`, never handed to a composition | `PortBundleTest`, `BuildInfoContract` | a value handed in is a decision the root took |
+
+### The UI
+
+| law | gate | why |
+|---|---|---|
+| What the screen shows is the reduced state's; a screen holds only how it draws | `ScreenStateContainmentTest` | a host could otherwise omit something the screen shows, and nothing would fail |
+| No word a person reads is a string literal | `HardCodedUiText`, `HardCodedSystemText` | a literal is never translated |
 
 ### Naming
 
@@ -317,24 +337,38 @@ every rule once, with its gate.
 | The device actuals name the background session and the PhotoKit job APIs, the simulator actuals neither | `TransferSessionBindingTest`, `UploadJobSubsystemBindingTest` | PhotoKit job creation traps on a simulator |
 | The event-link domain is generated from one resolved deployment everywhere; both delivery paths stay | `EventLinkDomainTest`, `EventLinkDeliveryTest` | a hand-written host drifts |
 | A build-time-only module is contained by compilation; production declares no `SNAPSYNC_*` literal; the control channel binds loopback only | the build scripts, `RunbookSkillsTest`, `ControlChannelLoopbackTest` | test control must be absent from a shipped binary, not merely inert |
-| Client and backend event-name caps and the gated-route list agree | `EventNameLimitTest`, `GatedPathPinTest` | two copies of a rule drift |
+| Client and backend event-name caps agree | `EventNameLimitTest` | two copies of a rule drift |
 | Every runbook skill `AGENTS.md` points at exists | `RunbookSkillsTest` | a pointer that reaches nothing is followed without the skill |
 | Retired dead weight stays dead | `DeletionLedgerTest` | bringing one back means deleting its row, with the argument |
+| The app is a portrait app that follows the system appearance | `PortraitAndAppearanceTest` | the system acts on these declarations before any of our code runs |
+| A shipped build creates plain events until encrypted creation is enabled | `ShippedNewEventsTest` | an old app cannot open an encrypted event's invite |
+| Whether a request carries a token is its type, generated from `api/openapi.yaml` | the compiler (`GatedRequest`, `OpenRequest`) | a hand-kept copy of the api's list drifts |
+
+### The gates themselves
+
+| law | gate | why |
+|---|---|---|
+| A gate reads only what its task declares as input | `SourceScan`, `SourceScanTest` | otherwise it stays up to date while its subject changes |
+| Every pointer into `docs/` resolves; every name in docs and comments exists | `DocPointersTest`, `NamesExistTest` | a reader who follows a dead name learns something false |
+| Every core module has no uncovered line | `coverageZero` | an untested line in the core is a rule nobody checks |
+| Every lever a mock offers is a typed service | `LeverFacesTest` | otherwise no test can enter that state |
+| A string template reads a member only in braces | `TemplateMemberTest` | without them it prints the object, then the member's name as text |
 
 ### Tests verify requirements
 
-The specs (`openspec/specs/`) say what a user observes; the code is laid out by its own laws, not by the specs'
-cut. They are linked in one direction only: a test that verifies a requirement says so with
-`@Verifies(spec = "…", requirement = "…"[, scenario = "…"])` (`:test:verifies`), keyed on the spec's directory
-and the requirement's title. What an adapter or the platform decides is claimed by a named test beside the adapter (a
-device test, a contract binding's own test, or a journey) — never by a whole-contract run, which proves every clause at
-once, and never by a mock's binding, which proves only the mock. The Deno suites (`api/test`, `site/scripts/*.test.ts`)
-write the same annotation as a one-line comment directly above a `Deno.test`, `// @Verifies(spec = "…", requirement = "…", scenario = "…")`, and claim
-what the api or a web page decides. A suite claims a scenario only where its own code decides the outcome; a scenario
-split between the api and the app carries one claim per deciding place, each saying in a line which part it proves.
-Scenarios left unclaimed on purpose (a platform's or a store's outcome, an accepted "may" gap, a release obligation)
-are listed with a reason in `AcceptedUnclaimed` (`:test:architecture`) — never in `openspec/`, and never work still to
-do. `./gradlew :test:architecture:verifiesReport` lists which requirements and scenarios a test claims and which none
+The specs (`openspec/specs/`) say what a user observes; the code is laid out by its own laws, not by the specs' cut.
+They are linked in one direction only: a test that verifies a requirement says so with
+`@Verifies(spec = "…", requirement = "…"[, scenario = "…"])` (`:test:verifies`), keyed on the spec's directory and the
+requirement's title. What an adapter or the platform decides is claimed by a named test beside the adapter (a device
+test, a contract binding's own test, or a journey) — never by a whole-contract run, which proves every clause at once,
+and never by a mock's binding, which proves only the mock. The Deno suites (`api/test`, `site/scripts/*.test.ts`)
+write the same annotation as a one-line comment directly above a `Deno.test`,
+`// @Verifies(spec = "…", requirement = "…", scenario = "…")`, and claim what the api or a web page decides. A suite
+claims a scenario only where its own code decides the outcome; a scenario split between the api and the app carries
+one claim per deciding place, each saying in a line which part it proves. Scenarios left unclaimed on purpose (a
+platform's or a store's outcome, an accepted "may" gap, a release obligation) are listed with a reason in
+`AcceptedUnclaimed` (`:test:architecture`) — never in `openspec/`, and never work still to do.
+`./gradlew :test:architecture:verifiesReport` lists which requirements and scenarios a test claims and which none
 does, leaving the list out (`build/reports/verifies.md`, non-gating, never committed).
 
 | law | gate | why |
@@ -349,94 +383,42 @@ does, leaving the list out (`build/reports/verifies.md`, non-gating, never commi
   doc, or a device measurement, never the current code, and names the trigger that would dissolve it.
   A gate that pins an exception carries the proof in its failure message.
 - **A capability claim is settled by a compile, not a symbol table.** A klib records what ships, not
-  what is callable (`Dispatchers.IO` is in the Native klib and is `internal`). To learn what an Apple API
+  what is callable: an `internal` declaration is in it too. To learn what an Apple API
   *declares* (enum sets, nullability), read the klib (`adapter/ios/AGENTS.md`, "Reading the Apple SDK from Linux").
   What the *device* does needs a measurement.
 - **Expiry of the lane reasoning.** The three-lane argument is iOS-shaped (two processes). A platform
   whose background work runs in-process (Android) re-derives it rather than inheriting it.
 
-### The rule inventory
-
-Every rule of the core's layers once, by theme, with its gate. A gate **retired** is named with what holds its rule
-now (`DeletionLedgerTest` keeps it dead).
-
-| theme | rule | gate |
-|---|---|---|
-| layers & edges | the module set's three groups | `ModuleSetTest` |
-| | a layer's permitted edges, `implementation()` only | the compiler + `ModuleSetTest` |
-| | the core is `commonMain` only, its libraries allowlisted per layer | `PlatformCodeContainmentTest` + the compiler |
-| | each core module in exactly one detekt tier | `DetektTierCoverageTest` |
-| | each path filter of a tier, `includes` and `excludes`, matches a file | the build-logic check (`DetektGlobs`) |
-| | a gate reads only what its task declares as input | `SourceScan`, `SourceScanTest` |
-| | the UI modules' permitted edges | `ModuleSetTest` |
-| ports | interfaces, handlers and data vocabulary only | `PortsHoldInterfacesOnlyTest` |
-| | every port extends `Port`; bundles hold ports only | `PortBundleTest` |
-| | failures as values, no `@Throws` | `PortGridTest` + the contracts |
-| | a port names no domain type, `CrashReporter` excepted | `PortVocabularyTest` |
-| | ports never call ports; adapter constructors take no function | `PortsNeverCallPortsTest`, `AdapterConstructorTest` |
-| | every grid cell covered, recorded and claimed | `ClauseCoversTest`, `ProxyCompletenessTest`, `ContractCoverageTest`, `AdapterCoverageTest`, `NeverAnswersCheck` |
-| | no development control: a rig build varies by its adapters alone | `ModuleSetTest`, `MockContainmentTest` |
-| inbound & entry | only the runtime implements a kind | `@SubclassOptInRequired(InboundImplementation)` |
-| | only a composition registers handlers | `ListenDoorTest`, `@CompositionOnly` |
-| | an entry point orders and never decides, and calls no port | `EntryPointShape`, `EntryPointsCallNoPortTest` |
-| | host-first assembly | `EntryIntegrationTest`, `OsCompletionIntegrationTest` |
-| steps & scheduling | only the runtime starts coroutines, shares a flow or holds a turn | `CoroutinesInScheduling` |
-| | one call per step | `OneCallPerStep` |
-| | single flight; the exclusion; joined work; data takes turns only | `SingleFlightTest`, `ExclusionTest`, `JoinedWorkTest`, `DataTakesTurnsTest` |
-| | lanes own time and threads | `TestsWaitOnEventsTest`, `MainLaneContainmentTest` |
-| | completions ride their delivery; OS-callback state is confined | `OsHandlerContainmentTest`, `ConfinementGateTest` |
-| errors & containment | only `InvalidProgramState` is thrown, with a literal reason | `OnlyInvalidProgramStateThrows`, `InvalidProgramStateBecause` |
-| | typed library catches in data/format/wire/adapters; named adapter catch-alls; none in the core | `CatchSitesTest`, `CatchGateTest` |
-| | nothing unwinds into ObjC | `ObjCBoundaryGateTest` |
-| types & evidence | the domain is pure | `DomainPurity` |
-| | evidence minted in one place | `@RequiresOptIn` markers + `OptInPinsTest` |
-| | no function types | `NoFunctionTypes`, `NoFunctionParameters` |
-| | no top-level functions | `NoTopLevelFunctions` |
-| | constructors touch no port | `ConstructorsTouchNoPort` |
-| data & cross-process | data translates, never decides; nor does a query | `DataShape`, `QueryShape` |
-| | first-use opens; writes through the queries; shipped migrations frozen | `StoreOpenTest`, `StoreWritesAnnounceTest`, `MigrationPinTest` |
-| | one writer per store, one owner per write | `TransportLedgerGateTest`, `ReceivedPhotosReaderTest` |
-| logging & secrets | `Log` only, literal events | `EventNameLiteralTest` |
-| | everything but an event key reaches the crash channel | `CrashChannelTest`, `SinkLinesTest` |
-| the UI | what the screen shows is the reduced state's | `ScreenStateContainmentTest` |
-| | the app is a portrait app that follows the system appearance | `PortraitAndAppearanceTest` |
-| naming | answer suffixes, trigger and need names, enums for choices | **review** |
-| gates — new in phase 5 | `ConstructorsTouchNoPort`, `NoTopLevelFunctions`, `NoFunctionTypes` widened to every core module, `CatchSitesTest` as a named map | — |
-| gates — retired in phase 5 | `CompositionSeamTest` (→ `NoFunctionTypes`), `JvmRootBootsColdTest` (→ the eager graph and `ConstructorsTouchNoPort`), `KermitBridgeTest` (the bridge is gone) | `DeletionLedgerTest` |
-| gates — retired since | `SceneRecordCompletenessTest` (→ `SceneRecord.scene`, which installs and counts the placeholder) | `DeletionLedgerTest` |
-| gates — kept | `LambdaSeamShapeTest`, `ScreensTakeNoSuspendSeamTest` (outside the core, which no detekt rule scans) | — |
-
 ### The ports, the entries and the state, in detail
 
 What each port is, what each entry point takes, and who owns each piece of state — the detail the themed tables above
-name. Each row's gate is listed beside it.
+name. A rule stands in those tables, not here.
 
-| law | enforced by |
-|---|---|
-| A storage port is one external system and decides nothing (`Databases`: open by name, read-write or read-only; `Files`: read, tail, range, write, append, delete, exists, locate within an area — range and append so a file too large to hold is read and written a piece at a time; `Preferences`: get, set, remove). What a store holds, when it opens and what a failure means is the data layer's (`OwnedDatabase`, `SharedDatabase`, the repositories) | **review** |
-| The photo library is one thin port: `GalleryReader` (both processes: assets by policy or id, resources by id, albums, album members, create, add, and the `albumKind` — a `COLLECTION` a photo is added to on iOS, the `FOLDER` a photo lives in on Android) and `Gallery` (the app: plus the access request, the selection picker, the partial grant's selection observer, the import and the change token). It answers what the platform shows, and `NotReadable` — never an empty answer — when no grant lets the process read. What may be read under which grant and which albums are denied are the selection's (the domain's `ReadPlan`, data's `OwnPhotos` and `DenylistedAlbums`),; what the kind means for the event album is read by data's `AlbumFiling` into the domain's `AlbumContents` (whether own photos are placed, whether an empty album does not resolve), and what the album then holds is the album's verdicts (`domain` `album/`), which never name a platform. Ids cross as the platform's own (`PlatformAssetId`), assets as the platform describes them (`GalleryAsset`: a capture instant or none, the media facts, a pixel area or none) and resources by `ResourceKind` (`PHOTO`, `VIDEO`, `PAIRED_VIDEO` — an original only) under an opaque `GalleryResourceHandle` only the adapter that handed it out reads; the domain's `AssetFacts` are the data layer's reading of them (`facts()`), the upload's resources too (`OwnPhotoResources`: each original keyed under its role, a `FoundResource` and the handle it sends from) | `GalleryReaderContract`, `GalleryContract`, `GalleryImportContract` (live on `IOS_SIM_APP`, the no-grant state on `IOS_SIM_KEXE`), `FolderAlbumContract` (live on `ANDROID_EMU`) |
-| A photo's identity is one canonical `AssetId` (`domain`): non-empty, RFC 3986 unreserved characters only, never `..` — a URL path segment the backend accepts as it is, an object-name fragment, and free of the download tag's `\n`. The core, both stores, the manifest and the backend carry it unchanged; there is no translation on either side of the wire. It is minted from the platform's own id by ONE reversible encoding (`AssetIdText`, `:core:format`, read through data's `assetId()`: `/` → `_`, `~` escaping the rest), the identity on every id stored before it — PhotoKit's `{UUID}/L0/NNN` is `{UUID}_L0_NNN`, a media-store id is itself — so every platform id has one, and no adapter mints it. A value from outside (a backend reply, an OS-held task tag) that is not canonical is a malformed reply or an undecodable tag, never a crash | construction (`AssetId.parse`, its one way in) + `AssetIdTest`, `AssetIdTextTest` |
-| The transfers are thin ports, one external system each. An upload goes through one of two, which differ in what the system keeps and tells: `OsUploadQueue` (the OS's job queue — PhotoKit's: create a job sending a library resource; the first failures offered for their free retry, and every job that ended — `Landed`, or `NotLanded` in whatever state the OS calls it — presented until acknowledged; retry, acknowledge — a job is known by the destination it was made with, the one fact the OS keeps) and `TransferSession` (the app's own session — a background `URLSession`, Android's in-process PUTs: start a transfer of a file, or of a resource where it `takesResources`, tagged; list and cancel the live ones; every end told once, as it happens, under its tag, and a relaunch's events handed over then drained) — so neither carries the other's vocabulary. A failed transfer is one fact, `TransferFailure(detail)`: nothing above the adapter decides on why; `Download` (start, cancel everything the session holds, and a finish reported with its facts and temporary file), `Wake` (schedule and cancel a `WakeId`, and hear the wake — a `Granted` delivery, whose `Running` the adapter expires when the operating system withdraws the time) and `ExtensionRegistry` (set and read the upload extension's registration, `Unsupported` on a platform without one — so no root holds an `if` around it). What a job means for the upload rows and what a body may be staged as are the data layer's (`OsQueueTier` and `SessionTier` behind `UploadTier`, each process composing its own; `JobRecord`), when the heartbeat is armed the domain's (`Heartbeat`), and the rest the features' and entry points' (the download jobs, the wake's sequences). A platform's in-flight limit is its own and surfaces as `LIMIT_EXCEEDED`: `JobCreation` creates until refused. An OS completion handler crosses as a `Completion`, handed with the delivery it rides and answered once by the run it starts. A transfer session's relaunch is two deliveries: `onBackgroundEvents` (a `Background<SessionRelaunch>`, carrying how many drain reports came before it) and `onEventsDrained` (an `Inbound<SessionDrain>`, numbered), so the relaunch's run waits for the first drain report after it however the two race to the core (`SessionDrains`) | `OsUploadQueueContract` (creation, the limit and the presented states recorded in the extension on a device; what asks the system nothing on `IOS_SIM_KEXE`), `TransferSessionContract` and `DownloadContract` (live on `IOS_SIM_APP` and `ANDROID_EMU`, their relaunches recorded), `WakeContract` and `ExtensionRegistryContract` (recorded, under their pre-11f names) + `OsQueueTest`, `SessionTierTest`, `JobOwnershipTest`, `HeartbeatTest` |
-| The origin exclusions' tuning — the two resolution floors and the album denylist — is one `SelectionCalibration.STANDARD` value in the domain, product policy rather than a platform fact: no composition supplies its own, so the app and the extension cannot disagree. They judge a library walk only: the read's own case says where its candidates came from (`CandidateSet.Walked` or `Selected`), and a selection is judged without every rule that `judgesWhatItIs` — inside `SelectionPolicy.admit`, so no caller can pair a read with the wrong rules. A ledger row is judged by the rules that need only an id and a date (`RecordedRule`, `admitRecorded`) | construction (`SelectionPolicy.of`, its one way in) + `SelectionPolicyTest` |
-| `SecureStore` writes answer a `WriteOutcome`, and trust's stores answer what they read and wrote as values — a refused write fails the operation where it is made (the device id is unavailable and never used unsaved; a token is not accepted; a key id is refused), an unreadable item is `Unavailable`, never mistaken for absence. A write may replace by delete-then-add, so after a refused one the old value may be gone | `SecureStoreContract` (`INACCESSIBLE_WRITE_REFUSES`) + `DeviceIdentityTest`, `CredentialStoreTest` |
-| How a date reads is one thin port, `DateFormatting`, in the app's bundle only (the extension renders nothing): `deviceLocale()` states the device's language and region, and `formats(DateLocale)` answers a `DateFormats` (its vocabulary, in `ports`) in that locale over the platform's CLDR data — `java.time` on the JVM, ICU on Android, `NSDateFormatter` on iOS. Which locale a screen formats in is one rule every root applies: the adapter base's `DateLocales.forScreen` resolves it once (`DateLocales.resolve`). Each root builds a `ScreenDates` (`:ui:components`) over it, as `CutoffFormatter` over `Clock`, and hands that to its UI adapter — which may take no port — and on to `StatusScreen`; a rig build keeps the platform's, since it keeps no state to mock | `DateFormattingContract` (live on `JVM`, `IOS_SIM_KEXE`, `ANDROID_EMU`) + `DateLocaleTest`, `ScreenDateFormatsTest` |
-| Cryptography is one thin port, `Crypto`: primitives only, each answered by the platform's own implementation (CryptoKit through cryptography-kotlin's bridge and CommonCrypto on iOS, the JCA provider on Android and the JVM). A cipher key and nonce — `AesKey` (32 bytes) and `GcmNonce` (12), the port's own vocabulary — are built by the data layer's cipher at the format's lengths, checked there (`InvalidProgramState`), so no member has a wrong length to refuse, and a seal that does not authenticate opens to `null`. No adapter knows the encrypted file format: its layout is `EncryptedFileFormat` (`:core:format`, in bytes; HKDF over an HMAC the data layer adapts over the port) and its files are sealed and opened a segment at a time by `FileCipher` (`data/crypto`). The TypeScript twin the edge and the event page run is `api/src/encrypted-file.ts` | `CryptoContract` (published vectors; live on `JVM`, `IOS_SIM_KEXE`, `ANDROID_EMU`) + both halves held to `test/vectors/encrypted-file.json` and, on the JVM, to Google Tink itself (`EncryptedFileFormatTest`, `api/test/encrypted-file.test.ts`) |
-| The backend is reached over ONE plain port, `HttpTransport`: send a request, answer what came back — a status, headers and text, or `Unreachable` — whatever the status, and never throw. `KtorHttpTransport` is its one implementation on every platform, over the engine each composition supplies. What a route is, which token it carries and what an answer means are not the transport's: they are the backend boundary's ("The backend boundary", §8) | `HttpTransportContract` (live on `JVM`; `ANDROID_EMU` and the simulator compile it) |
-| The backend's protocol is `BackendGateway`'s, in `data/`, and nowhere else (`BackendExchange` is it without a credential, for the `/attest/…` issuers); what an answer means is the domain's verdicts (`BackendAnswer`, `CredentialVerdict`, `RetryVerdict`, `VersionVerdict`): every request declares the build's version; the credential is read per request, and one that cannot be read sends nothing — the request is answered as no answer; an `Unauthorized` to a gated request that carried a token drops THAT token, recovers, and retries the request once with the recovered token; a request that must not go out without a token (create, join, the push registration — `sendObtainingFirst`) obtains one first; an `AppTooOld` on any route refuses the build; any answer from past the version check — a success, an `Unauthorized`, any other `4xx` — clears the refusal (a server issue or no answer says nothing). The app's credential re-attests; the extension's only drops the token and never retries. Every need-shaped backend service (directory, join, manifest, leave, union, device files, create, change, push token) sits over it and reads its route's generated reply; attestation reaches the open issuers through the exchange, so recovery never re-enters itself | `BackendGatewayTest` (`:test:data`), `BackendContract` (the real gateway against `api/` and the mock, `A_GATED_ROUTE_REFUSES_A_REQUEST_WITHOUT_A_TOKEN` included) |
-| `DeviceIntegrity` only proves: `attest(challenge)` answers a fresh key's attestation (`Proof.AppAttest`, or `Proof.AndroidKey` with its certificates), `renew(challenge, handle)` a signature by an existing one (`Proof.Renewal`) — two members, so a renewal can never reach the mint. Either answers `Ok`, or a `ProofRefused` carrying the platform's own words — one refusal, as nothing reads why, only the log. Only the app process holds one; the extension has none. The app's credential (`AttestingCredential`, `data/`) asks when the domain's verdicts say so, and the credential store (`SecureCredentialStore` behind the in-memory `CachedCredentialStore`) keeps the token and key handle | `DeviceIntegrityContract` (a missing service live on `IOS_SIM_KEXE` and `ANDROID_EMU`; the ceremony, an unknown key and an unreachable vendor recorded on a device, replayed every build; the ceremony, an unknown and an unusable key live on `ANDROID_EMU`) + `AttestingCredentialTest` (`:test:data`) |
-| Paths are area-relative (`FileArea.SHARED`/`PRIVATE`); only an adapter resolves a platform path, and `locate` is the one exit, for a platform API that must be handed a file. No absolute container path is stored | **review** (the download store's staged paths: `PreZeroFourUpdateTest`) |
-| `Files` answers `NotFound` for a definite absence only: a present file that cannot be read is `Denied`, never absent — while the legacy membership file is still copied into the shared database, a file read as absent is a false leave | `FilesContract` (`DENIED_IS_NEVER_NOT_FOUND`, live on JVM and `IOS_SIM_KEXE`) |
-| **Storage, by kind.** Event and membership state — anything keyed by an event, or that has to commit together with the membership or the upload rows — lives in the shared database (`ledger.db`, `SharedDatabase`): the membership, the uploaded manifest, the pending leaves, the event albums, the event checks, beside the ledger rows, so one consistency domain (SQLite's transactions) covers them. Device-scoped values, independent of any event and never committed with anything, live in `Preferences` (the mobile-data setting, the push registration record). Bytes live in `Files`; secrets in `SecureStore`, and an event key is written before the membership row that names it. The membership is definitively absent only when the database answered with no row: a database that cannot be opened is unreadable, never "not joined" | **review**; `MembershipRepositoryTest`, `LegacyRecordsTest` |
-| Building a composition opens no database: a store opens through `Databases` on first use (`OwnedDatabase`, `:core:data`) and keeps only a successful open, so a locked launch's failure is retried on the next use — the membership too, which is read at its first use, never at construction | `StoreOpenTest`, `OwnedDatabaseTest` + `MembershipRepositoryTest` (each store opens on first use; no test reads which databases a whole process opened) |
-| What another process committed reaches a process through `Databases.inbound` (`DatabaseHandlers.onChangedElsewhere`, naming the database): a commit is SQLDelight's notice to the driver's listeners — after the commit, never for a rollback — and a process's own commits never come back to it. On iOS each opened database posts and observes a Darwin notification (libnotify, on a queue of its own), and SQLite's `data_version`, read on the driver's writer, tells another connection's commit from this process's own; on the JVM and in the mocks another process is another instance; Android runs one process and delivers nothing. A missed notice costs freshness, never correctness: every entry re-reads what it acts on. The app registers one consumer (`OnChangedElsewhere`, which announces the commit on that store's `StoreChanges`); the upload extension registers none | `DatabasesContract` (`COMMIT_ELSEWHERE_NOTIFIES_ITS_DATABASE`, `READ_ONLY_OPEN_HEARS_CHANGES`, `ROLLBACK_ELSEWHERE_IS_SILENT`, `OWN_COMMIT_IS_NOT_ELSEWHERE`; live on JVM and `IOS_SIM_APP` — a simulator test executable is no launchd job, and libnotify answers it `NOTIFY_STATUS_OPT_DISABLE`) |
-| What the screen shows of a store follows that store's change signal (`StoreChanges`, one per database: this process's commits through `OwnedDatabase`'s driver, the other process's through `OnChangedElsewhere`), never a poll and never a refresh call; the queries read only while a screen follows them and the app is in front, so a background run reads nothing for them. The status total, which no store holds, is the one count steps take (`CountOwnPhotos`, and every walk `RecordWalk` records) | `StoreWritesAnnounceTest` (no raw statement), `SharingProgressQueryTest`/`ReceivingProgressQueryTest` (re-read on change, none while away), `CrossProcessStatusIntegrationTest`, `BackgroundCompositionIntegrationTest` |
-| The download store has one writer and one migrator, the app. The upload extension opens it read-only: no store suppresses nothing; an older schema **pauses** the pass (`UploadGate.Paused`, `OLD_SCHEMA`: `UploadPass.PAUSED`, answered to iOS as *processing*) and never runs it without suppression; an unopenable one stops it as `Unreadable` (`COULD_NOT_LOOK`, answered *failed*). The pause is asked only after the process's admission (`UploadGateRead`), so a partial grant never pauses | `ReceivedPhotosReaderTest`, `CycleVerdictsTest`, `PassGateTest` (a process that may not create never opens the echo store), `DatabasesContract` |
-| A received photo's library name is the sender's with a SnapSync mark (`ReceivedPhotoName`: a hash of the source ref, never an id), given to the library by `LibraryImport` — the library stores the name it is handed, and a join records each marked photo of the event's union that the store has no row for — read from the event window of the library (`GalleryReader.assets`; on Android the event albums' folders are part of the default gallery like any folder) — as that ref's import, BEFORE the config save and for every direction. **Nothing of a membership is shared before its recognition:** a pass that READ the union records `recognised(eventId)` in the download store, and the pass's gate withholds every pass before it (`UploadGate.recognition`, read by `UploadGateRead`) — in the app and in the extension, which reads the record read-only — and the status total stays uncounted until then; nor is anything imported — `ImportNextStaged` takes the `Recognised` only a pass that read the union mints, so a photo downloaded again is never saved twice. A union it cannot read settles nothing, so the next pass (foreground, wake, import drain, network return) asks again. A selection change that brings marked photos the store does not record withdraws the record before the snapshot is published and recognises them first (`OnSelectionRead`: `WithholdRecognition`). The mark is read, never a selection rule: suppression stays `NotEcho` over the store | `ReceivedPhotoNameTest` (the token is a stored format, pinned), `LibraryImportTest` (the import names each file with the mark), `GalleryImportContract` (`AN_IMPORT_KEEPS_THE_NAME_IT_WAS_GIVEN`), `RecognitionRecordsTest` (adoption), `RecognizeReceivedPhotosTest` (recognition), `PassGateTest`, `StatusRefreshTest`, `ReinstallIntegrationTest` |
-| A process-constant value (build version and number, baked host, store page, push environment, OS version, device model) is read from the `BuildInfo` port — raw, as the platform states it — never handed to a composition as a value or a thunk; whether the OS carries the upload-extension mechanism is the `ExtensionRegistry`'s `supported`. The boot banner and a dump's environment are composed from these facts (`startProcess`, the report's `ReportedEnvironment`); a root logs only what it alone knows, after composing | `PortBundleTest`, `BuildInfoContract`, `ExtensionRegistryContract` |
-| What the operating system tells a process arrives through **entry ports**, each an event port named for one external system: the app's `Lifecycle` (became active / is leaving it), `Links` (a link delivered, raw), `PushNotifications` (the token, its failure, a silent push with its `Completion`), `Ui<S, I>` (show a state; a person's intent, a live screen — generic over the screen's vocabulary, bound to `UiState`/`UiIntent` in `AppPorts`, so the port names no screen type), and the extension's `ExtensionHost` (an invocation, answered as the platform's three-case `ProcessingAnswer`, and its end). An adapter hands deliveries over raw and in platform-independent values, through the inbound kind its handler is typed by (`docs/patterns.md`); what one runs is the composition's entry point. Each root keeps one-line forwarders for its Swift callbacks and holds no entry of its own | `EntryIntegrationTest` + `OsCompletionIntegrationTest` (the entry points' promises over the JVM root, through the rig) + `ExtensionEntryTest` + `ListenDoorTest` + shell gates. Naming is **review** |
-| The partial grant's selection observer opens on composition (`Gallery.observeChanges`), on every start — a background one included, so a wake that builds no screen still learns the selection and its uploads are not withheld; the latest snapshot is kept for a consumer that attaches late | `EntryIntegrationTest` + `SelectionSnapshotLaneTest` |
+| what | how it works | proved by |
+|---|---|---|
+| The storage ports | A storage port is one external system and decides nothing (`Databases`: open by name, read-write or read-only; `Files`: read, tail, range, write, append, delete, exists, locate within an area — range and append so a file too large to hold is read and written a piece at a time; `Preferences`: get, set, remove). What a store holds, when it opens and what a failure means is the data layer's (`OwnedDatabase`, `SharedDatabase`, the repositories) | **review** |
+| `GalleryReader`, `Gallery` | The photo library is one thin port: `GalleryReader` (both processes: assets by policy or id, resources by id, albums, album members, create, add, and the `albumKind` — a `COLLECTION` a photo is added to on iOS, the `FOLDER` a photo lives in on Android) and `Gallery` (the app: plus the access request, the selection picker, the partial grant's selection observer, the import and the change token). It answers what the platform shows, and `NotReadable` — never an empty answer — when no grant lets the process read. What may be read under which grant and which albums are denied are the selection's (the domain's `ReadPlan`, data's `OwnPhotos` and `DenylistedAlbums`); what the kind means for the event album is read by data's `AlbumFiling` into the domain's `AlbumContents` (whether own photos are placed, whether an empty album does not resolve), and what the album then holds is the album's verdicts (`domain` `album/`), which never name a platform. Ids cross as the platform's own (`PlatformAssetId`), assets as the platform describes them (`GalleryAsset`: a capture instant or none, the media facts, a pixel area or none) and resources by `ResourceKind` (`PHOTO`, `VIDEO`, `PAIRED_VIDEO` — an original only) under an opaque `GalleryResourceHandle` only the adapter that handed it out reads; the domain's `AssetFacts` are the data layer's reading of them (`facts()`), the upload's resources too (`OwnPhotoResources`: each original keyed under its role, a `FoundResource` and the handle it sends from) | `GalleryReaderContract`, `GalleryContract`, `GalleryImportContract` (live on `IOS_SIM_APP`, the no-grant state on `IOS_SIM_KEXE`), `FolderAlbumContract` (live on `ANDROID_EMU`) |
+| `AssetId` | A photo's identity is one canonical `AssetId` (`domain`): non-empty, RFC 3986 unreserved characters only, never `..` — a URL path segment the backend accepts as it is, an object-name fragment, and free of the download tag's `\n`. The core, both stores, the manifest and the backend carry it unchanged; there is no translation on either side of the wire. It is minted from the platform's own id by ONE reversible encoding (`AssetIdText`, `:core:format`, read through data's `assetId()`: `/` → `_`, `~` escaping the rest), the identity on every id stored before it — PhotoKit's `{UUID}/L0/NNN` is `{UUID}_L0_NNN`, a media-store id is itself — so every platform id has one, and no adapter mints it. A value from outside (a backend reply, an OS-held task tag) that is not canonical is a malformed reply or an undecodable tag, never a crash | construction (`AssetId.parse`, its one way in) + `AssetIdTest`, `AssetIdTextTest` |
+| `OsUploadQueue`, `TransferSession`, `Download` | The transfers are thin ports, one external system each. An upload goes through one of two, which differ in what the system keeps and tells: `OsUploadQueue` (the OS's job queue — PhotoKit's: create a job sending a library resource; the first failures offered for their free retry, and every job that ended — `Landed`, or `NotLanded` in whatever state the OS calls it — presented until acknowledged; retry, acknowledge — a job is known by the destination it was made with, the one fact the OS keeps) and `TransferSession` (the app's own session — a background `URLSession`, Android's in-process PUTs: start a transfer of a file, or of a resource where it `takesResources`, tagged; list and cancel the live ones; every end told once, as it happens, under its tag, and a relaunch's events handed over then drained) — so neither carries the other's vocabulary. A failed transfer is one fact, `TransferFailure(detail)`: nothing above the adapter decides on why; `Download` (start, cancel everything the session holds, and a finish reported with its facts and temporary file), `Wake` (schedule and cancel a `WakeId`, and hear the wake — a `Granted` delivery, whose `Running` the adapter expires when the operating system withdraws the time) and `ExtensionRegistry` (set and read the upload extension's registration, `Unsupported` on a platform without one — so no root holds an `if` around it). What a job means for the upload rows and what a body may be staged as are the data layer's (`OsQueueTier` and `SessionTier` behind `UploadTier`, each process composing its own; `JobRecord`), when the heartbeat is armed the domain's (`Heartbeat`), and the rest the features' and entry points' (the download jobs, the wake's sequences). A platform's in-flight limit is its own and surfaces as `LIMIT_EXCEEDED`: `JobCreation` creates until refused. An OS completion handler crosses as a `Completion`, handed with the delivery it rides and answered once by the run it starts. A transfer session's relaunch is two deliveries: `onBackgroundEvents` (a `Background<SessionRelaunch>`, carrying how many drain reports came before it) and `onEventsDrained` (an `Inbound<SessionDrain>`, numbered), so the relaunch's run waits for the first drain report after it however the two race to the core (`SessionDrains`) | `OsUploadQueueContract` (creation, the limit and the presented states recorded in the extension on a device; what asks the system nothing on `IOS_SIM_KEXE`), `TransferSessionContract` and `DownloadContract` (live on `IOS_SIM_APP` and `ANDROID_EMU`, their relaunches recorded), `WakeContract` and `ExtensionRegistryContract` (recorded, in the files named `BackgroundScheduler` and `UploadExtensionRegistry`) + `OsQueueTest`, `SessionTierTest`, `JobOwnershipTest`, `HeartbeatTest` |
+| `SelectionCalibration` | The origin exclusions' tuning — the two resolution floors and the album denylist — is one `SelectionCalibration.STANDARD` value in the domain, product policy rather than a platform fact: no composition supplies its own, so the app and the extension cannot disagree. They judge a library walk only: the read's own case says where its candidates came from (`CandidateSet.Walked` or `Selected`), and a selection is judged without every rule that `judgesWhatItIs` — inside `SelectionPolicy.admit`, so no caller can pair a read with the wrong rules. A ledger row is judged by the rules that need only an id and a date (`RecordedRule`, `admitRecorded`) | construction (`SelectionPolicy.of`, its one way in) + `SelectionPolicyTest` |
+| `SecureStore` | `SecureStore` writes answer a `WriteOutcome`, and trust's stores answer what they read and wrote as values — a refused write fails the operation where it is made (the device id is unavailable and never used unsaved; a token is not accepted; a key id is refused), an unreadable item is `Unavailable`, never mistaken for absence. A write may replace by delete-then-add, so after a refused one the old value may be gone | `SecureStoreContract` (`INACCESSIBLE_WRITE_REFUSES`) + `DeviceIdentityTest`, `CredentialStoreTest` |
+| `DateFormatting` | How a date reads is one thin port, `DateFormatting`, in the app's bundle only (the extension renders nothing): `deviceLocale()` states the device's language and region, and `formats(DateLocale)` answers a `DateFormats` (its vocabulary, in `ports`) in that locale over the platform's CLDR data — `java.time` on the JVM, ICU on Android, `NSDateFormatter` on iOS. Which locale a screen formats in is one rule every root applies: the adapter base's `DateLocales.forScreen` resolves it once (`DateLocales.resolve`). Each root builds a `ScreenDates` (`:ui:components`) over it, as `CutoffFormatter` over `Clock`, and hands that to its UI adapter — which may take no port — and on to `StatusScreen`; a rig build keeps the platform's, since it keeps no state to mock | `DateFormattingContract` (live on `JVM`, `IOS_SIM_KEXE`, `ANDROID_EMU`) + `DateLocaleTest`, `ScreenDateFormatsTest` |
+| `Crypto` | Cryptography is one thin port, `Crypto`: primitives only, each answered by the platform's own implementation (CryptoKit through cryptography-kotlin's bridge and CommonCrypto on iOS, the JCA provider on Android and the JVM). A cipher key and nonce — `AesKey` (32 bytes) and `GcmNonce` (12), the port's own vocabulary — are built by the data layer's cipher at the format's lengths, checked there (`InvalidProgramState`), so no member has a wrong length to refuse, and a seal that does not authenticate opens to `null`. No adapter knows the encrypted file format: its layout is `EncryptedFileFormat` (`:core:format`, in bytes; HKDF over an HMAC the data layer adapts over the port) and its files are sealed and opened a segment at a time by `FileCipher` (`data/crypto`). The TypeScript twin the edge and the event page run is `api/src/encrypted-file.ts` | `CryptoContract` (published vectors; live on `JVM`, `IOS_SIM_KEXE`, `ANDROID_EMU`) + both halves held to `test/vectors/encrypted-file.json` and, on the JVM, to Google Tink itself (`EncryptedFileFormatTest`, `api/test/encrypted-file.test.ts`) |
+| `HttpTransport` | The backend is reached over ONE plain port, `HttpTransport`: send a request, answer what came back — a status, headers and text, or `Unreachable` — whatever the status, and never throw. `KtorHttpTransport` is its one implementation on every platform, over the engine each composition supplies. What a route is, which token it carries and what an answer means are not the transport's: they are the backend boundary's ("The backend boundary", §8) | `HttpTransportContract` (live on `JVM`; `ANDROID_EMU` and the simulator compile it) |
+| `BackendGateway` | The backend's protocol is `BackendGateway`'s, in `data/`, and nowhere else (`BackendExchange` is it without a credential, for the `/attest/…` issuers); what an answer means is the domain's verdicts (`BackendAnswer`, `CredentialVerdict`, `RetryVerdict`, `VersionVerdict`): every request declares the build's version; the credential is read per request, and one that cannot be read sends nothing — the request is answered as no answer; an `Unauthorized` to a gated request that carried a token drops THAT token, recovers, and retries the request once with the recovered token; a request that must not go out without a token (create, join, the push registration — `sendObtainingFirst`) obtains one first; an `AppTooOld` on any route refuses the build; any answer from past the version check — a success, an `Unauthorized`, any other `4xx` — clears the refusal (a server issue or no answer says nothing). The app's credential re-attests; the extension's only drops the token and never retries. Every need-shaped backend service (directory, join, manifest, leave, union, device files, create, change, push token) sits over it and reads its route's generated reply; attestation reaches the open issuers through the exchange, so recovery never re-enters itself | `BackendGatewayTest` (`:test:data`), `BackendContract` (the real gateway against `api/` and the mock, `A_GATED_ROUTE_REFUSES_A_REQUEST_WITHOUT_A_TOKEN` included) |
+| `DeviceIntegrity` | `DeviceIntegrity` only proves: `attest(challenge)` answers a fresh key's attestation (`Proof.AppAttest`, or `Proof.AndroidKey` with its certificates), `renew(challenge, handle)` a signature by an existing one (`Proof.Renewal`) — two members, so a renewal can never reach the mint. Either answers `Ok`, or a `ProofRefused` carrying the platform's own words — one refusal, as nothing reads why, only the log. Only the app process holds one; the extension has none. The app's credential (`AttestingCredential`, `data/`) asks when the domain's verdicts say so, and the credential store (`SecureCredentialStore` behind the in-memory `CachedCredentialStore`) keeps the token and key handle | `DeviceIntegrityContract` (a missing service live on `IOS_SIM_KEXE` and `ANDROID_EMU`; the ceremony, an unknown key and an unreachable vendor recorded on a device, replayed every build; the ceremony, an unknown and an unusable key live on `ANDROID_EMU`) + `AttestingCredentialTest` (`:test:data`) |
+| `FileArea` | Paths are area-relative (`FileArea.SHARED`/`PRIVATE`); only an adapter resolves a platform path, and `locate` is the one exit, for a platform API that must be handed a file. No absolute container path is stored | **review** (the download store's staged paths: `PreZeroFourUpdateTest`) |
+| Where state is kept | **Storage, by kind.** Event and membership state — anything keyed by an event, or that has to commit together with the membership or the upload rows — lives in the shared database (`ledger.db`, `SharedDatabase`): the membership, the uploaded manifest, the pending leaves, the event albums, the event checks, beside the ledger rows, so one consistency domain (SQLite's transactions) covers them. Device-scoped values, independent of any event and never committed with anything, live in `Preferences` (the mobile-data setting, the push registration record). Bytes live in `Files`; secrets in `SecureStore`, and an event key is written before the membership row that names it. The membership is definitively absent only when the database answered with no row: a database that cannot be opened is unreadable, never "not joined" | **review**; `MembershipRepositoryTest`, `LegacyRecordsTest` |
+| `Databases.inbound` | What another process committed reaches a process through `Databases.inbound` (`DatabaseHandlers.onChangedElsewhere`, naming the database): a commit is SQLDelight's notice to the driver's listeners — after the commit, never for a rollback — and a process's own commits never come back to it. On iOS each opened database posts and observes a Darwin notification (libnotify, on a queue of its own), and SQLite's `data_version`, read on the driver's writer, tells another connection's commit from this process's own; on the JVM and in the mocks another process is another instance; Android runs one process and delivers nothing. A missed notice costs freshness, never correctness: every entry re-reads what it acts on. The app registers one consumer (`OnChangedElsewhere`, which announces the commit on that store's `StoreChanges`); the upload extension registers none | `DatabasesContract` (`COMMIT_ELSEWHERE_NOTIFIES_ITS_DATABASE`, `READ_ONLY_OPEN_HEARS_CHANGES`, `ROLLBACK_ELSEWHERE_IS_SILENT`, `OWN_COMMIT_IS_NOT_ELSEWHERE`; live on JVM and `IOS_SIM_APP` — a simulator test executable is no launchd job, and libnotify answers it `NOTIFY_STATUS_OPT_DISABLE`) |
+| `StoreChanges` | What the screen shows of a store follows that store's change signal (`StoreChanges`, one per database: this process's commits through `OwnedDatabase`'s driver, the other process's through `OnChangedElsewhere`), never a poll and never a refresh call; the queries read only while a screen follows them and the app is in front, so a background run reads nothing for them. The status total, which no store holds, is the one count steps take (`CountOwnPhotos`, and every walk `RecordWalk` records) | `StoreWritesAnnounceTest` (no raw statement), `SharingProgressQueryTest`/`ReceivingProgressQueryTest` (re-read on change, none while away), `CrossProcessStatusIntegrationTest`, `BackgroundCompositionIntegrationTest` |
+| The download store | The download store has one writer and one migrator, the app. The upload extension opens it read-only: no store suppresses nothing; an older schema **pauses** the pass (`UploadGate.Paused`, `OLD_SCHEMA`: `UploadPass.PAUSED`, answered to iOS as *processing*) and never runs it without suppression; an unopenable one stops it as `Unreadable` (`COULD_NOT_LOOK`, answered *failed*). The pause is asked only after the process's admission (`UploadGateRead`), so a partial grant never pauses | `ReceivedPhotosReaderTest`, `CycleVerdictsTest`, `PassGateTest` (a process that may not create never opens the echo store), `DatabasesContract` |
+| `ReceivedPhotoName` | A received photo's library name is the sender's with a SnapSync mark (`ReceivedPhotoName`: a hash of the source ref, never an id), given to the library by `LibraryImport` — the library stores the name it is handed, and a join records each marked photo of the event's union that the store has no row for — read from the event window of the library (`GalleryReader.assets`; on Android the event albums' folders are part of the default gallery like any folder) — as that ref's import, BEFORE the config save and for every direction. **Nothing of a membership is shared before its recognition:** a pass that READ the union records `recognised(eventId)` in the download store, and the pass's gate withholds every pass before it (`UploadGate.recognition`, read by `UploadGateRead`) — in the app and in the extension, which reads the record read-only — and the status total stays uncounted until then; nor is anything imported — `ImportNextStaged` takes the `Recognised` only a pass that read the union mints, so a photo downloaded again is never saved twice. A union it cannot read settles nothing, so the next pass (foreground, wake, import drain, network return) asks again. A selection change that brings marked photos the store does not record withdraws the record before the snapshot is published and recognises them first (`OnSelectionRead`: `WithholdRecognition`). The mark is read, never a selection rule: suppression stays `NotEcho` over the store | `ReceivedPhotoNameTest` (the token is a stored format, pinned), `LibraryImportTest` (the import names each file with the mark), `GalleryImportContract` (`AN_IMPORT_KEEPS_THE_NAME_IT_WAS_GIVEN`), `RecognitionRecordsTest` (adoption), `RecognizeReceivedPhotosTest` (recognition), `PassGateTest`, `CountOwnPhotosTest`, `ReinstallIntegrationTest` |
+| `BuildInfo` | A process-constant value (build version and number, baked host, store page, push environment, OS version, device model) is read from the `BuildInfo` port — raw, as the platform states it — never handed to a composition as a value or a thunk; whether the OS carries the upload-extension mechanism is the `ExtensionRegistry`'s `supported`. The boot banner and a dump's environment are composed from these facts (`startProcess`, the report's `ReportedEnvironment`); a root logs only what it alone knows, after composing | `PortBundleTest`, `BuildInfoContract`, `ExtensionRegistryContract` |
+| The entry ports | What the operating system tells a process arrives through **entry ports**, each an event port named for one external system: the app's `Lifecycle` (became active / is leaving it), `Links` (a link delivered, raw), `PushNotifications` (the token, its failure, a silent push with its `Completion`), `Ui<S, I>` (show a state; a person's intent, a live screen — generic over the screen's vocabulary, bound to `UiState`/`UiIntent` in `AppPorts`, so the port names no screen type), and the extension's `ExtensionHost` (an invocation, answered as the platform's three-case `ProcessingAnswer`, and its end). An adapter hands deliveries over raw and in platform-independent values, through the inbound kind its handler is typed by (`docs/patterns.md`); what one runs is the composition's entry point. Each root keeps one-line forwarders for its Swift callbacks and holds no entry of its own | `EntryIntegrationTest` + `OsCompletionIntegrationTest` (the entry points' promises over the JVM root, through the rig) + `ExtensionEntryTest` + `ListenDoorTest` + shell gates. Naming is **review** |
+| `Gallery.observeChanges` | The partial grant's selection observer opens on composition (`Gallery.observeChanges`), on every start — a background one included, so a wake that builds no screen still learns the selection and its uploads are not withheld; the latest snapshot is kept for a consumer that attaches late | `EntryIntegrationTest` + `SelectionSnapshotLaneTest` |
 
-**The entry table** — every delivery an event port makes, the inbound kind it is, and the entry point that takes it (`entrypoints/`, `docs/patterns.md`):
+**The entry table** — every delivery an event port makes, the inbound kind it is, and the entry point that takes it
+(`entrypoints/`, `docs/patterns.md`):
 
 | port | handler | kind | entry point — what it runs | runs on |
 |---|---|---|---|---|
@@ -447,7 +429,7 @@ name. Each row's gate is listed beside it.
 | `TransferSession` | `onBackgroundEvents(SessionRelaunch, completion)` | `Background` | `OnUploadSessionEvents`: waits for the drain report after it, answers the relaunch, and runs the wake's work detached | the platform's relaunch callback |
 | `Download` | `onBackgroundEvents(SessionRelaunch, completion)` | `Background` | `OnDownloadSessionEvents`: waits for the drain report after it and for the stagings its events caused, answers the relaunch, and runs the wake's work detached | the platform's relaunch callback |
 | `TransferSession`, `Download` | `onEventsDrained(SessionDrain)` | `Inbound` | `OnSessionDrained`: records the session's numbered drain report | the session's delegate queue |
-| `Download` | `onFinished(FinishedDownload)` | `Inbound` | `OnDownloadFinished`: the download jobs' integrity check and the move into staging, inline — the platform deletes the file when it returns | the session's delegate queue |
+| `Download` | `onFinished(FinishedDownload)` | `Inbound` | `OnDownloadFinished`: the download jobs' integrity check and the move into staging, inline — the platform deletes the file when it returns; then, detached, the staging's record and the import (`OnDownloadStaged`) | the session's delegate queue |
 | `Download` | `onCompleted(CompletedDownload)` | `Inbound` | `OnDownloadCompleted`: frees the window slot | the session's delegate queue |
 | `Lifecycle` | `onForeground(completion)` | `Background` | `OnForeground`, host-first: records the return, asks the push service for the token again, assembles the host, runs the foreground's own work (`ForegroundWork`) and then the wake's work, all under the process's background time | the main thread (UIKit's notification) |
 | `Lifecycle` | `onBackground()` | `Inbound` | `OnBackground`: records the departure, stops the foreground's watches, records the memory footprint | the main thread |
@@ -455,33 +437,17 @@ name. Each row's gate is listed beside it.
 | `PushNotifications` | `onToken(PushToken)`, `onTokenFailure(PlatformError)` | `Inbound` | `OnPushToken` (the token reaches the source the push registration observes), `OnPushTokenFailure` (logged) — no host | the application delegate (main) |
 | `PushNotifications` | `onMessage(PushMessage, completion)` | `Background` | `OnSilentPush`: the prelude, the push's own receive, and — for the active event only — the wake's work, detached; the completion is answered after the push's own work — no host | the application delegate (main) |
 | `Ui` | `onIntent(intent)`, `onLive()` | `Inbound` | the container's intent table (a presentation intent); `onLive` is host-first, synchronous and idempotent — it assembles the host and answers its current state before the screen's first frame | the main thread |
-| `ProcessMetrics` | `onReport(ProcessMetricPayload)` | `Inbound` | `OnMetricReport`: the report accounted for before the callback returns | the provider's thread |
+| `ProcessMetrics` | `onReport(ProcessMetricPayload)` | `Inbound` | `OnMetricReport`: the report accounted for inline, before the callback returns (`AccountForProcess`: attached, with the app's own last memory readings, `FootprintTrail`, to the crash channel, and logged) — it may be delivered once | the provider's thread (MetricKit's) |
+| `Databases` | `onChangedElsewhere(String)` | `Inbound` | `OnChangedElsewhere`: announces the other process's commit on that store's `StoreChanges` | the adapter's notification queue |
 | `ExtensionHost` | `onProcess()` | `Answered` | `OnProcess`: the credential, membership and key re-read, then one `ExtensionPass`, its `ExtensionAnswer` answered as the platform's `ProcessingAnswer` (`REST` → completed, `INVOKE_AGAIN` → processing, `COULD_NOT_LOOK` → failed) on the invoking thread, which the runtime blocks; any throwable answers `FAILED` | the operating system's invoking thread |
 | `ExtensionHost` | `onTerminate()` | `Inbound` | `OnTerminate`: the invocation's end, logged | the operating system's thread |
 
 State whose change starts work is followed, not delivered: `Observation.follow` hands each emission to an entry point
 as a delivery, and the next waits for that run — an upload's background time running out (`OnUploadTimeUp`, over
-`TransferHold.timeUp`), the partial grant's selection (`OnSelectionChanged`, once
-`OnSelectionRead` has withheld what the received-photo recognition must and published it) and, once the host is assembled, the photo grant — what it
+`TransferHold.timeUp`), the partial grant's selection (`OnSelectionChanged`, once `OnSelectionRead` has withheld what
+the received-photo recognition must and published it) and, once the host is assembled, the photo grant — what it
 changes for the uploaders, the launch first (`OnUploaderChange`, over `PhotoGrantQuery.uploaderChanges`), and for what
 is received (`OnGrantChanged`) — and a returned network (`OnNetworkReturned`).
-
-| state law | enforced by |
-|---|---|
-| Authority lives behind ports. After process death every fact is recoverable from a durable store or the external system. This binds adapters too | **review** |
-| A delivery the platform makes **once** is persisted before the entry point returns, citing proof (API contract, vendor doc, or measurement) that it is once-only. A MetricKit report is handled **inline** on the thread MetricKit delivers on (the lane law's one exception for it): `ProcessAccount` attaches it — with the app's own last memory readings, `FootprintTrail` — to the crash channel and logs it before the callback returns | **review** |
-| Each kind of write to a durable port has exactly one owner (a use case or a port's guarded write), written as one transaction with the guard in the statement. Two processes running that owner is fine | **review** |
-| No transport adapter holds the upload rows (`OwnUploadRows`, `WalkRecord`, `RowTransitions`, `JobRecord`, `UploadRowsReset`): the data layer's tier records a transfer's end, through `JobRecord`'s guarded write, where the platform reports it | `TransportLedgerGateTest` |
-| No OS completion handler is stored in a mutable field (Kotlin and Swift): an adapter wraps the block in an immutable `Completion` and delivers it with its event, and the run answers it once — after its work, or after the expiry's grace | `OsHandlerContainmentTest` (a plain ban, no licensed owner) + the runtime (`EntryPointTest`) |
-| The walk memo (`MemoizedWalk`) is built in one place, the app's own photos (`AppGraph.ownPhotos`), never by the extension or the shared `UploadGraph` | `@AppProcessOnly` on its constructor; `OptInPinsTest` pins the app composition's one opt-in |
-| Mutable state touched from an OS callback thread is confined to a named lane (`@ConfinedTo`) or is a thread-safe primitive | `ConfinementGateTest` (heuristic) |
-
-Structural rules of one concept that no type can state:
-
-| guard | holds |
-|---|---|
-| `SelectionPolicyContainmentTest` | the capture-date bounds are compared in exactly one place (`CaptureRange.holds`) |
-| `QueryReadOnlyTest` | the query layer calls no write of the data layer |
 
 ---
 
@@ -510,12 +476,12 @@ the mock and each real adapter. A double therefore cannot quietly answer differe
 system it stands in for. The contract code **is** the specification of a port's clauses, and no
 `openspec/` spec restates them.
 
-- **Contract** = a hand-written list of clause values in `:test:contracts` `commonMain` (id, required
-  state, the port-grid cells it covers, body with `kotlin.test` assertions). Nothing records or generates an expectation.
+- **Contract** = a hand-written list of clause values in `:test:contracts` `commonMain` (id, required state, the
+  port-grid cells it covers, body with `kotlin.test` assertions). Nothing records or generates an expectation.
 - **Binding** = one implementation × one `Host` (`JVM`, `IOS_SIM_KEXE`, `IOS_SIM_APP`,
-  `IOS_DEVICE_APP`, `IOS_DEVICE_PHOTOKIT_EXT`) × one kind (`Fake`, `Live`, `Replay`), declaring **as a
-  literal** the states it reaches. It enters a state at construction or answers `Unreachable`. Bindings
-  live beside their implementations.
+  `IOS_DEVICE_APP`, `IOS_DEVICE_PHOTOKIT_EXT`, `ANDROID_EMU`) × one kind (`Fake`, `Live`, `Replay`), declaring **as a
+  literal** the states it reaches. It enters a state at construction or answers `Unreachable`. Bindings live beside
+  their implementations.
 - **Outcomes** are `Passed`, `Failed`, `NotRunHere`, `Diverged` (replay met an unrecorded OS call) and
   `NotWithin` (a real-clock bounded wait expired). `Failed`, `Diverged` and `NotWithin` fail the run on
   every binding kind.
@@ -541,14 +507,12 @@ system it stands in for. The contract code **is** the specification of a port's 
   calls through an `internal` seam (`KeychainApi`, `AppAttestApi`, `BackgroundTaskApi`, ...).
 
 - **An entry port's contract states what its adapter delivers, never what a delivery runs.** `LifecycleContract`,
-  `LinksContract`, `PushNotificationsContract` and `ExtensionHostContract` hold each adapter to
-  handing the platform's deliveries to the handlers registered on it — raw, once, in order, through the inbound kind
-  each is typed by, a completion with the message it came with — driven through the adapter's own platform entries (the calls the OS's callbacks make). What an entry
-  point promises — which work runs, when a completion is answered, which deliveries assemble the host — is the
-  composition's, pinned by rig tests over the JVM root (`EntryIntegrationTest`, `OsCompletionIntegrationTest`) and
-  `ExtensionEntryTest`. Until the entry surface became event ports (11g1) those handler promises were contracted as
-  inbound ports (`PlatformEntriesContract`, `ExtensionEntriesContract`); the delivery contracts came with clause
-  completeness, which holds every port's cells to a real host.
+  `LinksContract`, `PushNotificationsContract` and `ExtensionHostContract` hold each adapter to handing the platform's
+  deliveries to the handlers registered on it — raw, once, in order, through the inbound kind each is typed by, a
+  completion with the message it came with — driven through the adapter's own platform entries (the calls the OS's
+  callbacks make). What an entry point promises — which work runs, when a completion is answered, which deliveries
+  assemble the host — is the composition's, pinned by rig tests over the JVM root (`EntryIntegrationTest`,
+  `OsCompletionIntegrationTest`) and `ExtensionEntryTest`.
 
 Measured platform facts belong in clauses (so a fact that stops being true fails a test) or, where no
 host can exercise them, in the adapter's KDoc with their evidence. The full mechanism, the host matrix
@@ -576,30 +540,28 @@ integration measurement's exceptions are one.
   per config.
 - Every tier layers `config/detekt/_base.yml` (readings of a rule, uniform everywhere, **never** a
   number) under its own `config/detekt/<tier>.yml` (ceilings). A tier's own file is **optional**, and
-  its absence means the scope sits at the baseline. The files present are the scopes still carrying
-  debt. Each file opens with the contract: lowering is ordinary work, and raising needs a stated forcing
+  its absence means the scope sits at the baseline. A file present holds its scope's debt, or the claim its layer is
+  written to (below). Each file opens with the contract: lowering is ordinary work, and raising needs a stated forcing
   proof in the PR. Per-site rules ratchet by a scope exclusion list that may only shrink.
 - Tier membership is derived from the live Gradle model (the plugin's tier map).
   `DetektTierCoverageTest` fails if a subproject is in zero or two tiers, or if a config file belongs to
   no tier. Each task fails if it scanned zero files.
-- Each layer has its own tier (`inbound`, `wire` and `format` share `core`; `ports` claims that it never branches); the composition modules share
-  `composition`. `entrypoints/` and `scheduling/`
-  and their files are the first that state a **claim**, written with the code, rather than debt measured after it:
-  an entry point orders steps and decides nothing (cyclomatic and cognitive 4), and the runtime stays small enough to
-  read in one sitting (7 / 9). `core/`'s claim is the entry points' (4 / 4), and it was measured before it was
-  written: every pure rule bound for the layer was at most 6 / 4 where it came from, and each case above 4 re-checked a
-  nullable or sentinel input (`docs/patterns.md`, "The domain"). `data/` claims 3 / 3 — it translates, and a function
-  that needs more is deciding (`docs/patterns.md`, "The data layer") — and `application/` the same, measured on its
-  first use case. A `when` whose every entry is one expression counts once (`_base.yml`'s reading of
-  `CyclomaticComplexMethod`): the exhaustive `when` the layer rules demand selects over a fact's cases, and counted per
-  entry it would measure the fact's size, not a decision. `inbound/` sits in `core`.
+- Each layer has its own tier (`inbound`, `wire` and `format` share `core`; `ports` claims that it never branches);
+  the composition modules share `composition`. The layers' files state a **claim**, written with the code, rather than
+  debt measured after it: an entry point orders steps and decides nothing (thresholds 4 / 4), and the runtime stays
+  small enough to read in one sitting (thresholds 7 / 9). `domain/` claims at most 4 / 4: a rule that needs more
+  re-checks a nullable or sentinel input, which is a missing type (`docs/patterns.md`, "The domain"). `data/` claims 3
+  / 3 — it translates, and a function that needs more is deciding (`docs/patterns.md`, "The data layer") — and
+  `application/` the same. A `when` whose every entry is one expression counts once (`_base.yml`'s reading of
+  `CyclomaticComplexMethod`): the exhaustive `when` the layer rules demand selects over a fact's cases, and counted
+  per entry it would measure the fact's size, not a decision. `inbound/` sits in `core`.
 - **`detektAppShell` is not a tier** and must never be folded into one. It is the shells' decision-free
   proof, and its value comes from the number being 2.
-- Compose trades `LongMethod` against `LongParameterList`, which is why `ui.yml` still holds three. A long
-  parameter list is fixed by bundling, and a bundle is a constructor whose fields are counted; a long method is
+- Compose trades `LongMethod` against `LongParameterList`, which is why `ui.yml` still holds `LongParameterList`. A
+  long parameter list is fixed by bundling, and a bundle is a constructor whose fields are counted; a long method is
   fixed by extracting composables, and each extraction is a new function with a new parameter list. Measured: two
-  genuine extractions took `StatusScreen` from 138 statements to 71 while the tier's totals rose. Those two numbers
-  are not debt to grind down.
+  genuine extractions took `StatusScreen` from 138 statements to 71 while the tier's totals rose. Its numbers are not
+  debt to grind down.
 - `api/`: cyclomatic complexity only, via the project-local `deno lint` plugin
   `api/src/lint/complexity.ts` (tested by `lint-complexity.test.ts`). Length, parameter and nesting
   rules are deliberately not mirrored. Swift has no ceiling (it is pinned by `SwiftShellGuardTest`), and
@@ -637,8 +599,8 @@ history:
 // core/data/build.gradle.kts
 coverage {
     skipped("generated by SQLDelight …", packages = listOf("app.snapsync.data.store.db", …))
-    unit(alsoCoveredBy = listOf(":test:data", ":adapter:generic:mock"))
-    integration(instructions = 86, branches = 64)
+    unit(alsoCoveredBy = listOf(":test:data"))
+    integration()
 }
 // ui/screens/build.gradle.kts
 coverage { unit(); integration { skipped("Compose: the suite stays at the intent level") } }
@@ -655,29 +617,28 @@ integrationCoverage { goal(instructions = 95, branches = 85) }
 - **`integration(…)`: what `:test:integration` ALONE covers.** The suite's `integrationCoverage` task (on `check`,
   right after the suite) reads the suite's own Kover binary report through Kover's report library, against each
   module's JVM classes less its skipped packages, and compares whole percentages. It credits no module and changes no
-  unit measurement: it judges the SUITE. The goal is the suite's `integrationCoverage { goal(…) }`; a target left out is the goal, a higher one is
-  stricter, and a lower one is an **exception**: the module's measurement on the day it was set, rounded down. An
-  exception only rises: lowering one needs a reason stated in its PR, a ratchet carried by review like the complexity
-  ceilings, not by a check. What IS checked: an exception the module no longer needs (it meets the goal) fails the
-  build, so the list shrinks on its own and cannot go stale. A module with no branches meets any branch target. Every
-  run writes `test/integration/build/reports/integration-coverage/summary.md`: each module's measurement, its target,
-  and the gap to the goal. A measurement that moves between two runs of the same code is a flaky test to fix, never a
-  margin. Of what the zero gate excuses (below), only a throw of `InvalidProgramState` is excused here, through the
-  SAME reading (`CoverageZero.unreachable`) — taken out of the totals, so "make the state an `InvalidProgramState`"
-  ends a branch for both gates alike; the compiler glue is not, since a percentage absorbs it. What
-  kotlinx-serialization's plugin writes INTO a `@Serializable` class — its deserialization constructor and `write$Self` —
-  leaves the totals too, covered and missed alike (`SerializationGlue.generated`, read from the bytecode): it is
-  generated code like SQLDelight's or the wire's, but sits in a class a person wrote, on its header line, where a
-  package skip cannot reach it. In `:ui:state` it was most of the module's branches, so it both held the measurement
-  down and hid what a person wrote. The zero gate leaves none of it out: the unit tests still cover it.
+  unit measurement: it judges the SUITE. The goal is the suite's `integrationCoverage { goal(…) }`; a target left out
+  is the goal, a higher one is stricter, and a lower one is an **exception**: the module's measurement on the day it
+  was set, rounded down. An exception only rises: lowering one needs a reason stated in its PR, a ratchet carried by
+  review like the complexity ceilings, not by a check. What IS checked: an exception the module no longer needs (it
+  meets the goal) fails the build, so the list shrinks on its own and cannot go stale. A module with no branches meets
+  any branch target. Every run writes `test/integration/build/reports/integration-coverage/summary.md`: each module's
+  measurement, its target, and the gap to the goal. A measurement that moves between two runs of the same code is a
+  flaky test to fix, never a margin. Of what the zero gate excuses (below), only a throw of `InvalidProgramState` is
+  excused here, through the SAME reading (`CoverageZero.unreachable`) — taken out of the totals, so "make the state an
+  `InvalidProgramState`" ends a branch for both gates alike; the compiler glue is not, since a percentage absorbs it.
+  What kotlinx-serialization's plugin writes INTO a `@Serializable` class — its deserialization constructor and
+  `write$Self` — leaves the totals too, covered and missed alike (`SerializationGlue.generated`, read from the
+  bytecode): it is generated code like SQLDelight's or the wire's, but sits in a class a person wrote, on its header
+  line, where a package skip cannot reach it. In `:ui:state` it was most of the module's branches, so it both held the
+  measurement down and hid what a person wrote. The zero gate leaves none of it out: the unit tests still cover it.
   The wiring modules are held at 100/100, the suite being the test written for them, and the entry points too.
 - **`skipped(reason, packages)`: the one way to leave something out**, its reason read in review. WHERE it stands
-  decides what it skips: at the top of the block, the module from every measurement; inside `unit { }` or `integration { }`, only
-  that measurement. With `packages`, only those packages; without, everything at its level. Today it removes generated
-  code (SQLDelight's, the wire's, Compose Resources' `Res` accessors), the integration measurement of the adapters and
-  of the Compose modules, and the test equipment. A module whose measurement swings is skipped, never held at a
-  lowest-seen floor — as `:core:scheduling` and `:core:inbound` were until phase 3g-b removed the polling tests
-  that reached them only in a process death's race window.
+  decides what it skips: at the top of the block, the module from every measurement; inside `unit { }` or
+  `integration { }`, only that measurement. With `packages`, only those packages; without, everything at its level.
+  Today it removes generated code (SQLDelight's, the wire's, Compose Resources' `Res` accessors), the integration
+  measurement of the adapters and of the Compose modules, and the test equipment. A module whose measurement swings is
+  skipped, never held at a lowest-seen floor.
 - **Every module decides.** `coverageEntries` (on `check`) fails, naming it, when a module with a JVM target outside
   `:test:*` declares no `coverage { }`, or a module Kover cannot measure declares one; a block that leaves a measurement
   unsettled, or contradicts itself, fails configuration naming its build file. So no module is measured — or left out —
@@ -698,15 +659,17 @@ to. A block entered by plain fall-through or a `goto` — something else runs on
 several arms lead into excuses its instructions only; an exception of any other type is never this shape. Whatever
 else the line misses is judged as ever.
 
-*Compose declaration glue, only on declaration lines.* The Compose compiler attributes its generated glue — restart groups, the `$changed`/`$default` bits, `skipToGroupEnd`, `updateScope` — to the declaration
-lines of a `@Composable` function, from `fun` through the body's opening `{`. Those lines' misses are excused and
-counted; the task prints, per module, how many lines, instructions and branches it excused, so growth is visible. A
-body line is excused only by the two shapes below. `@Composable` itself is the mark: there is no opt-in annotation and no comment marker.
-Composable **lambdas'** own restart glue never shows as a miss — measured 2026-10-07, every miss inside one of
-`:ui:*`'s 67 is a branch someone wrote (`if (body != null)`, `when (cause)`). The declaration ranges come from a source scan (bracket-balanced,
-so a function-type parameter's `->` or a default value's `=` ends nothing), **checked against the bytecode**: every
-composable method in the report must match a scanned declaration in the same file and the reverse, or the gate fails.
-A scanner that misreads a signature therefore breaks the build rather than excusing the wrong lines.
+*Compose declaration glue, only on declaration lines.* The Compose compiler attributes its generated glue — restart
+groups, the `$changed`/`$default` bits, `skipToGroupEnd`, `updateScope` — to the declaration lines of a `@Composable`
+function, from `fun` through the body's opening `{`. Those lines' misses are excused and counted; the task prints, per
+module, how many lines, instructions and branches it excused, so growth is visible. A body line is excused only by the
+two shapes below. `@Composable` itself is the mark: there is no opt-in annotation and no comment marker. Composable
+**lambdas'** own restart glue never shows as a miss — measured 2026-10-07, every miss inside one of `:ui:*`'s 67 is a
+branch someone wrote (`if (body != null)`, `when (cause)`). The declaration ranges come from a source scan
+(bracket-balanced, so a function-type parameter's `->` or a default value's `=` ends nothing), **checked against the
+bytecode**: every composable method in the report must match a scanned declaration in the same file and the reverse,
+or the gate fails. A scanner that misreads a signature therefore breaks the build rather than excusing the wrong
+lines.
 
 *A remembered lambda's arms, on body lines.* A lambda literal in a composable body is cached, and the cache's test — the
 `$changed` mask checks (read through the compiler's `$dirty` copy) and `Composer.changed`/`changedInstance`, feeding one
@@ -744,28 +707,27 @@ loudly instead of passing vacuously. Logic: `build-logic`'s `CoverageZero` (the 
 
 **Inline functions need no exemption.** Kover credits inlined execution back to the inline function's own source
 lines; an uncovered inline helper is untested, not unmeasurable. An inline body with many branches is still awkward to
-measure — the branches a test reaches through one copy were not credited together with another copy's (`invocation`,
-2026-10-08) — so keep such decisions in an ordinary function the inline one calls (`logEntered`/`logReturned`).
+measure — the branches a test reaches through one copy were not credited together with another copy's (measured
+2026-10-08) — so keep such decisions in an ordinary function the inline one calls.
 
 **Credit: `alsoCoveredBy`, and only where a placement rule put the tests elsewhere.**
 - A module's own tests always count. Another module's count only through its block's `alsoCoveredBy`, which merges
   that module's coverage data (Kover's `kover` dependency) — never its classes. The modules whose tests cover others
-  apply Kover themselves: `:adapter:generic:mock`, `:test:feature`, `:test:data`, `:test:integration`.
-- Unit placement: `:core:ports` is also covered by `:adapter:generic:mock` and `:test:feature`, the data layer by
-  `:test:data` and the mocks' suites (the legacy copy runs over the in-memory stores), the application layer by
-  `:test:data` and `:test:feature`, the query layer by `:test:data`, and `:ui:components` and `:core:presentation` by
-  `:ui:screens`.
+  apply Kover themselves: `:adapter:generic:mock`, `:test:data`, `:test:integration`.
+- Unit placement: `:core:ports` is also covered by `:adapter:generic:mock` and `:test:data`, the data, application and
+  query layers by `:test:data`, and `:ui:components` and `:core:presentation` by `:ui:screens`.
 - **The wiring**: the composition modules, `:core:entrypoints` and `:app:jvm` are also covered by
-  `:test:integration`. "The composition layer" (§2) says the wiring graph is not unit-tested and IS smoke-tested by
+  `:test:integration`. "Composition and shells" (§2) says the wiring graph is not unit-tested and IS smoke-tested by
   the integration surface, so for these the integration tests are the tests written for the code. The entry points
-  join them for the same reason (and are covered by the mocks' suite too, which composes the process's metric-report
-  entry point): each orders its trigger's steps and decides nothing (the `entrypoints` tier and `EntryPointShape`), and
-  the integration surface delivers every trigger from the operating system's side, which is exactly what they are for.
-  The suite covers no other module's unit measurement: a thick integration suite cannot stand in for a thin unit suite
-  — which is why what it covers of the rest is a measurement of its own (`integration`), judged apart.
-  What integration reaches in the wiring is construction and connection only: it holds no decision (`detektAppShell`),
-  so every branch the graph needs is a unit-tested layer's, and the JVM root composes through the same
-  device bundles (`AppDevicePorts`, `ExtensionDevicePorts`) the phone's roots do.
+  join them for the same reason (and, like the process's and the extension's composition, are covered by `:test:data`
+  too, whose suites drive the metric-report entry point and the extension's): each orders its trigger's steps and
+  decides nothing (the `entrypoints` tier and `EntryPointShape`), and the integration surface delivers every trigger
+  from the operating system's side, which is exactly what they are for. The suite covers no other module's unit
+  measurement: a thick integration suite cannot stand in for a thin unit suite — which is why what it covers of the
+  rest is a measurement of its own (`integration`), judged apart. What integration reaches in the wiring is
+  construction and connection only: it holds no decision (`CompositionIsWiringTest`; `detektAppShell` for `:app:jvm`),
+  so every branch the graph needs is a unit-tested layer's, and the JVM root composes through the same device bundles
+  (`AppDevicePorts`, `ExtensionDevicePorts`) the phone's roots do.
 - A `:core:*` block names its covering modules as STRINGS, and that is no edge: the plugin adds the `kover` dependency,
   so the build file declares no `project(…)` outside its layer's law (`ModuleSetTest`, which reads exactly those), and
   the module graph leaves `kover*` configurations out. The covered module is where the measurement is merged, so the
@@ -778,11 +740,11 @@ non-JVM shells (`:app:ios`, `:app:ios:extension`, `:app:android`) and the iOS/An
 
 Decision record: `changes/archive/2026-08-28-add-coverage-bounds`, **partly superseded** by this section. D1 (Kover's
 default engine), D3 (`INSTRUCTION` and `BRANCH`, never `LINE`) and D5a (credit follows placement) stand. D2 (aggregate
-+ package-floor percentages) gives way to the own-`report.xml` gate — the very alternative D2 deferred — module by
-module as each reaches zero; every module reached it, and the floors are gone. D4 stands except that integration now
-covers the wiring modules and the entry points, and has a measurement of its own. D5 (the composition
-unbounded) rested on Kover crediting per project while it was a package of `:core`; it is its own modules now, so
-it is measured. D6 (seed at `floor(measured)`) gives way to zero.
++ package-floor percentages) gives way to the own-`report.xml` gate — the very alternative D2 deferred — for every
+module, with no floor. D4 stands except that integration now covers the wiring modules and the entry points, and has a
+measurement of its own. D5 (the composition unbounded) does not hold: it rested on Kover crediting per project and the
+composition sharing one with the core, and the composition has modules of its own, so it is measured. D6 (seed at
+`floor(measured)`) gives way to zero.
 
 ---
 
@@ -805,10 +767,10 @@ compiles off a Mac, the Kotlin/Native backend threads, dependency-analysis, and 
 - `snapsync.diagrams` — the diagrams (below).
 
 The plugins a module applies itself, by what it is: `snapsync.targets` / `snapsync.layer` / `snapsync.android` (the
-targets a layer may compile for), `snapsync.wire`, `snapsync.native-strings`, `snapsync.rig`, `snapsync.sentry-cocoa` (the
-framework a simulator test links), and the rest under
-`build-logic/src`. A task that needs a library the build itself must not load runs it in a Gradle worker with
-classloader isolation, the library `compileOnly` in build-logic (`snapsync.wire`'s generator).
+targets a layer may compile for), `snapsync.wire`, `snapsync.native-strings`, `snapsync.rig`, `snapsync.sentry-cocoa`
+(the framework a simulator test links), and the rest under `build-logic/src`. A task that needs a library the build
+itself must not load runs it in a Gradle worker with classloader isolation, the library `compileOnly` in build-logic
+(`snapsync.wire`'s generator).
 
 ### Generated files are written by the build
 
@@ -835,7 +797,7 @@ byte-deterministic for that reason: code-point order, `\n`, UTF-8, no timestamp,
 | `ports.md` | every port — an interface of `:core:ports` extending the `Port` marker, directly or through another port — and every production class implementing it, by module, the mocks in their own column. An implementation counts where its file imports the port by name; implementing a port implements its super-ports. A scan that finds no port fails |
 
 - No other diagram is kept. The layers ARE the module graph. The composition's graph classes read plainly
-  (`docs/patterns.md`). What happens on each trigger is `entrypoints/`' two files, read top to bottom. Which contract
+  (`docs/patterns.md`). What happens on each trigger is `entrypoints/`' files, read top to bottom. Which contract
   clauses prove a port is the port grid's (`docs/testing.md`).
 
 ---
@@ -883,10 +845,10 @@ code change. Which languages SnapSync speaks, and what follows them, is capabili
   literal in either module's main code, in the screen's vocabulary (`:ui:state`) and in the reduction into it
   (`:core:presentation`). What a `Log` is given is no such string; another one nobody reads (a bug report's screen
   label) says so with `@Suppress("HardCodedUiText")`.
-- **Only `ui/` turns state into words.** The domain carries facts: `UiState` holds a typed
-  `ScreenMessage` where it once held an English sentence, and `CutoffFormatter.coarseDuration` answers a
-  `CoarseDuration`, not "2 weeks". So `:core:*` has no resources dependency, and a message nobody
-  worded is a missing `when` branch at compile time (`Words.kt` in `:ui:screens`).
+- **Only `ui/` turns state into words.** The domain carries facts: `UiState` holds a typed `ScreenMessage`, never a
+  sentence, and `CutoffFormatter.coarseDuration` answers a `CoarseDuration`, not "2 weeks". So `:core:*` has no
+  resources dependency, and a message nobody worded is a missing `when` branch at compile time (`Words.kt` in
+  `:ui:screens`).
 - **Dates are the platform's.** `UiState` carries dates as values (`LocalDateTime`, `LocalDate`), never as text.
   `DateFormats` (`ports`) formats a CLDR skeleton (`yMMMd`, `jm`); the `DateFormatting` port answers one through
   `java.time` on the JVM, ICU on Android and `NSDateFormatter` on iOS. `:ui:components` holds no platform code: the
@@ -943,12 +905,11 @@ retries forever, so an outage delays uploads but loses none.
 > documents `no-cache`).
 
 **The HTTP API is not a user contract.** It is bounded by the minimum app version (`426`, below),
-and each version is frozen only while builds that speak it are served. `/api/v1`, what builds below 0.4
-spoke, is no longer served: every device runs 0.4 or later.
-`/api/v2` is frozen for **compatible changes only** since 0.4, its first App Store build: an addition 0.4
-ignores (a new route, a new optional response field) is fine, and anything 0.4 would misread is breaking.
-A breaking change goes to `/api/v3`, or ships with a deliberate `MIN_APP_VERSION` bump that sends 0.4 to
-the update notice. `v2.test.ts`'s existing tests must pass unedited; new ones may be added.
+and each version is frozen only while builds that speak it are served. Only `/api/v2` is served: every device runs 0.4
+or later. `/api/v2` is frozen for **compatible changes only** since 0.4, its first App Store build: an addition 0.4
+ignores (a new route, a new optional response field) is fine, and anything 0.4 would misread is breaking. A breaking
+change goes to `/api/v3`, or ships with a deliberate `MIN_APP_VERSION` bump that sends 0.4 to the update notice.
+`v2.test.ts`'s existing tests must pass unedited; new ones may be added.
 
 ### Where state lives
 
@@ -972,7 +933,10 @@ memberships   (event_id -> events CASCADE, device_id), state in {sharing, settle
 event_assets  (event_id, device_id -> memberships CASCADE), asset_id, creation_date, roles (JSON array)
               + index (device_id, asset_id)
 resources     (event_id, device_id -> memberships CASCADE), asset_id, role, path (the full storage
-              path), content_type, filename; PK (event_id, device_id, asset_id, role) (migration 0010)
+              path), content_type, filename, landed_at? (NULL: under way, migration 0015), sha256?,
+              the upload under way (all nullable): upload_id, upload_sha256, upload_size, upload_part_size,
+              tail_key, tail_start, tail_bytes, claim;
+              PK (event_id, device_id, asset_id, role) (migration 0010)
 devices       device_id, created_at, attest_* (NOT NULL; attest_platform ios|android, what proved the
               key), push_* (nullable together)
 union_log     seq AUTOINCREMENT, (event_id -> events CASCADE), kind = gained, device_id?, asset_id?
@@ -985,25 +949,24 @@ The generated snapshot is `api/schema.sql` (section "Database" below).
   only the nightly sweep deletes. So a `404` is a real deletion, and a client may use it as a witness
   that the event is gone — past its own deadline, the app marks the membership deleted and keeps it. A **completed**
   event (below) keeps its row until its deadline precisely so it can answer "completed" instead of `404`.
-- **Completion, with no close** (`changes/early-event-completion`, `changes/back-dated-events`). Every event is
-  **open until** a date fixed at its create (`open_until`): its range end, or — for an event created after its
-  end — the date its host chose, at most the window maximum after the later of the end and now. Once the member's own
-  range has ended and its device has looked at what it shares since then (or shares nothing, so has nothing to look at)
-  the device publishes its manifest with `final: true` — its membership becomes `settled`; the bytes may still be
-  uploading — and reports the union position up to which it holds every photo of the others
-  (`PUT …/received`, monotonic, `received_position`) — a share-only device says instead, at once and whenever, that
-  it receives nothing (`receivesNothing`, `receives_nothing`; any later report without it clears it). Nothing closes
-  and nothing is stamped: a member is **done** when it is `settled`, every role it declares has landed and it
-  receives nothing or its `received_position` reaches the event's union head; an event is **finished** when it is past `open_until`, someone joined it, and every member still in it is
-  done. Both are SQL predicates in `src/db.ts`, read on every use (the sweep, the event read), so a late join, a new
-  own photo or another member's gain makes them false again by itself. Joining, renaming and changing an asset set
-  keep working until the photos are deleted. An event closed by the OLD rule keeps its `closed_at` and the old
-  refusals (`410 {error:"closed"}` for join and rename, `409 {error:"closed"}` for a changed set) until it is
-  dropped; and the event read serves builds that predate open-until dates a **derived** `closedAt` — the stored
-  stamp, else `open_until` once it has passed and every member still in it has shared everything — which is when
-  such a build may leave without missing a photo (`PENDING_CLEANUPS.md`). A leave is recorded before it is sent
-  (`PendingLeaves`) and re-sent by every wake until the backend confirms it — which is what makes EMPTY
-  dependable. The byte route stamps `last_landed_at`; the **clock** is
+- **Completion, with no close** (`changes/early-event-completion`, `changes/back-dated-events`). Every event is **open
+  until** a date fixed at its create (`open_until`): its range end, or — for an event created after its end — the date
+  its host chose, at most the window maximum after the later of the end and now. Once the member's own range has ended
+  and its device has looked at what it shares since then (or shares nothing, so has nothing to look at) the device
+  publishes its manifest with `final: true` — its membership becomes `settled`; the bytes may still be uploading — and
+  reports the union position up to which it holds every photo of the others (`PUT …/received`, monotonic,
+  `received_position`) — a share-only device says instead, at once and whenever, that it receives nothing
+  (`receivesNothing`, `receives_nothing`; any later report without it clears it). Nothing closes and nothing is
+  stamped: a member is **done** when it is `settled`, every role it declares has landed and it receives nothing or its
+  `received_position` reaches the event's union head; an event is **finished** when it is past `open_until`, someone
+  joined it, and every member still in it is done. Both are SQL predicates in `src/db.ts`, read on every use (the
+  sweep, the event read), so a late join, a new own photo or another member's gain makes them false again by itself.
+  Joining, renaming and changing an asset set keep working until the photos are deleted. A completed event refuses a
+  join, a rename and a manifest (`410 {error:"closed"}`); the event read serves builds that predate open-until dates a
+  **derived** `closedAt` — the stored stamp, else `open_until` once it has passed and every member still in it has
+  shared everything — which is when such a build may leave without missing a photo (`PENDING_CLEANUPS.md`). A leave is
+  recorded before it is sent (`PendingLeaves`) and re-sent by every wake until the backend confirms it — which is what
+  makes EMPTY dependable. The byte route stamps `last_landed_at`; the **clock** is
   `max(open_until, last joined_at, last_landed_at) + 3 days`.
 - **The host's zone is a label, beside the instants** (migration 0009). `starts_at`/`ends_at` stay canonical
   `…Z` instants, because they are compared lexicographically as capture cutoffs and installed apps parse that
@@ -1018,15 +981,14 @@ The generated snapshot is `api/schema.sql` (section "Database" below).
   `done`/`left` are GONE, and are told apart for observability only — nothing decides on the difference.
   A manual leave and the app's own leave are the same request. A gone member's assets stay in the
   union; a join puts any state back to `sharing`.
-- **A resource belongs to one event** (migration 0010, `changes/per-event-storage-layout`): a child of
-  its membership, so completion and a dropped event take it. Its `path` is where the bytes are —
-  `files/<eventId>/<sha256>` — and every reader follows it; none composes a layout. A photo in two events is two resources and
-  two objects. The wire's `key` (`<assetId>-<role>.<ext>`, the union's) is derived from
-  `asset_id`/`role`/`filename` (`objectNameFor`), so installed clients see the string they always did.
-  It hangs off the membership, not `event_assets`: a publish deletes and re-inserts those, and a byte may
-  land before its declaration.
-- **Row existence is the upload record.** There is no upload-state column, and the backend records only
-  bytes it watched arrive. "Pending" = declared by a manifest with no `resources` row.
+- **A resource belongs to one event** (migration 0010, `changes/per-event-storage-layout`): a child of its membership,
+  so completion and a dropped event take it. Its `path` is where the bytes are — `files/<eventId>/<sha256>` — and
+  every reader follows it; none composes a layout. A photo in two events is two resources and two objects. The wire's
+  `key` (`<assetId>-<role>.<ext>`, the union's) is derived from `asset_id`/`role`/`filename` (`objectNameFor`), so
+  installed clients see the string they always did. It hangs off the membership, not `event_assets`: a publish deletes
+  and re-inserts those, and a byte may land before its declaration.
+- **`landed_at` is the upload record** (migration 0015): NULL while a first upload is under way, and the backend
+  records only bytes it watched arrive. "Pending" = declared by a manifest with no landed `resources` row.
 - **The union log is what makes a union read incremental** (`changes/incremental-union`). Its `seq` is
   the cursor a client reads from. A `gained` row is written exactly where the server already learns that
   the union gained an asset, which is also where the push fires: the v2 byte route (the events
@@ -1034,10 +996,9 @@ The generated snapshot is `api/schema.sql` (section "Database" below).
   `gained` set of `publishUnionChanges`, inside the publish batch under its version and closed-event
   gates). A delta is the `gained` rows past the cursor, put through the union's own
   declaration and completeness filter. What a publish withdraws and who read the union are the delivery
-  record's (`withdrawn=`, `reader=`; "The request log" below), never rows here: nothing read them, and
-  migration 0017 deleted the `removed` and `fetch` rows earlier builds wrote. The log is
-  deleted when an event completes (with the photos, capability `privacy-security`), and cascades with
-  the event row. Assets a v1 build wrote before v1's retirement are in no `gained` row; they reach readers
+  record's (`withdrawn=`, `reader=`; "The request log" below), never rows here: nothing would read them (migration
+  0018). The log is deleted when an event completes (with the photos, capability `privacy-security`), and cascades
+  with the event row. Assets a v1 build wrote before v1's retirement are in no `gained` row; they reach readers
   through full reads.
 - **A `devices` row exists iff the device attested.** Push registration is an `UPDATE` and never
   creates a row.
@@ -1074,20 +1035,21 @@ Top-level Hono middleware in `src/app.ts`, in this order:
 2. **Version gate** (v2 only). The `x-snapsync-app-version` header must be at least `minAppVersion`
    (in source, `src/config.ts`, pinned by `min-app-version-floor.test.ts`, deliberately not config).
    Absent, unparseable and too old all get `426 {error, minAppVersion}`.
-3. **Token gate.** Every route requires a device token: a backend-minted, HMAC-signed bearer that can
-   only be obtained through App Attest. **Verifying touches nothing** (one HMAC compare, no store read,
-   no Apple call), because it sits on the streaming upload hot path. A route that needs the device record
-   reads it itself afterwards. The **closed list** of exceptions: the three `/api/vN/attest/*` issuers;
-   `OPTIONS` anywhere; `GET`/`HEAD` on `/`, `/join`, `/join/<one segment>` (the event's own page),
-   `/.well-known/apple-app-site-association`, `/health`; `GET`/`HEAD` on exactly `/web/events/<id>/photos`
-   (the event page's own read, below — a browser cannot attest, so possession of the event id is its read
-   capability, `changes/separate-event-page-from-device-api` D1); `GET`/`HEAD` on `/api/vN/events/<id>` and
-   `/api/vN/events/<id>/files` (read by app builds that send no token; the event page no longer reads them); and `GET`/`HEAD` on the
-   download redirect `/api/vN/events/<id>/files/devices/<d>/<asset>/<role>` (`isDownloadRedirect`, which
-   the version gate exempts too: the OS's download transports fetch it with no app header). The gate
-   normalizes the `/api/vN` prefix before matching. The two event reads check a token **themselves** when
-   one is sent (`401` for a bad one), so their `401` is a verdict on that token although the gate never runs
-   (`verifiesToken` on the client); the app sends one on both. `GatedPathPinTest` keeps the client's copy of this list in step.
+3. **Token gate.** Every route requires a device token: a backend-minted, HMAC-signed bearer that can only be obtained
+   through App Attest or an Android key attestation. **Verifying touches nothing** (one HMAC compare, no store read,
+   no Apple call), because it sits on the streaming upload hot path. A route that needs the device record reads it
+   itself afterwards. The **closed list** of exceptions: the three `/api/vN/attest/*` issuers; `OPTIONS` anywhere;
+   `GET`/`HEAD` on `/`, `/join`, `/join/<one segment>` (the event's own page), `/_astro/*`,
+   `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json`, `/health`; `GET`/`HEAD` on exactly
+   `/web/events/<id>/photos` (the event page's own read, below — a browser cannot attest, so possession of the event
+   id is its read capability, `changes/separate-event-page-from-device-api` D1); `GET`/`HEAD` on `/api/vN/events/<id>`
+   and `/api/vN/events/<id>/files` (read by app builds that send no token; the event page no longer reads them); and
+   `GET`/`HEAD` on the download redirect `/api/vN/events/<id>/files/devices/<d>/<asset>/<role>` (`isDownloadRedirect`,
+   which the version gate exempts too: the OS's download transports fetch it with no app header). The gate normalizes
+   the `/api/vN` prefix before matching. The two event reads check a token **themselves** when one is sent (`401` for
+   a bad one), so their `401` is a verdict on that token although the gate never runs; the app sends one on both. The
+   client keeps no copy of this list: each route's type (`GatedRequest`, `OpenRequest`) is generated from the
+   description's `security`.
 
 4. **Device binding** (per route, `actsFor` in `src/routes/support.ts`). The token names the device it was minted for,
    and every route that names a device in its path (join, leave, manifest, byte upload, device listing, push
@@ -1146,9 +1108,8 @@ server fault with `c.var.log.error(tag, detail)`: the tag — one of the closed 
 kept as a field under the tag's name (`fanout="notify: …"`). Both only buffer. Only the handler touches the
 context:
 - a helper takes the values it needs (path params, the token's device, the declared version, the body);
-- a helper whose outcome is a failure reply **throws a `Refusal`** (`src/refusal.ts`: status, the reply
-  body byte-identical to before, an optional `fault` (tag + detail), optional fields), which `onError`
-  answers and records;
+- a helper whose outcome is a failure reply **throws a `Refusal`** (`src/refusal.ts`: status, the reply body, an
+  optional `fault` (tag + detail), optional fields), which `onError` answers and records;
 - a best-effort helper **returns** its outcome or failure for the handler to record (`notifyMembers` →
   `{recipients, pushed, unsent, errors}`).
 
@@ -1199,19 +1160,21 @@ will read these keys later (that change's D1), so **a key, once shipped, keeps i
 | create | `event` `encrypted` `window_days` `open_days` `backdated` (created after its end) | route |
 
 **Where the app's facts come from** (`:core:data`):
-- **The context** — `DeliveryContext` (`data/backend`), its words the domain's `DeliveryFacts`/`ConditionFacts`: added by
-  `BackendExchange` to every request and, through `transferHeaders()`, to every OS-performed transfer. The app reads every
-  part; the upload extension its build, device id and mobile-data choice. The device's conditions are read at most once a
-  minute: a read may hop onto the main thread.
-- **Why the app acted** — `EntryPointLabel`: the label of the `Trigger` the work carries, the one every `Log` line shows.
+- **The context** — `DeliveryContext` (`data/backend`), its words the domain's `DeliveryFacts`/`ConditionFacts`: added
+  by `BackendExchange` to every request and, through `transferHeaders()`, to every OS-performed transfer. The app
+  reads every part; the upload extension its build, device id and mobile-data choice. The device's conditions are read
+  at most once a minute: a read may hop onto the main thread.
+- **Why the app acted** — `EntryPointLabel`: the label of the `Trigger` the work carries, the one every `Log` line
+  shows.
 - **Found** — `ledgerRow.foundAt`/`foundBy` (ledger `20.sqm`), stamped by `WalkRecord.discover`, insert-only; sent by
   `UploadRequests` with the capture date and the moment the transfer is handed over (`queued`).
 - **A push** — `PlanReceiving` hands `EventUnion` a `PushNotice` (the announced position, and when the app acted).
-- **Received** — `downloadAsset.downloadedAt`/`addedAt`/`addedBy` (downloads `13.sqm`), stamped by `ImportQueue`; told by
-  `ReceivedTelling` through `DeliveredPhotos`, at most `DELIVERED_MAX` per report, marked once a report is recorded.
-  Untold facts make a report due even at an unchanged position (`ReportDue`), so they do not wait for the next photo.
-  Every report runs in the one single-flight `ReceivedPositionReport`: read, send and mark are not atomic, and reports
-  side by side would each carry what none had marked yet (a burst of staged downloads sent each photo ~4.5×).
+- **Received** — `downloadAsset.downloadedAt`/`addedAt`/`addedBy` (downloads `13.sqm`), stamped by `ImportQueue`; told
+  by `ReceivedTelling` through `DeliveredPhotos`, at most `DELIVERED_MAX` per report, marked once a report is
+  recorded. Untold facts make a report due even at an unchanged position (`ReportDue`), so they do not wait for the
+  next photo. Every report runs in the one single-flight `ReceivedPositionReport`: read, send and mark are not atomic,
+  and reports side by side would each carry what none had marked yet (a burst of staged downloads sent each photo
+  ~4.5×).
 
 The device context leads the fields on the line, before what the route adds. A join and a leave add nothing: their
 method and URL say who joined or left which event, and how. A **restart** — a byte upload that sends a photo from
@@ -1229,6 +1192,8 @@ The fault tags:
 | `body-cut` | the response body broke off mid-stream | as it was |
 | `completion-lookup` | the byte route could not ask which events the upload completed (it wakes nobody) | `201` |
 | `landing-stamp` | the byte route could not stamp the landing time | `201` |
+| `tail-save` | a dropped upload's last bytes could not be kept, so its resume starts further back | as it was |
+| `upload-cleanup` | a landed upload's spent tail object could not be deleted | `201` |
 | `union-position` | a wake could not read the position it announces (sent without one) | as it was |
 | `fanout` | a wake's fan-out failed or timed out (the write stands) | as it was |
 | `fetchability` | the manifest publish could not look up which declared assets are fetchable | as it was |
@@ -1237,16 +1202,15 @@ The fault tags:
 | `store-down` · `zone-down` | `/health`: the store / the storage zone did not answer (both always checked) | `503` |
 
 Per-push failures are not faults: they are counted by reason in `unsent=`. The byte upload is the one route
-that can record several: two of its own and two per event it completed and woke.
+that can record several: its own, and those of the wake it caused.
 
 ### Failure reports
 
 An exception no route caught is reported to the operator's Bugsink, project 1, the one the apps report
-to (`src/error-report.ts`, over `@sentry/deno`, tagged `platform=api`). It is answered `500` as before, and
-its line carries only `bugsink=<event id>` (capability `privacy-security`, "The service reports its own
-failures to the operator"). A `Refusal` is an answer, never a report. Caught upstream and best-effort
-failures stay faults on the record. A day's **5xx** reach Bugsink too, as one nightly report from the
-kept log (`docs/deployment.md` §3).
+to (`src/error-report.ts`, over `@sentry/deno`, tagged `platform=api`). It is answered `500`, and its line carries
+only `bugsink=<event id>` (capability `privacy-security`, "The service reports its own failures to the operator"). A
+`Refusal` is an answer, never a report. Caught upstream and best-effort failures stay faults on the record. A day's
+**5xx** reach Bugsink too, as one nightly report from the kept log (`docs/deployment.md` §3).
 
 - **Only the deployed service reports.** `main.ts` starts the SDK only when the bundle carries a DSN,
   which the resolver renders for `prod` and `maintenance` (`docs/deployment.md`). `createApp` takes the
@@ -1284,13 +1248,13 @@ outside it fails both builds. `x-snapsync-export` hands a constraint to the app 
 (`Limits.EVENT_NAME_MAX_LENGTH`), so the screen and the route bound a name by one value.
 
 **Every declared response names its outcome** (`x-snapsync-outcome`), and an outcome is a type: a route's own is
-nested in its reply (`CreateEventReply.InvalidName`), one defined once under `components/responses` is ONE type every reply
-that references it implements (`EventNotFound`, `Unauthorized`, `AppTooOld`, …). Each outcome belongs to one group by
-its status — `Success` (2xx–3xx), `ClientError` (4xx — a refused build is the client's), `ServerIssue` (5xx) — and
-every reply also answers `NoAnswer`: `Unreachable` (nothing came back) or `Malformed` (an answer outside the
+nested in its reply (`CreateEventReply.InvalidName`), one defined once under `components/responses` is ONE type every
+reply that references it implements (`EventNotFound`, `Unauthorized`, `AppTooOld`, …). Each outcome belongs to one
+group by its status — `Success` (2xx–3xx), `ClientError` (4xx — a refused build is the client's), `ServerIssue` (5xx)
+— and every reply also answers `NoAnswer`: `Unreachable` (nothing came back) or `Malformed` (an answer outside the
 description: an undeclared status, a text it does not name, a body that does not decode — and a body on a success that
-declares none: the backend sends those empty, so a body there came from something in its place, a Wi-Fi login page or a
-proxy, and is never a done write). A status declares one media type; it may name several outcomes by the body's text
+declares none: the backend sends those empty, so a body there came from something in its place, a Wi-Fi login page or
+a proxy, and is never a done write). A status declares one media type; it may name several outcomes by the body's text
 (an annotated enumeration, `oneOf` + `const`).
 
 **What a member is told of a failing service** is one reading of the reply, made once (`faultOf`, over
@@ -1312,9 +1276,9 @@ joined screen's service line reads (decision record `changes/tell-service-faults
 every other one is `GatedRequest`, which alone can carry the token — the two legacy optional reads (`getEvent`,
 `eventFiles`) included: the app always sends its token there (`PENDING_CLEANUPS.md`, "Anonymous event reads").
 
-**The byte routes** are performed by the OS transfer services (`x-snapsync-transport: os`): the app builds them —
-the data layer's `UploadRequests` (the upload's address and headers) and the union source (each download's address) through
-the same exchange, so they carry the version header too — and decodes no reply. The download redirect serves a
+**The byte routes** are performed by the OS transfer services (`x-snapsync-transport: os`): the app builds them — the
+data layer's `UploadRequests` (the upload's address and headers) and the union source (each download's address)
+through the same exchange, so they carry the version header too — and decodes no reply. The download redirect serves a
 request without the header (builds that predate it) until a minimum app version retires them (`PENDING_CLEANUPS.md`,
 "Header-less download redirects").
 
@@ -1351,11 +1315,11 @@ on Android) and renewed with an assertion by the same key a week before it expir
 | credential | `AttestingCredential` — drops a rejected token (compare-and-clear, under the refresh lock) and recovers it now: renew, else attest afresh (`@AppProcessOnly`) | `DropOnlyCredential` — drops a rejected token and nothing else; never recovers, never retries |
 | version gate | `AppVersionGate` | `VersionIgnored` — no screen to tell |
 
-**A rejected token is invalidated only if it is still the one held** (B3): a late rejection of a token another
-request's recovery — or the other process — already replaced must not erase its successor. Refreshes are serialized, so a
-burst of `401`s costs one renewal. The extension cannot attest (App Attest is unavailable in an app extension, measured),
-so dropping the token is what heals a device whose token the backend rejected while the app sat unopened: the app's
-next wake finds none and obtains one.
+**A rejected token is invalidated only if it is still the one held**: a late rejection of a token another request's
+recovery — or the other process — already replaced must not erase its successor. Refreshes are serialized, so a burst
+of `401`s costs one renewal. The extension cannot attest (App Attest is unavailable in an app extension, measured), so
+dropping the token is what heals a device whose token the backend rejected while the app sat unopened: the app's next
+wake finds none and obtains one.
 
 **Test hosts attest too.** No backend serves a gated request without a token — the dev server and the backend mock
 refuse one exactly as deployed. Every test host attests as a device does: a simulator rig build, the JVM rig host over
@@ -1390,20 +1354,20 @@ event as the server last served it and the member's own share of it. The concept
   `ClaimStateCheck`.
 - **query** answers the screen: the membership, an invite's event (`JoinDetailsLookup`), the server's word on the
   joined one when another invite opens (`SwitchLookup`), and each request's status.
-- **entrypoints** order it (`MembershipEntryPoints.kt`): a join is admitted → keep the key → enrol → load the share set → adopt
-  what an earlier install received → enter → what follows a join; a leave ends the membership first and then stops
-  what it held, and a leave that cannot be written tells the backend nothing; another event's invite loads first and
-  only then asks whether to switch, so an invite that cannot be joined never leaves the joined event.
+- **entrypoints** order it (`MembershipEntryPoints.kt`): a join is admitted → keep the key → enrol → load the share
+  set → adopt what an earlier install received → enter → what follows a join; a leave ends the membership first and
+  then stops what it held, and a leave that cannot be written tells the backend nothing; another event's invite loads
+  first and only then asks whether to switch, so an invite that cannot be joined never leaves the joined event.
 
 The membership is the layers' whole: its row, its use cases (the join-time share-set load, `LoadShareSet`, among them)
 and its queries.
 
 **A member's request answers on its status** (`docs/patterns.md`, "Queries and requests"): the join, a settings
 change, a rename and a switch's question cross the door with a `RequestId` and are answered on `MembershipStatuses`;
-the leave answers nothing but the membership itself. A failure the service caused carries how it failed (`ServiceFault`, decision record
-`changes/tell-service-faults`) from the data layer's reading of the reply up to the answer — `JoinCommit.Failed`,
-`RenameAnswer.Failed`, an invite's `JoinDetails.Unanswered` with the wait an update suggested — so the screen tells it
-in its own words.
+the leave answers nothing but the membership itself. A failure the service caused carries how it failed
+(`ServiceFault`, decision record `changes/tell-service-faults`) from the data layer's reading of the reply up to the
+answer — `JoinCommit.Failed`, `RenameAnswer.Failed`, an invite's `JoinDetails.Unanswered` with the wait an update
+suggested — so the screen tells it in its own words.
 
 **The screen reads the membership** through `MembershipQuery.shown` — held, none, or unreadable while nothing has been
 read since the process started (a row this build refuses reads as none: a join is the way back) — and the diagnostic
@@ -1429,15 +1393,16 @@ process can never move a photo twice. The concept lives in the layers:
   without `Recognised` (the membership's received photos were recognised against its union), and the typestate's
   `StagedDownload` / `ImportedAsset`, minted only by the store that recorded them.
 - **data** translates (`data/receiving/`) — the `downloads.db` store (`DownloadStore`, one lock for every write, and
-  the transfer queue it drives, `DownloadTransfers`), the plan of a union page (`ReceivingPlans`), the import queue and
-  its releases (`ImportQueue`, `ImportedReleases`, `InterruptedImports`), the recognition's records (`RecognitionRecords`), the counts
-  (`ReceivingCounts`), the staging area (`StagingArea`), the library import with its marker writes (`LibraryImport`,
-  `ImportMarkerWrites`), the union read (`EventUnion`, which nets the declared total by this device's own,
-  `ManifestRecord`) and the reported position (`ReceivedTelling` over `ReceivedReporting`). What was received is read by `ReceivedPhotos` —
-  and by the upload extension through `ReceivedPhotosReader`, which opens the store read-only and can write nothing.
-  `OwnPhotos` reads it itself (`ReceivedPhotosRead.handles`): no caller passes the echo-suppression set in. A read of
-  the member's photos is admitted by what was received **after** that read (`OwnPhotos.discover`): an import stores its
-  handle before its photo can be seen, in any process, so only that order covers an import landing during the read.
+  the transfer queue it drives, `DownloadTransfers`), the plan of a union page (`ReceivingPlans`), the import queue
+  and its releases (`ImportQueue`, `ImportedReleases`, `InterruptedImports`), the recognition's records
+  (`RecognitionRecords`), the counts (`ReceivingCounts`), the staging area (`StagingArea`), the library import with
+  its marker writes (`LibraryImport`, `ImportMarkerWrites`), the union read (`EventUnion`, which nets the declared
+  total by this device's own, `ManifestRecord`) and the reported position (`ReceivedTelling` over
+  `ReceivedReporting`). What was received is read by `ReceivedPhotos` — and by the upload extension through
+  `ReceivedPhotosReader`, which opens the store read-only and can write nothing. `OwnPhotos` reads it itself
+  (`ReceivedPhotosRead.handles`): no caller passes the echo-suppression set in. A read of the member's photos is
+  admitted by what was received **after** that read (`OwnPhotos.discover`): an import stores its handle before its
+  photo can be seen, in any process, so only that order covers an import landing during the read.
 - **application** runs each operation (`application/receiving/`): `PlanReceiving` (and `PlanIfDue`, the hourly
   bound), `StageDownload` (inline, on the delivering thread), `RecordStaged`, `FreeTransfer`, `ImportNextStaged`,
   `ReleaseImported`, `SweepUnclaimedStaging`, `SettleInterruptedImports`, `RecognizeReceivedPhotos` (single-flight;
@@ -1448,10 +1413,10 @@ process can never move a photo twice. The concept lives in the layers:
 - **entrypoints** order it (`ReceivingEntryPoints.kt`): a join forgets the other events' union, recognises, enters and
   then plans from the union the recognition read — one union read per join; a foreground, a push and a wake plan
   (`PlanJoined`, `PhotoCheck`); the session's deliveries stage, record and free (`OnDownloadFinished`,
-  `OnDownloadCompleted`), and its drain report awaits the records they started (`OnDownloadSessionEvents`); the
-  import drains one staged photo at a time (`ImportReceived`, a `Sequence`), each import outliving its run; a selection
-  change withholds the recognition before it is published (`OnSelectionRead`) and recognises after; a leave, a deletion, a share-only change and a
-  sweep of leftovers stop it (`StopReceiving`).
+  `OnDownloadCompleted`), and its drain report awaits the records they started (`OnDownloadSessionEvents`); the import
+  drains one staged photo at a time (`ImportReceived`, a `Sequence`), each import outliving its run; a selection
+  change withholds the recognition before it is published (`OnSelectionRead`) and recognises after; a leave, a
+  deletion, a share-only change and a sweep of leftovers stop it (`StopReceiving`).
 
 **Reset is a reinstall.** No production code voids receiving's state: a rig build crossing backends is uninstalled and
 installed again, and the photos it received are recognised by their mark at the next join.
@@ -1467,11 +1432,12 @@ layers:
 - **domain** decides (`domain/album/`) — the choice (`AlbumChoice`), what the phone's album holds (`AlbumContents`: a
   collection that takes any photo, or a folder that holds received ones only, decision record
   `2026-09-30-android-event-album`), who asks (`AlbumAsk`: only an opt-in recreates a deleted album) and the verdicts
-  above.
+  (`AlbumVerdicts.kt`).
 - **data** translates (`data/album/`) — `AlbumMap`, each event's album with its fill mark in `ledger.db`, read fresh at
   every call so the other process is current; `AlbumFiling`, what both processes may do with the library's albums;
   `AlbumCreation`, the app's alone (`@AppProcessOnly`); and `PhotoAccessChanges`, the grant with the one before it.
-- **application** runs each operation (`application/album/`, listed above).
+- **application** runs each operation (`application/album/`): `EnsureEventAlbum`, `PlaceOwnPhotos`,
+  `PlaceReceivedPhotos`, `AlbumForImport`, `MarkAlbumFilled`, `OwnAlbumPhotos`, `ReceivedAlbumPhotos`.
 - **entrypoints** order it: a join and a Save ensure, then request a gather (`EventAlbum`); the photo grant is followed
   (`OnPhotoAccessChanged`, installed only from the UI launch) — ensured whenever access is usable, gathered into once
   it became usable while the app runs; the gather is a single-flight `Sequence` (`AlbumGatherPass`), started detached
@@ -1496,25 +1462,26 @@ not listed is `404` (no `405`) and makes no upstream request.
 | `POST` | `/attest/renew` `{deviceId, assertion, challenge}` | verifies by the STORED row's `attest_platform`: an App Attest assertion, or an Android ECDSA-P256 signature over the challenge's UTF-8 bytes, against the stored key (no vendor call); advances expiry, then mints | `201 {token}` · `401` no attestation / refused · `409` stale challenge · `502` read/write failure (never `401`: that would force a throttled re-attestation) |
 | `POST` | `/events` `{name?, sealedMeta?, startsAt, endsAt?, openUntil?, zone?, keyId?}` | a plain event carries `name` (trimmed, non-empty, ≤100 chars), an encrypted one (`keyId`) `sealedMeta` instead — the sealed metadata record, shape-checked only (unpadded base64url, a known version byte, ≤1 KiB, else `400 invalid sealedMeta`) — and never `name`; either mismatch is `400 invalid name` (`changes/seal-event-name` D4); window rules; `openUntil` (absent → `endsAt`) at least `endsAt` and at most the window maximum after the later of `endsAt` and now (plus an hour for a creating phone whose clock runs ahead), else `400 invalid openUntil`; `zone` stored when usable, else NULL (never a `400`); `keyId` (16 lowercase hex — the encrypted file format's key id) makes the event **encrypted**, and a present invalid one is a `400`, never a plain event; backend mints the id | `201 {eventId, name?, sealedMeta?, createdAt, startsAt, endsAt, openUntil, capacity, deletesAt, closedAt, completedAt, keyId?}` (`keyId` only on an encrypted event, in every event body; `name` exactly when the row holds one — a plain event, or an encrypted one created before names were sealed — and `sealedMeta` otherwise; `capacity` a placeholder released apps require) · `400` · `502` |
 | `GET`/`HEAD` | `/events/<eventId>` (ungated; an optional bearer token is verified, `changes/separate-event-page-from-device-api` D7) | metadata; `deletesAt` derived per response; `openUntil`; `closedAt` (the stored stamp, else derived for builds that predate open-until dates), `completedAt`, `members {active, final, waiting}` (`waiting`: present members not settled or with a declared role not landed), `keyId`, and `name` or `sealedMeta` as the create answers them | `200` (a completed event too, with `completedAt`) · `401` a sent token that does not verify · `404` sealed absence · `502` read failure |
-| `PATCH` | `/events/<eventId>` `{name}` or `{sealedMeta}` (`changeEvent`) | the only write to an existing event row, and it writes the name alone: a plain event takes `name`, a sealed one `sealedMeta`, a legacy encrypted one either — and `sealedMeta` moves it to the sealed shape, clearing `name`; any other pairing is `400 invalid name`; last-write-wins; no ownership check | `200` (metadata shape) · `400` · `404` · `410` an event closed before open-until dates, or completed · `502` |
-| `PUT` | `/events/<eventId>/devices/<deviceId>` | **join**: the only route that creates or reactivates a membership; one conditional insert, admitting any device; clears `manifest_version` and `final`; idempotent | `200` · `404` · `410` an event closed before open-until dates, or completed · `502` |
+| `PATCH` | `/events/<eventId>` `{name}` or `{sealedMeta}` (`changeEvent`) | the only write to an existing event row, and it writes the name alone: a plain event takes `name`, a sealed one `sealedMeta`, a legacy encrypted one either — and `sealedMeta` moves it to the sealed shape, clearing `name`; any other pairing is `400 invalid name`; last-write-wins; no ownership check | `200` (metadata shape) · `400` · `404` · `410` a completed event · `502` |
+| `PUT` | `/events/<eventId>/devices/<deviceId>` | **join**: the only route that creates or reactivates a membership; one conditional insert, admitting any device; clears `manifest_version` and `final`; idempotent | `200` · `404` · `410` a completed event · `502` |
 | `DELETE` | `/events/<eventId>/devices/<deviceId>` | **leave** (`?received=true\|false`): a present membership becomes `done` or `left`; closes nothing and wakes nobody; idempotent, a repeated leave keeps the first state (a completed event answers `200` too); assets retained; frees no slot | `200` · `404` · `502` |
-| `PUT` | `/events/<eventId>/devices/<deviceId>/manifest` | **contribution**: full-state replace of the membership's asset set in one transaction, ordered by `version`; `final` → `settled` (both required: absent is `400`), stored whenever it arrives, only for a present membership, and a later non-final reverts it; closes nothing; writes no resource rows; enrols nobody; each resource is its `role` and `contentType` — the `key` and `filename` builds before `seal-file-names` still send are ignored | `200` (applied, or refused as older with nothing written, or the same set to an event closed before open-until dates) · `400` · `404` · `409` not a member · `409 {error:"closed"}` changed set to such an event · `410` completed · `502` |
+| `PUT` | `/events/<eventId>/devices/<deviceId>/manifest` | **contribution**: full-state replace of the membership's asset set in one transaction, ordered by `version`; `final` → `settled` (both required: absent is `400`), stored whenever it arrives, only for a present membership, and a later non-final reverts it; closes nothing; writes no resource rows; enrols nobody; each resource is its `role` and `contentType` — the `key` and `filename` builds before `seal-file-names` still send are ignored | `200` (applied, or refused as older with nothing written) · `400` · `404` · `409` not a member · `410` completed · `502` |
 | `PUT` | `/events/<eventId>/devices/<deviceId>/received` `{position, receivesNothing?}` | the union-log position up to which the device holds every photo of the others (`received_position`, monotonic: a lower one changes nothing), or that it receives nothing at all (`receives_nothing`, as the latest report says); only a present member | `200` · `400 invalid position` · `404` · `409` not a member · `502` |
 | `PUT` | `/events/<eventId>/files/devices/<deviceId>/<assetId>/<role>?filename=<name>` (the download redirect's path; the PUT is gated) | accepted only from a **present** member (`sharing`/`settled` — an ended event still takes its members' bytes, a completed one has none); stores bytes at `files/<eventId>/<sha256 of event/device/asset/role>` — one write when under one part, S3 multipart parts otherwise ([Resumable uploads](#resumable-uploads)) — then records the `resources` row. With `x-snapsync-sha256` (the file's SHA-256) a dropped upload keeps what arrived, and a **partial PUT** (`Content-Range: bytes X-(N-1)/N`, RFC 9110 §14.5) continues it: a lower `X` discards the overlap, a higher one is `409` + `Upload-Offset`. **A failed record fails the request.** If this completed the asset, wakes the event's other members. **An encrypted event takes only encrypted files** (`routes/encrypted-upload.ts`, read in the same statement as the membership): a body whose 9-byte prefix names the event's key id passes untouched; with the iOS extension's `x-snapsync-file-key` + `x-snapsync-file-head` (ONE file's key and opening bytes, never the event key; never logged) the edge seals the plaintext itself, byte for byte as a device would; anything else is refused before a byte is stored. **An encrypted event takes a file's name only sealed** (`admitFilename`): a `filename` that is not a sealed metadata envelope is `400 invalid filename`, before a byte is stored. A plain event refuses those headers | `201` · `400` bad role / missing filename / an encrypted event's unsealed filename / file-key headers on a plain event or malformed / a malformed `x-snapsync-sha256` or `Content-Range`, a range without the sha256, or the body broke off mid-upload (`upload aborted`) · `403` not a present member, or a file head of another key · `409` + `Upload-Offset` a resume from past what is stored, or one a newer request took over · `422` an encrypted event's body that is not a file of its key · `502` (`OPTIONS` → `204`) |
 | `GET` | `/events/<eventId>/files/devices/<deviceId>/<assetId>/<role>/upload` with `x-snapsync-sha256` | **where an upload stands**, asked before a device retries one ([Resumable uploads](#resumable-uploads)); gated like the PUT; `Cache-Control: no-store, no-cache, max-age=0` | `204` these bytes landed · `200` + `Upload-Offset: X` — send from `X` · `404` nothing stored for these bytes · `400` · `403` not a present member · `502` |
 | `PUT` | `/files/devices/<deviceId>/<assetId>/<role>?filename=<name>` | the **event-less** upload of builds before `per-event-storage-layout`: the same write, filed under the device's one present membership — and the same encrypted-event rule, so a build that predates encryption cannot put plaintext into one | as above, `409` with no present membership |
 | `GET` | `/events/<eventId>/files/devices/<deviceId>` | what the backend holds for me **in this event**, from the DB — never another event's | `200 [{assetId, role, filename}]` · `502` |
 | `GET` | `/files/devices/<deviceId>` | the event-less listing: the same answer for the device's present membership, `[]` with none | `200 [{assetId, role, filename}]` · `502` |
-| `GET`/`HEAD` | `/events/<eventId>/files[?cursor=<n>][&urls=false]` (ungated; an optional bearer token is verified) | the event union: one query over every membership, present or gone; an asset is included only when **every declared role** has a resource (a set comparison, not a count). `cursor` serves only assets the union log says were gained after it (`changes/incremental-union`); `urls=false` omits `url`, which is otherwise the download redirect's absolute address. Every answer carries `SnapSync-Cursor: <n>`, the position it covers. Every answer also carries `SnapSync-Declared: <n>`, the event's declared total — every asset the whole union serves plus every not-yet-complete asset a present member declares, the same on a full and a delta read; a member's received total is it minus the member's own published declaration as it stood at that read (`changes/count-declared-photos`). The `SnapSync-Trigger` header (`push`·`wake`·`foreground`·`join`·`grant`·`reconfigure`·`leave-check`), the verified device, if any, and the `x-snapsync-notified`/`-announced` facts go into the read's delivery record | `200 [{deviceId, assetId, creationDate, resources:[{role, contentType, key, filename, url?}]}]` · `400` bad cursor · `401` a sent token that does not verify · `404` · `502` |
+| `GET`/`HEAD` | `/events/<eventId>/files[?cursor=<n>][&urls=false]` (ungated; an optional bearer token is verified) | the event union: one query over every membership, present or gone; an asset is included only when **every declared role** has a resource (a set comparison, not a count). `cursor` serves only assets the union log says were gained after it (`changes/incremental-union`); `urls=false` omits `url`, which is otherwise the download redirect's absolute address. Every answer carries `SnapSync-Cursor: <n>`, the position it covers. Every answer also carries `SnapSync-Declared: <n>`, the event's declared total — every asset the whole union serves plus every not-yet-complete asset a present member declares, the same on a full and a delta read; a member's received total is it minus the member's own published declaration as it stood at that read (`changes/count-declared-photos`). The `SnapSync-Trigger` header (`push`·`wake`·`foreground`·`join`·`grant`·`reconfigure`·`leave-check`·`received-check`), the verified device, if any, and the `x-snapsync-notified`/`-announced` facts go into the read's delivery record | `200 [{deviceId, assetId, creationDate, resources:[{role, contentType, key, filename, url?}]}]` · `400` bad cursor · `401` a sent token that does not verify · `404` · `502` |
 | `GET`/`HEAD` | `/events/<eventId>/files/devices/<deviceId>/<assetId>/<role>` (ungated; behind the version gate, but a request with no version header is served — legacy builds) | the **download redirect**: the stored path of that role, when the event still declares the asset with it and its bytes are recorded; each segment percent-encoded | `302` to a 7-day presign, `Cache-Control: no-store, no-cache, max-age=0` · `404` · `502` |
 | `PUT` | `/devices/<deviceId>` `{pushToken: {kind, token, env}}` (`kind` is the push adapter's — `apns` or `fcm`) or explicit absence | updates the push columns | `201` · `400` · **`401` when no row was affected** (device never attested; the client re-attests and re-sends) · `502` |
 
-Served at the root under no version: `OPTIONS` on any path (`204`, no resumable upload advertised, so
-the iOS uploader uses a plain `PUT`); `GET`/`HEAD` `/`, `/_astro/*` (the Astro build proxied
-from the storage `site/` prefix), the event page and its read (below), the AASA (claiming `/join` and `/join/*`) and `/.well-known/assetlinks.json` (Android's: the package and the
-`androidSigningCertDigests` the attestation policy accepts, `[]` while none is named or under trust `any`); `GET /health` (`200 {sha, maintenance?}` after
-`SELECT 1` and a storage listing succeed, `503` otherwise; `maintenance` absent means closed).
+Served at the root under no version: `OPTIONS` on any path (`204`, no resumable upload advertised, so the iOS uploader
+uses a plain `PUT`); `GET`/`HEAD` `/`, `/_astro/*` (the Astro build proxied from the storage `site/` prefix), the
+event page and its read (below), the AASA (claiming `/join` and `/join/*`) and `/.well-known/assetlinks.json`
+(Android's: the package and the `androidSigningCertDigests` the attestation policy accepts, `[]` while none is named
+or under trust `any`); `GET /health` (`200 {sha, maintenance?}` after `SELECT 1` and a storage listing succeed, `503`
+otherwise; `maintenance` absent means closed).
 
 **The event page is the one per-request page** (`src/routes/site.ts` + `src/routes/event-page.ts`, capability
 `event-site`). The build emits ONE `site/join/index.html` carrying `%%TOKEN%%` placeholders (title, og tags,
@@ -1523,10 +1490,10 @@ value. `/join` (a fragment invite: the server cannot see which) fills it generic
 moves the browser to `/join/<eventId>`. `/join/<eventId>` reads the event row and its member counts and
 renders its name, dates in the event's `zone` (UTC when NULL), phase and counts, so link previews and
 script-less browsers see the event: `404` unknown or malformed, `410` completed (both the invalid view,
-naming no event), a closed event renders as ended, a read failure `502`. Both answer `NO_CACHE` (a cached
-copy would key the CDN cache on the event's identity) and `Referrer-Policy: no-referrer`. Per view: one
-storage GET and one row read plus one count. The page also carries the event's key id (`%%KEY_ID%%`, empty
-for a plain event), so an encrypted event's page checks the invite's `#k=` with no further request.
+naming no event), an event past its range end renders as ended, a read failure `502`. Both answer `NO_CACHE` (a cached
+copy would key the CDN cache on the event's identity) and `Referrer-Policy: no-referrer`. Per view: one storage GET
+and one row read plus one count. The page also carries the event's key id (`%%KEY_ID%%`, empty for a plain event), so
+an encrypted event's page checks the invite's `#k=` with no further request.
 
 **The event page's read** is `GET`/`HEAD /web/events/<eventId>/photos` (`src/routes/web.ts`): the page's only
 call, at the root and under no version, so no device-API version can break the page
@@ -1545,29 +1512,28 @@ The event's identity reaching `/join/<eventId>` is a decision
 
 - **Faithful outcome.** A write returns `2xx` only when the store confirmed it. A read returns an array
   only when every query succeeded, otherwise `502`, never a partial list (a short list looks like a
-  complete one, and a photo vanishes silently). A zero-row conditional write with two causes (closed
-  or absent) is disambiguated by a follow-up read (`410` vs `404`).
+  complete one, and a photo vanishes silently). A zero-row conditional write with two causes (completed or absent) is
+  disambiguated by a follow-up read (`410` vs `404`).
 - **Presigned URLs.** SigV4 query-signed S3 `GET`, path-style
-  `https://<s3-host>/<zone>/<the resource's path, each segment percent-encoded>`, signed with the zone name as
-  access key id and the storage password as secret. Minted by one builder: by the download redirect, one
-  per download started, with a 7-day expiry; and by the event page's read, with a **1-hour** expiry. The 7 days stay on purpose:
-  an iOS background session resumes from the redirect target and never revisits the redirect (measured,
-  `changes/incremental-union` D2). A browser uses its links at once, so the page's hour bounds how long a
-  photo withdrawn after the page loaded stays reachable (`changes/separate-event-page-from-device-api` D3).
+  `https://<s3-host>/<zone>/<the resource's path, each segment percent-encoded>`, signed with the zone name as access
+  key id and the storage password as secret. Minted by one builder: by the download redirect, one per download
+  started, with a 7-day expiry; and by the event page's read, with a **1-hour** expiry. The 7 days stay on purpose: an
+  iOS background session resumes from the redirect target and never revisits the redirect (measured,
+  `changes/incremental-union` D2). A browser uses its links at once, so the page's hour bounds how long a photo
+  withdrawn after the page loaded stays reachable (`changes/separate-event-page-from-device-api` D3).
 - **The device-facing origin** of a redirect URL comes from the deployment's `domain` (`deviceOrigin`:
   `http` for a loopback literal, `https` otherwise), never from the request, which behind the pull zone
   promises nothing.
-- **Wakes are best-effort and bounded.** The recipient set (present members with a push token) is one
-  query, and the push happens **after** the transaction commits. A wake for a gain carries the union
-  position (`seq`: top-level on APNs, a string `data` field on FCM) read after the commit, so a device
-  whose cursor is already there reads nothing; one whose position read failed carries none. A failed, skipped or timed-out push
-  never changes the response. The byte upload wakes when its resource was the last missing declared
-  role. The manifest publish wakes only when it made an asset **newly** fetchable (a widening that
-  re-admits stored bytes). Otherwise nobody is woken (iOS allows only a few background pushes an hour).
-- **Manifest ordering.** `version` (optional, non-negative safe integer): at least the stored version,
-  or none stored, applies and records it; strictly older changes nothing and answers `200`; absent
-  applies unconditionally and clears the stored version. The comparison is inside the transaction, and
-  every chunk of a chunked replace carries it.
+- **Wakes are best-effort and bounded.** The recipient set (present members with a push token) is one query, and the
+  push happens **after** the transaction commits. A wake for a gain carries the union position (`seq`: top-level on
+  APNs, a string `data` field on FCM) read after the commit, so a device whose cursor is already there reads nothing;
+  one whose position read failed carries none. A failed, skipped or timed-out push never changes the response. The
+  byte upload wakes when its resource was the last missing declared role. The manifest publish wakes only when it made
+  an asset **newly** fetchable (a widening that re-admits stored bytes). Otherwise nobody is woken (iOS allows only a
+  few background pushes an hour).
+- **Manifest ordering.** `version` (required, a non-negative safe integer): at least the stored version, or none
+  stored, applies and records it; strictly older changes nothing and answers `200`; absent is `400`. The comparison is
+  inside the transaction, and every chunk of a chunked replace carries it.
 - **Object writes are last-write-wins.** The response never distinguishes create from overwrite. The
   filename is a query parameter, so no caller bytes reach the storage key. It is metadata only, not
   identity.
@@ -1585,14 +1551,13 @@ The event's identity reaching `/join/<eventId>` is a decision
 - **One writer per table** on the current version: `events` by create (and rename, name only; the
   byte route stamps only `last_landed_at`, the sweep `closed_at` and `completed_at`; `open_until` is written
   once, by create), `memberships` by join/leave (the publish writes only `manifest_version` and `state`'s
-  settled half, the received report only `received_position`, and join only clears the version),
-  `event_assets` by the manifest publish, `resources` by the byte upload, `union_log` by the byte upload
-  and the publish (`gained`), and `devices` by attestation
-  and the config write, each naming only its own column group. The version a device runs is the request
-  log's (`app_version`), never a device column. The sweep otherwise only deletes, and records what it
-  completed and deleted in the request log. **review** (plus route tests).
-- **Capacity is one conditional insert**, never read-then-write. Measured: 10 racing devices for 3
-  slots gave 10 under read-then-write and exactly 3 here.
+  settled half, the received report only `received_position` and `receives_nothing`, and join only clears the
+  version), `event_assets` by the manifest publish, `resources` by the byte upload, `union_log` by the byte upload and
+  the publish (`gained`), and `devices` by attestation and the config write, each naming only its own column group.
+  The version a device runs is the request log's (`app_version`), never a device column. The sweep otherwise only
+  deletes, and records what it completed and deleted in the request log. **review** (plus route tests).
+- **Enrolment is one conditional insert**, never read-then-write: racing requests can all pass a check that is read
+  before the write (measured).
 - **A manifest publish is one transaction**, chunked within it if needed, never across transactions.
   Out-of-DB work (push) happens after commit.
 - Migration safety (carry data rather than dropping it, in-file SQL preconditions, no `SELECT *`, FK
@@ -1606,12 +1571,10 @@ The event's identity reaching `/join/<eventId>` is a decision
   others. The photo stays in the uploader's own library. Rare infrastructure event, deliberately no
   device-side reconciliation.
 - **A reinstall forgets what was received.** The download memory lives in the App-Group container,
-  which a reinstall deletes. After reinstalling and rejoining mid-event, photos received earlier may be
-  re-shared as the member's own (others see duplicates), and received photos the member deleted may
-  arrive again. Inferred from the code, not measured. Accepted: reinstalling mid-event is rare and
-  events are short.
-- **The leave notice is sent once.** An offline leave never tells the backend, which only forgoes the
-  opportunistic early deletion of an event everyone has left. The 30-day deletion is unaffected.
+  which a reinstall deletes. With full photo access, the next join recognises the received photos still in the library
+  by their mark (`RecognizeReceivedPhotos`), so they are neither received again nor shared back. Received photos the
+  member deleted may arrive again, and under limited access so may the others (capability `receiving-photos`).
+  Accepted: reinstalling mid-event is rare and events are short.
 
 Decision records: `changes/archive/2026-08-25-record-uploads-in-database`,
 `changes/archive/2026-09-07-adopt-bunny-cli-migrations`, `changes/archive/2026-09-22-manifest-versions`.
@@ -1620,13 +1583,22 @@ Decision records: `changes/archive/2026-08-25-record-uploads-in-database`,
 
 ```
 src/app.ts         createApp({config, db, fetch}): the three gates and the composition of the routers
-src/routes/        the routes as `(deps) => Hono` factories: site.ts (site proxy + AASA + assetlinks.json),
-                   web.ts (the event page's read),
-                   attest.ts, shared.ts, v2.ts, manifest.ts (manifest body parsing) and
-                   support.ts (actsFor, presignDownloadUrl, the routes' shared refusals)
+src/routes/        site.ts (site proxy + AASA + assetlinks.json) and web.ts (the event page's read), as
+                   `(deps) => Hono` factories; attest.ts, shared.ts and v2.ts, the handlers of the routes
+                   generated from openapi.yaml; event-page.ts (what `/join/<eventId>` is filled with),
+                   encrypted-upload.ts (what is stored, sealed or plain), resumable-upload.ts (a dropped
+                   upload resumes) and support.ts (actsFor, presignDownloadUrl, the shared refusals)
+src/route-security.ts  which operation a request names, and whether it is gated
+src/wire-runtime.ts    the one interpreter the generated routes run on
+src/refusal.ts     a failure reply, thrown
+src/request-log.ts     one record per request; request-log-store.ts keeps it, delivery-context.ts reads
+                   the device's facts for it, preview-name.ts keeps an invite's name out of it
+src/error-report.ts    an uncaught exception, reported to Bugsink
 src/db.ts          the one narrow `Db` port and every statement (the enrollment, atomic publish, union,
                    sweep queries). No schema here
 src/db-libsql.ts   the deployed `Db` (bunny Database)
+src/encrypted-file.ts  the encrypted file format, over WebCrypto; sealed-meta.ts, an event's sealed metadata
+src/s3.ts          the multipart subset of bunny's S3 API
 src/storage.ts     byte-store and site-prefix key builders + LIST/GET/PUT/DELETE, shared with the sweep
 src/attest.ts      App Attest verification, the stateless challenge, the device token (mint, verify, the
                    one expiry derivation)
@@ -1638,9 +1610,9 @@ src/push.ts        the silent-wake fan-out's one sender: each token through the 
 src/push-send.ts   the push senders' shared POST-and-report tail and the PushToken type
 src/apns.ts        ES256 provider JWT + silent push per token, per-token best-effort
 src/fcm.ts         service-account RS256 assertion → OAuth access token + HIGH-priority data message
-                   (`eventId` only, collapsed per event) per token; sends only under the configured
+                   (`eventId` and `seq`, collapsed per event) per token; sends only under the configured
                    Firebase project; no key → every FCM token skipped, the backend still boots
-src/validators.ts  UUID / filename / event name / instants (MAX_EVENT_NAME_LENGTH)
+src/validators.ts  UUID / canonical instants / known zone: what openapi.yaml cannot state
 src/object-names.ts  a resource's wire object name (the union's `key`) and the role vocabulary
 src/config.ts      readConfig over the resolved deployment (non-secrets) + env secrets; throws on a
                    missing secret (the optional FCM key excepted); minAppVersion
@@ -1673,35 +1645,34 @@ The body of `PUT /api/v2/events/<eventId>/devices/<deviceId>/manifest`, one full
 (event, device), recorded relationally (no manifest object in storage):
 
 ```json
-{ "deviceId": "<uuid>", "version": 42,
+{ "deviceId": "<uuid>", "version": 42, "final": false,
   "assets": [ { "assetId": "<canonical AssetId>", "creationDate": "<ISO-8601>",
-                "resources": [ { "role": "primary", "contentType": "image/heic",
-                                 "key": "<assetId>-primary.heic", "filename": "IMG_0001.HEIC" } ] } ] }
+                "resources": [ { "role": "primary", "contentType": "image/heic" } ] } ] }
 ```
 
 - **`assetId`** is the device's canonical `AssetId` (section 2), sent and stored as it is. The iOS form is the
-  PhotoKit identifier with `/` mapped to `_` — the same bytes every build since v1 has sent, so no stored row, object
-  name or ledger key changed when the type was introduced.
+  PhotoKit identifier with `/` mapped to `_`; changing it would strand every stored row, object name and ledger key.
 - **Roles** are platform-neutral: `primary` (exactly one: the original still or video) and `live`
   (at most one: a Live Photo's paired video). Originals only, never edits. Image vs video is carried by
   `contentType`.
 - **It declares intent, not completion.** It projects the upload ledger's rows **whatever their
   upload state** (a failed upload is still owed), filtered only by the membership's one selection
   policy. The union's role-set comparison is what hides an incomplete asset.
-- The projection applies no filter of its own. Date bounds apply at projection, so a narrow or widen
-  changes the manifest without re-uploading. Origin exclusions (screenshots, and so on) apply before a
-  ledger row exists, so an excluded photo never reaches any manifest — and only to a library walk: a partial grant's
-  selection is judged by the range and echo suppression alone (inside `SelectionPolicy.admit`, by the case of the
-  read, `Walked` or `Selected`). A row carries no origin facts, so the projection cannot re-apply them; a full walk that sees a
-  recorded photo and refuses it for what it is (a screenshot shared under a partial grant, after access widens)
-  deletes its row, as it would a deleted photo's (`changes/archive/2026-10-15-limited-selection-decides`, D2). A bare row (loaded at join from the
-  file listing, no capture date yet) is excluded fail-closed by the policy until a walk backfills it.
-  Every walk backfills every bare row it covers.
+- The projection applies no filter of its own. Date bounds apply at projection, so a narrow or widen changes the
+  manifest without re-uploading. Origin exclusions (screenshots, and so on) apply before a ledger row exists, so an
+  excluded photo never reaches any manifest — and only to a library walk: a partial grant's selection is judged by the
+  range and echo suppression alone (inside `SelectionPolicy.admit`, by the case of the read, `Walked` or `Selected`).
+  A row carries no origin facts, so the projection cannot re-apply them; a full walk that sees a recorded photo and
+  refuses it for what it is (a screenshot shared under a partial grant, after access widens) deletes its row, as it
+  would a deleted photo's (`changes/archive/2026-10-15-limited-selection-decides`, D2). A bare row (loaded at join
+  from the file listing, no capture date yet) is excluded fail-closed by the policy until a walk backfills it. Every
+  walk backfills every bare row it covers.
 - **Deletion and de-selection** remove ledger rows on the next authoritative walk, so that pass's
   manifest retracts the asset, even if its upload is in flight. Under a partial grant, a read selection
   snapshot counts as an authoritative walk.
-- **An empty manifest is valid and published.** A manifest is **suppressed** (the previous one stays)
-  whenever the pass cannot trust the ledger — its gate stopped it, or `PublishManifest` could not read the rows. Suppression and "empty" are logged differently.
+- **An empty manifest is valid and published.** A manifest is **suppressed** (the previous one stays) whenever the
+  pass cannot trust the ledger — its gate stopped it, or `PublishManifest` could not read the rows. Suppression and
+  "empty" are logged differently.
 - **Writer**: `PublishManifest` (`application/sharing`), the step a pass's walk ends with (`WalkAndPublish`, the
   extension's `ExtensionUploads`), in whichever process runs it (app on every iOS version, the extension on iOS
   26.1+), carrying the `version` the pass's gate read first. Two concurrent publishes are ordered by `version` (the
@@ -1743,9 +1714,9 @@ longer lives (`ListMultipartUploads` on `files/`) before it deletes folders.
 
 ### Resumable uploads
 
-On a slow link the pull zone ends a request after 60 s without progress, and every retry used to start
-again from byte 0 (Bugsink SNAPSYNC-54: one video retried seven times, 40 MB sent, nothing kept). The byte
-route now keeps what arrives (`api/src/routes/resumable-upload.ts`, `api/src/s3.ts`):
+On a slow link the pull zone ends a request after 60 s without progress, and a retry that starts again from byte 0 may
+never finish (Bugsink SNAPSYNC-54: one video retried seven times, 40 MB sent, nothing kept). So the byte route keeps
+what arrives (`api/src/routes/resumable-upload.ts`, `api/src/s3.ts`):
 
 - **Parts.** The body is cut into parts of `max(5 MiB, size ÷ 40)` (S3's floor; about 40 parts at most,
   since each part is an edge subrequest), and each full part is stored as an S3 multipart part as soon as it
@@ -1762,18 +1733,19 @@ route now keeps what arrives (`api/src/routes/resumable-upload.ts`, `api/src/s3.
 - **The retry** asks `GET …/upload` first — the device cannot know: after a network cut its own count runs
   0.7–1.1 MB ahead of what arrived (its socket buffer, at every speed, measured) — and sends the rest as a
   partial PUT. A newer request for the same bytes claims the row; every later write of the older one is
-  conditional on the claim, so it stops and lands nothing. Bytes whose row is gone when they complete (the
-  member left, the event closed) are deleted again.
+  conditional on the claim, so it stops and lands nothing. Bytes whose row is gone when they complete (the member
+  left, the event was completed or deleted) are deleted again.
 - **The app** (`data/upload`'s `SessionTier`, `FileUploads`): a platform that uploads from a FILE (the iOS app's
-  URLSession; Android for an encrypted event, sealed into a file) declares each staged file's SHA-256, hashed once
-  as it is staged (`Crypto.sha256`, `StagedDigests`) and kept beside it (`<staged>.sha256`). A FAILED upload keeps
-  both, and the staging sweep (`StagingSweep`) spares them while the file's upload row still needs it. The retry asks `Routes.UploadState`
-  (`UploadStandings`, over the `BackendGateway`) and creates the transfer with `TransferSource.File(path, from)` and `Content-Range`; a fresh
-  upload never asks. Bytes the backend already holds are finished by resending the last one. The platform
-  sends the rest: iOS copies it into a file of its own in Caches (a background session uploads only whole
-  files), Android skips to it. The PhotoKit extension and Android in a plain event send the library's own
-  bytes and restart, as before. ⚠️ A photo edited in place between a failed attempt and its retry resumes the
-  pre-edit bytes (Android, encrypted events only): the kept staged file is not checked against the library.
+  URLSession; Android for an encrypted event, sealed into a file) declares each staged file's SHA-256, hashed once as
+  it is staged (`Crypto.sha256`, `StagedDigests`) and kept beside it (`<staged>.sha256`). A FAILED upload keeps both,
+  and the staging sweep (`StagingSweep`) spares them while the file's upload row still needs it. The retry asks
+  `Routes.UploadState` (`UploadStandings`, over the `BackendGateway`) and creates the transfer with
+  `TransferSource.File(path, from)` and `Content-Range`; a fresh upload never asks. Bytes the backend already holds
+  are finished by resending the last one. The platform sends the rest: iOS copies it into a file of its own in Caches
+  (a background session uploads only whole files), Android skips to it. The PhotoKit extension and Android in a plain
+  event send the library's own bytes and restart from byte 0. ⚠️ A photo edited in place between a failed attempt and
+  its retry resumes the pre-edit bytes (Android, encrypted events only): the kept staged file is not checked against
+  the library.
 - **What the delivery record keeps of it** ("The request log"): each attempt's `kind` (`fresh`/`resume`), `from`
   and `size`, and the probe's `offset` — what a drop kept. Attempts per photo and the bytes sent twice are joins
   over those records; a restart from byte 0 is a second `fresh` attempt for the same path.
@@ -1835,9 +1807,9 @@ plaintext a UTF-8 JSON object, today {"name": "…"}
   `DeviceListing`; the event page's `openedNames`). A photo whose name does not open is never received and is left
   out of the zip. Each phone derives a resource's key (`<assetId>-<role>.<ext>`) from the readable name it holds; the
   union's `key` is kept only for builds before that change (`PENDING_CLEANUPS.md`).
-- **Halves**: `SealedMetaFormat` (`:domain:format`, the layout) and `MetaCipher` and `FileNameCipher` over their shared
-  `SealedRecords` (`data/crypto`, over the `Crypto` port); `api/src/sealed-meta.ts` (the edge only checks an envelope's
-  shape, `envelopeShape`; the event page opens it).
+- **Halves**: `SealedMetaFormat` (`:core:format`, the layout) and `MetaCipher` and `FileNameCipher` over their shared
+  `SealedRecords` (`data/crypto`, over the `Crypto` port); `api/src/sealed-meta.ts` (the edge only checks an
+  envelope's shape, `envelopeShape`; the event page opens it).
 - **Reference vectors**: `test/vectors/sealed-meta.json`, regenerated by `scripts/sealed-meta-vectors.py`, held by
   `SealedMetaFormatTest` (JVM, over the real JCA) and `api/test/sealed-meta.test.ts`.
 
@@ -1862,16 +1834,16 @@ plaintext a UTF-8 JSON object, today {"name": "…"}
   reads.
 - **A lost key** (`KeyPresence.of` → `Lost`: the event is encrypted and the slot holds no key of its id — an
   unencrypted backup restored onto a new phone, an invalidated Android Keystore key) stops both directions at their
-  admission: the upload pass's gate answers `UploadGate.Withheld` in the app and the extension alike (nothing
-  walked, staged or published), and no plan starts a download (`ReceivingVerdict.KeyLost` mints no `ReceivingMembership`, and
-  unlike `ReceivingVerdict.SharesOnly` it never reads as "nothing to receive"). A store that cannot be read is `Unknown`, never
-  `Lost`, so a locked wake runs as before and withholds at the seal. The query's `EventKeyQuery.presence` is the
-  joined screen's `SyncHealth.KeyLost`, and its held key the invite's — one read, so the screen never offers an
-  invite without its key: `Layer.Joined.inviteUrl` is `null` while an encrypted event's key cannot be read (lost or
-  locked), which hides Share and QR. Reopening the joined event's whole invite restores it in place: the screen's
-  same-event rung requests `UserCommands.restoreKey`, `OnKeyRestoreRequested` runs `RestoreEventKey` (a
-  `RestoreVerdict`: only the event's own key, only while it is lost), answers on `MembershipStatuses.restore`, and
-  then the foreground's work resumes.
+  admission: the upload pass's gate answers `UploadGate.Withheld` in the app and the extension alike (nothing walked,
+  staged or published), and no plan starts a download (`ReceivingVerdict.KeyLost` mints no `ReceivingMembership`, and
+  unlike `ReceivingVerdict.SharesOnly` it never reads as "nothing to receive"). A store that cannot be read is
+  `Unknown`, never `Lost`, so a locked wake runs as before and withholds at the seal. The query's
+  `EventKeyQuery.presence` is the joined screen's `SyncHealth.KeyLost`, and its held key the invite's — one read, so
+  the screen never offers an invite without its key: `Layer.Joined.inviteUrl` is `null` while an encrypted event's key
+  cannot be read (lost or locked), which hides Share and QR. Reopening the joined event's whole invite restores it in
+  place: the screen's same-event rung requests `UserCommands.restoreKey`, `OnKeyRestoreRequested` runs
+  `RestoreEventKey` (a `RestoreVerdict`: only the event's own key, only while it is lost), answers on
+  `MembershipStatuses.restore`, and then the foreground's work resumes.
 - **The files** (`FileCipher`, data): sealed and opened a segment at a time, each bound to its `FileBinding`; the
   file and nonce keys the port is handed are of the format's lengths, checked where they are built.
 - **Uploads** (`UploadSealing` inside `SessionTier` and `OsQueueTier`): a `SealVerdict` judged for the event
@@ -1894,8 +1866,9 @@ plaintext a UTF-8 JSON object, today {"name": "…"}
   the zip in the browser; without the whole invite it says so and offers nothing. The page is served with a
   `Content-Security-Policy` (`eventPagePolicy`) that runs only the site's own scripts and talks only to this origin
   and the storage host. Google Play's install referrer carries the key too (`v=3&d=…&k=…`, appended only once the
-  page checked the key against the event; `inviteLinkFromInstallReferrer` answers the keyed path form), so an
-  Android install from the page opens the whole invite. A build before 0.6 reads such a referrer as an organic install.
+  page checked the key against the event; `InviteLinkText.fromInstallReferrer` answers the keyed path form), so an
+  Android install from the page opens the whole invite. A build before 0.6 reads such a referrer as an organic
+  install.
 
 ### On-device layout (iOS)
 
@@ -1904,7 +1877,7 @@ class (readable after first unlock; see `DataProtectionEntitlementTest`):
 
 | path / key | what | owner |
 |---|---|---|
-| `ledger.db` | the shared database (SQLDelight, `SharedDatabase`): the upload ledger — the membership's share set + manifest version; every row names its event and every read is scoped to the joined one, so another event's rows are inert until the next join purges them — and the records both processes share: the membership (`membership`; no row **is** "left the event"), the uploaded manifest (`uploadedManifest`: event id, version, snapshot), the pending leaves, the event albums (album + filled mark per event) and the event checks. Either process opens it read-write and migrates it; the app copies the records' legacy homes into it at its first open after the update, and the extension pauses until it has (`LegacyRecords`) | the upload rows (`OwnUploadRows`, `WalkRecord`, `RowTransitions`, `UploadRowsReset`, `UploadProgress`), `MembershipRepository`, `DeviceManifestService`, `PendingLeaves`, `AlbumMapService`, `EventCheckRecord` over `IosDatabases` |
+| `ledger.db` | the shared database (SQLDelight, `SharedDatabase`): the upload ledger — the membership's share set + manifest version; every row names its event and every read is scoped to the joined one, so another event's rows are inert until the next join purges them — and the records both processes share: the membership (`membership`; no row **is** "left the event"), the uploaded manifest (`uploadedManifest`: event id, version, snapshot), the pending leaves, the event albums (album + filled mark per event) and the event checks. Either process opens it read-write and migrates it; the app copies the records' legacy homes into it at its first open after the update, and the extension pauses until it has (`LegacyRecords`) | the upload rows (`OwnUploadRows`, `WalkRecord`, `RowTransitions`, `UploadRowsReset`, `UploadProgress`), `MembershipRepository`, `ManifestRecord`, `PendingLeaves`, `AlbumMap`, `EventCheckRecord` over `IosDatabases` |
 | `downloads.db` | the download store: one record per received photo (its state and import marker, across events), which event's union each photo belongs to (`eventRef`, purged at the next join), which membership's received photos have been recognised (`recognised`, purged with `eventRef`), and each planned resource with the event whose bytes it fetches. The app writes and migrates it; the extension opens it read-only. It dies with the app; a join rebuilds its imported rows from the SnapSync mark each received photo's library name carries (`ReceivedPhotoName`, `RecognizeReceivedPhotos`), which is a second record, never the store's replacement | `DownloadStore` / `ReceivedPhotosReader` over `IosDatabases` |
 | `upload-staging/` | bytes staged for the app's background `URLSession` uploads, each at a path that is a function of its key, with its `.sha256` digest beside it | `StagedFiles`, `StagedDigests`, `StagingSweep` over `IosFiles` |
 | `download-staging/` | downloaded bytes awaiting import, under `<eventId>/<sourceDeviceId>/` (a transfer an earlier build started stages without the event folder). The download store keeps each path **relative** to the container (schema 4 rewrote the absolute ones) | `StagingArea` over `IosFiles` |
@@ -1913,7 +1886,9 @@ class (readable after first unlock; see `DataProtectionEntitlementTest`):
 | defaults `app.snapsync.push.lastRegistered` | the last push registration the backend accepted (token, env, device id); dies with the install, so a reinstall publishes | `PushRegistrationRecord` over `IosPreferences` |
 | legacy: `eventconfig.json`, `device-manifest/last-uploaded.json`, `membership/pending-leaves.txt`, `push-registration/last-registered.txt`, defaults `app.snapsync.album.map` / `.filled` / `app.snapsync.check.*` | where the shared records lived before they moved; an updated device's app copies each once and deletes it (`PENDING_CLEANUPS.md`) | `LegacyRecords`, `PushRegistrationRecord` |
 
-Keychain (only in `:adapter:ios:ext-safe`, as `IosSecureStore`; every item is readable after first unlock). Every item is a `SecureSlot` in its owner's slots object (`TrustSlots`, `EncryptionSlots`); `shared = true` names the access group, `false` searches unscoped:
+Keychain (only in `:adapter:ios:ext-safe`, as `IosSecureStore`; every item is readable after first unlock). Every item
+is a `SecureSlot` in its owner's slots object (`TrustSlots`, `EncryptionSlots`); `shared = true` names the access
+group, `false` searches unscoped:
 
 | (service, account) | what | access group |
 |---|---|---|
@@ -1923,13 +1898,13 @@ Keychain (only in `:adapter:ios:ext-safe`, as `IosSecureStore`; every item is re
 `simulator.entitlements` carries the App Group only and **must not** declare `keychain-access-groups`,
 because that makes an ad-hoc simulator build unlaunchable.
 
-OS-registered identifiers: the heartbeat's two BGTasks — `app.snapsync.upload.heartbeat` (busy, a processing
-task) and `app.snapsync.heartbeat.idle` (idle, an app refresh) — (Kotlin and `Info.plist` must agree:
-`RuntimeIdentityTest` asserts `BGTaskSchedulerPermittedIdentifiers` lists **exactly** the pinned set, the wake adapter
-registers exactly that set in its `inbound`, and the Swift shell registers none, so a retired id such as
-`app.snapsync.download.backstop` left in the plist fails the build); background `URLSession`s `app.snapsync.upload.session` and
-`app.snapsync.download.bg` (the OS reattaches transfers by these); framework base names `SnapSyncKit`
-and `SnapSyncUploadKit`. The pinned inventory, including retired names kept for recognition, is
+OS-registered identifiers: the heartbeat's two BGTasks — `app.snapsync.upload.heartbeat` (busy, a processing task) and
+`app.snapsync.heartbeat.idle` (idle, an app refresh) — (Kotlin and `Info.plist` must agree: `RuntimeIdentityTest`
+asserts `BGTaskSchedulerPermittedIdentifiers` lists **exactly** the pinned set, the wake adapter registers exactly
+that set in its `inbound`, and the Swift shell registers none, so a retired id such as
+`app.snapsync.download.backstop` left in the plist fails the build); background `URLSession`s
+`app.snapsync.upload.session` and `app.snapsync.download.bg` (the OS reattaches transfers by these); framework base
+names `SnapSyncKit` and `SnapSyncUploadKit`. The pinned inventory, including retired names kept for recognition, is
 `DOCUMENTED_INVENTORY` in `RuntimeIdentityTest`.
 
 ---
@@ -1938,14 +1913,13 @@ and `SnapSyncUploadKit`. The pinned inventory, including retired names kept for 
 
 How the app process spends an OS wake. The user-visible promises this serves are in
 `openspec/specs/delivery` and `receiving-photos`. The code of record is `entrypoints/AppEntryPoints.kt` (one entry
-point per trigger, the shared `WakeWork`, and `ImportReceived`) and `entrypoints/UploadEntryPoints.kt` (the upload's
-sequences) over the runtime in `scheduling/` (`docs/patterns.md`).
-Decision records: `changes/archive/2026-09-25-own-work-per-wake`, and the core-layers design's phase 3, which moved
-the flows, the tail runner and the completion holder under entry points and a runtime without changing what each
-wake runs.
+point per trigger, and the shared `WakeWork`), `entrypoints/ReceivingEntryPoints.kt` (`ImportReceived`) and
+`entrypoints/UploadEntryPoints.kt` (the upload's sequences) over the runtime in `scheduling/` (`docs/patterns.md`).
+Decision record: `changes/archive/2026-09-25-own-work-per-wake`.
 
-**Own work per wake.** Every wake — an entry point — runs a shared prelude (`Prelude`: membership re-read,
-attestation refresh), then only the work its event is about, and then the **wake's work** (`WakeWork.full`):
+**Own work per wake.** Every wake — an entry point — runs only the work its event is about, and then the **wake's
+work** (`WakeWork.full`). A shared prelude (`Prelude`: membership re-read, attestation refresh) comes before the first
+of them that needs it; a selection change runs none:
 
 | wake (entry point) | own work | wake's work | heartbeat re-arm |
 |---|---|---|---|
@@ -1953,30 +1927,34 @@ attestation refresh), then only the work its event is about, and then the **wake
 | download-session relaunch (`OnDownloadSessionEvents`) | stage the delivered files (the drain, then the stagings recorded) | full, detached | the cadence rule |
 | upload-session relaunch (`OnUploadSessionEvents`; iOS 18–26.0) | the delegate records terminals (the drain) | full, detached | the cadence rule |
 | heartbeat (`OnScheduledWake`; on iOS the `BGTask` `app.snapsync.upload.heartbeat`, or `app.snapsync.heartbeat.idle` when idle) | none: the wake *is* the wake's work | full | the cadence rule |
-| limited-grant selection change (`OnSelectionChanged`) | snapshot-fed walk → manifest (`WalkAndPublish`) | full | the cadence rule |
+| limited-grant selection change (`OnSelectionChanged`) | the received-photo recognition (`Recognition`), the status total (`CountOwnPhotos`), snapshot-fed walk → manifest (`WalkAndPublish`) | full | the cadence rule |
 | foreground (`OnForeground`) | download reconcile, stored-upload settle (`SettleStoredUploads`), upload-staging sweep (`StagingSweep`), staged-byte reclaim, status and membership refresh (`ForegroundWork`) | full | the cadence rule |
+| a reopened invite gave back a lost event key (`OnKeyRestoreRequested`) | the key kept and the member answered, then the foreground's own work | full | the cadence rule |
+| the member retried an unreadable membership (`OnMembershipReadRetried`) | the membership and the key re-read, then the foreground's own work | full | the cadence rule |
+| mobile data switched on (`OnMobileDataChanged`) | the choice saved | full, only when it is on and saved | the cadence rule |
 | the network's return, in the foreground (`OnNetworkReturned`) | the foreground's own work, unchanged | full | the cadence rule |
 | membership transition's arm (`UploaderArm.apply` on `ARM`, labelled `OnArm`) | none (detached) | full | the cadence rule |
-| upload completion (`OnUploadFinished`; admission `Admit` only) | the terminal write | `TopUp` only, detached | never |
-| download staged in a running process (`OnDownloadStaged`) | record the staging | `ImportReceived` only, detached | never |
+| upload completion (`OnUploadFinished`; admission `ADMIT` only) | the terminal write | `TopUp` only, detached | never |
+| download staged in a running process (`OnDownloadStaged`) | record the staging | `ImportReceived`, then the delivery facts (`ReceivedPositionReport`), detached | never |
 
 **The wake's work** (`WakeWork.full`) runs two single-flight sequences (`Sequence`, `docs/patterns.md`) **at the same
 time**, then the end of the wake once both have ended; neither's failure stops the other, and an import stalled in the
-library holds no upload back: `ImportReceived` (import staged downloads — it **yields to a join**, so an import stalled
-on a photo-library transaction never holds a new request back; the stalled import runs on, claimed, `outliving` its
-pass), and `UploadOwn` (`ReturnLostUploads` — the requested rows whose transfer is gone need a job again: one that
-failed before its row was recorded (`EarlyEnds`), and, where the transfers end with the app's process (Android), one
-the session no longer holds (`LostTransfers`; SNAPSYNC-82) — then `TopUp` — create jobs for the known
+library holds no upload back: `ImportReceived` (import staged downloads — it **yields to a join**, so an import
+stalled on a photo-library transaction never holds a new request back; the stalled import runs on, claimed,
+`outliving` its pass), and `UploadOwn` (`ReturnLostUploads` — the requested rows whose transfer is gone need a job
+again: one that failed before its row was recorded (`EarlyEnds`), and, where the transfers end with the app's process
+(Android), one the session no longer holds (`LostTransfers`; SNAPSYNC-82) — then `TopUp` — create jobs for the known
 `DISCOVERED` rows the policy admits now, until the platform refuses — then `WalkAndPublish`, the walk → manifest
 publish, unless there is no access, then a top-up again when the walk recorded rows). Under a partial grant the walk
 reads the in-memory selection snapshot, and the top-up resolves from it (both withheld while it is unread). A
 selection change walks it as its own work already; the wake walks it again because that one attempt can fail — while
-`downloads.db` cannot be read nothing is admitted — and no later event would name the photo again. A request while a pass runs **joins** it: the sequence makes exactly one more pass, however many joined, and
-each joiner awaits it; a joiner whose time is up withdraws without cancelling a pass others wait for. Whatever the
-passes ended as, `ensure` steps re-arm the heartbeat (a cut pass counts as work left) and record the memory footprint
-before the run answers. Own work runs **outside** the sequences, so no wake waits behind another wake's walk. The
-download reconcile never imports; `ImportReceived` is the only drain, plus the once-per-process interrupted-import
-sweep at host assembly (same per-asset claims). There is no download backstop task any more.
+`downloads.db` cannot be read nothing is admitted — and no later event would name the photo again. A request while a
+pass runs **joins** it: the sequence makes exactly one more pass, however many joined, and each joiner awaits it; a
+joiner whose time is up withdraws without cancelling a pass others wait for. Whatever the passes ended as, `ensure`
+steps re-arm the heartbeat (a cut pass counts as work left) and record the memory footprint before the run answers.
+Own work runs **outside** the sequences, so no wake waits behind another wake's walk. The download reconcile never
+imports; `ImportReceived` is the only drain, plus the once-per-process interrupted-import sweep at host assembly (same
+per-asset claims).
 
 **The heartbeat** is requested through data's `WakeArming` over the `Wake` port: a one-shot wake at a **cadence** —
 **busy**, no sooner than 60 s, or **idle**, no sooner than an hour (`HeartbeatCadence.trigger`, domain) — needing the
@@ -1991,11 +1969,11 @@ direction, the event's phase, the grant (`GrantRead`), the OS uploader's standin
 choice. Decision record: `changes/timely-background-receiving` (D1–D3).
 
 **The library watch** is the arming's other wake: `watchLibrary` requests a one-shot `WakeId.LibraryChanged`,
-delivered within 60 s of a change to the photo library, and answers whether one now stands. `WatchLibrary` asks
-for it as every wake's work begins, **before** the walk reads the library, for a member who shares and gives photo
-access: the request tells only of changes made after it, so one asked for at the wake's end missed a photo taken while
-the wake still imported or finished (measured on the API 36 emulator, 2027-01-01). The photos a wake imports are
-changes too, and may cost one more wake, which imports nothing and so ends it. Where one stands (Android), a caught-up sharer
+delivered within 60 s of a change to the photo library, and answers whether one now stands. `WatchLibrary` asks for it
+as every wake's work begins, **before** the walk reads the library, for a member who shares and gives photo access:
+the request tells only of changes made after it, so one asked for at the wake's end missed a photo taken while the
+wake still imported or finished (measured on the API 36 emulator, 2027-01-01). The photos a wake imports are changes
+too, and may cost one more wake, which imports nothing and so ends it. Where one stands (Android), a caught-up sharer
 idles. iOS answers it `Unsupported` — its library-change wake is the upload extension, which counts only once the OS
 confirms it registered. A disarm cancels both wakes. Decision record: `changes/archive/2026-09-29-android-sharing`
 (D5).
@@ -2026,14 +2004,13 @@ timeout left is the HTTP client's per-request one, which bounds a request and en
 
 **Cheaper work in `darwinbg`.** Background wakes run CPU-clamped (~9× after the first second, measured on an
 SE2), so:
-- **Walk memo** (app process only): the full-grant walk is reused while `PHPhotoLibrary.currentChangeToken`,
-  the selection policy and the grant are unchanged (~2 ms against a 1.3–2.0 s walk). It reproduces a fresh
-  walk exactly, so it stays authoritative for deletion. It lives in memory only, stores only completed
-  full-grant walks, and reads the token before the walk. A build constant switches it to shadow (walk every
-  time, log a disagreement at `Error`) as the revert.
+- **Walk memo** (app process only): the full-grant walk is reused while `PHPhotoLibrary.currentChangeToken` and the
+  walk's bounds are unchanged (~2 ms against a 1.3–2.0 s walk). It reproduces a fresh walk exactly, so it stays
+  authoritative for deletion. It lives in memory only, stores only completed full-grant walks, and reads the token
+  before the walk.
 - A walk's resources are handed, once, to the top-up that follows it (`RecentWalk`), so a row it just read is not
   looked up again.
-- Download planning is batched (`settledAmong`, `planAll`, `markAllEnqueued`).
+- Download planning is batched: one transaction plans a whole union read (`ReceivingPlans.plan`).
 - Limited-grant selection changes queued behind a running enumeration are folded into one enumeration. Both
   the change and the baseline path drop a snapshot built under a grant that has since become full.
 - The denylisted-album lookup is asked only under a full grant (it can only answer the empty set otherwise).
@@ -2050,14 +2027,14 @@ SE2), so:
   `changes/tell-when-offline`, D1–D2). `Online` carries whether the network is restricted (mobile data, a hotspot,
   Low Data Mode / Data Saver), which the status line reads for "Waiting for Wi-Fi…" (capability `mobile-data`).
 - **A photo transfer carries the device's network rule** (capability `mobile-data`; decision records
-  `changes/archive/2026-10-04-mobile-data-for-photos` and `changes/archive/2026-10-07-mobile-data-per-device`): `TransferNetwork`, read
-  from the device's choice (`MobileDataStore`, one key in the shared `Preferences` both iOS processes read — an
-  unreadable one holds to Wi-Fi) the moment a transfer is CREATED and
-  handed over on `UploadTarget.network` / `Download.start` — so a change of the choice governs only later transfers,
-  with no state of its own. Whoever owns "when may this run" honours it: iOS's request flags (`applyTransferNetwork`,
-  one builder for both upload tiers and the download), `DownloadManager`'s metered flag, and on Android's in-process
-  uploader the adapter's own wait — resumed after a process death by the busy heartbeat, whose `WakeNetwork` is
-  `UNRESTRICTED` while photos are kept off mobile data. Every other request — the device API over `HttpTransport` — ignores it.
+  `changes/archive/2026-10-04-mobile-data-for-photos` and `changes/archive/2026-10-07-mobile-data-per-device`):
+  `TransferNetwork`, read from the device's choice (`MobileDataStore`, one key in the shared `Preferences` both iOS
+  processes read — an unreadable one holds to Wi-Fi) the moment a transfer is CREATED and handed over on
+  `UploadTarget.network` / `Download.start` — so a change of the choice governs only later transfers, with no state of
+  its own. Whoever owns "when may this run" honours it: iOS's request flags (`applyTransferNetwork`, one builder for
+  both upload tiers and the download), `DownloadManager`'s metered flag, and on Android's in-process uploader the
+  adapter's own wait — resumed after a process death by the busy heartbeat, whose `WakeNetwork` is `UNRESTRICTED`
+  while photos are kept off mobile data. Every other request — the device API over `HttpTransport` — ignores it.
 
 **On Android** there is one process and one uploader. The `Wake`, `BackgroundTime` and `TransferSession` adapters
 (`:adapter:android`'s `work/`) are WorkManager's, but for the library watch:
@@ -2071,17 +2048,17 @@ SE2), so:
   run. A reboot drops the watch (a content-URI job cannot persist) until the heartbeat's next run re-arms it.
 - **a background-time hold** is an expedited work that runs until the hold ends; its stop is the hold's expiry. It is
   what keeps a process the member just left, or one a worker started, from being frozen mid-unit.
-- **an upload** is an in-process PUT streamed from MediaStore (it `takesResources`: no staged copy), one at a
-  time (parallel streams only divide a thin uplink), each end reported inline. They end with the process (`endsWithTheProcess`), so the core holds
-  background time while any is live (`TransferHold`); its expiry cancels them (`OnUploadTimeUp`), each reported failed,
-  to restart on a later run. A small journal names every job not yet reported, and a
-  process that died with jobs in it has them reported failed when the next one listens — so a row never waits on a
-  transfer that no longer exists. A connection per transfer: a streamed body is sent once, and a pooled connection
-  the server closed would fail it outright.
+- **an upload** is an in-process PUT streamed from MediaStore (it `takesResources`: no staged copy), one at a time
+  (parallel streams only divide a thin uplink), each end reported inline. They end with the process
+  (`endsWithTheProcess`), so the core holds background time while any is live (`TransferHold`); its expiry cancels
+  them (`OnUploadTimeUp`), each reported failed, to restart on a later run. A small journal names every job not yet
+  reported, and a process that died with jobs in it has them reported failed when the next one listens — so a row
+  never waits on a transfer that no longer exists. A connection per transfer: a streamed body is sent once, and a
+  pooled connection the server closed would fail it outright.
 
-A force-stop cancels every job, WorkManager's and the watch's, until the next opening, when the foreground's wake re-requests them;
-before the first unlock the app (not direct-boot aware) never runs. Doze and App Standby defer work to maintenance
-windows.
+A force-stop cancels every job, WorkManager's and the watch's, until the next opening, when the foreground's wake
+re-requests them; before the first unlock the app (not direct-boot aware) never runs. Doze and App Standby defer work
+to maintenance windows.
 
 **Push registration is change-driven.** The app asks the push service for the token at every launch (as the graph
 is composed, from `onLaunch`) and in `OnForeground` at every foreground entry, and the OS answers every time.
@@ -2091,13 +2068,13 @@ records it only once accepted, so a failed publish is re-sent at the next delive
 device credential (`OnCredentialChanged`, followed from `AttestationStatus.tokenChanged` on every cold start,
 background included) publish whatever the record holds. Host assembly is foreground-only.
 
-**Device-token copies.** Each process may serve the device token from memory. Its own writes drop the copy.
-The app re-reads the Keychain at every attestation decision (every wake), the extension at every
-`process()`, and both after a `401`. A `401` on a metadata call is recovered IN the call: the app's authenticated
-backend waits for the re-attestation and retries once, so the call's caller is answered by the retry (this costs
-the wake a challenge, an Apple attestation or a local assertion, and a mint — only when the backend has actually
-rejected the token). The extension drops the rejected token and defers to the app's next wake. A retry's request is built through `UploadRequests.retry`, which reads
-the store of record.
+**Device-token copies.** Each process may serve the device token from memory. Its own writes drop the copy. The app
+re-reads the Keychain at every attestation decision (every wake), the extension at every `process()`, and both after a
+`401`. A `401` on a metadata call is recovered IN the call: the app's authenticated backend waits for the
+re-attestation and retries once, so the call's caller is answered by the retry (this costs the wake a challenge, an
+Apple attestation or a local assertion, and a mint — only when the backend has actually rejected the token). The
+extension drops the rejected token and defers to the app's next wake. A retry's request is built through
+`UploadRequests.retry`, which reads the store of record.
 
 **The upload extension has no cooperative stop.** Measured (SE2, iOS 26.6): its only end is assetsd's 60.0 s
 timer (SIGKILL), `notifyTermination` follows only normal returns, `performExpiringActivity` never fires, and its
@@ -2120,22 +2097,21 @@ The app and the background-upload extension are **separate iOS processes**, each
 module exporting its own **static** framework that the Xcode project links:
 
 ```
-:app:ios            → framework "SnapSyncKit"        ← app process (UI + ledger reader)
+:app:ios            → framework "SnapSyncKit"        ← app process (UI, the app's uploader, receiving)
 :app:ios:extension  → framework "SnapSyncUploadKit"  ← extension process (discover→upload)
 ```
 
-(A third, the forge binary for the marketing screenshots, was deleted in phase 12: the raws come from the rig build
-of the real app on a simulator — `screenshots.yml`.)
+(The marketing screenshots need no third: the raws come from the rig build of the real app on a simulator —
+`screenshots.yml`.)
 
 Two frameworks, not one, for two real reasons: the **extension-safety line** (app-only API —
 UIKit/BGTask/URLSession adapters — must be structurally un-linkable from the appex, and
 Kotlin/Native links whole modules) and the **appex footprint** (Compose/Skiko has no business in a
-memory-capped extension). Both images DO embed the shared domain code, each privately — that is
-fine; no Kotlin type ever crosses the process boundary. The app framework carries Compose/UI + the
-full `domain` stack; the extension framework is lean (`:core`'s upload layers — `ExtensionPass` over
-`UploadGraph` — over the extension-safe adapters `:adapter:ios:ext-safe` + `:adapter:generic:app`). Both are
-`isStatic = true` — the Compose-iOS norm (avoids dynamic-linking issues with the bundled
-Skiko/Compose native libs).
+memory-capped extension). Both images DO embed the core's shared layers, each privately — that is fine; no Kotlin type
+ever crosses the process boundary. The app framework carries Compose/UI + every layer of the core; the extension
+framework is lean (`:core`'s upload layers — `ExtensionPass` over `UploadGraph` — over the extension-safe adapters
+`:adapter:ios:ext-safe` + `:adapter:generic:app`). Both are `isStatic = true` — the Compose-iOS norm (avoids
+dynamic-linking issues with the bundled Skiko/Compose native libs).
 
 ### The Gradle ↔ Xcode boundary
 
@@ -2151,44 +2127,42 @@ You cannot build or run any of this on Linux. Use the proxy:
 - `./gradlew compileIosMainKotlinMetadata` — **Linux-runnable** compile of `iosMain`/`commonMain`
   (+ cinterop) for both modules; catches iOS-only Kotlin breakage without a Mac.
 - The Swift shells and the Xcode project compile **only on macOS CI** (`xcode-27`); there is no
-  Swift toolchain locally, so they cannot be built or run on this machine. The extension shell is
-  verified on device (real-s3-upload, build 70) — keep edits to it minimal and lean on CI.
+  Swift toolchain locally, so they cannot be built or run on this machine. The extension shell is verified on a device
+  only — keep edits to it minimal and lean on CI.
 
 ### The Swift ↔ Kotlin seam (Swift is a pure transcriber)
 
-Swift shells forward raw, ObjC-visible OS inputs **whole**; every decision is Kotlin (migration
-step 12; `SwiftShellGuardTest` pins the decision keywords — `if`/`guard`/`switch` at zero, one `??`).
+Swift shells forward raw, ObjC-visible OS inputs **whole**; every decision is Kotlin (`SwiftShellGuardTest` pins the
+decision keywords — `if`/`guard`/`switch` at zero, one `??`).
 
-- **App entry** (`iosApp/iosApp/iOSApp.swift`): UIKit `@main` app delegate + scene delegate. The scene
-  delegate forwards every delivered `NSUserActivity` whole, under its own entry name per half —
-  `onLaunchActivity` (cold) / `onSceneContinueActivity` (warm), so a dump says WHICH hook the platform
-  invoked — `IosLinks` tells a browsing-web activity with its raw `absoluteString` (fragment included) from one with
-  no URL and from any other activity, and the core's `LinkReading` reads a link as the invite it opens. A silent push forwards its `userInfo` dictionary whole
-  (`onSilentPush(userInfo:completion:)`; the `eventId` extraction is the tested payload codec).
-  Foreground/background are **not** a Swift split any more: `SnapSyncRoot.onLaunch()` (called from
-  `didFinishLaunchingWithOptions`) installs Kotlin-side `NSNotificationCenter` observers for
-  `didBecomeActive`/`willResignActive`. `ContentView.swift` bridges
-  `MainViewControllerKt.MainViewController()` (Compose) into SwiftUI — **gated on activation**: it binds
-  Kotlin's scene generation (0 before any activation, 1 after) to `.id(…)`, so the Compose view is built
-  once, at the first `didBecomeActive`, and never rebuilt. Until then `MainViewController()` returns a bare
-  placeholder. WHICH it returns is Kotlin's tested decision (`resolveScene`), never Swift's. Why: iOS
-  connects UI scenes in the BACKGROUND, so a silent-push wake would otherwise stand up a Compose runtime
-  and Metal renderer in a process that cannot draw and present it hours later drawing dead textures
-  (capability `app-experience`; mitigation for CMP-5978 — delete when fixed upstream). ⚠️ Key on the
-  APP-level notification, not `sceneDidBecomeActive`: `dvt launch` foregrounds the process WITHOUT
-  connecting a scene session, so a scene-level hook gives a black screen and kills the headless
+- **App entry** (`iosApp/iosApp/iOSApp.swift`): UIKit `@main` app delegate + scene delegate. The scene delegate
+  forwards every delivered `NSUserActivity` whole, under its own entry name per half — `onLaunchActivity` (cold) /
+  `onSceneContinueActivity` (warm), so a dump says WHICH hook the platform invoked — `IosLinks` tells a browsing-web
+  activity with its raw `absoluteString` (fragment included) from one with no URL and from any other activity, and the
+  core's `LinkReading` reads a link as the invite it opens. A silent push forwards its `userInfo` dictionary whole
+  (`onSilentPush(userInfo:completion:)`; the `eventId` extraction is the tested payload codec). Foreground/background
+  are **not** split in Swift: `SnapSyncRoot.onLaunch()` (called from `didFinishLaunchingWithOptions`) installs
+  Kotlin-side `NSNotificationCenter` observers for `didBecomeActive`/`willResignActive`. `ContentView.swift` bridges
+  `MainViewControllerKt.MainViewController()` (Compose) into SwiftUI — **gated on activation**: it binds Kotlin's
+  scene generation (0 before any activation, 1 after) to `.id(…)`, so the Compose view is built once, at the first
+  `didBecomeActive`, and never rebuilt. Until then `MainViewController()` returns a bare placeholder. WHICH it returns
+  is Kotlin's tested decision (`resolveScene`), never Swift's. Why: iOS connects UI scenes in the BACKGROUND, so a
+  silent-push wake would otherwise stand up a Compose runtime and Metal renderer in a process that cannot draw and
+  present it hours later drawing dead textures (capability `app-experience`; mitigation for CMP-5978 — delete when
+  fixed upstream). ⚠️ Key on the APP-level notification, not `sceneDidBecomeActive`: `dvt launch` foregrounds the
+  process WITHOUT connecting a scene session, so a scene-level hook gives a black screen and kills the headless
   screenshot loop (measured 2026-08-06).
-- **Extension principal** (`iosApp/BackgroundUploadExtension/BackgroundUploadExtension.swift`):
-  `@main` class conforming to the iOS 26.1 `PHBackgroundResourceUploadExtension`; its `process()`
-  constructs `PHBackgroundResourceUploadProcessingResult(rawValue:)` from the raw `Int` Kotlin's
-  core decided — the `ProcessingAnswer` it returned, through `processingResultRawValue()` (`?? .failure` — the one remaining Swift
-  pin; the system type is Swift-only, so the construction cannot leave the shell).
+- **Extension principal** (`iosApp/BackgroundUploadExtension/BackgroundUploadExtension.swift`): `@main` class
+  conforming to the iOS 26.1 `PHBackgroundResourceUploadExtension`; its `process()` constructs
+  `PHBackgroundResourceUploadProcessingResult(rawValue:)` from the raw `Int` Kotlin's core decided — the
+  `ProcessingAnswer` it returned, through `processingResultRawValue()` (`?? .failure` — the one remaining Swift pin;
+  the system type is Swift-only, so the construction cannot leave the shell).
 
 ### Composition roots (manual DI — no expect/actual; each calls its composition)
 
 Both roots are wiring only: each constructs its process's platform adapters and hands them to the
-composition functions — the app's `composeApp` in `:core:composition:app`, the extension's in `:core:composition:extension` (law "The composition layer") — there
-is no per-root cycle or feature assembly any more.
+composition functions — the app's `composeApp` in `:core:composition:app`, the extension's in
+`:core:composition:extension` (`docs/architecture.md`, "Composition and shells").
 
 - **App**: `app/ios/src/iosMain/.../SnapSyncRoot.kt` — app-lifetime singleton owning a
   `SupervisorJob` scope on its own composition lane (outlives Compose recomposition). Builds `AppPorts` —
@@ -2215,59 +2189,56 @@ is no per-root cycle or feature assembly any more.
   the drop-only credential, each declared as its restricted type — and registers its handlers on the
   host; `process()` runs `OnProcess` — one blocking `ExtensionPass` over the shared `UploadGraph` and the OS's queue
   (`OsQueueTier`, `OsQueueDrain`) — whose `ExtensionAnswer` it maps to the `ProcessingAnswer` (an in-flight job
-  answers *processing*, `UploadPass.extensionAnswer`) and the raw-value handoff through the tested `ports/` rules.
-- The app-driven tier's uploader (`UploaderGraph`, `:core:composition:app`) builds the same `UploadGraph` over the app's own
-  services and its `SessionTier` over the `TransferSession` port (the background-`URLSession` adapter); the wake's
-  sequences (`TopUp`, `WalkAndPublish`, `UploadOwn`) drive it.
+  answers *processing*, `UploadPass.extensionAnswer`) and hands over as the raw value through its host adapter's
+  tested mapping (`processingResultRawValue`).
+- The app-driven tier's uploader (`UploaderGraph`, `:core:composition:app`) builds the same `UploadGraph` over the
+  app's own services and its `SessionTier` over the `TransferSession` port (the background-`URLSession` adapter); the
+  wake's sequences (`TopUp`, `WalkAndPublish`, `UploadOwn`) drive it.
 
-**Neither is the direction gate** (capability `delivery`). Whether a membership uploads **at all** is
-decided inside every upload pass, past its gate: `DeriveContribution` derives the membership's one policy (data's
-`Contribution`, its `SelectionPolicy` built from the direction *and* the cutoff), and one that shares
-nothing (`SelectionPolicy.sharing`) walks nothing and creates no job — the pass answers `UploadPass.SKIPPED`,
-publishing only the empty manifest, its honest statement (`WalkAndPublish`, `ExtensionPass`), and the heartbeat reads it as not
-contributing. The roots pass no fact for it at all: the policy is derived from the membership the gate read.
-That gate sits at the **choke point every trigger funnels through**, not at the arm's invoker, because an
-invoker-gate is only as good as its enumeration of invokers. It used to be one: a download-only membership was
-handled by simply not enabling the producer, on the reasoning that "the OS never invokes the extension" — true
-on ≥26.1, false here, where the *app* invokes its own cycle. `onForeground` walked straight past it and
-uploaded the camera roll of a member who had been promised "you won't share yours".
+**Neither is the direction gate** (capability `delivery`). Whether a membership uploads **at all** is decided inside
+every upload pass, past its gate: `DeriveContribution` derives the membership's one policy (data's `Contribution`, its
+`SelectionPolicy` built from the direction *and* the cutoff), and one that shares nothing (`SelectionPolicy.sharing`)
+walks nothing and creates no job — the pass answers `UploadPass.SKIPPED`, publishing only the empty manifest, its
+honest statement (`WalkAndPublish`, `ExtensionPass`), and the heartbeat reads it as not contributing. The roots pass
+no fact for it at all: the policy is derived from the membership the gate read. That gate sits at the **choke point
+every trigger funnels through**, not at the arm's invoker, because an invoker-gate is only as good as its enumeration
+of invokers. Not enabling the extension for a download-only membership is not such a gate: the *app* invokes its own
+uploader too, and an entry that walks past the invoker's check uploads the camera roll of a member who was promised
+"you won't share yours".
 
-**The upload lifecycle is NOT decided here** either (same capability). `SnapSyncRoot` supplies only
-**ports** — among them the `ExtensionRegistry`, whose `supported` says whether this OS carries the extension. What each membership transition does (join · reconfigure · launch ·
-grant change) is the domain's `UploaderChange` (`registration`) and `UploaderArming`, applied by the use case
-`ReconcileUploader` from data's `OsUploader.admission` and `standing` read fresh at that moment: it registers the
-extension through `ExtensionRegistrar.register` (the disable → enable ritual — never a bare enable — and only with
-a `FullGrant` read then), and answers what `UploaderArm` does to the app's uploader (arm; disarm, the wakes only;
-or nothing, `UNCHANGED`, when a change needing the membership cannot read it). Stopping is `StopUploads` alone, and
-it takes **evidence** the membership's uploads end (`EndsUploads`: a committed leave, no membership after a leave
-that did not finish, a deleted event): the extension deregistered (only with a `FullGrant` read then, as it is
-registered: without one iOS refuses the disable, on iOS 27 with codes no SDK declares), the wakes cancelled, the live session
-transfers cancelled with their staged files (`AfterJoin`, `AfterSettings`, `Leaving`, `SweepLeftovers`,
-`DeletedTransfers` in `MembershipEntryPoints.kt`). **None of them clears the upload rows**: only a join resets
-them (`LoadShareSet` over `UploadRowsReset`: the joined event's seeded from a confirmed listing, every other
-event's purged; and the rig's reset clears them), as its own step (`delivery`, `join-event`). And **no transition but an end of uploads stops in-flight
-work**: the registration spans the membership (never removed by a reconfigure or a grant change), a revoke stops
-only new creation — so nothing is ever orphaned, and nothing needs repair (decision record
-`openspec/changes/both-uploaders-active`).
+**The upload lifecycle is NOT decided here** either (same capability). `SnapSyncRoot` supplies only **ports** — among
+them the `ExtensionRegistry`, whose `supported` says whether this OS carries the extension. What each membership
+transition does (join · reconfigure · launch · grant change) is the domain's `UploaderChange` (`registration`) and
+`UploaderArming`, applied by the use case `ReconcileUploader` from data's `OsUploader.admission` and `standing` read
+fresh at that moment: it registers the extension through `ExtensionRegistrar.register` (the disable → enable ritual —
+never a bare enable — and only with a `FullGrant` read then), and answers what `UploaderArm` does to the app's
+uploader (arm; disarm, the wakes only; or nothing, `UNCHANGED`, when a change needing the membership cannot read it).
+Stopping is `StopUploads` alone, and it takes **evidence** the membership's uploads end (`EndsUploads`: a committed
+leave, no membership after a leave that did not finish, a deleted event): the extension deregistered (only with a
+`FullGrant` read then, as it is registered: without one iOS refuses the disable, on iOS 27 with codes no SDK
+declares), the wakes cancelled, the live session transfers cancelled with their staged files (`AfterJoin`,
+`AfterSettings`, `Leaving`, `SweepLeftovers`, `DeletedTransfers` in `MembershipEntryPoints.kt`). **None of them clears
+the upload rows**: only a join resets them (`LoadShareSet` over `UploadRowsReset`: the joined event's seeded from a
+confirmed listing, every other event's purged; and the rig's reset clears them), as its own step (`delivery`,
+`join-event`). And **no transition but an end of uploads stops in-flight work**: the registration spans the membership
+(never removed by a reconfigure or a grant change), a revoke stops only new creation — so nothing is ever orphaned,
+and nothing needs repair (decision record `openspec/changes/both-uploaders-active`).
 
 **Both uploaders run, and that is by design.** Every app-side trigger goes to the app's uploader unconditionally;
-its pass's gate (`UploadGateRead`) withholds only without usable access (`AppUploaderAdmission`, or when the rig
-switched it off), and the extension's withholds without a full grant (`ExtensionUploaderAdmission`). On ≥26.1 under a
-full grant both create, over the one App-Group ledger: `LocateUpload` reads each row again just before its job and `CreateJob`
-creates only for a `Discovered` one, and `RowTransitions` records it requested only once the platform accepted the
-job, so an overlap is at worst a duplicate upload of the same object, and the guarded terminal write converges the
-row. The launch reconcile is
-called explicitly from host assembly — the permission `StateFlow`'s replay is no longer a transition — and it
+its pass's gate (`UploadGateRead`) withholds only without usable access (`AppUploaderAdmission`), and the extension's
+withholds without a full grant (`ExtensionUploaderAdmission`). On ≥26.1 under a full grant both create, over the one
+App-Group ledger: `LocateUpload` reads each row again just before its job and `CreateJob` creates only for a
+`Discovered` one, and `RowTransitions` records it requested only once the platform accepted the job, so an overlap is
+at worst a duplicate upload of the same object, and the guarded terminal write converges the row. The launch reconcile
+is called explicitly from host assembly, never by the permission `StateFlow`'s replay, and it
 *compares* against the OS's registration, registering only a record the OS reads absent, so a launch never
 wipes the extension's in-flight jobs; only a join forces the ritual.
 
-This structure is load-bearing, not tidiness. The lifecycle *used* to live here as a pile of
-`if (useAppDrivenUpload)` branches, and because this module is wiring-only and untested, nothing caught
-that `provisionEvent` → `enableBackgroundUpload()` → `disableExtension()` resolved, on the app-driven tier,
-to a **full leave** (cancel transfers, cancel the heartbeat, wipe ledger + cursor) followed by a no-op
-enable. Joining an event tore the upload arm down and started nothing. `ProducerExclusivityTest` guards what
-the compiler cannot — driving the real `ReconcileUploader` and `ExtensionRegistrar`, that the extension is never
-registrable below 26.1, and that no transition sequence wipes in-flight work anywhere but at a leave.
+This structure is load-bearing, not tidiness. This module is wiring-only and untested, so a lifecycle written here as
+branches fails unseen: a join can resolve, on one iOS version, to a **full leave** (cancel transfers, cancel the
+heartbeat, wipe the rows) followed by an enable that does nothing. `ProducerExclusivityTest` guards what the compiler
+cannot — driving the real `ReconcileUploader` and `ExtensionRegistrar`, that the extension is never registrable below
+26.1, and that no transition sequence wipes in-flight work anywhere but at a leave.
 
 **Ledger writers are owned by code, not by a process** (`photo-sharing`). The app holds the upload rows' writers on
 every OS version — built in `UploadGraph` and the app's uploader (`UploaderGraph`) — and on **iOS ≥26.1**
@@ -2277,31 +2248,25 @@ the **extension** builds the same layers. Every write is one guarded transaction
 
 ### Entitlements & Info.plist (the cross-process glue)
 
-- **App Group `group.app.snapsync`** (both `*.entitlements`): the shared on-disk container for the
-  shared database both processes write (`ledger.db`, `SharedDatabase` over `IosDatabases`): the ledger rows and the
-  membership of record (`MembershipRepository`; its `membership` row is the only membership there is, so the
-  container's lifetime IS the membership's: **reinstall = left the event**). An updated device's app copies the membership's
-  legacy file (`eventconfig.json`) into it once; until it has, the not-found classification (`isFileAbsence`,
-  behind `IosFiles`) is what stands between a misread error and a silent logout. **Must be registered in the
-  Developer portal** and enabled on both App IDs, or signed builds fail to provision.
+- **App Group `group.app.snapsync`** (both `*.entitlements`): the shared on-disk container for the shared database
+  both processes write (`ledger.db`, `SharedDatabase` over `IosDatabases`): the ledger rows and the membership of
+  record (`MembershipRepository`; its `membership` row is the only membership there is, so the container's lifetime IS
+  the membership's: **reinstall = left the event**). An updated device's app copies the membership's legacy file
+  (`eventconfig.json`) into it once; until it has, the not-found classification (`isFileAbsence`, behind `IosFiles`)
+  is what stands between a misread error and a silent logout. **Must be registered in the Developer portal** and
+  enabled on both App IDs, or signed builds fail to provision.
 - **Keychain group `$(AppIdentifierPrefix)app.snapsync.shared`** (both `*.entitlements`): lets the
-  extension read the shared Keychain items the app writes — the device id
-  (`PersistedDeviceIdentity`) and the attestation token (`AttestState`). The legacy config
-  item used to be a third; the Stage-2 change deleted its reader, so nothing addresses it any more
-  and an already-migrated device simply carries it as an inert orphan (purging it would mean keeping
-  the seat, its runtime-identity pin, and a Keychain call on the leave path alive to delete data no
-  code path can observe). Keychain groups need **no** portal step. ⚠️ The **device id names this group explicitly**
-  (`kSecAttrAccessGroup`); declaring the entitlement is *not* sufficient. This entry used to read
-  "…all of which omit `kSecAttrAccessGroup` and rely on this default group", and that was false: with
-  no group named, the platform picks one **at write time** from the writing build's entitlements, so a
-  dev-signed build (whose profile grants the wildcard `<TEAM>.*`) writes into each process's own
-  `application-identifier` group instead. On 2026-07-20 the app and the extension therefore held two
-  different device ids — both reads succeeding — and the app re-imported every photo it had uploaded
-  as if a stranger had sent it. The attest pair remains unscoped deliberately (the token is
-  demonstrably read cross-process); the config reader and the album map were unscoped seats too, until
-  their readers were deleted, and their entries left the inventory with them. That inventory
-  is pinned in `:test:architecture` — a *new* unscoped seat fails the build, including a
-  reconstructed config one.
+  extension read the shared Keychain items the app writes — the device id (`MintingDeviceIdentity`,
+  `StoredDeviceIdentity`) and the attestation token (`SecureCredentialStore`). A device that ran an old build may also
+  carry its config item there: nothing reads it, and purging it would keep a seat, its runtime-identity pin and a
+  Keychain call alive to delete data no code path can observe. Keychain groups need **no** portal step. ⚠️ The
+  **device id names this group explicitly** (`kSecAttrAccessGroup`); declaring the entitlement is *not* sufficient.
+  With no group named, the platform picks one **at write time** from the writing build's entitlements, so a dev-signed
+  build (whose profile grants the wildcard `<TEAM>.*`) writes into each process's own `application-identifier` group
+  instead. Measured 2026-07-20: the app and the extension then hold two different device ids — both reads succeeding —
+  and the app re-imports every photo it has uploaded as if a stranger had sent it. The attest pair remains unscoped
+  deliberately (the token is demonstrably read cross-process). The inventory of unscoped seats is pinned in
+  `:test:architecture` — a *new* unscoped seat fails the build, including a reconstructed config one.
 - **Associated domain `applinks:snapsync.stho.net`** (app entitlements only, via
   `$(ASSOCIATED_DOMAIN)`): claims the event link's Universal Link (capability `invite-link`), which is
   how a Camera-scanned QR opens the app. Like App Groups (and unlike keychain groups) **it must be
@@ -2334,27 +2299,25 @@ the **extension** builds the same layers. Every write is one guarded transaction
 
 App deploys **min iOS 18**. There are two uploaders, and **both run** where both exist (decision record
 `openspec/changes/both-uploaders-active`): each decides at its own entry gate whether it may create, and an
-overlap is a duplicate upload of the same object, never a loss. `SnapSyncRoot`'s one switch decides only
-**presence** — whether this OS carries the OS-driven uploader at all (`isOperatingSystemAtLeastVersion(26.1)`).
-Whether the extension may be **registered** is the domain's `OsUploaderAdmission` over that fact, the current
-photo permission, and the rig's per-uploader switch (always `null` on a production build — its only writer is the
-rig's boot hook, not compiled in without `-Psnapsync.rig=true`).
+overlap is a duplicate upload of the same object, never a loss. The `ExtensionRegistry`'s `supported` says only
+**presence** — whether this OS carries the OS-driven uploader at all (iOS 26.1). Whether the extension may be
+**registered** is the domain's `OsUploaderAdmission` over that fact and the current photo permission.
 
-- **iOS ≥26.1 — PhotoKit (`delivery`).** The OS-driven upload extension, using the
-  **deprecated 26.1** `PHBackgroundResourceUploadExtension` (the only protocol runnable on current GM
-  devices). `setUploadJobExtensionEnabled` is confined to `PhotoKitExtensionRegistry` (`:adapter:ios:app-only`), the
-  sole caller of that selector and of its read-back, reached through the `ExtensionRegistry` port by
-  data's `ExtensionRegistrar`; `ReconcileUploader` registers only where `OsUploaderAdmission` says registrable,
-  never where the OS does not carry this uploader (<26.1) — so it can never trap on a lower system, and there the
-  port answers `Unsupported`. The registration spans the membership: registered at the join wherever the OS allows
-  it (a full grant), download-only included, and removed only when its uploads end (`StopUploads`). Under a partial grant no registration write is
-  attempted (every one is refused — 3311); a surviving record is invoked by the OS, and its extension withholds
-  at its own gate — it records and acknowledges, and creates nothing. A later move to the iOS 27 async
+- **iOS ≥26.1 — PhotoKit (`delivery`).** The OS-driven upload extension, using the **deprecated 26.1**
+  `PHBackgroundResourceUploadExtension` (the only protocol runnable on current GM devices).
+  `setUploadJobExtensionEnabled` is confined to `PhotoKitExtensionRegistry` (`:adapter:ios:app-only`), the sole caller
+  of that selector and of its read-back, reached through the `ExtensionRegistry` port by data's `ExtensionRegistrar`;
+  `ReconcileUploader` registers only where `OsUploaderAdmission` says registrable, never where the OS does not carry
+  this uploader (<26.1) — so it can never trap on a lower system, and there the port answers `Unsupported`. The
+  registration spans the membership: registered at the join wherever the OS allows it (a full grant), download-only
+  included, and removed only when its uploads end (`StopUploads`). Under a partial grant no registration write is
+  attempted (every one is refused — 3311); a surviving record is invoked by the OS, and its extension withholds at its
+  own gate — it records and acknowledges, and creates nothing. A later move to the iOS 27 async
   `PHBackgroundResourceUploadJobExtension` is confined to the Swift shell + deployment target.
-- **app-driven `URLSession` (`delivery`) — every iOS version, whenever access is usable.** The
-  **main app process** uploads over a background `URLSession` + `BGProcessingTask`, via
-  `IosUrlSessionUploadPlatform` / `IosWake` (`:adapter:ios:app-only`) under the same `:core` upload
-  layers (`SessionTier`), whose sequences (`TopUp`, `WalkAndPublish`, `UploadOwn`) the app's runtime runs single-flight. Below 26.1 it is the only uploader; from 26.1
+- **app-driven `URLSession` (`delivery`) — every iOS version, whenever access is usable.** The **main app process**
+  uploads over a background `URLSession` + `BGProcessingTask`, via `IosUrlSessionUploadPlatform` / `IosWake`
+  (`:adapter:ios:app-only`) under the same `:core` upload layers (`SessionTier`), whose sequences (`TopUp`,
+  `WalkAndPublish`, `UploadOwn`) the app's runtime runs single-flight. Below 26.1 it is the only uploader; from 26.1
   it runs beside the extension, both writing the one App-Group ledger (every write a guarded single transaction).
 
 **Exercising one uploader alone on a device is a rig launch's choice** (`docs/testing.md`, "Launch-time adapters"),
@@ -2363,16 +2326,15 @@ never a switch the core reads. `uploaders=app` composes over a registration that
 composes over a transfer session that is always full (`FullTransferSession`): the app starts no transfer, and goes on
 walking the library, placing photos in the album and declaring them.
 
-There is **no host axis** any more: nothing reads `SIMULATOR_DEVICE_NAME`, and there is no
-simulator-specific session. The transport used to be downgraded to a foreground session on the
-simulator, on an unmeasured belief that a background one could not run there; measured 2026-08-09 on
-`iosSimulatorArm64`, it runs — `getAllTasks` answers and an upload task completes. ⚠️ That covers the
-**transport** only: whether the OS relaunches a terminated app to deliver
-`handleEventsForBackgroundURLSession` on a simulator is still unproven.
+There is **no host axis**: nothing reads `SIMULATOR_DEVICE_NAME`, and there is no simulator-specific session. The
+transport needs no foreground session on the simulator: measured 2026-08-09 on `iosSimulatorArm64`, a background one
+runs there — `getAllTasks` answers and an upload task completes. ⚠️ That covers the **transport** only: whether the OS
+relaunches a terminated app to deliver `handleEventsForBackgroundURLSession` on a simulator is still unproven.
 
-⚠️ The OS's upload-job registration lives in the **system**, not the app, and survives relaunch and
-reinstall. To exercise the app's uploader alone on a ≥26.1 device, launch the rig build with `uploaders=app`
-(`rig-channel`). The on-device loop is in the **`snapsync-device`** skill . Irrelevant on a real 18–26.0 device, where no appex can exist at all.
+⚠️ The OS's upload-job registration lives in the **system**, not the app, and survives relaunch and reinstall. To
+exercise the app's uploader alone on a ≥26.1 device, launch the rig build with `uploaders=app` (`rig-channel`). The
+on-device loop is in the **`snapsync-device`** skill . Irrelevant on a real 18–26.0 device, where no appex can exist
+at all.
 
 ### Gotchas
 
@@ -2385,11 +2347,10 @@ reinstall. To exercise the app's uploader alone on a ≥26.1 device, launch the 
   to its own Documents when the container is unavailable and says so in the boot banner). Verbatim,
   10 MB roll. The os_log `PublicNSLogSink` is redacted `<private>` on current iOS. The extension's log
   lives in the App Group, which is not USB-pullable; read it through the control channel
-  (`GET /device/logs?process=extension`, load `rig-channel`) — the copy-into-Documents launch trigger that
-  used to serve this is gone, along with every other one. The banner is the process start's (`StartProcess`,
+  (`host.logs`, its `process` the extension; load `rig-channel`). The banner is the process start's (`StartProcess`,
   from `BuildInfo`'s facts); a root logs only what it alone knows (the adapter choice, the extension's log
-  destination) right after composing, and wraps its entry points with `Logger.invocation`, so every line carries a `[<entryPoint>]` prefix. Keep new
-  entry points wrapped, or their downstream lines lose the trigger prefix.
+  destination) right after composing. Every line of an entry point's work carries its `[<entry point>]` prefix, which
+  the runtime writes (`docs/patterns.md`, "Entry points").
 - **`-lsqlite3`:** required in each target's `OTHER_LDFLAGS` (above) for any target linking SQLDelight's
   native driver — check any new target; the symbol resolves at link time, not
   at call time, so the failure is a link error rather than a crash.
