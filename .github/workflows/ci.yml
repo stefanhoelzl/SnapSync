@@ -59,10 +59,11 @@ on:
   # A DELIBERATE BRANCH DELIVERY (`docs/deployment.md`): dispatch this workflow on any ref and it runs every gate,
   # archives RELEASE and DELIVERS to internal TestFlight, exactly as a push to main does — the one route to a tester's
   # phone reachable only through the stores. On Play it goes out as an INTERNAL APP SHARING link in the run's summary,
-  # never to the internal track: that track serves only its latest release, so a branch build there replaced main's
-  # for every internal tester until the next merge. It must be marked distributed (`SNAPSYNC_CHANNEL: release`): the xcconfig
-  # renderer emits the crash-reporting DSN only for a distributed build, and without it the in-app bug-report dialog
-  # does not open at all (capability `privacy-security`); a TestFlight build must carry production APNs anyway.
+  # never to the internal track: that track serves only its latest release, so a branch build there would replace
+  # main's for every internal tester until the next merge. It must be marked distributed (`SNAPSYNC_CHANNEL:
+  # release`): the xcconfig renderer emits the crash-reporting DSN only for a distributed build, and without it the
+  # in-app bug-report dialog does not open at all (capability `privacy-security`); a TestFlight build must carry
+  # production APNs anyway.
   workflow_dispatch:
     inputs:
       what_to_test:
@@ -83,11 +84,11 @@ permissions:
 
 env:
   # THE BUILD NUMBER (`CFBundleVersion`, and Android's `versionCode` — one number per run, both stores) is this
-  # workflow's `run_number` PLUS this offset. Builds were numbered by the
-  # retired ios.yml's run number (about 1100 when it retired), and App Store Connect refuses a build number that is not
-  # higher than the last one uploaded for the same version, so a fresh workflow counting from 1 could deliver nothing.
-  # The offset keeps the sequence monotonic; promote.yml maps a number above it back to THIS workflow's
-  # run (build − offset) and one at or below it to ios.yml's. Never lower it; never change it once a build used it.
+  # workflow's `run_number` PLUS this offset. Builds up to about 1100 carry the run numbers of a workflow that is gone
+  # (ios.yml), and App Store Connect refuses a build number that is not higher than the last one uploaded for the same
+  # version, so a count from 1 could deliver nothing. The offset keeps the sequence monotonic; promote.yml maps a
+  # number above it back to THIS workflow's run (build − offset) and one at or below it to ios.yml's. Never lower it;
+  # never change it once a build used it.
   BUILD_NUMBER_OFFSET: 2000
 
 # A newer push to a BRANCH cancels its own in-progress run. On main it never does: a cancelled gate fails `ci`, so every
@@ -169,9 +170,8 @@ jobs:
           npx --yes @fission-ai/openspec@1.13.2 list --json | jq -e '
             if (.changes | length) == 0 then true
             else error("un-archived OpenSpec changes: " + ([.changes[].name] | join(", "))) end' > /dev/null
-      # The deployment resolver's own suite (`docs/deployment.md`), and the only place it runs. It once ran only in the
-      # api deploy, on main, where it could only fail after a merge — and did: two required inventory keys broke 20 of
-      # its tests, the PR merged clean, and production kept serving the previous bundle.
+      # The deployment resolver's own suite (`docs/deployment.md`), and the only place it runs. A suite that runs only
+      # on main fails only after the merge, with production left on the previous bundle.
       - name: Test the deployment resolver
         run: python3 scripts/resolve_deployment_test.py
       # The use-case graphic (metadata/graphic/): its renders are committed, not built here, so this catches a tagline
@@ -245,7 +245,8 @@ jobs:
             exit 1
           }
 
-  # Rehearse a migration change against a pseudonymised copy of the deployed store (`docs/deployment.md`, "Gates").
+  # Rehearse a migration change against a pseudonymised copy of the deployed store (`docs/deployment.md`, "Gates
+  # (pre-merge) and the deploy workflow (post-merge)").
   # The deploy is otherwise the first place a migration meets the real store — after merge, where a failure rolls back
   # and nothing gates (c19b6c4b's comment edits to applied migrations failed three deploys in a row). So a branch that
   # changes anything under `api/migrations/` (against the MERGE BASE) runs the SAME `bunny db migrations apply` the
@@ -646,7 +647,7 @@ jobs:
             build/transfer-fixture.log
           if-no-files-found: ignore
 
-  # The all-real journeys against a local api/ (`docs/testing.md`, "All-real journeys are the contracts' safety net"),
+  # The all-real journeys against a local api/ (`docs/testing.md`, "Journeys: the contracts' safety net"),
   # the second member played by the journey itself over the backend's public HTTP surface. ONE simulator or emulator,
   # built before it boots: a second fresh simulator's first-boot work swamped the 3-vCPU runner
   # (`changes/archive/2026-09-25-one-simulator-journeys`).

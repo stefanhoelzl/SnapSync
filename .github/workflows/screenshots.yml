@@ -2,8 +2,8 @@
 # it posts no status check and never blocks a merge. It changes no product behavior. Its
 # rationale (why it exists at all, and every knob below) lives here so there is no separate capability.
 # The one product-facing PROPERTY — that a committed raw depicts the real screen in a state the real
-# reduction reached — is spec'd in `docs/deployment.md`, beside the requirement making those raws
-# the source of truth for the listing.
+# reduction reached — is stated in `docs/deployment.md`, beside the rule making those raws the source of truth for the
+# listing.
 #
 # WHAT IT DOES: builds the RIG build of the real app for the iOS simulator, boots a 6.9" iPhone, and runs
 # `:test:integration`'s screenshot capture (`CaptureShots`): it sets the app's launch adapters — every system
@@ -11,11 +11,10 @@
 # control channel (the scenarios in `Shots.kt`, which `ShotsTest` runs on the JVM host on every build), and
 # captures each with `simctl io screenshot`, light and dark.
 #
-# WHY THE REAL APP: these raws used to come from a separate forge binary that fed canned inputs to the status
-# screen. That could show a frame the app never reached (its joining shot had no photo count; its in_sync shot
-# no downloads), and it rotted between dispatches because nothing ran it. Now each state is one the real
-# reduction reached over the mocks, and the scenario that reaches it gates every build on the JVM host.
-# It uploads **6 RAW captures** (3 states x light/dark) as a workflow ARTIFACT and stops there.
+# WHY THE REAL APP: a separate binary that fed canned inputs to the status screen could show a frame the app never
+# reaches, and would rot between dispatches because nothing runs it. Here each state is one the real reduction reached
+# over the mocks, and the scenario that reaches it gates every build on the JVM host. It uploads **6 RAW captures** (3
+# states x light/dark) as a workflow ARTIFACT and stops there.
 #
 # ANDROID (the `android` job): the same three states, captured the same way from the Android rig build on an emulator
 # on a Linux runner with KVM — the DEBUG build, because the capture resets the mocked systems' saved state through
@@ -26,17 +25,17 @@
 #
 # RAW ONLY, BY DESIGN. An operator commits these to `screenshots/ios/` and they become the SINGLE SOURCE OF
 # TRUTH for two surfaces, each of which composites its own way: the release (promote.yml)
-# bakes on the brand band + headline and uploads to App Store Connect; the backend derives small WebP for
-# the landing page. Emitting raws (rather than finished frames) is what lets a headline or a size change
-# re-render WITHOUT a 10-20 minute macOS run. See `changes/archive/…-wire-screenshots-into-listing-and-site`.
+# bakes on the brand band + headline and uploads to App Store Connect; the site derives small WebP for the landing
+# page. Emitting raws (rather than finished frames) is what lets a headline or a size change re-render WITHOUT a 10-20
+# minute macOS run. See `changes/archive/…-wire-screenshots-into-listing-and-site`.
 #
 # WHY COMMIT simctl'S OUTPUT: `simctl` stamps no timestamp — its only PNG metadata is an `eXIf` chunk of
 # dimensions + colour space, byte-identical across captures. So a re-run with an unchanged UI produces an
 # unchanged file and `git status` stays clean; a diff means the UI really moved. The clock is MOCKED at a fixed
 # instant (`Shot.NOW`), the event id the `in_sync` QR encodes is fixed (`Shot.EVENT_ID`) and the status bar
-# overridden, so no shot renders the wall clock — `create`, which re-diffed every run under the forge, is as stable
-# as the others. The one residue is the simulator's anti-aliasing of the Dynamic Island's rim (≤~120 pixels, each
-# ≤2/255), which is noise: never commit a raw whose only diff is that.
+# overridden, so no shot renders the wall clock — `create` is as stable as the others. The one residue is the
+# simulator's anti-aliasing of the Dynamic Island's rim (≤~120 pixels, each ≤2/255), which is noise: never commit a
+# raw whose only diff is that.
 #
 # WHY 6.9" ONLY: it is Apple's single REQUIRED iPhone screenshot class (iPhone 16 Pro Max, 1320x2868)
 # and App Store Connect auto-scales it down to the 6.5"/6.7" listings. Older classes and iPad are not
@@ -67,12 +66,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       # The Kotlin/Native cache ci.yml's `journeys (ios)` warms — it builds this same rig simulator app — so a warm run
       # skips the toolchain download and klib recompile. RESTORE-ONLY: main owns that entry, and this dispatch-only
-      # workflow is a pure consumer. That is also what it already did, just accidentally: with a key
-      # rotating only on libs.versions.toml the primary key always HIT, so actions/cache's post-step
-      # logged "not saving cache" and wrote nothing. Making it explicit costs nothing and fixes the
-      # half of that accident which hurt: an always-hitting primary key pins this run to a possibly
-      # ancient entry, because a hit means restore-keys are never consulted. The run id guarantees the
-      # primary misses, so the restore falls through and picks the NEWEST konan entry instead.
+      # workflow is a pure consumer. The run id in the primary key guarantees a miss, so the restore falls through to
+      # the NEWEST konan entry; a key that hits would pin this run to a possibly ancient one.
       - name: Restore Kotlin/Native (~/.konan)
         uses: ./.github/actions/konan-restore
         with:

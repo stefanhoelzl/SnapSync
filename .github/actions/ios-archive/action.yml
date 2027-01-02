@@ -7,24 +7,21 @@
 # read. A composite action is STEP-level, so the calling job keeps its name (= its status-check context)
 # unchanged.
 #
-# It holds the security-sensitive scaffolding that was previously duplicated inline: Java/Gradle/Konan
-# setup, the extension-framework compile (the shipping iosArm64 klib), the App Store Connect API key,
-# an ephemeral signing keychain, and BOTH persistent certs (Distribution + Development — importing both
-# is deliberate: an empty keychain makes automatic signing mint a NEW cert each run, and
-# `xcodebuild archive` provisions a development identity in addition to the distribution one; see
-# ci.yml's ios-deliver and the ios-testflight-delivery spec).
+# It holds the security-sensitive scaffolding both callers share: Java/Gradle/Konan setup, the extension-framework
+# compile (the shipping iosArm64 klib), the App Store Connect API key, an ephemeral signing keychain, and BOTH
+# persistent certs (Distribution + Development — importing both is deliberate: an empty keychain makes automatic
+# signing mint a NEW cert each run, and `xcodebuild archive` provisions a development identity in addition to the
+# distribution one; see ci.yml's ios-deliver and the ios-testflight-delivery spec).
 #
 # Version / APNs / host are INJECTED on the xcodebuild line (never read from a committed bump):
-#   * marketing-version  — empty = the Config.xcconfig floor (0.1); ci.yml's ios-build passes the computed
-#     max(floor, latest tag + minor 1) for a Release build.
-#   * There is deliberately NO aps-environment / apns-env / sentry-dsn input any more: those are
-#     DERIVED into the generated Deployment.xcconfig from one `channel` value (capability
-#     `docs/deployment.md`), so the three environments cannot disagree and the DSN cannot be
-#     armed on an undistributed build. An override here would beat the fragment and reopen both.
-#   * There is deliberately NO upload-host input: every CI archive bakes the Config.xcconfig host,
-#     the single source of the host literal (`docs/deployment.md`). Pointing a DEV build at another
-#     backend is done on the interactive dev build loop, where the IPA is actually delivered
-#     to a device — CI never produced an installable dev IPA, so the input it once had was dead.
+#   * marketing-version  — empty = the Config.xcconfig floor; ci.yml's ios-build passes the computed max(floor, latest
+#     tag + minor 1) for a Release build.
+#   * There is deliberately NO aps-environment / apns-env / sentry-dsn input: those are DERIVED into the generated
+#     Deployment.xcconfig from one `channel` value (`docs/deployment.md`), so the three environments cannot disagree
+#     and the DSN cannot be armed on an undistributed build. An override here would beat the fragment and reopen both.
+#   * There is deliberately NO upload-host input: every CI archive bakes the resolved deployment's host
+#     (`docs/deployment.md`). Pointing a DEV build at another backend is done on the interactive dev build loop, where
+#     the IPA is actually delivered to a device — CI produces no installable dev IPA.
 name: iOS archive (signed)
 description: Compile the extension framework, import signing certs, and produce a signed device xcarchive.
 
@@ -36,7 +33,7 @@ inputs:
     description: Override MARKETING_VERSION (CFBundleShortVersionString). Empty = Config.xcconfig floor.
     default: ""
   current-project-version:
-    description: CFBundleVersion (build number) — the caller's github.run_number.
+    description: CFBundleVersion (build number) — the caller's BUILD_NUMBER.
     required: true
   archive-path:
     description: Output path for the produced .xcarchive.
@@ -81,14 +78,9 @@ runs:
 
     # Cache the Kotlin/Native toolchain AND the per-dependency compiler caches a link builds into it
     # (~/.konan = the 1.6 GB prebuilt compiler + ~500 MB of dependencies + the `klib/cache` families).
-    # That second half is the part this comment got wrong for two weeks; see below.
     #
-    # ⚠️ THE PREMISE THIS STEP USED TO CARRY IS FALSE, and it matters which half. It said "a Debug
-    # device link writes NOTHING to ~/.konan … no ~/.konan entry can shorten it", from a 2026-08-09
-    # measurement, and concluded "do not re-add a configuration-keyed key expecting to". Re-measured
-    # 2026-08-26, macos-26 / Kotlin 2.4.0 (`hw.ncpu`=3, 7 GB, Apple M1 virtual — so "3-core runner"
-    # below is right, and GitHub's published macos-26 spec of 4 vCPU / 14 GB does not describe the
-    # runner this account gets):
+    # ⚠️ A Debug device link WRITES to ~/.konan, so a ~/.konan entry does shorten it. Measured 2026-08-26, Kotlin
+    # 2.4.0, a 3-core 7 GB runner:
     #
     #   * `~/.konan/kotlin-native-prebuilt-macos-aarch64-2.4.0/klib/cache` EXISTS and holds eight
     #     families, with `ios_arm64-gSTATIC-*` (Debug) and `ios_arm64STATIC-*` kept separate.
@@ -98,73 +90,52 @@ runs:
     # So the link is not CPU-bound optimisation no cache can shorten — it is ~90% REBUILDING DEPENDENCY
     # COMPILER CACHES. `-Xprofile-phases` corroborates from the other side: it accounts for only ~29 s
     # of compiler work inside a 302 s task, because the cache-building compilations are separate
-    # invocations the profiled one never sees. And the `-Pkotlin.native.cacheKind.iosArm64=none` no-op
-    # offered as independent corroboration is not evidence either way: that property was DEPRECATED in
-    # Kotlin 2.3.20 (replaced by the `disableNativeCache()` DSL), so at 2.4.0 an ignored property and a
-    # real no-op are indistinguishable.
+    # invocations the profiled one never sees. `-Pkotlin.native.cacheKind.iosArm64=none` proves nothing either way:
+    # the property is deprecated since Kotlin 2.3.20 (`disableNativeCache()` replaces it), so an ignored property and
+    # a real no-op look the same.
     #
-    # Refreshed per-task cost (`--profile`, same three Gradle invocations the archive runs):
-    # `:app:ios:linkDebugFrameworkIosArm64` 301.9 s (96% of its invocation) and
-    # `:app:ios:extension:linkDebugFrameworkIosArm64` 56.5 s (97%) — up from 248.8 s / 44.8 s at run
-    # 31329437059. Every klib compile in the app invocation put together is 10.5 s.
+    # Per-task cost, cold (`--profile`, the archive's three Gradle invocations): `:app:ios:linkDebugFrameworkIosArm64`
+    # 301.9 s (96% of its invocation), `:app:ios:extension:linkDebugFrameworkIosArm64` 56.5 s (97%), every klib
+    # compile of the app invocation together 10.5 s.
     #
-    # WHY THIS DOES NOT RE-ADD THE CONFIGURATION-KEYED KEY. That key was live 2026-07-21 → 2026-08-09
-    # and bought nothing measurable — branch-push ios.yml wall clock was 11.8 min median while it was
-    # keyed and 12.2 min after removal (n=66 / n=71). The removal commit had the reason right even
-    # though its premise was wrong: GitHub cache entries are BRANCH-SCOPED and branches here are
-    # one-ship-and-deleted, so a Debug entry a branch saved was restorable by nothing. Both eras ran
-    # cold. Keying on the configuration does not fix that. What fixes it is the main-owned entry this
-    # job restores actually CONTAINING the Debug family — which it never has, for two independent
-    # reasons that had to be fixed together: main archives Release, so nothing ever built one (the
-    # warm-up step below the archive), and this job's save could not have landed it anyway (the
-    # `-device-` namespace on the key below).
+    # WHY THE KEY DOES NOT NAME THE CONFIGURATION. GitHub cache entries are BRANCH-SCOPED and branches here are
+    # one-ship-and-deleted, so a Debug entry a branch saves is restorable by nothing (a configuration-keyed key bought
+    # nothing measurable: 11.8 min with it, 12.2 without, n=66 / n=71). What helps is the main-owned entry CONTAINING
+    # the Debug family: main archives Release, so the warm-up step below the archive builds it.
     #
     # RESTORE AND SAVE ARE SPLIT, and saving is GATED TO main — the same pattern, for the same
-    # reasons, as every other ~/.konan family (see .github/actions/konan-restore). Two things forced it here:
-    #   * actions/cache writes its post-step entry only when the primary key MISSED. With the old
-    #     branch key (stable, no run id) a branch MISSED every time and therefore SAVED every time —
-    #     a ~510 MB entry per push, into a 10 GB budget that was already over (10.92 GB, evicting).
+    # reasons, as every other ~/.konan family (see .github/actions/konan-restore). Two reasons:
+    #   * actions/cache writes its post-step entry only when the primary key MISSED. A branch misses every time, so it
+    #     would save a ~510 MB entry per push into a 10 GB budget.
     #   * GitHub cache scoping means a branch's entry is visible ONLY to that branch. Branches here
     #     are one-ship-and-deleted (across 40 consecutive ios.yml runs, every branch appeared exactly
     #     once), so those entries were never restorable by anything: 1.53 GB of the budget was pure
     #     orphan, evicting main's live entries. main OWNS the entry; every branch run is a consumer.
     # The run id in the primary key makes it never hit, so the restore always falls through to
-    # restore-keys (newest match wins) and main's save always writes a fresh entry — the same
-    # stale-entry trap konan-restore documents (both konan families were once frozen 18 days). That
-    # never-hit key is now doubly load-bearing: it is what keeps the Debug family the warm-up builds
-    # from going stale as dependencies move, which is exactly how the family in the entry rotted
-    # before anyone noticed it was there.
+    # restore-keys (newest match wins) and main's save always writes a fresh entry — the same stale-entry trap
+    # konan-restore documents. That also keeps the Debug family the warm-up builds from going stale as dependencies
+    # move.
     - name: Restore Kotlin/Native (~/.konan)
       id: konan
       uses: actions/cache/restore@v6
       with:
         path: ~/.konan
-        # `-device-` NAMESPACES THIS JOB'S ENTRY, and that is a bug fix, not tidiness. ios-build and
-        # (then) ios-test were two jobs of the SAME workflow run, so `github.run_id` is identical — and both
-        # used to save under this one key. ios-test finishes in ~4 min and ios-build in ~14, so
-        # ios-test won every time and ios-build's save NEVER LANDED: `Failed to save: Unable to
-        # reserve cache with key konan-macOS-<hash>-<run_id>`, reported as `outcome=success` with no
-        # warning and no annotation (main run 32908143963, 23:06:59, against ios-test's save at
-        # 22:55:00). What main published was therefore always the entry a SIMULATOR TEST job warmed;
-        # the device families in it were inherited leftovers, copied forward run after run and never
-        # refreshed. That is the stale `ios_arm64-gSTATIC-*` the warm-up below exists to fix, and
-        # without this namespace the warm-up would build it and then have its save discarded too.
+        # `-device-` NAMESPACES THIS FAMILY'S ENTRY. Two jobs of ONE workflow run share `github.run_id`, so under one
+        # key only the first to finish could save; the other's save fails with `Unable to reserve cache with key …`,
+        # reported as `outcome=success` with no warning (run 32908143963).
         #
-        # It also explains the "frozen 18 days" both konan entries were once observed in: adding the
-        # run id unfroze the race's WINNER and permanently locked out the loser.
+        # The run id in the key keeps the entry from freezing: a key that hits is never saved again.
         #
-        # Narrow → broad: this job's own family first, then either job's entry for this dependency
-        # set (the pre-namespace shape included), then any konan entry at all — so a cold runner
-        # still lands on a toolchain rather than downloading 1.6 GB.
+        # Narrow → broad: this family first, then any entry for this dependency set, then any konan entry at all — so
+        # a cold runner still lands on a toolchain rather than downloading 1.6 GB.
         key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}-device-${{ github.run_id }}
         restore-keys: |
           konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}-device-
           konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}-
           konan-${{ runner.os }}-
 
-    # Compile the background-upload extension's Kotlin core (the shipping iosArm64 framework). The
-    # Xcode project has no extension target yet, so the archive below would not touch it — compile it
-    # here so it stays part of the gate/archive.
+    # Compile the background-upload extension's Kotlin core (the shipping iosArm64 framework) ahead of the archive,
+    # whose extension target links it.
     - name: Compile the background-upload extension framework
       shell: bash
       run: ./gradlew :app:ios:extension:compileKotlinIosArm64
@@ -219,18 +190,14 @@ runs:
         [ -n "$IN_MARKETING_VERSION" ] && args="$args MARKETING_VERSION=$IN_MARKETING_VERSION"
         echo "XCB_OVERRIDES=$args" >> "$GITHUB_ENV"
 
-    # Cache the RESOLVED SwiftPM CHECKOUT — the archive's largest single item once the Kotlin links
-    # came down to 41 s and 23 s: 30.5 s cloning getsentry/sentry-cocoa on every run, with nothing
-    # caching it (measured on the 4.05-min archive that followed the ~/.konan fix).
+    # Cache the RESOLVED SwiftPM CHECKOUT: cloning getsentry/sentry-cocoa takes 30.5 s (measured) on a run without it.
     #
-    # ⚠️ `irgaly/xcode-cache` was tried here first and CANNOT do this job, which is not obvious from its
-    # README. It caches SourcePackages only as a rider on DerivedData: with no DerivedData restored it
-    # logs "There are no SourcePackages directory in DerivedData, skip restoring SourcePackages" and
-    # returns green (measured, run 32967629400). And DerivedData is CONFIGURATION-SCOPED — main archives
-    # Release, the branch gate archives Debug — so a branch can never restore it, and would therefore
-    # never restore the SwiftPM half either. The gate would have gained nothing while a large entry ate
-    # a cache budget already at 9.7 of 10 GB. A plain actions/cache on the checkout directory has no
-    # such coupling.
+    # ⚠️ `irgaly/xcode-cache` CANNOT do this job, which is not obvious from its README. It caches SourcePackages only
+    # as a rider on DerivedData: with no DerivedData restored it logs "There are no SourcePackages directory in
+    # DerivedData, skip restoring SourcePackages" and returns green (measured, run 32967629400). And DerivedData is
+    # CONFIGURATION-SCOPED — main archives Release, the branch gate archives Debug — so a branch can never restore it,
+    # and would therefore never restore the SwiftPM half either. A plain actions/cache on the checkout directory has
+    # no such coupling.
     #
     # Keyed on project.pbxproj because this repo has NO Package.resolved — the pin lives in the pbxproj
     # (`kind = exactVersion; version = 8.58.2`), which is also why xcode-cache's default key, a
@@ -278,9 +245,8 @@ runs:
 
     # Save it only when the restore genuinely MISSED. With an exact key a hit means the entry is already
     # correct, and re-saving it would fail to reserve the key and log `Failed to save` at
-    # `outcome=success` — the same silent duplicate-key failure that kept ios-build's ~/.konan save from
-    # landing for weeks (see the restore step above). Guarding on the miss keeps that noise out of the
-    # log entirely, so a real failure here would still be legible.
+    # `outcome=success` — the same silent duplicate-key failure the restore step above describes. Guarding on the miss
+    # keeps that noise out of the log entirely, so a real failure here would still be legible.
     - name: Save the resolved SwiftPM checkout
       if: github.ref == 'refs/heads/main' && steps.spm.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
@@ -288,13 +254,12 @@ runs:
         path: build/ios/SourcePackages
         key: swiftpm-${{ runner.os }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.pbxproj') }}
 
-    # Build the DEBUG cache family main would otherwise never produce (`docs/deployment.md`).
+    # Build the DEBUG cache family, which main otherwise never produces (`docs/deployment.md`).
     #
     # The branch gate archives Debug; main archives Release. Only main's ~/.konan entry is restorable
-    # by a branch, so the `ios_arm64-gSTATIC-*` family the gate needs has only ever been whatever an
-    # older era happened to leave behind — carried along and re-saved on every merge, never refreshed
-    # against the current dependency set. Every branch push therefore rebuilds ~314 MB of it, which is
-    # ~90% of the archive step: 525 s cold against 38 s warm for the same link (see the restore step).
+    # by a branch, so without this step the `ios_arm64-gSTATIC-*` family the gate needs is never in it and every
+    # branch push rebuilds ~314 MB of it, ~90% of the archive step: 525 s cold against 38 s warm for the same link
+    # (see the restore step).
     #
     # These are exactly the two link tasks the archive's two Xcode "Compile Kotlin Framework" script
     # phases run on a branch. `compileKotlinIosArm64` is configuration-independent and the Release
@@ -302,9 +267,8 @@ runs:
     # discarded — the cache entries it leaves in ~/.konan are the entire point — and it writes to
     # `app/ios/build/bin/`, not the archive `ios-deliver` re-signs, so it cannot disturb delivery.
     #
-    # COST, and why it is not on anyone's critical path: the first main run after this lands pays the
-    # full cold build (~9 min); every merge after restores the family it saved and pays roughly the
-    # warm link. `ios-build` on main gates `ci` but no merge waits on a main run, and
+    # COST, and why it is not on anyone's critical path: a main run restores the family it saved and pays
+    # roughly the warm link (the full cold build, ~9 min, after a Kotlin or dependency bump). `ios-build` on main gates `ci` but no merge waits on a main run, and
     # `ios-deliver` needs this job only for its archive artifact, which is already uploaded above.
     #
     # `continue-on-error` because a cache warm-up must NEVER fail a merge that delivers to TestFlight.

@@ -17,17 +17,16 @@
 # WHY THIS UPLOADS SCREENSHOTS AT ALL (the long rationale is on the step itself): a screenshot upload can
 # only ever write to a version in an EDITABLE state, and concludes green when there is none. This workflow
 # is the only thing that BRINGS such a version into existence, so it is the only place that can guarantee
-# the committed raws reach the version that actually ships. The former push-triggered uploader
-# (`appstore-screenshots.yml`) could not: it fired on its inputs changing while its ability to act depended
-# on a version state it never observed, so it ran green and did nothing. It was deleted, not kept alongside
-# — correcting an ALREADY-promoted version's screenshots is a manual console upload, by decision. The listing TEXT
-# is applied here for the same reason (its push-triggered apply was deleted likewise).
+# the committed raws reach the version that actually ships. A push-triggered uploader cannot: it fires on its inputs
+# changing while its ability to act depends on a version state it never observes, so it runs green and does nothing.
+# There is none — correcting an ALREADY-promoted version's screenshots is a manual console upload, by decision. The
+# listing TEXT is applied here for the same reason.
 #
 # PLAY'S LISTING TRAVELS WITH THE RELEASE TOO. Play's listing (text, contact details, icon, feature graphic, phone
-# screenshots) is one per app, not per version, so nothing forces it here — but written on every merge, as it once
-# was, it ran ahead of the build its testers could install. So it is written only here, inside the Play release's
-# own edit: validated with it by the preflight, committed with it by the release. Like the App Store screenshots it
-# is rendered from THIS checkout (the dispatched ref), not from the build's origin commit.
+# screenshots) is one per app, not per version, so nothing forces it here — but written on every merge it would run
+# ahead of the build a user can install. So it is written only here, inside the Play release's own edit: validated
+# with it by the preflight, committed with it by the release. Like the App Store screenshots it is rendered from THIS
+# checkout (the dispatched ref), not from the build's origin commit.
 #
 # WHY PROMOTE, NOT BUILD: every main merge already uploads a signed, gated build to internal TestFlight and to Play's
 # internal track. Promoting one ships the EXACT bits you tested and reuses a build the stores already hold, instead of
@@ -90,9 +89,8 @@ on:
 permissions:
   contents: write # push the release tag
   actions: read # read ci.yml (or the retired ios.yml) runs to resolve the build's origin commit
-  # The changelog derivation resolves the range's commits to their pull requests over GraphQL. The
-  # `generate-notes` REST endpoint it replaced was contents-scoped, so `contents` alone sufficed;
-  # reading pull requests is not, and without this the derivation fails (before any store mutation).
+  # The changelog derivation resolves the range's commits to their pull requests over GraphQL. `contents` does not
+  # cover reading pull requests: without this the derivation fails (before any store mutation).
   pull-requests: read
 
 # ONE group for every promote, queued and never cancelled. The tag is per VERSION, and two builds of one version
@@ -145,9 +143,8 @@ jobs:
 
       # For the screenshot composites below (the App Store's, and Play's listing). Installed HERE, with the other
       # tooling, so a missing package fails the run BEFORE any store mutation rather than half-way through a release.
-      # Two lessons inherited from the retired push-triggered uploader, both still live: ubuntu's
-      # `imagemagick` is ImageMagick **6**, whose binary is `convert` (there is no `magick`); and the check
-      # must not be `... --version | head -1`, because a pipeline returns the LAST command's status, so
+      # Two traps: ubuntu's `imagemagick` is ImageMagick **6**, whose binary is `convert` (there is no `magick`); and
+      # the check must not be `... --version | head -1`, because a pipeline returns the LAST command's status, so
       # `head` succeeds even when the binary does not exist.
       - name: Install ImageMagick
         run: |
@@ -187,8 +184,8 @@ jobs:
           done
 
       # DERIVE the store version from the build (no mutation), for EITHER store. Fails fast if the build's marketing
-      # version is not two-part X.Y (e.g. a pre-change 0.1.0 build cannot be promoted). Also reports whether the
-      # X.Y record was already submitted with this build — a rerun's cue to skip every App Store step.
+      # version is not two-part X.Y (e.g. an old 0.1.0 build cannot be promoted). Also reports whether the X.Y record
+      # was already submitted with this build — a rerun's cue to skip every App Store step.
       - name: Resolve the store version from the build
         id: resolve
         run: uv run .github/scripts/appstore_release.py resolve "$ASC_APP_ID" "$BUILD_NUMBER"
@@ -234,7 +231,7 @@ jobs:
             --jq ".workflow_runs[] | select(.run_number == ${run}) | .head_sha" | head -1)"
           if [ -z "$sha" ]; then
             echo "::error::cannot resolve the origin commit for build ${BUILD_NUMBER} from ${workflow} run ${run}"
-            echo "::error::(run deleted, or the number is not a delivered build). Tag ${RELEASE_TAG} by hand."
+            echo "::error::(run deleted, or the number is not a delivered build). Promote a build whose run still exists."
             exit 1
           fi
           echo "ORIGIN_SHA=$sha" >> "$GITHUB_ENV"
@@ -265,11 +262,10 @@ jobs:
       # before it. No ancestor tag = the first release, where Apple requires no notes at all. The range is the
       # same for both stores, so an iOS-only release's notes may name an Android change, and the reverse — accepted.
       #
-      # THE DERIVATION READS NOTHING OUT OF THE PROMOTED COMMIT — that is the point, and it is why
-      # this replaced a call to GitHub's `generate-notes`, which reads `.github/release.yml` from the
-      # `target_commitish` and therefore rendered a build's changelog according to whatever that
-      # build happened to contain. Build 542 was permanently un-promotable that way. The script
-      # carries its own label→heading table, so every build ASC holds stays promotable.
+      # THE DERIVATION READS NOTHING OUT OF THE PROMOTED COMMIT — that is the point. GitHub's `generate-notes` reads
+      # `.github/release.yml` from the `target_commitish`, so it would render a build's changelog according to
+      # whatever that build happened to contain (build 542 was un-promotable that way). The script carries its own
+      # label→heading table, so every build ASC holds stays promotable.
       #
       # Its stdout IS the summary section (both stores' rendered notes, the range's reconciliation counts, the
       # `internal` roster, and anything it could not categorize) — hence the redirect and the empty
@@ -310,11 +306,9 @@ jobs:
       # WHY IT LIVES HERE, AND NOT ON A PUSH TRIGGER: the upload can only ever write to a version in
       # PREPARE_FOR_SUBMISSION / DEVELOPER_REJECTED, and concludes GREEN when there is none. A push-driven
       # uploader is therefore triggered by its INPUTS while its ability to act depends on a VERSION STATE
-      # it does not observe — so a capture refresh merged while the only version is READY_FOR_SALE upload-
-      # ed nothing, and nothing re-ran it once a release created the next record. The raws silently never
-      # reached the shipping version, with every run green. That uploader was deleted; this step replaces
-      # it, and cannot fail the same way: the step above just created the record, so the target provably
-      # exists.
+      # it does not observe — so a capture refresh merged while the only version is READY_FOR_SALE uploads nothing,
+      # nothing re-runs it once a release creates the next record, and every run is green. This step cannot fail that
+      # way: the step above just created the record, so the target provably exists.
       #
       # ORDERING IS LOAD-BEARING: after the attach (the record must exist to be resolved) and before the
       # submit below (or the submit would send a version carrying the PREVIOUS release's screenshots).
@@ -338,12 +332,10 @@ jobs:
 
       # The listing TEXT of every committed locale (name, subtitle, description, keywords, promotional text, URLs),
       # applied to the version we just prepared — the ONLY writer of the App Store listing text, for the screenshots'
-      # reason above. Its former push-triggered apply (deploy.yml) acted only when an editable version happened to
-      # exist, and nothing re-ran it once it failed — which 0.7's last one did: Apple answered its create of the de-DE
-      # localization with an error yet created it WITHOUT the text, asc's retry then got "already exists" (asc 2.8.2
-      # does not fall back to an update), and the version reached review doctor with an empty de-DE. Declarative and
-      # diff-based: the committed file wins over console edits, and an omitted field is never deleted (so the release
-      # notes below are untouched).
+      # reason above. It must only UPDATE a localization: Apple once answered a create of the de-DE one with an error
+      # yet created it WITHOUT the text, asc's retry got "already exists" (asc 2.8.2 does not fall back to an update),
+      # and the version reached review doctor with an empty de-DE. Declarative and diff-based: the committed file wins
+      # over console edits, and an omitted field is never deleted (so the release notes below are untouched).
       #
       # AFTER the screenshot upload, which creates every committed locale the version lacks (`asc_lib.sh`'s
       # `asc_ensure_localizations`), so this only ever UPDATES a localization: a retried update cannot collide the way

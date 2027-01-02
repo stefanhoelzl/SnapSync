@@ -18,8 +18,7 @@
 # INNER TO OUTER, and NO `--deep`. Nested code is signed first, then the outer bundle. `--deep` is
 # Apple-documented as "for emergency repairs only", and whether it carries `--entitlements` inward to
 # an embedded appex was never measured here — only the app's own container was. Signing the appex
-# explicitly costs two lines and removes the assumption, which the extension-shaped second process
-# (change #5) would otherwise inherit as a surprise.
+# explicitly costs two lines and removes the assumption, which the extension would otherwise inherit as a surprise.
 #
 # ONE PLIST FOR BOTH BUNDLES. Strip what a simulator refuses and the app's and the extension's
 # entitlements are identical: the App Group and nothing else. See that file's header for why

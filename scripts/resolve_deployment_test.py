@@ -30,8 +30,7 @@ BUNNY = {
 }
 # Every key the inventory marks required for a `bunny` deployment must appear here, or `standard()`
 # builds an INCOMPLETE deployment and 20 unrelated tests fail on the missing key rather than on what
-# they assert. That is how adding the two database keys broke this suite — and, because the api deploy workflow was
-# the only workflow that runs it and was not a required check, the break reached `main` green.
+# they assert.
 SECRETS = {
     "apnsPrivateKey": {"env": "TEST_APNS_KEY"},
     "attestTokenKey": {"env": "TEST_TOKEN_KEY"},
@@ -275,9 +274,9 @@ class RenderingTest(unittest.TestCase):
         """The bug this rendering exists to make unrepresentable.
 
         Asserted through a REAL plist parser, not against the emitted string: rendering the intended
-        bytes was never in doubt — the previous xcconfig test asserted exactly that and passed while
-        four TestFlight builds shipped with `SENTRY_DSN = https:`, truncated at the `//` that opens an
-        xcconfig comment. What has to hold is that the value READ BACK equals the value resolved.
+        bytes was never in doubt — a test of the bytes passes while the grammar truncates the value at
+        its `//` (`SENTRY_DSN = https:`). What has to hold is that the value READ BACK equals the value
+        resolved.
         """
         dsn = "https://k@example.invalid/1"
         flat = Tree().standard(sentryDsn={"env": "SENTRY_DSN", "scope": "build"}).resolve(
@@ -333,14 +332,12 @@ class RenderingTest(unittest.TestCase):
             self.assertEqual(composed, carried, f"{rel} must compose the same base the resolver renders")
 
     def test_the_store_link_reaches_all_three_of_its_consumers(self):
-        """One value, three consumers, and the drift it ends.
+        """One value, three renderings.
 
-        `GET /join` redirects an app-less visitor here (JSON), the site's download button links here
-        (SITE), and the device offers it when the backend refuses the build as too old (PLIST). Two of
-        those were separate literals until now, and they disagreed: the site carried the `/de/`
-        storefront while `GET /join` carried the country-less form, which 404s while availability is
-        limited to one storefront. Asserting all three come from ONE key is what stops that recurring —
-        the correctness of the VALUE is a fact about Apple's storefronts, recorded with the key.
+        The site's download button links here (SITE), and the device offers it when the backend refuses
+        the build as too old (PLIST); the api bundle carries it unread (JSON). All three come from ONE
+        key, so they cannot disagree; the correctness of the VALUE is a fact about Apple's storefronts,
+        recorded with the key.
         """
         flat = Tree().standard().resolve()
         expected = "https://example.invalid/app"
@@ -363,8 +360,7 @@ class RenderingTest(unittest.TestCase):
     def test_a_loopback_host_is_plaintext_and_everything_else_is_not(self):
         """The ATS constraint, derived from the host rather than declared beside it.
 
-        This is what replaces the retired `BACKGROUND_UPLOAD_URL_BASE=` xcodebuild override: an
-        operator points a build at the local rig by SELECTING that deployment, and the scheme follows
+        An operator points a build at the local rig by SELECTING that deployment, and the scheme follows
         from the host. A tunnel is not loopback and must stay https, or the build fails silently on
         device under default ATS.
         """
@@ -407,9 +403,9 @@ class RenderingTest(unittest.TestCase):
     def test_the_upload_base_parts_survive_being_read_as_an_xcconfig(self):
         """The two settings the `Info.plist` composes `BackgroundUploadURLBase` from.
 
-        Read back THROUGH the parser, never asserted as the emitted string. That distinction is the
-        whole lesson of the DSN truncation: the renderer's test asserted the bytes it wrote, which were
-        correct, and the break was entirely downstream in a grammar that reinterprets them. What has to
+        Read back THROUGH the parser, never asserted as the emitted string. The bytes a renderer writes
+        can be correct and the break entirely downstream, in a grammar that reinterprets them. What has
+        to
         hold is that xcodebuild, applying the comment rule, still sees a bare host and a scheme.
 
         Recomposed here exactly as the plists do it, because `assetsd` validates the registration
@@ -527,8 +523,8 @@ class MaintenanceKeyTest(unittest.TestCase):
         self.assertEqual(differing, {"maintenance"})
 
     def test_a_deployment_may_not_extend_another_deployment(self):
-        # `prod.json` is now a bare `extends` list, which makes `extends: ["prod.json"]` an inviting
-        # mistake. It must fail rather than silently resolve to a partial merge.
+        # `prod.json` is a bare `extends` list, which makes `extends: ["prod.json"]` an inviting mistake. It must fail
+        # rather than silently resolve to a partial merge.
         t = Tree().standard()
         t.deployment("window", {"extends": ["t.json"], "maintenance": True})
         with self.assertRaisesRegex(rd.ResolveError, "may not itself declare"):
