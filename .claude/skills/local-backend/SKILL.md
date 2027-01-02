@@ -11,10 +11,9 @@ description: >-
 
 # local-backend — testing a backend change on a real device
 
-This is an **index**, not a duplicate. The rig itself is documented in **`api/README.md`
-§*Develop & test*** — read that for `dev:local` / `dev:tunnel`, the `.localstore` layout, the reset,
-and why the attestation gate stays fully on. What lives here is the part **no single document owns**:
-the three-hop chain from "I changed the backend" to "the device really uploaded to it", and the one
+This is an **index**, not a duplicate. The rig itself is documented in **`docs/testing.md`, "The local rig"** — read
+that for `dev:local` / `dev:tunnel`, the `.localstore` layout and the reset. What lives here is the part **no single
+document owns**: the three-hop chain from "I changed the backend" to "the device really uploaded to it", and the one
 step whose omission fails **silently**.
 
 Dev infrastructure: non-gating, no spec, same posture as `:test:harness-driver`.
@@ -22,26 +21,23 @@ Dev infrastructure: non-gating, no spec, same posture as `:test:harness-driver`.
 of it can ship.
 
 **The build runs a rig of its own.** `./gradlew build` launches `serve.ts --ephemeral` for the backend
-port contracts (`LiveEdge` in `:adapter:generic:app` jvmTest): port `0`, loopback-only network, a store
-under `build/`, and **no** `.localdev/host` write — so it never repoints a device build at a server
+port contracts (`LiveEdge` in `:test:edge`, used by `:adapter:generic:app`'s jvmTest): port `0`, loopback-only
+network, a store under `build/`, and **no** `.localdev/host` write — so it never repoints a device build at a server
 about to exit, and it runs beside your `dev:local` without colliding. It exits when its test JVM does.
 
 ## The chain
 
 1. **Start the rig** — `cd api && deno task dev:local` (curl loop, `127.0.0.1:8080`) or
    `deno task dev:tunnel` (adds a cloudflared quick tunnel so a real device can reach it). Both print
-   the origin and the store path, and write the origin to `api/.localdev/host`. (It no longer prints a
-   `BACKGROUND_UPLOAD_URL_BASE=…` line — that override was dead, and the hint now names the two steps in
-   step 2 instead.) It is a long-lived server rather than the work itself, so wrap it
-   in **`ch bg`** (AGENTS.md, *Agent harness limits*) to keep the workspace able to go idle:
-   `ch bg deno task dev:tunnel`. Contract and detail: `api/README.md`.
+   the origin and the store path, and write the origin to `api/.localdev/host`. It is a long-lived server rather than
+   the work itself, so wrap it in **`ch bg`** (AGENTS.md, *Agent harness limits*) to keep the workspace able to go
+   idle: `ch bg deno task dev:tunnel`. Detail: `docs/testing.md`, "The local rig".
 2. **Rebuild the IPA against it** — the upload host is **compile-time** (PhotoKit forces it), so this
-   needs a rebuild. 🚫 **Not via `BACKGROUND_UPLOAD_URL_BASE=` on the xcodebuild line**: that value now
-   lives in a generated bundle resource no build setting can reach, so the override is accepted, ignored,
-   and the build silently targets PRODUCTION. Point the build by writing the host into
-   `deployments/local.json` and re-running the resolver. Load **`ssh-mac-build`** → *Pointing a build at
-   a local backend* for the exact commands. A quick tunnel's hostname is random per session, so the IPA
-   is rebuilt per session (~1 min incremental Debug).
+   needs a rebuild. 🚫 **Not via `BACKGROUND_UPLOAD_URL_BASE=` on the xcodebuild line**: that value lives in a
+   generated bundle resource no build setting can reach, so the override is accepted, ignored, and the build silently
+   targets PRODUCTION. Point the build by writing the host into `deployments/local.json` and re-running the resolver.
+   Load **`ssh-mac-build`** → *Pointing a build at a local backend* for the exact commands. A quick tunnel's hostname
+   is random per session, so the IPA is rebuilt per session (~1 min incremental Debug).
 3. **Uninstall, then install and launch** — load **`snapsync-device`** (it has you load the global `device` skill,
    which owns the per-phone lock — `SE2`, `XS` — every phone command requires) to uninstall the app, then sign,
    install and launch the swapped build. A fresh install is not optional; see below.
@@ -53,9 +49,8 @@ holds nothing.
 ## ⚠️ Crossing backends REQUIRES a fresh install — or nothing uploads, silently
 
 **Uninstall** the app before installing a build with a different backend baked in — **every time, in both
-directions**, including going back to production. There is no reset to run instead: `SNAPSYNC_RESET_STATE` is gone
-(production Kotlin declares no `SNAPSYNC_*` launch trigger, and a build guard fails if one returns), and so is the
-control channel's reset verb (phase 4.5, "receiving"). An update in place keeps every store.
+directions**, including going back to production. There is no reset to run instead, neither a launch variable nor a
+control-channel verb. An update in place keeps every store.
 
 On the **A40** no tunnel is needed: `adb -s <serial> reverse tcp:8080 tcp:8080` makes the phone's loopback the
 host's, exactly as on the emulator — build with `-Psnapsync.deployment=local` (load `snapsync-android`).
@@ -63,34 +58,28 @@ host's, exactly as on the emulator — build with `-Psnapsync.deployment=local` 
 ⚠️ The uninstall tells no backend anything: a device joined to an event stays its member there until the event is
 swept. Never leave from the swapped build — its leave is a `DELETE` aimed at the backend the event does not live on.
 
-**Why it is not optional:** the upload ledger's key is the **bare filename**, event-independent, and a
-*leave* deliberately keeps it (a `COMPLETED` row stays true across a leave — `photo-sharing`). Point the
-build at a different backend and the bytes are on the one you left while the ledger still says
-`COMPLETED`, so the device uploads **nothing** — no error, no failed request, no log line. Clearing the
-ledger alone is **not enough** either: the discovery cursor is a `PHPersistentChangeToken`, and with it
-retained the next cycle sees no changes and enumerates nothing. The uninstall clears both with the container, and the
-membership with them. Photos this device downloaded stay in the library carrying their SnapSync mark, so a rejoin
+**Why it is not optional:** an update in place keeps the membership and that event's rows in the upload ledger. Point
+the build at a different backend and the bytes are on the one you left while the ledger still says `COMPLETED`, so the
+device uploads **nothing** — no error, no failed request. The uninstall clears the ledger with the container, and the
+membership with it. Photos this device downloaded stay in the library carrying their SnapSync mark, so a rejoin
 recognises them rather than sharing them back.
 
-**The oracle when you forget:** each process logs `[Info/process] upload base host=…` in `debug.log`. A tunnel
-host there beside a cycle reporting `enumeration: 0 seen` (or `N seen, 0 new, N already-uploaded`)
-means the app was updated in place rather than installed fresh.
+**The oracle when you forget:** each process logs `[Info/process] upload base host=…` in `debug.log`. A tunnel host
+there beside a `top-up planned` line with `needing=0`, while the library holds photos in range, means the app was
+updated in place rather than installed fresh.
 
 ⚠️ **The rig's relational state lives in `api/.localstore/api.db`** — a real SQLite file beside the
-objects (`docs/architecture.md`), which is where events, memberships, assets and the `uploaded` record now
-live. `rm -rf api/.localstore` clears both halves; clearing one and not the other leaves a rig whose
-events exist but whose photos do not, which looks like "downloads are inert" with no error anywhere.
+objects (`docs/architecture.md`), which is where events, memberships, assets and the record of uploaded resources
+live. `rm -rf api/.localstore` clears both halves; clearing one and not the other leaves a rig whose events exist but
+whose photos do not, which looks like "downloads are inert" with no error anywhere.
 
-⚠️ **The rig migrates on start, and fills an absent ENROLMENT as well as an absent token.** The schema is
-applied from `migrations.ts`'s ordered list (not from `SCHEMA`), so a `.localstore` from an older rig is
-migrated forward rather than needing a wipe.
+⚠️ **The rig migrates on start.** It applies the ordered files of `api/migrations/`, so a `.localstore` from an older
+rig is migrated forward rather than needing a wipe.
 
-A `devices` row is created **only** by `POST /attest/token`, and `PUT /devices/<id>` (the push
-registration) now UPDATEs that row — answering `401` when there is none. A physical device recovers by
-itself: the `401` drops its token, it runs its real App Attest flow against the rig, and re-registers.
-**A simulator cannot** — App Attest does not exist there, so it would `401` forever — so the fallback
-bearer enrols the device the path names whenever it supplies the token. A caller carrying its own token
-is untouched.
+A `devices` row is created **only** by `POST /attest/token`, and `PUT /devices/<id>` (the push registration) UPDATEs
+that row — answering `401` when there is none. A physical device recovers by itself: the `401` drops its token, it
+runs its real App Attest flow against the rig, and re-registers. A simulator recovers the same way, with its software
+Android key.
 
 ⚠️ **`api/.localstore` survives across sessions.** If it still holds objects from an earlier run, the
 join-time load (`photo-sharing`) seeds them as `COMPLETED` from the device's
@@ -102,15 +91,15 @@ Going **back to production** is the direction with no automatic protection and i
 `photo-sharing` then re-seeds already-stored photos as `COMPLETED`, so the cost is one
 reconcile, not a re-upload of the library.
 
-## Two rig behaviours worth knowing before you debug them
+## Three rig behaviours worth knowing before you debug them
 
 - **A gated request needs a real token, as deployed** — the rig fills in none. Every caller attests:
   a phone for real, and a simulator, an emulator, a JVM test host or a hand-driven client with a
   software Android key, which the local deployment's `androidAttestationTrust: any` accepts
   (`SoftwareKeyAttestation` and `DeviceTokens` in `:test:contracts` mint one for any device id).
   `/attest/*` is open, so a device's real attestation runs for real against the rig.
-- **`dev:local` mints download URLs as `https://127.0.0.1:8080/…`** because the production presigned
-  URL shape is fixed. Swap the scheme to follow one by hand: `… | sed 's|^https://|http://|'`.
+- **`dev:local` mints download URLs as `http://127.0.0.1:8080/…`**: the production presigned shape with the rig's own
+  scheme and host, so a device (or `curl`) can follow one as it is.
 - **No APNs**, so an iPhone's wake is skipped — faithful to the route's best-effort contract; it
   reconciles on foreground/relaunch rather than on a silent push. **FCM is real when you bring the key:**
   `ch bg secrets-env -c 'cd api && deno task dev:local'` (unlock `secrets-env` first; its cached unlock

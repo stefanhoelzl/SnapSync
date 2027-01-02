@@ -13,7 +13,7 @@ description: >-
 # ios-simulator — the second control-channel host
 
 The SE2 cannot do three things this can: run **two members of one event at once**, **wipe and seed a
-photo library headlessly** (`SNAPSYNC_WIPE_GALLERY` needs a physical tap on the platform's own delete
+photo library headlessly** (on a phone `rig gallery wipe` needs a physical tap on the platform's own delete
 confirmation), and **set permission state headlessly**. It is also disposable and parallel.
 
 **It needs NO phone lock.** Nothing here touches a phone, the global `device` guard does not
@@ -29,16 +29,16 @@ discovery differs). For the backend, load `local-backend`.
 
 State these before writing a scenario against this host, or you will write one that silently cannot run.
 
-- **No `LibraryGrant.LIMITED`.** `simctl privacy` has no `photos-limited` (though `contacts-limited`
-  exists). Accepted everywhere-gap: the device needs taps for it too.
+- **No limited photo grant from `simctl privacy`**: it has no `photos-limited` (though `contacts-limited` exists). Set
+  it with `applesimutils --setPermissions "photos=limited"` (below).
 - **No APNs token** — `no valid "aps-environment" entitlement string found`. `simctl push` never contacts
   Apple, so a synthetic token through `rig os push-token --token <hex>` is the way in.
 - **The OS never invokes the upload extension — so the CHANNEL invokes its root instead.** Under a full
   grant the extension is registrable here, exactly as on a ≥26.1 device, and its root now runs:
-  `rig extension-host process` calls the **real** `UploadExtensionRoot`, so the shared `uploadCycle`,
-  the entry gate, real PhotoKit discovery, the real selection policy, the real
-  App-Group ledger and a real backend are all exercised. Both uploaders run over the one
-  ledger by design; to exercise one alone launch with `uploaders=extension` or `uploaders=app` (`rig-channel`).
+  `rig extension-host process` calls the **real** `UploadExtensionRoot`, so the shared upload graph, the entry gate,
+  real PhotoKit discovery, the real selection policy, the real App-Group ledger and a real backend are all exercised.
+  Both uploaders run over the one ledger by design; to exercise one alone launch with `uploaders=extension` or
+  `uploaders=app` (`rig-channel`).
 
   What this target substitutes, and nothing else, is the **OS upload-job subsystem**: the registration
   record and the job queue. You play the OS for both.
@@ -51,7 +51,7 @@ State these before writing a scenario against this host, or you will write one t
   # one cycle: hand in what the OS "finished", get back what the cycle created
   $R upload-jobs process --finished '[]' --job-limit 100
   # → {"raw":1,"result":"processing","jobLimit":100,"created":[{
-  #    "destination":"http://127.0.0.1:8080/api/v2/files/devices/<dev>/<assetId>/<role>?filename=…","headers":{…}}]}
+  #    "destination":"http://127.0.0.1:8080/api/v2/events/<event>/files/devices/<dev>/<assetId>/<role>?filename=…","headers":{…}}]}
 
   # move one job's bytes for real (or --fail network to forge a failure and drive the retry chain) — a job is
   # known by its destination, the one fact the OS keeps; perform sends the resource this cycle's job holds
@@ -87,17 +87,16 @@ State these before writing a scenario against this host, or you will write one t
   `creationRequestForJobWithDestination` raises `NSInvalidArgumentException` **inside PhotoKit** and
   terminates the process. It does not return an error. That is why the binding is per compilation target:
   a device binary contains no route to the substitute, and this one contains no route to the real calls.
-  Full record: `openspec/changes/…/exercise-os-driven-upload-on-simulator/PROBE-FINDINGS.md`.
+  Full record: `openspec/changes/archive/2026-08-26-exercise-os-driven-upload-on-simulator/PROBE-FINDINGS.md`.
 
   ⚠️ **Do not assert success on the state read's `download` view** (`host state`). It is a *progress* read-model and
   returns to `{downloaded:0,total:0}` the moment the queue drains — transfers finish about a second after
   the trigger, so a read 25 s later reads 0/0 and looks exactly like a failure. With the transfers mocked, wait on
   their events instead (`rig world events`: `download-started`, and the library's `library-asset-created` where it is
   mocked); over the real ones, wait on the delivery's `done` (`select(.type == "done" and .entry == "OnSilentPush")`,
-  `rig-channel`) — the app's work over, the import included — and then, assert on the device log's
-  `transfer finished: status=… expected=… received=…` and `imported foreign asset … as …` lines. The
-  gallery census is not clean proof either: a simulator ships with stock photos, so a device that imported
-  3 reads `total: 9`.
+  `rig-channel`) — the app's work over, the import included — and then, assert on the device log's `staged` and
+  `import: commit for … success=…` lines. The gallery census is not clean proof either: a simulator ships with stock
+  photos, so a device that imported 3 reads `total: 9`.
 
   **The app's uploader runs here too** (both uploaders run by default); a launch with
   `uploaders=app` makes it run alone (`rig-channel`). Two members of one event, both directions, were
@@ -113,14 +112,13 @@ State these before writing a scenario against this host, or you will write one t
   **What that binding does NOT give you**, and must never be reported as if it did:
 
   - transfers do **not** survive suspension or process death — they run in-process;
-  - the OS never relaunches the app for `handleEventsForBackgroundURLSession`. You can still fire the
-    `onBackgroundTransfers` trigger, but it exercises adopt + channel routing ONLY;
-  - because a default session never sends `didFinishEventsForBackgroundURLSession`, that trigger's
-    completion handler is **never** released by a drain report: the relaunch's run waits for one until the
-    background time's own expiry (Apple's signal, whose clock runs only once the app is backgrounded), is
-    cancelled then, and logs the expiry line (`operating system expiry: cancelling`). **That expiry is the host, not a
-    fault.** The app logs the whole caveat at session construction, and `/trigger` returns it in the
-    response's `note` beside `transferBinding`;
+  - the OS never relaunches the app for `handleEventsForBackgroundURLSession`. You can still deliver it with
+    `rig os background-transfers`, but that exercises adopt + channel routing ONLY;
+  - because a default session never sends `didFinishEventsForBackgroundURLSession`, that delivery's completion handler
+    is **never** released by a drain report: the relaunch's run waits for one until the background time's own expiry
+    (Apple's signal, whose clock runs only once the app is backgrounded), is cancelled then, and logs the expiry line
+    (`operating system expiry: cancelling`). **That expiry is the host, not a fault.** The app logs the whole caveat
+    at session construction;
   - `__NSURLBackgroundSession` is never exercised, so it cannot cover the invalidation defect in
     `changes/archive/2026-07-12-fix-download-session-lifecycle` D5. Measured: after the daemon rejects the
     connection the session does not even report `didBecomeInvalidWithError`.
@@ -214,9 +212,9 @@ prefixed and unprefixed, ad-hoc and with the real Apple Development identity) an
 `com.apple.developer.associated-domains` (2026-08-25). `RuntimeIdentityTest` asserts the keychain key stays
 absent so the "obvious fix" cannot be applied to the mystery it would cause.
 
-That associated-domains result is why **universal links cannot be tested on this host at all** — `simctl
-openurl` is accepted and no link entry point fires. Use the channel's `onSceneContinueActivity` trigger
-instead: it exercises decode → gate → join without OS delivery.
+That associated-domains result is why **universal links cannot be tested on this host at all** — `simctl openurl` is
+accepted and no link entry point fires. Use the channel's `rig os continue-link --url <link>` instead: it exercises
+decode → gate → join without OS delivery.
 
 ## ⚠️ `simctl launch <dev> <bundle> KEY=VAL` passes ARGV, not environment
 
@@ -226,10 +224,9 @@ It silently does nothing that way. Use `SIMCTL_CHILD_<VAR>`:
 SIMCTL_CHILD_SNAPSYNC_RIG_PORT=18101 xcrun simctl launch "$DEVICE" app.snapsync
 ```
 
-`SNAPSYNC_RIG_PORT` is the **only** variable left, and it is read by the rig's hook — a file that does not
-exist in a non-rig build. **There are no `SNAPSYNC_*` launch triggers any more**: production Kotlin declares
-none and a guard fails the build if one returns. Everything they used to do — join, create, leave,
-seed, wipe — is now a channel verb. Load `rig-channel` for the full surface.
+`SNAPSYNC_RIG_PORT` is the **only** variable, and it is read by the rig's hook — a file that does not exist in a
+non-rig build. **There are no `SNAPSYNC_*` launch triggers**: production Kotlin declares none and a guard fails the
+build if one appears. Join, create, leave, seed and wipe are channel verbs. Load `rig-channel` for the full surface.
 
 ## The PhotoKit port contracts run here
 
@@ -262,10 +259,11 @@ simulator on purpose: a second fresh one's first-boot work swamped the hosted ru
 (`changes/archive/2026-09-25-one-simulator-journeys`). A fresh simulator's photo library is not writable at boot
 (`assetsd` migrates it, and its Syndication library, in the background), so the app's first write, one `BULK` seed
 through the rig, is its own `photo library: ready` stage before the contracts; and the system library's BACKGROUND
-migration, a system task that holds every write while it runs (96–184 s measured), is awaited as `photo library:
-migrated` on its completion event in `assetsd`'s or the scheduler's log (`PhotoMigrations`; the events land in `photo-migration.log`).
-Everything lands in `build/ios-journeys/`: `stages`, `commands.log` (every `simctl` call, its duration and exit), `resources.log` (load and memory every 10 s, and the program's own
-JVM), the backend's output with a line per request, the app's `debug.log`, the outcome tables, and `crash/`.
+migration, a system task that holds every write while it runs (96–184 s measured), is awaited as
+`photo library: migrated` on its completion event in `assetsd`'s or the scheduler's log (`PhotoMigrations`; the events
+land in `photo-migration.log`). Everything lands in `build/ios-journeys/`: `stages`, `commands.log` (every `simctl`
+call, its duration and exit), `resources.log` (load and memory every 10 s, and the program's own JVM), the backend's
+output with a line per request, the app's `debug.log`, the outcome tables, and `crash/`.
 
 ## ⚠️ Photo permission: use `applesimutils`, NOT `simctl privacy`
 
@@ -306,17 +304,14 @@ Use the simulator's own path:
 xcrun simctl addmedia "$DEVICE" shot1.jpg shot2.jpg shot3.jpg
 ```
 
-The channel's `gallery seed` exists and may well work here, but it is **unmeasured on a
-simulator** — say so rather than assuming. What *was* measured (2026-08-09) is that the retired
-`SNAPSYNC_SEED_POLICY` launch trigger never finished: it logged `seeding N POLICY-PROBE asset(s)` and
-stopped, because the app suspends ~4 s after launch and the async `PHPhotoLibrary.performChanges` never
-completed. A channel request may hold the app alive where a launch variable did not — that is the thing to
-check, not to presume. `addmedia` needs neither and is the known-good path.
+The channel's `gallery seed` works here too: the all-real journeys seed through it. A seed must finish while the app
+runs: an app suspended ~4 s after its launch never completed its `PHPhotoLibrary.performChanges` (measured
+2026-08-09).
 
 Generate them at **2400×2000** (4.8 MP) so they clear the 3 MP resolution floor in the selection policy.
 They land dated ~now, so they are in scope for an event started earlier in the same session.
 
-**The wipe is `xcrun simctl erase`**, not a launch trigger. The device is disposable; erase and reinstall.
+**The wipe is `xcrun simctl erase`.** The device is disposable; erase and reinstall.
 
 ## The backend
 
@@ -334,9 +329,9 @@ cd ~/snapsync/api && nohup ~/.deno/bin/deno task dev:local > ~/deno.log 2>&1 &
 ```
 
 ⚠️ **Warm it before you drive the app.** A cold `deno` server takes seconds to load its npm modules on the
-first request, and the app's HTTP client gives up at **5 s** — the create then fails with
-`Couldn't reach the server` while `curl` from the same machine works, which reads like a broken tunnel and
-is not. One `curl` against `/api/v2/events` first is enough.
+first request, and the app's HTTP client gives up at **5 s** — the create then fails with `SnapSync can't be reached`
+while `curl` from the same machine works, which reads like a broken tunnel and is not. One `curl` against
+`/api/v2/events` first is enough.
 
 The simulator shares the host's loopback, so it reaches `http://127.0.0.1:8080/api/v2` with **no tunnel in
 the data path**. ATS exempts loopback, so plain HTTP needs no Info.plist exception. The host is stable, so
@@ -376,12 +371,12 @@ SIMCTL_CHILD_SNAPSYNC_RIG_PORT=18101 xcrun simctl launch "$DEV_A" app.snapsync
 SIMCTL_CHILD_SNAPSYNC_RIG_PORT=18102 xcrun simctl launch "$DEV_B" app.snapsync
 ```
 
-Everything past `/health` — `host state`, `host logs`, the `os` service, the awaited-vs-immediate split, the `foreground`-before-membership ordering trap — is in `rig-channel` and is identical here.
+Everything past `/health` — `host state`, `host logs`, the `os` service, the awaited-vs-immediate split, the
+`foreground`-before-membership ordering trap — is in `rig-channel` and is identical here.
 
 ## Driving an event
 
-There is no launch variable for this any more. Create and join through the channel, exactly as a user does
-(`rig-channel` has the full vocabulary):
+Create and join through the channel, exactly as a user does (`rig-channel` has the full vocabulary):
 
 ```
 P=$(cat "$(xcrun simctl get_app_container "$DEVICE" app.snapsync data)/Documents/rig.port")
@@ -409,8 +404,8 @@ EOF
 ```
 
 To put a SECOND instance on the same event, drive its channel through the warm universal-link entry —
-`rig os continue-link --url <link>` (the `rig-channel` skill) — which takes the same decode → gate → join path a scanned QR
-does. `simctl openurl` cannot be used for this (see the entitlement note above).
+`rig os continue-link --url <link>` (the `rig-channel` skill) — which takes the same decode → gate → join path a
+scanned QR does. `simctl openurl` cannot be used for this (see the entitlement note above).
 
 ⚠️ **Never join an event you did not create.**
 
@@ -426,10 +421,10 @@ the build is not signed — the store's message says so and names `scripts/sim-s
 
 ## Some systems mocked — the launch-time adapters
 
-A rig build here can run with **some systems mocked and the rest real** (`rig-channel`, "Some systems mocked in the real
-app"; `docs/testing.md`, "Launch-time adapters") — e.g. a mocked backend under a real, seeded photo library, with
-no local `api/` at all. On a simulator the adapters file is reachable from the Mac, so a script may write it **before** the
-first launch instead of going through the verb (which writes and exits the app):
+A rig build here can run with **some systems mocked and the rest real** (`rig-channel`, "Some systems mocked in the
+real app"; `docs/testing.md`, "Launch-time adapters") — e.g. a mocked backend under a real, seeded photo library, with
+no local `api/` at all. On a simulator the adapters file is reachable from the Mac, so a script may write it
+**before** the first launch instead of going through the verb (which writes and exits the app):
 
 ```
 # `simctl get_app_container … groups` lists NOTHING for this ad-hoc-signed app (measured 2026-09-28), so ask the
@@ -442,9 +437,11 @@ rm -rf "$F"                                            # back to all real (or `r
 ```
 
 Measured 2026-09-28 (iOS 26 simulator): real photos + a mocked backend — create, join, a cycle through the mocked
-queue, its jobs completed (then `jobs/complete`, now the `upload-queue` typed service), the objects in the mocked backend, all surviving a relaunch; an ALL-mock launch creates an
-event over the mocked backend; a misspelt adapters file composes nothing and every app route answers `409`.
+queue, its jobs completed (the `upload-queue` typed service), the objects in the mocked backend, all surviving a
+relaunch; an ALL-mock launch creates an event over the mocked backend; a misspelt adapters file composes nothing and
+every method that would reach the app is refused.
 
-An adapter choice the process cannot use — a typo, an incoherent pair, a state file that does not restore — composes **nothing**
-and `/health` says `adapters=REFUSED …`; fix the file (or clear it) and launch again. Mock state lives beside the adapter choice
-(`rig/state/`, `rig/databases/`), so it survives a relaunch and `xcrun simctl erase` discards it with the rest.
+An adapter choice the process cannot use — a typo, an incoherent pair, a state file that does not restore — composes
+**nothing** and `/health` says `adapters=REFUSED …`; fix the file (or clear it) and launch again. Mock state lives
+beside the adapter choice (`rig/state/`, `rig/databases/`), so it survives a relaunch and `xcrun simctl erase`
+discards it with the rest.

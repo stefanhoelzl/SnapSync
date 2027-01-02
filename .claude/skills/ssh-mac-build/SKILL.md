@@ -48,11 +48,10 @@ node ~/.claude/skills/ssh-runner/ssh-runner.ts stop $ID                # always 
 `Bash(node ~/.claude/skills/ssh-runner/ssh-runner.ts:*)` and the permission matcher sees the **raw
 command string** — `$R` does not match it, so the shorthand prompts on every single call.
 
-⚠️ **`:` anchors at the WORKSPACE, not at `$HOME`** — unlike the `scp` the old loop used, whose
-relative paths were home-relative. So the loop archives into `artifacts/` *inside* the workspace and
-`.ssh-runner.yml` excludes that directory (and `ios-device-out/`, the global recipe's staging
-directory), which is also what stops the next push's `--delete` from removing the build you just
-made. Measured 2026-09-11: pulling `:artifacts/…` while archiving to `$HOME/artifacts` fails with
+⚠️ **`:` anchors at the WORKSPACE, not at `$HOME`** (`scp`'s relative paths are home-relative). So the loop archives
+into `artifacts/` *inside* the workspace and `.ssh-runner.yml` excludes that directory (and `ios-device-out/`, the
+global recipe's staging directory), which is also what stops the next push's `--delete` from removing the build you
+just made. Measured 2026-09-11: pulling `:artifacts/…` while archiving to `$HOME/artifacts` fails with
 `No such file or directory` naming a workspace path.
 
 Everything the build needs is already in the job (see `.ssh-runner.yml`): JDK 25, Gradle and a warm
@@ -73,10 +72,10 @@ node ~/.claude/skills/ssh-runner/ssh-runner.ts exec $ID \
 
 🚫 **Never put `snapsync.rig=true` in the repo's tracked `gradle.properties`.** Nothing gates
 against it, and one forgotten revert merged to `main` would link `:test:rig` — a control-channel
-HTTP server — into every TestFlight and App Store build. The compile-time containment that spec
-claims rests entirely on that property never being set in a committed file. `~/.gradle` is
-uncommittable by construction, survives every rsync with no exclusion, and needs no cleanup: the
-runner is gone at `stop`.
+HTTP server — into every TestFlight and App Store build. The rig's compile-time containment (`rig-channel`,
+"Containment — why this never ships") rests entirely on that property never being set in a committed file. `~/.gradle`
+is uncommittable by construction, survives every rsync with no exclusion, and needs no cleanup: the runner is gone at
+`stop`.
 
 ## 1. Build an UNSIGNED archive — `.ios-device.yml`
 
@@ -114,9 +113,7 @@ is then ~1 min.
 `sign` targets every iPhone in `devices.json` by default, and SnapSync's profiles list both (*Provisioning
 profiles*, below), so no `--device` is needed.
 
-There is no SnapSync signing script any
-more. What SnapSync's history taught about signing is now enforced by `sign` itself, and is worth
-knowing when it refuses:
+`sign` itself enforces two rules, which are worth knowing when it refuses:
 
 ⚠️ **A PROFILE IS A GRANT; ENTITLEMENTS ARE A CLAIM.** A dev profile *grants* wildcards
 (`associated-domains: *`, `keychain-access-groups: <TEAM>.*`); a wildcard *claim* makes the app claim
@@ -135,10 +132,9 @@ entitlements signed into each binary **equal** the claim.
 The upload host is **compile-time** (PhotoKit forces it), so this needs a rebuild. One generated
 `Deployment.plist` is copied into **both** bundles, so one re-resolve covers the app and the extension.
 
-🚫 **`BACKGROUND_UPLOAD_URL_BASE=` on the xcodebuild line does nothing.** It has not worked since the
-device-facing values moved out of the xcconfig into that bundled resource (`docs/deployment.md`) — an `xcodebuild` build setting cannot substitute into a resource file. The
-override is **accepted and ignored**, and the build silently bakes the *production* host instead. Do not
-reach for it.
+🚫 **`BACKGROUND_UPLOAD_URL_BASE=` on the xcodebuild line does nothing.** The device-facing values live in that bundled
+resource (`docs/deployment.md`), and an `xcodebuild` build setting cannot substitute into a resource file. The
+override is **accepted and ignored**, and the build silently bakes the *production* host instead. Do not reach for it.
 
 Retarget by **selecting the deployment**: write the rig's host into `deployments/local.json`, sync, and
 name `local` in the runner's `~/.gradle` — once. The `.ios-device.yml` build line picks it up for both
@@ -193,8 +189,8 @@ and the extension (`app.snapsync.BackgroundUpload`).
 
 `sign` **fetches them itself** from App Store Connect (the `ASC_*` mappings in `.secrets.yaml`), caches
 them in `~/.cache/ios-device/profiles/`, and picks, per bundle, the unexpired profile that lists the
-target phones (every iPhone in `devices.json`, or each `--device`) and the signing certificate and **grants every claimed entitlement**. There is no baked
-profile tar and no GitHub secret to refresh.
+target phones (every iPhone in `devices.json`, or each `--device`) and the signing certificate and **grants every
+claimed entitlement**.
 
 The current profiles, `SnapSync Dev SE2+XS` and `SnapSync Ext Dev SE2+XS` (2026-10-03), list both iPhones. The
 extension is embedded in every IPA, so its profile must list every phone you sign for, though the XS (iOS 18)
@@ -203,7 +199,6 @@ never runs it.
 Re-mint a profile (load `asc-portal`) when it expires (~yearly), when you register a new device, **or
 when you enable a bundle-id capability** — that last one silently *invalidates* the affected profile
 (verified 2026-07-16: enabling Associated Domains flipped *SnapSync Dev Push* to `INVALID` while the
-extension's profile, whose bundle id gained nothing, stayed `ACTIVE`). That used to be the worst failure
-here, because the IPA installed and merely lacked the capability. `sign` now refuses such a profile by
-name ("does not grant …"), falls back from its cache to App Store Connect, and refuses again if the fresh
-one is stale too — at which point re-minting is the fix.
+extension's profile, whose bundle id gained nothing, stayed `ACTIVE`). An IPA signed with such a profile would install
+and merely lack the capability. So `sign` refuses such a profile by name ("does not grant …"), falls back from its
+cache to App Store Connect, and refuses again if the fresh one is stale too — at which point re-minting is the fix.

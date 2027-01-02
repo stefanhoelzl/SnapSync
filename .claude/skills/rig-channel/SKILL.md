@@ -20,11 +20,11 @@ sandbox**. The app-driven upload cycle is kicked only by a `BGProcessingTask` he
 background-`URLSession` relaunch, so a headless host fires **neither**: a fully joined device with
 access granted and the tier armed will sit there running **no cycle at all**, and nothing says so.
 
-`:test:rig` is a Ktor CIO server that runs inside the app and lets you drive those entry points and
-read the state back. Its protocol is specified (`docs/testing.md`, "One control protocol,
-served by two hosts") and served by **two hosts**: this app host, and a JVM host — the app the JVM root
-`:app:jvm` composes over the mocks (see "The JVM host" below). Every surface is a projection of a contract specified elsewhere, so there is no
-second way-to-drive that can rot or lie.
+`:test:rig` is a Ktor CIO server that runs inside the app and lets you drive those entry points and read the state
+back. Its protocol is specified (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)") and served
+by **two hosts**: this app host, and a JVM host — the app the JVM root `:app:jvm` composes over the mocks (see "The
+JVM host" below). Every surface is a projection of a contract specified elsewhere, so there is no second way-to-drive
+that can rot or lie.
 
 To **build** the IPA, load `ssh-mac-build`. To install/launch it, load `snapsync-device` (which has
 you load the global `device` skill first). On the A40, `snapsync-android` builds, installs and forwards instead;
@@ -95,16 +95,17 @@ curl -sS --max-time 180 "$B/health"
 The guard requires `--udid` on the forward — `usbmux forward` ignores `PYMOBILEDEVICE3_UDID` and reaches
 whichever phone it finds first. Stop the forward before releasing the lock.
 
-⏱️ **Use a uniform, generous `--timeout` (180 s).** A delivery awaited with `--await-release` legitimately blocks until the app
-releases the OS completion handler — after the wake's own work, or (heartbeat) after its whole tail, or on
-the operating system's expiry. No clock of the app's own bounds it any more (`changes/own-work-per-wake`),
-so a short timeout makes a transport failure indistinguishable from a slow wake — the same
-absence-collapse this repo keeps paying for, reintroduced where nobody looks for it.
+⏱️ **Use a uniform, generous `--timeout` (180 s).** A delivery awaited with `--await-release` legitimately blocks
+until the app releases the OS completion handler — after the wake's own work, or (heartbeat) after its whole tail, or
+on the operating system's expiry. No clock of the app's own bounds it
+(`changes/archive/2026-09-25-own-work-per-wake`), so a short timeout makes a transport failure indistinguishable from
+a slow wake — the same absence-collapse this repo keeps paying for, reintroduced where nobody looks for it.
 
-🔢 **Port 18099 is a DEVICE-ONLY default** — the port the rig binds *on the phone*. One app instance runs per
-device, so a fixed port needs no discovery; the host side is the phone's own port above. All simulators on a host **share the host's loopback**, so a simulator must override it —
-`SIMCTL_CHILD_SNAPSYNC_RIG_PORT=<port>`, because `simctl launch <dev> <bundle> KEY=VAL` passes
-**argv, not environment**. The bind address is `127.0.0.1` and nothing else, gated.
+🔢 **Port 18099 is a DEVICE-ONLY default** — the port the rig binds *on the phone*. One app instance runs per device,
+so a fixed port needs no discovery; the host side is the phone's own port above. All simulators on a host **share the
+host's loopback**, so a simulator must override it — `SIMCTL_CHILD_SNAPSYNC_RIG_PORT=<port>`, because
+`simctl launch <dev> <bundle> KEY=VAL` passes **argv, not environment**. The bind address is `127.0.0.1` and nothing
+else, gated.
 
 📄 **On a simulator, read the port instead of assuming it.** The rig publishes the port it actually
 bound to `Documents/rig.port` in its own container, reachable with
@@ -115,8 +116,8 @@ port you asked for. Full simulator runbook: load **`ios-simulator`**.
 ## The endpoints
 
 Most of the channel is **typed services** over kRPC (`ws://…/rpc`), which curl cannot reach: drive them with **`rig`**
-(`:test:cli`, "The control channel's typed services" below — exit codes, flags, `--timeout`). What is left on HTTP is
-liveness and the advertisement: the string verbs (`/os/<root>/<member>`, `POST /device/<verb>`) are gone (3g-a).
+(`:test:cli`, "The control channel's typed services" below — exit codes, flags, `--timeout`). Plain HTTP carries only
+liveness and the advertisement.
 
 ```
 GET  /health                            rig=up, port, boot instant — liveness ONLY
@@ -142,18 +143,17 @@ $R --timeout 0 contract run --name <name> [--host H] [--grant G] [--params '{"k"
                                            (simulator app) — see below
 ```
 
-A host classifies everything it is asked: a `/device` verb it cannot honour answers **`409` with the reason**; a typed
-method it cannot honour is **refused** (`rig` exit `3`, `refused: <service>.<method> is refused here: <reason>`) — never
-a success that did nothing. On this host an operator lever is honoured only for a system the adapter choice mocks
-(below) and refused, naming the real system, otherwise; on a device, the simulator-only upload-job verbs are refused too.
+A host classifies everything it is asked: a method it cannot honour is **refused** (`rig` exit `3`,
+`refused: <service>.<method> is refused here: <reason>`) — never a success that did nothing. On this host an operator
+lever is honoured only for a system the adapter choice mocks (below) and refused, naming the real system, otherwise;
+on a device, the simulator-only upload-job verbs are refused too.
 
 **`host state` is the reduced state the app last showed, not a mirror of it** (`ui: null` until a screen was built, as
 after a background launch: send `os foreground` first) — `UiState` is `@Serializable` where it is
 declared, so the encoder is compiler-generated. Beside it: download progress, **readiness** (derived from
 `ui`), the build facts (which backend this build points at), and the OS's own view of the extension
-registration. It carries **no ledger counts** any more (dropped in 11g2 with `permission`, `inviteUrl`,
-`eventName` and `transientError`, the last four being inside `ui`): whether bytes landed is the backend's to say —
-on a device, read it from the backend (`snapsync-device`, "did the upload land"), not from the app's bookkeeping.
+registration. It carries **no ledger counts**: whether bytes landed is the backend's to say — on a device, read it
+from the backend (`snapsync-device`, "did the upload land"), not from the app's bookkeeping.
 
 📄 **`host logs --process extension` needs no relaunch, no copy step and no `apps pull`.** An unreadable or absent log
 fails with a stated reason, never an empty answer. It reads the **current** file only — a rolled `.1` sibling is not
@@ -162,9 +162,9 @@ reachable this way.
 
 ## `contract run` — recording a port contract on the device
 
-Capability `docs/architecture.md`. A contract whose clauses need the **entitled** Keychain (`SecureStore`: the
-legacy-protection upgrade, a real write read back) cannot run in CI — a simulator test executable is
-refused every Keychain call. So it runs here, in-app, and every `SecItem*` call the adapter makes is
+What a port contract is: `docs/architecture.md`, "Ports and contracts". A contract whose clauses need the **entitled**
+Keychain (`SecureStore`: a real write read back, an item under another protection) cannot run in CI — a simulator test
+executable is refused every Keychain call. So it runs here, in-app, and every `SecItem*` call the adapter makes is
 recorded with iOS's answer; CI then **replays** that recording against the current adapter on every build.
 
 ```bash
@@ -184,45 +184,47 @@ git diff test/contracts/recordings/        # review it like code, then commit it
   unmasked — add it to `VOLATILE_KEYS` in `adapter/ios/ext-safe/src/rig/kotlin/…/KeychainTape.kt`.
 - `failed: no contract '<name>' is registered here` means this build has no such contract — check the build carries
   `-Psnapsync.rig=true`; a refusal (exit `3`) names the precondition that failed.
-- **`BackgroundScheduler`** records the same way (`$R --timeout 0 contract run --name BackgroundScheduler > test/contracts/recordings/BackgroundScheduler@IOS_DEVICE_APP.rec`),
-  with **Background App Refresh ON**: with it off, iOS accepts every request and keeps none (measured, SE2 / 26.6.2),
-  so every clause expecting a pending wake would fail — the run is refused and says so. Its delivering clauses take over
-  the app's own launch registration for the clause (a rig build's root wake is tappable — `rootWake`) and ask iOS to launch and
-  expire the task through `BGTaskScheduler`'s debugging calls, which work from inside the app (measured, SE2 / 26.6.2,
-  2026-10-13); the launch and the expiry are recorded as event lines. It runs against the production heartbeat
-  identifiers (`BGTaskScheduler` accepts only identifiers the plist lists), so ⚠️ **the run leaves the rig build's
-  heartbeat CANCELLED** — the app's next trigger (a foreground, a completed cycle) re-arms it. Its volatile key
-  (`begin`, the absolute earliest-begin date) is masked in `adapter/ios/app-only/src/rig/kotlin/…/SchedulerContracts.kt`.
-- **`UploadExtensionRegistry`** records once per photo grant, into a file named for it. With **full** access:
-  `$R --timeout 0 contract run --name UploadExtensionRegistry > …/UploadExtensionRegistry@IOS_DEVICE_APP.GRANTED.rec`; then switch the
-  app to **Limited** access in Settings, relaunch, and record `…LIMITED.rec`; then switch back. The body's
-  `# file:` header names the file each run belongs in. The full-grant run disables and re-enables the extension
+- **`BackgroundScheduler`** records the same way (`$R --timeout 0 contract run --name BackgroundScheduler >
+  test/contracts/recordings/BackgroundScheduler@IOS_DEVICE_APP.rec`), with **Background App Refresh ON**: with it off,
+  iOS accepts every request and keeps none (measured, SE2 / 26.6.2), so every clause expecting a pending wake would
+  fail — the run is refused and says so. Its delivering clauses take over the app's own launch registration for the
+  clause (a rig build's root wake is tappable — `rootWake`) and ask iOS to launch and expire the task through
+  `BGTaskScheduler`'s debugging calls, which work from inside the app (measured, SE2 / 26.6.2, 2026-10-13); the launch
+  and the expiry are recorded as event lines. It runs against the production heartbeat identifiers (`BGTaskScheduler`
+  accepts only identifiers the plist lists), so ⚠️ **the run leaves the rig build's heartbeat CANCELLED** — the app's
+  next trigger (a foreground, a completed cycle) re-arms it. Its volatile key (`begin`, the absolute earliest-begin
+  date) is masked in `adapter/ios/app-only/src/rig/kotlin/…/SchedulerContracts.kt`.
+- **`UploadExtensionRegistry`** records once per photo grant, into a file named for it. With **full** access: `$R
+  --timeout 0 contract run --name UploadExtensionRegistry > …/UploadExtensionRegistry@IOS_DEVICE_APP.GRANTED.rec`;
+  then switch the app to **Limited** access in Settings, relaunch, and record `…LIMITED.rec`; then switch back. The
+  body's `# file:` header names the file each run belongs in. The full-grant run disables and re-enables the extension
   (wiping in-flight upload jobs), so it is refused while the device is a member of an event — leave first
-  (`screen tap --intent '{"type":"LeaveEvent"}'`), deliberately.
-  On the **XS** (below iOS 26.1) the same verb records `…UploadExtensionRegistry@IOS_DEVICE_APP.BELOW_IOS_26_1.rec`
-  whatever the grant: there is no mechanism, so it asks iOS nothing but whether the OS carries it — which every
-  grant's recording now holds as its first call too.
+  (`screen tap --intent '{"type":"LeaveEvent"}'`), deliberately. On the **XS** (below iOS 26.1) the same verb records
+  `…UploadExtensionRegistry@IOS_DEVICE_APP.BELOW_IOS_26_1.rec` whatever the grant: there is no mechanism, so it asks
+  iOS nothing but whether the OS carries it — which every grant's recording now holds as its first call too.
 - **`NetworkMonitor`** records once per network condition, which YOU state — the run never reads it from the adapter
-  under test. Wi-Fi joined: `$R --timeout 0 contract run --name NetworkMonitor --params '{"network":"online"}' > …/NetworkMonitor@IOS_DEVICE_APP.ONLINE.rec`;
-  then airplane mode on **and Wi-Fi off** (iOS keeps Wi-Fi on in airplane mode once you have re-enabled it there):
-  `… --params '{"network":"offline"}' > …/NetworkMonitor@IOS_DEVICE_APP.OFFLINE.rec`; then back online. **Blocked** needs mobile
-  data, so the XS (the SE2 has no SIM): Wi-Fi off, mobile data on, Settings → Mobile Data → SnapSync off:
-  `… --params '{"network":"blocked"}' > …/NetworkMonitor@IOS_DEVICE_APP.BLOCKED.rec`; then switch both back. The control channel rides
-  USB, so it keeps answering offline. A `# live …: Failed` line means the phone was not in the stated condition — do
-  not commit that run.
+  under test. Wi-Fi joined: `$R --timeout 0 contract run --name NetworkMonitor --params '{"network":"online"}' >
+  …/NetworkMonitor@IOS_DEVICE_APP.ONLINE.rec`; then airplane mode on **and Wi-Fi off** (iOS keeps Wi-Fi on in airplane
+  mode once you have re-enabled it there):
+  `… --params '{"network":"offline"}' > …/NetworkMonitor@IOS_DEVICE_APP.OFFLINE.rec`; then back online. **Blocked**
+  needs mobile data, so the XS (the SE2 has no SIM): Wi-Fi off, mobile data on, Settings → Mobile Data → SnapSync off:
+  `… --params '{"network":"blocked"}' > …/NetworkMonitor@IOS_DEVICE_APP.BLOCKED.rec`; then switch both back. The
+  control channel rides USB, so it keeps answering offline. A `# live …: Failed` line means the phone was not in the
+  stated condition — do not commit that run.
 
-- **`AppSettings`**: start the run (background), and when Settings shows SnapSync's page, tap back into the app — the run
-  records iOS's answer to the `openURL` and the app leaving the front, and ends once the app is in front again.
+- **`AppSettings`**: start the run (background), and when Settings shows SnapSync's page, tap back into the app — the
+  run records iOS's answer to the `openURL` and the app leaving the front, and ends once the app is in front again.
 - **Runs that wait for the phone to leave your hands.** Each holds background time and waits, reading the app's own
   state, for the person to put the phone there — so START the run first (in the background, `--timeout 0`), confirm
   `→ contract.run` in `host logs`, and only then ask for the step. Every run also keeps its recording in the
   app's `Documents/contracts/<file>.rec`: when the connection drops (it does on a lock), pull it with `apps pull`.
   - **`BackgroundTime`**: go to the home screen; iOS's expiry comes ~30 s later and is recorded as an event line.
-  - **`TransferSession` (device app) + `SharePresenter`** — the relaunch, two steps: `--params '{"step":"arm"}'` prepares a transfer to
-    `https://snapsync.stho.net/contract-relaunch` (a 404 path of our own domain — a transfer whose connection fails is
-    retried and never relaunches anything, measured) and EXITS the app; iOS relaunches it in the background (35 s–2 min)
-    and that process records both. Pull `TransferSession@IOS_DEVICE_APP.rec` and `SharePresenter@IOS_DEVICE_APP.rec` from
-    `Documents/contracts/` (the relaunched app is suspended, so `{"step":"collect"}` answers only once it is opened).
+  - **`TransferSession` (device app) + `SharePresenter`** — the relaunch, two steps: `--params '{"step":"arm"}'`
+    prepares a transfer to `https://snapsync.stho.net/contract-relaunch` (a 404 path of our own domain — a transfer
+    whose connection fails is retried and never relaunches anything, measured) and EXITS the app; iOS relaunches it in
+    the background (35 s–2 min) and that process records both. Pull `TransferSession@IOS_DEVICE_APP.rec` and
+    `SharePresenter@IOS_DEVICE_APP.rec` from `Documents/contracts/` (the relaunched app is suspended, so
+    `{"step":"collect"}` answers only once it is opened).
   - **`Download` (device app)** — the same two steps for the download session: `{"step":"arm"}` prepares a fetch of
     `https://snapsync.stho.net/contract-relaunch-download` in a session of its own and EXITS the app; pull
     `Download@IOS_DEVICE_APP.rec` from `Documents/contracts/` once iOS has relaunched it (~30 s).
@@ -251,8 +253,8 @@ $R --timeout 0 contract run --name OsUploadQueue --host IOS_DEVICE_PHOTOKIT_EXT 
 - Preconditions: full photo grant, no membership (the refusal names the fix), and at least one photo in the library (a
   usable resource is the newest photo; the run seeds none).
 - It records every clause of the states one call can hold — the presented ones, prepared across calls, a transfer held
-  until the call returns, and the queue at its cap (the run creates `PHAssetResourceUploadJob.jobLimit` jobs first: 200 on
-  the SE2, 2026-10-13) — one OS invocation each, about twenty minutes in all.
+  until the call returns, and the queue at its cap (the run creates `PHAssetResourceUploadJob.jobLimit` jobs first:
+  200 on the SE2, 2026-10-13) — one OS invocation each, about twenty minutes in all.
 - A failure `timeout: …` means no result within 90 s. It says which half failed: the OS never invoked the extension — it
   **backs off 6–11 min after a call it killed**, and ignores triggers meanwhile — or the run was taken and killed
   at the ~60 s budget. Wait out a backoff; do not hammer it.
@@ -264,11 +266,10 @@ $R --timeout 0 contract run --name OsUploadQueue --host IOS_DEVICE_PHOTOKIT_EXT 
 
 ## `contract` on the simulator app — the PhotoKit contracts, live
 
-On a **simulator** the same verb runs the photo-library contracts against real PhotoKit under a real full
-grant. The app bundle is the only simulator process `applesimutils` can grant photo access to. Nothing is
-recorded: the answer is the outcome table, and the `journeys (ios)` CI job runs exactly what `contract list`
-names, on every push — `journeys run --platform ios` (`:test:journeys`; the `ios-simulator` skill), which reproduces it on a
-Mac session.
+On a **simulator** the same verb runs the photo-library contracts against real PhotoKit under a real full grant. The
+app bundle is the only simulator process `applesimutils` can grant photo access to. Nothing is recorded: the answer is
+the outcome table, and the `journeys (ios)` CI job runs exactly what `contract list` names, on every push —
+`journeys run --platform ios` (`:test:journeys`; the `ios-simulator` skill), which reproduces it on a Mac session.
 
 ```bash
 R="test/cli/build/install/rig/bin/rig --url http://127.0.0.1:$PORT"
@@ -367,8 +368,8 @@ $R screen tap --intent '{"type":"LeaveEvent"}'
 In Kotlin, `:test:control`'s `Person` names the forms (`createEvent`, `confirmJoin(Choices(…))`, `setRange`,
 `reconfigure`, `rename`) as these taps: `client.person().createEvent("Trip", "2026-08-23T00:00", "2026-08-30T00:00")`.
 
-⚠️ **`create` is non-idempotent** — every call mints a **new** backend event. There is no launch variable
-to forget to unset any more, but there is also nothing stopping a loop from minting a hundred.
+⚠️ **`create` is non-idempotent** — every call mints a **new** backend event. Nothing stops a loop from minting a
+hundred.
 
 ⚠️ **Never join an event you did not create.** A `direction=download` join imports that event's photos into
 this device's library and registers this device on someone's real membership.
@@ -442,20 +443,18 @@ spend one call telling the two failures apart: **wipe with a window that selects
 
 ⚠️ **If YOU give up, the alert does not.** Killing the request, timing out, even killing the app leaves the
 confirmation on screen — a later tap still deletes, with nothing listening. Only a tap or `Don't Allow` ends
-it, and `gallery read` is the only truth about what happened. (There is no `answered` field any more:
-the response arrives when the platform answers, so `committed` plus `errorCode` say everything. A tapped
-Cancel is `committed:false` + `errorCode:3072`.)
+it, and `gallery read` is the only truth about what happened. (The response arrives when the platform answers, so
+`committed` plus `errorCode` say everything. A tapped Cancel is `committed:false` + `errorCode:3072`.)
 
 The scope is typed (`WipeScope`): an unrecognized one never leaves your shell — the only command here where that
 matters this much, because it is the only one that cannot be undone.
 
 ## Resetting durable state
 
-There is no reset verb any more: it went with phase 4.5 ("receiving"), because a reset
-the app does not own would have to reach inside every store's lock. **Uninstall and reinstall** the app — that voids
-every store in its container, the membership with them — then install the rig build again (`snapsync-device`,
-`snapsync-android`, `ios-simulator`). On iOS the Keychain outlives the uninstall: the device id stays, and an event
-key left there is inert, since no membership names it.
+There is no reset verb, because a reset the app does not own would have to reach inside every store's lock.
+**Uninstall and reinstall** the app — that voids every store in its container, the membership with them — then install
+the rig build again (`snapsync-device`, `snapsync-android`, `ios-simulator`). On iOS the Keychain outlives the
+uninstall: the device id stays, and an event key left there is inert, since no membership names it.
 
 ⚠️ Uninstalling deletes the app's container but **not the photos it imported**: they stay in the library, carrying
 their SnapSync mark, and the next join of the same event recognises them instead of downloading them again. A device
@@ -465,10 +464,11 @@ still talks to the backend it joined on.
 ## Some systems mocked in the real app — launch-time adapters
 
 A rig build can run with **some systems mocked and the rest real**, chosen at launch (`docs/testing.md`, "Launch-time
-adapters"). The systems: `backend library files databases preferences keychain integrity crash-reporter process-info network
-device-conditions clock wake background-time extension-registry upload-queue upload-session downloads lifecycle links push screen
-system-ui`. The adapter choice is the file `rig/adapters` in the App Group: one `system=mock|real` per line, a missing
-one real, and `uploaders=…` and `new-events=…` beside them ("Running one uploader alone", and "Plain events" below).
+adapters"). The systems: `backend library files databases preferences keychain integrity crash-reporter process-info
+network device-conditions clock wake background-time extension-registry upload-queue upload-session downloads
+lifecycle links push screen system-ui`. The adapter choice is the file `rig/adapters` in the App Group: one
+`system=mock|real` per line, a missing one real, and `uploaders=…` and `new-events=…` beside them ("Running one
+uploader alone", and "Plain events" below).
 
 ```bash
 # REAL photos, a MOCKED backend (the shared zone is never touched) — the smallest coherent such choice:
@@ -481,9 +481,10 @@ $R adapters clear                         # back to all real; exits
 ```
 
 - **Coherence is checked** (refused with every broken rule): a mocked backend needs mocked transfers, push service and
-  Secure Enclave, and a mocked Secure Enclave, upload queue or upload session a mocked backend; a mocked library needs mocked uploads; a REAL extension registration keeps every system the
-  extension writes real — so mock `extension-registry` with anything shared, and drive the extension with
-  `extension-host process`. A choice that does not parse fails, naming the problem.
+  Secure Enclave, and a mocked Secure Enclave, upload queue or upload session a mocked backend; a mocked library needs
+  mocked uploads; a REAL extension registration keeps every system the extension writes real — so mock
+  `extension-registry` with anything shared, and drive the extension with `extension-host process`. A choice that does
+  not parse fails, naming the problem.
 - **Changing which systems are mocked is refused while joined**: leave first, so no membership is carried into another
   set of systems. `uploaders` and `new-events` may change while joined.
 - **An invalid adapters file composes NOTHING** (a script wrote a bad one, or a state file is unreadable): `/health`
@@ -499,7 +500,7 @@ $R adapters clear                         # back to all real; exits
 - Mock state persists across relaunches (`rig/state/`, `rig/databases/` in the App Group), written by the app.
 - Measured 2026-09-28 on the SE2 (iOS 26.6.2): the choice above over the phone's REAL library — 55 resources (Live
   Photo motion included) through the mocked queue into the mocked backend, all still there after a SIGKILL and
-  relaunch; `adapters/clear` returned the app to all real. A choice that mocks the extension registration never
+  relaunch; `adapters clear` returned the app to all real. A choice that mocks the extension registration never
   touches the real one.
 - On the phone only the verb can write the choice (the App Group is not USB-reachable); on a simulator a script may
   write it before a launch into the `folder` that `adapters current` names (`ios-simulator`).
@@ -526,24 +527,26 @@ $R --url $B world events | jq -cn 'first(inputs | select(<the event>))'
   several kinds at once with `or` — the event you expect, or the one that means it will not come — and read which
   arrived.
 - **Its bound is `--timeout` (default 300 s; `0`: none).** Passing it exits `1` (`timed out: …` on stderr) and `jq`
-  prints nothing; add `jq -e` (or `set -o pipefail`) where the script must tell the two apart. A refused stream exits `3`.
+  prints nothing; add `jq -e` (or `set -o pipefail`) where the script must tell the two apart. A refused stream exits
+  `3`.
 - **A dropped connection is opened again** until the bound — an app the OS suspended in the background can come back
   with its sockets gone — and the lines it printed before the drop are not printed again.
 - An event's `type` is its serial name: `ui` (with the whole `UiState`; a layer's `type` is its class's full name, so
-  match with `endswith`), `acted`, `delivered` / `answered` / `done` (below), `backend-received`, `upload-job-created`, `session-transfer-created`,
-  `download-started`, `library-asset-created`, `wake-scheduled`, `completion-released`, … (`WorldEvent` in
-  `:test:levers`). There is no `settled` on a device: its OS runs work the channel cannot see.
+  match with `endswith`), `acted`, `delivered` / `answered` / `done` (below), `backend-received`,
+  `upload-job-created`, `session-transfer-created`, `download-started`, `library-asset-created`, `wake-scheduled`,
+  `completion-released`, … (`WorldEvent` in `:test:levers`). There is no `settled` on a device: its OS runs work the
+  channel cannot see.
 
 **What has an event:** what the screen shows (on every host — the decorated screen sees the real one), what a
 **mocked** system records (launch-time adapters, above), and **the app's own work**: every entry point — each `os`
-delivery, each command a tap fires (`OnCreateTapped`, the join's, the leave's), each upload finishing — tells `delivered`, `answered` (the OS
-got its answer) and `done` (its run AND everything it started have ended; `outcome`: `completed`, `expired`, `failed`),
-whichever adapter delivered it, real or mocked (`docs/patterns.md`, "Entry events"). **Wait on `done`, never on
-`answered`**: a silent push and a session's relaunch answer the OS first and run the wake after. **What has none: a REAL
-system's outcome** — a photo in the real library, an upload landing on the real backend, a real push. Once the app's
-`done` says its work ended, read those with a state read (`host state`, `gallery read`, the backend's own read) — say
-so where you do. The upload extension's work (`OnProcess`) runs in its own process on a phone and tells only its own
-log: wait on what it caused.
+delivery, each command a tap fires (`OnCreateTapped`, the join's, the leave's), each upload finishing — tells
+`delivered`, `answered` (the OS got its answer) and `done` (its run AND everything it started have ended; `outcome`:
+`completed`, `expired`, `failed`), whichever adapter delivered it, real or mocked (`docs/patterns.md`, "Entry
+events"). **Wait on `done`, never on `answered`**: a silent push and a session's relaunch answer the OS first and run
+the wake after. **What has none: a REAL system's outcome** — a photo in the real library, an upload landing on the
+real backend, a real push. Once the app's `done` says its work ended, read those with a state read (`host state`,
+`gallery read`, the backend's own read) — say so where you do. The upload extension's work (`OnProcess`) runs in its
+own process on a phone and tells only its own log: wait on what it caused.
 
 ```bash
 # A screen state: the join gate, after the create taps.
@@ -593,18 +596,17 @@ The platform hands it no completion handler, so neither does the rig. **Wait on 
 `select(.type == "done" and .entry == "OnForeground")`, "Waiting on what happens" above) or on what it causes — or,
 for a real system's outcome, read `host state` once it is done.
 
-The three entries the OS *does* hand a completion handler — `silent-push`, `background-task`,
-`background-transfers` — answer once delivered; with `--await-release` they block until the app releases the handler
-and answer `heldMs` and `atRelease` — the files staged and the upload session's handbacks as read on the releasing
-thread, each `null` where its system is real (on the JVM host, a test waits on the world's `CompletionReleased`
-instead). A push and a transfer
+The three entries the OS *does* hand a completion handler — `silent-push`, `background-task`, `background-transfers` —
+answer once delivered; with `--await-release` they block until the app releases the handler and answer `heldMs` and
+`atRelease` — the files staged and the upload session's handbacks as read on the releasing thread, each `null` where
+its system is real (on the JVM host, a test waits on the world's `CompletionReleased` instead). A push and a transfer
 wake release after their **own work** (the push's union read and enqueue; the session's staging and drain report) and
 run the rest — import, top-up, walk — as the tail afterwards, so `heldMs` does not include the tail; wait on the
-entry's `done` (`rig world events`), which comes after the tail, then read `host state` for a real system's. The heartbeat releases after its tail. The last two take the identifier the OS would
-deliver: `app.snapsync.upload.heartbeat` (the busy heartbeat) or `app.snapsync.heartbeat.idle` (the idle heartbeat, an
-app refresh) — the same wake to the core; the download backstop is deleted — and `app.snapsync.upload.session` for the
-app uploader's session (any other channel routes to the downloads). An unknown task identifier is completed at once
-and logged.
+entry's `done` (`rig world events`), which comes after the tail, then read `host state` for a real system's. The
+heartbeat releases after its tail. The last two take the identifier the OS would deliver:
+`app.snapsync.upload.heartbeat` (the busy heartbeat) or `app.snapsync.heartbeat.idle` (the idle heartbeat, an app
+refresh) — the same wake to the core — and `app.snapsync.upload.session` for the app uploader's session (any other
+channel routes to the downloads). An unknown task identifier is completed at once and logged.
 
 🧭 **The rig classifies nothing.** A release carries no outcome, so "released after the own work" vs
 "released on the operating system's expiry" is **not** derivable from `heldMs`. The authoritative answer is
@@ -612,9 +614,6 @@ the runtime's expiry line `operating system expiry: cancelling trigger=…`, whi
 and no other — read it via `host logs` after the call's `[rig] → os.<method>` marker. Every
 call writes that marker, so it doubles as the log cursor.
 
-Excluded members answer with **the reason they are excluded**, not a bare 404 — `onLaunch` re-registers
-`NSNotificationCenter` observers documented as never removed, so re-invoking it corrupts the process under
-test (reset is a relaunch), and `onRequestPermission` raises a system alert only a finger can answer.
 
 ⚠️ **A tap answers once it is handed over, exactly as a screen's does.** It starts work and does not wait for it,
 because the UI itself has no completion signal to expose. Wait on the screen it leads to (`rig world events`).
@@ -628,10 +627,10 @@ nothing happened. Wait on the screen the resolved membership shows (`rig world e
 
 ## If it does not answer
 
-`connection refused` is ambiguous between "app not running", "port forward not set up" and "the rig
-failed to bind". The rig logs a bind failure at `Error` naming the address and port, and that log is
-pullable **without** the rig (`apps pull … Documents/debug.log`) — read it before guessing. The usual
-cause is a previous instance still alive holding the port; SIGKILL it (the global `device` skill's restart recipe, in its `ios.md`).
+`connection refused` is ambiguous between "app not running", "port forward not set up" and "the rig failed to bind".
+The rig logs a bind failure at `Error` naming the address and port, and that log is pullable **without** the rig
+(`apps pull … Documents/debug.log`) — read it before guessing. The usual cause is a previous instance still alive
+holding the port; SIGKILL it (the global `device` skill's restart recipe, in its `ios.md`).
 
 ## Running one uploader alone
 
@@ -680,8 +679,8 @@ curl -s localhost:<port>/device            # honoured + refused (reasons) for TH
   whose cycle creates jobs on the upload-queue mock.
 - Every lever and read below is a mock's operator face — what the OS, the photo library or the backend does or
   recorded, never the composed app. A lever answers at once; what the app makes of it is **observed, not awaited**
-  (`rig world events`, or the backend's, the library's and the OS's reads). The download reconcile and the status read are
-  the foreground's: `os foreground`. `gallery read` is the library's answer under the person's grant.
+  (`rig world events`, or the backend's, the library's and the OS's reads). The download reconcile and the status read
+  are the foreground's: `os foreground`. `gallery read` is the library's answer under the person's grant.
 - **The OS is played, its expiry and its record included** (the app host only for what its adapter choice mocks —
   `played-os` needs `background-time` mocked): see "The operating system's typed services" below.
   - The rest of what the device holds is a read on the service that owns it: `screen shown` (null until a screen was
@@ -691,8 +690,8 @@ curl -s localhost:<port>/device            # honoured + refused (reasons) for TH
     awaited with `--await-release` answers `atRelease` — the files staged and the upload session's handbacks as read
     at the release.
   - `host relaunch [--scene false]` (JVM host only) — process death and a cold launch; `--scene false` a cold
-    background launch: no screen is built. Until an `os foreground`, `host state` answers `ui: null` (no screen yet) — it assembles
-    none — and only a tap would.
+    background launch: no screen is built. Until an `os foreground`, `host state` answers `ui: null` (no screen yet) —
+    it assembles none — and only a tap would.
   - `host reinstall` (JVM host only) — delete the app and launch it again: files, databases and user defaults gone;
     Keychain, photo library and backend kept.
 - The **operator levers** (on the app host, only for the systems its adapter choice mocks): the transfers' — the
@@ -761,17 +760,18 @@ throws `LeverRefused`; an omitted `event` is the joined one, an omitted `device`
 `null` (a `Boolean` is never implied: pass `on = true`, or `--on` from `rig`).
 
 - `backend` (`BackendLevers`) — the backend mock's operator; refused over the real `api/` ("unavailable on this
-  backend"): levers `offline(on)`, `failUnion(on)`, `minAppVersion(minimum?)`
-  (none: the gate is off), `nextEventId(id)` (the next create mints this id, once), `hold(call)` / `release(call)`
-  (`BackendCall.EVENT|CREATE|JOIN|LEAVE|PUBLISH|UNION|RECEIVED|RENEW`: the call waits unanswered until released — the only way to catch a screen
-  the app shows while it waits), `fail(operation, fault, times?)` (the next `times` — once by default — requests to that
-  `api/openapi.yaml` operationId answer `BackendFault.SERVER_ERROR|MAINTENANCE|UNREACHABLE|MALFORMED|ENDED_FOR_GOOD|CLOSED`;
-  an operation the API does not declare throws), `answer(operation, status, body, headers?)` (the next request to it is
-  answered exactly so — JSON unless a header says otherwise), `recover(operation?)` (lifts what `fail` and `answer` set — for every operation when
-  omitted: the service works again), `sweep(event?)`, `complete(event?)`, `wipeBytes(device?)`,
+  backend"): levers `offline(on)`, `failUnion(on)`, `minAppVersion(minimum?)` (none: the gate is off),
+  `nextEventId(id)` (the next create mints this id, once), `hold(call)` / `release(call)`
+  (`BackendCall.EVENT|CREATE|JOIN|LEAVE|PUBLISH|UNION|RECEIVED|RENEW`: the call waits unanswered until released — the
+  only way to catch a screen the app shows while it waits), `fail(operation, fault, times?)` (the next `times` — once
+  by default — requests to that `api/openapi.yaml` operationId answer
+  `BackendFault.SERVER_ERROR|MAINTENANCE|UNREACHABLE|MALFORMED|ENDED_FOR_GOOD|CLOSED`; an operation the API does not
+  declare throws), `answer(operation, status, body, headers?)` (the next request to it is answered exactly so — JSON
+  unless a header says otherwise), `recover(operation?)` (lifts what `fail` and `answer` set — for every operation
+  when omitted: the service works again), `sweep(event?)`, `complete(event?)`, `wipeBytes(device?)`,
   `refuseNextCredential()`, `refuseAttestation(reason?, detail?)` (no reason: the phone is genuine again); reads
-  `switches()` (every lever's state, the held calls), `membership(event?, device?)` (departed, publishes, the manifest),
-  `eventState(event?)` (union and detail reads, union fetches and position, finished, completed),
+  `switches()` (every lever's state, the held calls), `membership(event?, device?)` (departed, publishes, the
+  manifest), `eventState(event?)` (union and detail reads, union fetches and position, finished, completed),
   `deviceConfig(device?)` (token, env, writes), `pushes()`.
 - `public-backend` (`PublicBackendLevers`) — the backend's public surface, so honoured over the real `api/` too:
   `union(event?)`, `event(event?)` (registered, name, closedAt), `objects(device?, event?)`,
@@ -780,8 +780,7 @@ throws `LeverRefused`; an omitted `event` is the joined one, an omitted `device`
   member can share; answers the event), `foreignDeviceLeave(device, event?)`,
   `foreignDeviceRename(device, name, event?)`, `foreignDeviceReceived(device, event?)`.
 
-Gone with the move: every `backend/…` and `foreign-device[/…]` curl verb; `backend/deposit` (an own photo's bytes land
-unacknowledged with `upload-queue complete-job` and no extension invoke).
+An own photo's bytes land unacknowledged with `upload-queue complete-job` and no extension invoke.
 
 ### The transfers' typed services
 
@@ -793,17 +792,18 @@ Nothing lands until you land it:
   `<assetId>/<role>` (what its destination names, the one fact the OS keeps): levers `jobLimit(limit?)` (the in-flight
   cap; none: no cap), `failCreate(on)`, `completeJob(job?)` (the OS performs a job's request — every live one when
   omitted — so its bytes cross to the backend's byte route), `failJob(job, error)` (`network`, `http:503`, …),
-  `refuse(change, times?)` (`QueueChange.RETRY|ACKNOWLEDGE`), `misaddressed(job, url?)` (presented under that address, or none); read
-  `queue()` (live jobs, every created one, the cap).
-- `upload-session` (`UploadSessionLevers`) — the app uploader's background session: `complete(key?)` (lands a
-  transfer — every live one when omitted — each end reported to the app; a transfer sends its file as it was when it
-  was created); `cutOff(key, arrived?)` (its connection drops once that many bytes arrived — omitted, all of them, and
-  only the answer is lost); `inProcess(on)` (Android's: a process that ends takes its live transfers, and the next process hears
-  each one failed); read `session()` (live keys, every created one, hand-backs).
-- `download-session` (`DownloadSessionLevers`) — the background download session: `finish(description?, status?,
-  expected?, received?, base64Bytes?, base64Stored?)` (every in-flight transfer when omitted, nothing while this launch has not
-  brought the session up; no status/length is a healthy `200`; `base64Stored` is what the storage holds, sealed or not; `base64Bytes` is what each brought — a real motion
-  photo, say — and a fixed 16×16 JPEG otherwise), `reportEventsDrained()`; read `downloads()` (up, started, in flight).
+  `refuse(change, times?)` (`QueueChange.RETRY|ACKNOWLEDGE`), `misaddressed(job, url?)` (presented under that address,
+  or none); read `queue()` (live jobs, every created one, the cap).
+- `upload-session` (`UploadSessionLevers`) — the app uploader's background session: `complete(key?)` (lands a transfer
+  — every live one when omitted — each end reported to the app; a transfer sends its file as it was when it was
+  created); `cutOff(key, arrived?)` (its connection drops once that many bytes arrived — omitted, all of them, and
+  only the answer is lost); `inProcess(on)` (Android's: a process that ends takes its live transfers, and the next
+  process hears each one failed); read `session()` (live keys, every created one, hand-backs).
+- `download-session` (`DownloadSessionLevers`) — the background download session:
+  `finish(description?, status?, expected?, received?, base64Bytes?, base64Stored?)` (every in-flight transfer when
+  omitted, nothing while this launch has not brought the session up; no status/length is a healthy `200`;
+  `base64Stored` is what the storage holds, sealed or not; `base64Bytes` is what each brought — a real motion photo,
+  say — and a fixed 16×16 JPEG otherwise), `reportEventsDrained()`; read `downloads()` (up, started, in flight).
 
 ```bash
 $R --url $B upload-queue job-limit --limit 2
@@ -837,10 +837,8 @@ $R --url $B library change-selection --assets A1,A2
 $R --url $B library albums
 ```
 
-Gone with the move: `selection/change`, `permission`, `gallery/add|remove|fail-next-enumeration|hold-enumeration`,
-`import/fail-next|suspend-next|resume|await-parked` (an import parked is the `LibraryImportParked` event, or
-`library.imports().parked`), `album/place|hold-adds|kind|delete|contents`. The real library's own verbs stay strings:
-`device/gallery/seed`, `device/gallery/wipe`, `device/gallery/add-moving` and the `device/gallery` read.
+An import parked is the `LibraryImportParked` event, or `library.imports().parked`. The real library has the `gallery`
+service instead ("The photo library", above).
 
 ### The device's surroundings — typed services
 
@@ -875,8 +873,6 @@ What the operating system tells the app about the device, and what the app hands
   iPhone's App Attest carries no certificates, an Android phone's Keystore attestation a certificate chain the mocked
   backend verifies). Both are build constants: `host.relaunch()` after, so the app reads them.
 
-Gone with the move: `device/clock/advance`, `device/network`, `device/conditions`, `device/diagnostics/sent`,
-`device/app-version`, `device/invite-link-hints`, and `os-record`'s `systemUi`.
 
 ### The device's stores' typed services
 
@@ -891,15 +887,17 @@ it — and refused, naming the real system, everywhere else:
   blocked); read `switches()` (the faults not yet spent), read `opened()` (every database any process opened, by
   name, in order).
 - `files` (`FilesLevers`) — `appendLog(process, text)` (`LogProcess.APP|EXTENSION`: text a process's device log
-  carries, what a diagnostic dump reads back), `memoryTrail(text)` (the trail a crash report reads back), `fail(place, op, times?, after?)` (`FilePlace.UPLOAD_STAGING|DOWNLOAD_STAGING|
-  LEGACY_RECORDS|APP_LOG|EXTENSION_LOG`, `FileOp.READ|WRITE|DELETE|LIST|EXISTS|MOVE`: the next `times` — once by default — such operations,
-  once `after` more have passed,
-  on that place fail with an I/O error, everything else reachable; each told as `FilesFaulted`); reads `stagedFiles()`
-  (the download staging directory's files) and `appStorageBytes()`.
-- `keychain` (`KeychainLevers`) — `forget(item)` (`KeychainItem.EVENT_KEY`: the joined event's key gone, the membership
-  kept — a restore onto a new phone), `fail(item, kind, times?)` (`KeychainItem.EVENT_KEY|DEVICE_ID|ATTEST_TOKEN|ATTEST_KEY_ID`,
-  `StoreFault.READ|WRITE`: the next `times` — once by default — reads answer that the Keychain could not be looked in,
-  or writes and removals fail; each told on the stream as `KeychainFaulted`).
+  carries, what a diagnostic dump reads back), `memoryTrail(text)` (the trail a crash report reads back),
+  `fail(place, op, times?, after?)`
+  (`FilePlace.UPLOAD_STAGING|DOWNLOAD_STAGING| LEGACY_RECORDS|APP_LOG|EXTENSION_LOG`,
+  `FileOp.READ|WRITE|DELETE|LIST|EXISTS|MOVE`: the next `times` — once by default — such operations, once `after` more
+  have passed, on that place fail with an I/O error, everything else reachable; each told as `FilesFaulted`); reads
+  `stagedFiles()` (the download staging directory's files) and `appStorageBytes()`.
+- `keychain` (`KeychainLevers`) — `forget(item)` (`KeychainItem.EVENT_KEY`: the joined event's key gone, the
+  membership kept — a restore onto a new phone), `fail(item, kind, times?)`
+  (`KeychainItem.EVENT_KEY|DEVICE_ID|ATTEST_TOKEN|ATTEST_KEY_ID`, `StoreFault.READ|WRITE`: the next `times` — once by
+  default — reads answer that the Keychain could not be looked in, or writes and removals fail; each told on the
+  stream as `KeychainFaulted`).
 - `preferences` (`PreferencesLevers`) — `fail(item, kind, times?)` (`PreferenceItem.MOBILE_DATA|PUSH_REGISTRATION`,
   `StoreFault.READ|WRITE`: a read answers that the value cannot be read, a write or removal that it could not be kept;
   each told as `PreferencesFaulted`). Needs the preferences mocked.
@@ -919,9 +917,6 @@ $R --url $B preferences fail --item mobile-data --kind read
 $R --url $B device lock
 ```
 
-Gone with the move: `device/databases/locked`, `device/membership/undeletable`, `device/event-key/lose`,
-`device/logs/append`, `device/staging/seed-legacy-backlog`, the `device/staging` fact, and `device/os-record`'s
-`databasesOpened`, `stagedFiles` and `appStorageBytes` (3g-a).
 
 ### The operating system's typed services
 
@@ -945,22 +940,19 @@ The operating system as the app meets it (`docs/testing.md`, "Typed services") �
   app composes, so it takes effect at a relaunch; `refuseTokens(reason?)` — none: tokens again; the read `push()`:
   registrations, kind, refusal), `wake` (the read `wakes()`: heartbeats accepted, and every request pending with its
   cadence and delay; `carriesLibraryWake(on)`, Android's library-change wake, read at launch — where carried and
-  requested, each `library add` wakes the app on the JVM host), `background-time` (the read `holds()`, each by the name the app began it under, verbatim;
-  `expireAll()`, `refuseNext()`), `extension-registry` (the read `registered()`, `null` where the platform has no extension; and
-  `carried(on)`, whether the OS carries the extension at all, iOS 26.1 and later, read at launch so it takes effect at the
-  next relaunch).
+  requested, each `library add` wakes the app on the JVM host), `background-time` (the read `holds()`, each by the
+  name the app began it under, verbatim; `expireAll()`, `refuseNext()`), `extension-registry` (the read
+  `registered()`, `null` where the platform has no extension; and `carried(on)`, whether the OS carries the extension
+  at all, iOS 26.1 and later, read at launch so it takes effect at the next relaunch).
 
-Gone with the move: `device/os-record`'s completions, `heartbeatsScheduled`, `pendingWake`, `backgroundTimeHolds` and
-`pushRegistrations` — each is its service's read above — and, with the string protocol (3g-a), `os-record` itself
-(`screenShown`, the transfer sessions: `screen shown`, `download-session downloads`, `upload-session session`), the
-`/os/app/*` verbs (`os`), `/os/app/onExpiry` (`played-os`) and `/os/photokit-ext/*` (`extension-host`).
 
 ### The world's events — the JVM host's loop, clock and settling
 
 The JVM host runs the app on **one loop** (`LaneLoop`): every lane of both processes, and the channel's own, is a lane
 of it, so the loop knows when the app is **settled** — nothing running or runnable, nothing outside the app in flight
-but an operator's hold (`docs/testing.md` §7, "How a test waits"). Every request is a task of that loop: a `POST` or a
-typed call is an **act**, announced first; a `GET` runs there unannounced. Two consequences when driving it by hand:
+but an operator's hold (`docs/testing.md` §7, "How a test waits"). Every request is a task of that loop: a typed call
+that is no read is an **act**, announced first; a read or a `GET` runs there unannounced. Two consequences when
+driving it by hand:
 
 - **Time.** `JvmRigHost.start(time = LoopTime.REAL)` — what `runJvmHost` and `ShotsTest` use — keeps the wall
   clock: timers fire after their real duration and `world.advanceTo(at)` only moves the clock the app reads. Under
