@@ -78,7 +78,7 @@ class AndroidPushTest {
 
     /**
      * The push entry against its contract: a build naming no Firebase project, and FCM's own entries — the messaging
-     * service's `onNewToken` and `onMessageReceived` — playing the service's side.
+     * service's `onRegistered` and `onMessageReceived` — playing the service's side.
      */
     private val push = object : Binding<PushState, PushUnderTest> {
         override val host = Host.ANDROID_EMU
@@ -88,10 +88,7 @@ class AndroidPushTest {
         override fun create(state: PushState, clauseId: String, log: CallLog): Entered<PushUnderTest> {
             val push = AndroidPushNotifications(context, FirebaseConfig("", "", "", "")).recorded(log)
             val os = PushOs(
-                issueToken = { token ->
-                    @Suppress("DEPRECATION")
-                    SnapSyncMessagingService().onNewToken(token)
-                },
+                issueToken = { token -> SnapSyncMessagingService().onRegistered(token) },
                 deliver = { data ->
                     val message = RemoteMessage.Builder("sender@fcm.googleapis.com").apply {
                         data.forEach { (key, value) -> addData(key, value) }
@@ -121,10 +118,9 @@ class AndroidPushTest {
     }
 
     @Test
-    fun `a rotated token reaches the core`() {
+    fun `what the phone is registered as reaches the core`() {
         adapter()
-        @Suppress("DEPRECATION")
-        SnapSyncMessagingService().onNewToken("fcm-token-1")
+        SnapSyncMessagingService().onRegistered("fcm-token-1")
         assertEquals(listOf(PushToken("fcm-token-1")), tokens.toList())
     }
 

@@ -42,7 +42,8 @@ function serviceAccount(raw: string): ServiceAccount | null {
 /**
  * The FCM message for [eventId]: data only (the app handles it itself, nothing is displayed), HIGH priority so it
  * can wake a dozing phone, and collapsed per event — two wakes for one event are interchangeable, exactly as the APNs
- * collapse id treats them.
+ * collapse id treats them. It goes to `token`, which takes a Firebase installation id as well as the registration token
+ * older builds and older Play services hold; `fid` refuses the latter.
  */
 export function fcmBody(token: string, eventId: string, seq?: number): string {
   // A wake for a photo names the union position it announces (decision record `changes/incremental-union`,

@@ -87,6 +87,10 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <!-- FCM addresses this phone by its Firebase installation id (`AndroidPushNotifications.register`). -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
         <!-- Firebase starts only by hand, from the resolved deployment's values (`AndroidPushNotifications`): its
              auto-start provider would look for a google-services.json this build does not carry, and would start
              Firebase in a rig launch whose push service is mocked. -->

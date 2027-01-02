@@ -374,6 +374,19 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
 - **Remove:** delete `forgetLegacyWatch` and its two calls, that test, and this entry. `WakeWorker` then reads only
   the heartbeat, and may drop the id it no longer gets.
 
+## Once every Android phone registers a Firebase installation id
+
+### FCM messages addressed by `token` (api)
+- **What:** `fcmBody` (`api/src/fcm.ts`) addresses every Android phone in the message's `token` field, which takes both
+  a Firebase installation id and an FCM registration token. Google deprecates the field in favour of `fid`, which takes
+  the id alone.
+- **Why:** builds up to 0.8 register an FCM registration token. A later build registers the installation id, but on a
+  phone whose Google Play services are older than version 26.12 the same call still hands it a token
+  (`GmsRegistrationClient`, firebase-messaging 26.0.0), so the app cannot say which of the two it holds.
+- **Unlock condition:** the floor is above 0.8, and Google has dropped that fallback from the messaging library — or
+  has named the day `token` stops working, whichever is first.
+- **Remove:** send `fid` instead of `token` in `fcmBody`, its comment, and its tests (`api/test/fcm.test.ts`).
+
 ## Once `MIN_APP_VERSION` ≥ 0.7
 
 0.7 is the first release with `seal-file-names`. This unlocks with the floor raise to 0.7 (above): from then on every
