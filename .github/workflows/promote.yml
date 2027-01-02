@@ -140,7 +140,7 @@ jobs:
       # externally-managed (PEP 668) image refuses. release_notes.py needs nothing beyond the standard library: it
       # carries its own label→heading table and speaks to GitHub over urllib.
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.2.0
+        uses: astral-sh/setup-uv@v10.4.2
 
       # For the screenshot composites below (the App Store's, and Play's listing). Installed HERE, with the other
       # tooling, so a missing package fails the run BEFORE any store mutation rather than half-way through a release.

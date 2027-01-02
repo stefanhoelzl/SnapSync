@@ -899,14 +899,14 @@ jobs:
           echo "KEYCHAIN_PW=$PW" >> "$GITHUB_ENV"
       # BOTH certs here too, for the cert-cap reason on ios-build: the export runs `-allowProvisioningUpdates`.
       - name: Import Distribution signing certificate
-        uses: apple-actions/import-codesign-certs@v7.0.0
+        uses: apple-actions/import-codesign-certs@v7.2.0
         with:
           p12-file-base64: ${{ secrets.SIGNING_CERT_P12_BASE64 }}
           p12-password: ${{ secrets.SIGNING_CERT_PASSWORD }}
           keychain: snapsync-signing
           keychain-password: ${{ env.KEYCHAIN_PW }}
       - name: Import Development signing certificate
-        uses: apple-actions/import-codesign-certs@v7.0.0
+        uses: apple-actions/import-codesign-certs@v7.2.0
         with:
           p12-file-base64: ${{ secrets.SIGNING_DEV_CERT_P12_BASE64 }}
           p12-password: ${{ secrets.SIGNING_DEV_CERT_PASSWORD }}
@@ -1027,7 +1027,7 @@ jobs:
           echo "RELEASE_NOTE=$NOTE" >> "$GITHUB_ENV"
       # play_release.py's dependencies are declared inline (PEP 723) and resolved by `uv run`.
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.2.0
+        uses: astral-sh/setup-uv@v10.4.2
       # ONE Play edit: upload, the internal track's one release (named `<version> (<build>)`), commit — or nothing.
       # The store listing is NOT written here: Play's listing is one per app, so promote.yml writes it with the release
       # it describes (`docs/release.md`, "Google Play listing delivery").

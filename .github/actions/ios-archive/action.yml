@@ -157,14 +157,14 @@ runs:
     # Import BOTH persistent certs into ONE keychain so automatic signing reuses them instead of
     # minting a fresh cert every run (which would exhaust Apple's per-account cert cap).
     - name: Import Distribution signing certificate
-      uses: apple-actions/import-codesign-certs@v7.0.0
+      uses: apple-actions/import-codesign-certs@v7.2.0
       with:
         p12-file-base64: ${{ inputs.signing-cert-p12-base64 }}
         p12-password: ${{ inputs.signing-cert-password }}
         keychain: snapsync-signing
         keychain-password: ${{ env.KEYCHAIN_PW }}
     - name: Import Development signing certificate
-      uses: apple-actions/import-codesign-certs@v7.0.0
+      uses: apple-actions/import-codesign-certs@v7.2.0
       with:
         p12-file-base64: ${{ inputs.signing-dev-cert-p12-base64 }}
         p12-password: ${{ inputs.signing-dev-cert-password }}
