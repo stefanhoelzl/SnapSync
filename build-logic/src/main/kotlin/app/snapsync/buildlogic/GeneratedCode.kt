@@ -4,8 +4,8 @@ import app.snapsync.buildlogic.CoverageZero.Glue
 import org.w3c.dom.Element
 
 /**
- * What code a compiler plugin wrote into the module's own classes ([SerializationGlue.generated]) counts for in a
- * report, for the integration measurement to leave out (`docs/build.md`, "Coverage").
+ * What code a compiler wrote into the module's own classes ([SerializationGlue.generated], [TailCallTrace]) counts for
+ * in a report, for the integration measurement to leave out (`docs/build.md`, "Coverage").
  */
 object GeneratedCode {
 
@@ -30,8 +30,8 @@ object GeneratedCode {
 
     /**
      * What [generated] counts for in [report], covered and missed ALIKE — so it neither lowers nor pads the measurement
-     * it leaves. The report counts by line, and the plugin's code shares the class's header line with the class's own
-     * constructor, so its counts are the bytecode's, held to what the line has: its misses are taken first, less
+     * it leaves. The report counts by line, and the generated code shares its line with the author's
+     * own, so its counts are the bytecode's, held to what the line has: its misses are taken first, less
      * those [excused] already took, and the rest from what the line covers.
      */
     fun removed(report: String, generated: List<Glue>, excused: List<Glue> = emptyList()): Removed {

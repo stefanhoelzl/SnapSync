@@ -3,6 +3,7 @@
 package app.snapsync.data
 
 import app.snapsync.data.trust.PresentedChain
+import app.snapsync.data.trust.ProvedKey
 import app.snapsync.data.trust.RefreshRead
 import app.snapsync.data.trust.RefusalFacts
 import app.snapsync.data.version.AppVersionGate
@@ -14,6 +15,7 @@ import app.snapsync.domain.version.VersionRefusal
 import app.snapsync.ports.AttestationChain
 import app.snapsync.ports.CertificateFacts
 import app.snapsync.ports.HttpResult
+import app.snapsync.ports.Proof
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -263,6 +265,12 @@ class AttestingCredentialTest {
         gate.complete(Unit)
         running.join() // the next mint answers the scripted token
         assertNull(c.status.refusalFacts(), "a success clears them")
+    }
+
+    @Test
+    fun `an attestation the platform summarised no chain of presents none`() {
+        val proof = Proof.AndroidKey("key-1", listOf(byteArrayOf(1, 2, 3)), summary = null)
+        assertNull(ProvedKey.of(proof).chain)
     }
 
     @Test

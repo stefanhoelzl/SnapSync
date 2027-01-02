@@ -44,7 +44,7 @@ class SelectedPhotosTest {
 
     @AfterTest
     fun cleanUp() {
-        seeded.forEach { runCatching { context.contentResolver.delete(it, null, null) } }
+        seeded.forEach { val _ = runCatching { context.contentResolver.delete(it, null, null) } }
         scope.cancel()
     }
 

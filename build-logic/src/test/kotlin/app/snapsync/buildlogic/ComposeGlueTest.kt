@@ -32,6 +32,7 @@ import org.objectweb.asm.Opcodes.IOR
 import org.objectweb.asm.Opcodes.ISTORE
 import org.objectweb.asm.Opcodes.IXOR
 import org.objectweb.asm.Opcodes.NEW
+import org.objectweb.asm.Opcodes.POP
 import org.objectweb.asm.Opcodes.RETURN
 import org.objectweb.asm.Opcodes.SIPUSH
 import org.objectweb.asm.Opcodes.V17
@@ -332,9 +333,13 @@ class ComposeGlueTest {
     }
 
     private fun MethodVisitor.throwNoWhen() {
-        visitTypeInsn(NEW, NO_WHEN)
+        visitVarInsn(ALOAD, 0)
+        val desc = "(Ljava/lang/Object;)Ljava/lang/Void;"
+        visitMethodInsn(INVOKESTATIC, NO_WHEN, "throwNoWhenBranchMatchedException", desc, false)
+        visitInsn(POP)
+        visitTypeInsn(NEW, NOTHING_VALUE)
         visitInsn(DUP)
-        visitMethodInsn(INVOKESPECIAL, NO_WHEN, "<init>", "()V", false)
+        visitMethodInsn(INVOKESPECIAL, NOTHING_VALUE, "<init>", "()V", false)
         visitInsn(ATHROW)
     }
 
@@ -396,7 +401,8 @@ class ComposeGlueTest {
         const val LAMBDA = "Screen\$lambda\$0"
         const val COMPOSER = "androidx/compose/runtime/Composer"
         const val COMPOSER_KT = "androidx/compose/runtime/ComposerKt"
-        const val NO_WHEN = "kotlin/NoWhenBranchMatchedException"
+        const val NO_WHEN = "kotlin/internal/ThrowNoWhenBranchMatchedExceptionKt"
+        const val NOTHING_VALUE = "kotlin/KotlinNothingValueException"
         const val SCREEN = "(Ljava/lang/Object;Landroidx/compose/runtime/Composer;I)V"
         const val COMPOSER_SLOT = 1
         const val CHANGED = 2

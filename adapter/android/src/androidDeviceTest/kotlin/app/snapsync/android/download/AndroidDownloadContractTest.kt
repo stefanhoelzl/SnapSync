@@ -62,7 +62,7 @@ class AndroidDownloadContractTest {
 
     @AfterTest
     fun unregisterReceiver() {
-        runCatching { context.unregisterReceiver(receiver) }
+        val _ = runCatching { context.unregisterReceiver(receiver) }
         removeAllDownloads()
     }
 

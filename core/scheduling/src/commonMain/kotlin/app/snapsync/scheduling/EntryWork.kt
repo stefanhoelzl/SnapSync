@@ -14,7 +14,7 @@ import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.decrementAndFetch
 import kotlin.concurrent.atomics.fetchAndIncrement
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.time.TimeSource
 
 /**
@@ -38,7 +38,7 @@ internal class EntryWork private constructor(
     private val failed = AtomicBoolean(false)
 
     /** One more run of this work starts. Called before it starts, by a run of this work that is still open. */
-    fun opened(): EntryWork = also { open.incrementAndFetch() }
+    fun opened(): EntryWork = also { open += 1 }
 
     /** A run of this work ended with [outcome]; the last tells `done`. */
     fun closed(outcome: EntryOutcome) {

@@ -171,7 +171,7 @@ fun main() {
             val node = select(q)
             // Both panels are scrollable columns, so a control below the viewport is not clickable
             // until scrolled to. Harmless where there is no scrollable ancestor.
-            runCatching { node.performScrollTo() }
+            val _ = runCatching { node.performScrollTo() }
             node.performClick()
             waitForIdle()
             Reply.text("ok\n")
@@ -185,7 +185,7 @@ fun main() {
     route("/doubletap") { q ->
         {
             val node = select(q)
-            runCatching { node.performScrollTo() }
+            val _ = runCatching { node.performScrollTo() }
             node.performTouchInput { doubleClick() }
             waitForIdle()
             Reply.text("ok\n")
@@ -196,7 +196,7 @@ fun main() {
         {
             val value = q["value"] ?: error("need value= (the text to type)")
             val node = select(q)
-            runCatching { node.performScrollTo() }
+            val _ = runCatching { node.performScrollTo() }
             node.performTextInput(value)
             waitForIdle()
             Reply.text("ok\n")

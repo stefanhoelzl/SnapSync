@@ -31,7 +31,7 @@ class IntentInvalidProgramStateTest {
      */
     @AfterTest
     fun consumeWhatTheTestLibraryKept() {
-        runCatching { runTest { } }
+        val _ = runCatching { runTest { } }
     }
 
     @Test

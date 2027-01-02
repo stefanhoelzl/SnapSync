@@ -67,14 +67,14 @@ class ExclusionTest {
 
         turn.release()
         assertEquals("swept", alone.await())
-        runCatching { staged.alone { error("the sweep failed") } }
+        val _ = runCatching { staged.alone { error("the sweep failed") } }
         assertEquals("next", staged.alone { "next" })
     }
 
     @Test
     fun `failing work releases what it held`() = runTest {
         val change = Exclusion("membership change")
-        runCatching { change.unlessHeld("failing") { error("the sweep failed") } }
+        val _ = runCatching { change.unlessHeld("failing") { error("the sweep failed") } }
         var swept = false
         change.unlessHeld("leftovers") { swept = true }
         assertTrue(swept)

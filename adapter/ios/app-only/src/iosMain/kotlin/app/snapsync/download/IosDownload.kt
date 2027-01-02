@@ -169,7 +169,7 @@ class IosDownload internal constructor(
      * transfer it still held — each reported completed with an error, as a cancelled one is, so its slot is free.
      */
     private fun onInvalidated(session: DownloadSession, error: NSError?) {
-        current.compareAndSet(session, null)
+        val _ = current.compareAndSet(session, null)
         val ended = open.exchange(emptySet())
         val reason = "the session was invalidated by the system: ${error?.localizedDescription ?: "no error"}"
         ended.forEach { tag -> handlers.load()?.onCompleted?.deliver(CompletedDownload(tag, reason)) }

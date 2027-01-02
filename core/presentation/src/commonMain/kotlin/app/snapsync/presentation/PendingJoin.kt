@@ -53,24 +53,29 @@ sealed interface JoinProgress {
     /** The phase as the screen shows it. */
     val shows: JoinPhase
 
-    data object Loading : JoinProgress {
-        override val shows: JoinPhase get() = JoinPhase.Loading
+    /** A phase that carries no event. */
+    sealed interface Eventless : JoinProgress {
+        override val shows: JoinPhase.Eventless
     }
 
-    data object NotFound : JoinProgress {
-        override val shows: JoinPhase get() = JoinPhase.NotFound
+    data object Loading : Eventless {
+        override val shows: JoinPhase.Eventless get() = JoinPhase.Loading
     }
 
-    data object LoadFailed : JoinProgress {
-        override val shows: JoinPhase get() = JoinPhase.LoadFailed
+    data object NotFound : Eventless {
+        override val shows: JoinPhase.Eventless get() = JoinPhase.NotFound
     }
 
-    data object Closed : JoinProgress {
-        override val shows: JoinPhase get() = JoinPhase.Closed
+    data object LoadFailed : Eventless {
+        override val shows: JoinPhase.Eventless get() = JoinPhase.LoadFailed
     }
 
-    data object WrongLink : JoinProgress {
-        override val shows: JoinPhase get() = JoinPhase.WrongLink
+    data object Closed : Eventless {
+        override val shows: JoinPhase.Eventless get() = JoinPhase.Closed
+    }
+
+    data object WrongLink : Eventless {
+        override val shows: JoinPhase.Eventless get() = JoinPhase.WrongLink
     }
 
     /** Details loaded: [event] is what was fetched, [step] is where in the confirmation the member is. */
@@ -80,7 +85,7 @@ sealed interface JoinProgress {
         /** Why the service refused this phone, on [JoinPhase.Detailed.Step.DeviceRefused] only — see [JoinPhase.Detailed.refusal]. */
         val refusal: ScreenMessage? = null,
     ) : JoinProgress {
-        override val shows: JoinPhase get() = JoinPhase.Detailed(event.name, step, refusal, event.members)
+        override val shows: JoinPhase.Detailed get() = JoinPhase.Detailed(event.name, step, refusal, event.members)
     }
 }
 

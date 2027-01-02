@@ -82,7 +82,7 @@ import platform.posix.exit
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 
 /*
  * The RELAUNCH run: what the operating system delivers to an app it launched in the background for a session's events,
@@ -249,7 +249,7 @@ internal fun relaunchedUpload(
         TransferHandlers(
             onFinished = inboundOf { end -> ended.append(Ended(end.tag, end.failure)) },
             onBackgroundEvents = backgroundOf { _, completion -> handedOver.append(completion) },
-            onEventsDrained = inboundOf { drains.incrementAndFetch() },
+            onEventsDrained = inboundOf { drains += 1 },
         ),
     )
     return Entered.Ready(

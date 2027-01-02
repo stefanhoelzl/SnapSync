@@ -10,7 +10,6 @@ import org.objectweb.asm.tree.LookupSwitchInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.MethodNode
 import org.objectweb.asm.tree.TableSwitchInsnNode
-import org.objectweb.asm.tree.TypeInsnNode
 import org.objectweb.asm.tree.VarInsnNode
 
 /**
@@ -29,11 +28,11 @@ import org.objectweb.asm.tree.VarInsnNode
  *    another method the report does not list as run in full ([LineGlue.otherMethods], checked by [CoverageZero]) — a
  *    lambda body that never ran, or one written on the same line, which Kover counts without listing.
  *  - **The dead arm of an exhaustive `when`** ([LineGlue.deadArm]). Kotlin ends a `when` over a sealed or enum
- *    subject with a `NoWhenBranchMatchedException` throw no value reaches; in a composable the compiler wraps it in a
- *    replace group, so the block holds `startReplaceGroup` → `endReplaceGroup` → the throw. Kover filters the throw
- *    itself but not the group calls, nor a conditional jump into the block (a sealed `when`'s last `is` arm). The
- *    allowance is exact: the block's instructions other than the throw sequence, and one arm per conditional jump into
- *    it (a switch's default into it Kover already filters).
+ *    subject with a throw no value reaches ([isNoWhenBranchCall]); in a composable the compiler wraps it in a
+ *    replace group, so the block holds `startReplaceGroup` → `endReplaceGroup` → the throw. Kover reports the group
+ *    calls missed and the throw behind them not, and a conditional jump into the block (a sealed `when`'s last `is`
+ *    arm) missed too. The allowance is exact: the block's instructions up to its last group call, and one arm per
+ *    conditional jump into it (a switch's default into it Kover already filters).
  *
  * One jump is neither shape nor the user's: the compiler's trace guard, `if (isTraceInProgress()) traceEventEnd()`,
  * which it attributes to a composable's last body line (and `traceEventStart` to its declaration). Kover filters it, so
@@ -88,7 +87,6 @@ object ComposeGlue {
 
 private const val COMPOSER = "androidx/compose/runtime/Composer"
 private const val COMPOSER_KT = "androidx/compose/runtime/ComposerKt"
-private const val NO_WHEN = "kotlin/NoWhenBranchMatchedException"
 private val VALIDITY_CALLS = setOf("changed", "changedInstance")
 
 /** Updates the glue recorded on a line: the line, and what to make of the glue it holds so far. */
@@ -149,7 +147,7 @@ private class ComposableMethodScan(private val m: MethodNode, private val merge:
 
     private fun noteDeadBlocks() {
         for ((_, block) in dead) {
-            block.filterNot { it.isThrowSequence() }.groupBy { line[it] }.forEach { (nr, group) ->
+            block.dropLastWhile { !it.callsComposer(null) }.groupBy { line[it] }.forEach { (nr, group) ->
                 if (nr != null) merge(nr) { it.copy(deadArm = it.deadArm + ComposeGlue.Allowance(group.size, 0)) }
             }
         }
@@ -167,14 +165,14 @@ private class ComposableMethodScan(private val m: MethodNode, private val merge:
         line[prev] != jumpLine || prev.isBranch() || prev.isStore()
 
     /**
-     * The `NoWhenBranchMatchedException` blocks that carry Compose group calls: each block's entry label (a jump
+     * The [isNoWhenBranchCall] blocks that carry Compose group calls: each block's entry label (a jump
      * target) and its instructions through the throw.
      */
     private fun deadBlocks(): List<Pair<LabelNode, List<AbstractInsnNode>>> {
         val targets = m.instructions.toArray().flatMap { it.jumpTargets() }.toSet()
-        return m.instructions.toArray().filter { it is TypeInsnNode && it.opcode == Opcodes.NEW && it.desc == NO_WHEN }
-            .mapNotNull { new ->
-                var entry: AbstractInsnNode = new
+        return m.instructions.toArray().filter { it.isNoWhenBranchCall() }
+            .mapNotNull { call ->
+                var entry: AbstractInsnNode = call
                 while (entry.previous != null && !(entry is LabelNode && entry in targets)) entry = entry.previous
                 val label = (entry as? LabelNode)?.takeIf { it in targets } ?: return@mapNotNull null
                 val block = generateSequence(label.next) { it.next }
@@ -239,12 +237,6 @@ private fun MethodInsnNode.isTrace(name: String) =
 
 private fun AbstractInsnNode.previous(p: (AbstractInsnNode) -> Boolean) =
     generateSequence(previous) { it.previous }.firstOrNull(p)
-
-private fun AbstractInsnNode.isThrowSequence() = when (this) {
-    is TypeInsnNode -> desc == NO_WHEN
-    is MethodInsnNode -> owner == NO_WHEN
-    else -> opcode == Opcodes.DUP || opcode == Opcodes.ATHROW
-}
 
 private fun AbstractInsnNode.callsComposer(names: Set<String>?) =
     this is MethodInsnNode && owner == COMPOSER && (names == null || name in names)

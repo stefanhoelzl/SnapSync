@@ -164,6 +164,7 @@ class EventUnionTest {
             answer = unreadable
             assertIs<UnionRead.Unavailable>(union.read(member, UnionReadPlan.Whole, UnionTrigger.WAKE), "$unreadable")
         }
+        assertIs<UnionRead.Unavailable>(union.read(member, UnionReadPlan.Since(4), UnionTrigger.WAKE), "a delta alike")
     }
 
     @Test

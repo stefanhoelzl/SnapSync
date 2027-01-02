@@ -147,11 +147,17 @@ internal class LivePhotoFromMotionPhoto(private val log: Log) {
         }
         val identifier = NSUUID().UUIDString
         val dir = NSTemporaryDirectory() + "motion-photo/"
-        checkedObjC("createDirectoryAtPath") {
-            NSFileManager.defaultManager.createDirectoryAtPath(dir, withIntermediateDirectories = true, attributes = null, error = it)
+        val scratch = checkedObjC("createDirectoryAtPath") {
+            NSFileManager.defaultManager.createDirectoryAtPath(
+                dir,
+                withIntermediateDirectories = true,
+                attributes = null,
+                error = it,
+            )
         }.onFailure {
             log.unlabelled.w("<assetId>: no scratch directory — imported as it is", "assetId" of assetId, cause = it)
-        }.getOrNull() ?: return@withContext null
+        }
+        if (scratch.isFailure) return@withContext null
         val name = primary.name
         val stillIn = "$dir$identifier-in.${extensionOf(name)}"
         val stillOut = "$dir$identifier.${extensionOf(name)}"

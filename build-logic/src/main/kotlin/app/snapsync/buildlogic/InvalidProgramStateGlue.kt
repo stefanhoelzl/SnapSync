@@ -2,8 +2,6 @@ package app.snapsync.buildlogic
 
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.AbstractInsnNode
-import org.objectweb.asm.tree.JumpInsnNode
-import org.objectweb.asm.tree.LabelNode
 import org.objectweb.asm.tree.LdcInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.TypeInsnNode
@@ -29,12 +27,6 @@ object InvalidProgramStateGlue {
                 it.name == "<init>" && it.desc == "(Ljava/lang/String;)V"
         },
         { it.opcode == Opcodes.ATHROW },
-    )
-
-    /** The opcodes after which control never falls through to the next instruction. */
-    private val ENDS_FLOW = setOf(
-        Opcodes.GOTO, Opcodes.ATHROW, Opcodes.RETURN, Opcodes.ARETURN, Opcodes.IRETURN, Opcodes.LRETURN,
-        Opcodes.FRETURN, Opcodes.DRETURN, Opcodes.TABLESWITCH, Opcodes.LOOKUPSWITCH,
     )
 
     /**
@@ -71,50 +63,30 @@ object InvalidProgramStateGlue {
             if (!isThrow(real.drop(at).take(THROW.size).map { code[it] })) return@mapNotNull null
             val popped = at > 0 && code[real[at - 1]].opcode == Opcodes.POP
             val start = if (popped) at - 1 else at
-            val arms = armsInto(code, real, start) ?: return@mapNotNull null
-            val block = real.subList(start, at + THROW.size).map { lineAt(code, it) ?: return@mapNotNull null }
+            val hop = (start - 1).takeIf { it >= 0 && onlyHopsInto(code, real, start) }
+            val arms = armsInto(code, real, hop ?: start) ?: return@mapNotNull null
+            val block = linesOf(code, hop?.let { listOf(real[it]) } ?: real.subList(start, at + THROW.size))
+                ?: return@mapNotNull null
             Throw(block.groupingBy { it }.eachCount(), arms.singleOrNull()?.let { lineAt(code, it) })
         }
     }
 
+    /** The line of each of [block]'s instructions, or null when one has none. */
+    private fun linesOf(code: Array<AbstractInsnNode>, block: List<Int>): List<Int>? =
+        block.mapNotNull { lineAt(code, it) }.takeIf { it.size == block.size }
+
+    /**
+     * Whether the block at real instruction [start] is entered only by the `goto` just before it, a jump to the next
+     * instruction. Kotlin 2.5 writes one after the test an inlined `isEmpty()` ends in. Kover then counts the throw
+     * with its line, which ran, and only the `goto` as missed: so the `goto` is the block.
+     */
+    private fun onlyHopsInto(code: Array<AbstractInsnNode>, real: List<Int>, start: Int): Boolean {
+        val hop = code[real[start - 1]]
+        if (hop.opcode != Opcodes.GOTO) return false
+        val labels = (real[start - 1] until real[start]).map { code[it] }.toSet()
+        return code.filter { insn -> insn.jumpTargets().any { it in labels } } == listOf(hop)
+    }
+
     private fun isThrow(shape: List<AbstractInsnNode>): Boolean =
         shape.size == THROW.size && shape.zip(THROW).all { (insn, matches) -> matches(insn) }
-
-    /**
-     * The indices of the conditional arms leading into the block that opens at real instruction [start] — a
-     * conditional jump falling through into it or jumping to it, a switch case naming it — or null when it is also
-     * entered by plain fall-through or a `goto`.
-     */
-    private fun armsInto(code: Array<AbstractInsnNode>, real: List<Int>, start: Int): List<Int>? {
-        val before = real.getOrNull(start - 1)
-        val labels = ((before?.plus(1) ?: 0) until real[start]).map { code[it] }.filterIsInstance<LabelNode>().toSet()
-        val fallingIn = if (before == null) emptyList() else fallThroughArm(code, before)
-        val jumpingIn = jumpArms(code, labels)
-        return if (fallingIn == null || jumpingIn == null) null else fallingIn + jumpingIn
-    }
-
-    /**
-     * What falls through from the real instruction at [before] into the block after it: its arm when it is a
-     * conditional jump, nothing when it ends the flow, and null — plain fall-through — for anything else.
-     */
-    private fun fallThroughArm(code: Array<AbstractInsnNode>, before: Int): List<Int>? {
-        val node = code[before]
-        return when {
-            node is JumpInsnNode && node.opcode != Opcodes.GOTO -> listOf(before)
-            node.opcode in ENDS_FLOW -> emptyList()
-            else -> null
-        }
-    }
-
-    /**
-     * The indices of the jumps and switches into [labels], one per target naming them, or null when a `goto` is
-     * among them.
-     */
-    private fun jumpArms(code: Array<AbstractInsnNode>, labels: Set<LabelNode>): List<Int>? {
-        val into = code.indices
-            .associateWith { index -> code[index].jumpTargets().count { it in labels } }
-            .filterValues { it > 0 }
-        return into.takeUnless { arms -> arms.keys.any { code[it].opcode == Opcodes.GOTO } }
-            ?.flatMap { (index, count) -> List(count) { index } }
-    }
 }

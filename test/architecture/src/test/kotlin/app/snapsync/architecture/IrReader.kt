@@ -53,7 +53,7 @@ internal object IrReader {
     fun parse(dump: String): List<CodeClass> {
         val lines = dump.lineSequence().filter { it.isNotBlank() }.map { raw ->
             val trimmed = raw.trimStart()
-            Line(raw.length - trimmed.length, trimmed)
+            Line(raw.length - trimmed.length, trimmed.replace(TYPE_ANNOTATION, ""))
         }.toList()
         val out = mutableListOf<CodeClass>()
         var sourceSet = ""
@@ -372,6 +372,13 @@ internal object IrReader {
     private fun stripType(text: String): String = text.substringBefore('<').removeSuffix("?").substringAfterLast(' ')
 
     private fun unquote(v: String) = if (v == "<null>") "" else v.removeSurrounding("\"")
+
+    /**
+     * An annotation on a type, printed before it: `@[ParameterName(1 = "event")] app.snapsync.…CrashEvent`. It holds spaces,
+     * so a type read up to the next space would be the annotation. Kotlin 2.5 inlines the stdlib's lambdas into a klib, and
+     * with them these annotated parameter types.
+     */
+    private val TYPE_ANNOTATION = Regex("""@\[[^\]]*] """)
 
     private val CASTS = setOf("CAST", "SAFE_CAST", "IMPLICIT_CAST", "IMPLICIT_NOTNULL")
 

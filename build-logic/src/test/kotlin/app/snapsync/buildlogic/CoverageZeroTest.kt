@@ -273,6 +273,17 @@ class CoverageZeroTest {
     }
 
     @Test
+    fun `a throw entered by a goto to the next instruction excuses that goto and the arm into it`() {
+        assertEquals(
+            listOf(
+                CoverageZero.Glue("app/core/Keys.kt", 9, 1, 0, "app.core.Keys.mint", "invalid program state"),
+                CoverageZero.Glue("app/core/Keys.kt", 9, 0, 1, "app.core.Keys.mint", "invalid program state's arm"),
+            ),
+            InvalidProgramStateGlue.find(listOf(throwing(Entry.HOP))),
+        )
+    }
+
+    @Test
     fun `a block two arms lead into excuses its instructions only`() {
         assertEquals(
             listOf(CoverageZero.Glue("app/core/Keys.kt", 10, 5, 0, "app.core.Keys.mint", "invalid program state")),
@@ -410,7 +421,7 @@ class CoverageZeroTest {
         return cw.toByteArray()
     }
 
-    private enum class Entry { ELVIS, ELVIS_BROKEN, IF, TWO_ARMS, FALL_THROUGH }
+    private enum class Entry { ELVIS, ELVIS_BROKEN, IF, HOP, TWO_ARMS, FALL_THROUGH }
 
     /** A method `mint` in `app/core/Keys.kt` throwing an exception of [type] the way Kotlin compiles [entry]. */
     private fun throwing(
@@ -438,6 +449,11 @@ class CoverageZeroTest {
             Entry.IF -> {
                 mv.visitVarInsn(Opcodes.ILOAD, 2)
                 mv.visitJumpInsn(Opcodes.IFEQ, ok)
+            }
+            Entry.HOP -> {
+                mv.visitVarInsn(Opcodes.ILOAD, 2)
+                mv.visitJumpInsn(Opcodes.IFNE, ok)
+                mv.visitJumpInsn(Opcodes.GOTO, block)
             }
             Entry.TWO_ARMS -> {
                 mv.visitVarInsn(Opcodes.ILOAD, 2)

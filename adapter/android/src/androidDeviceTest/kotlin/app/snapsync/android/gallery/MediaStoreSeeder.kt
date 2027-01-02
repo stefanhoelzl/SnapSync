@@ -108,7 +108,7 @@ internal object MediaStoreSeeder {
         try {
             val (stdout, stdin) = automation.executeShellCommandRw("dd of=$path")
             ParcelFileDescriptor.AutoCloseOutputStream(stdin).use { out -> file.inputStream().use { it.copyTo(out) } }
-            ParcelFileDescriptor.AutoCloseInputStream(stdout).use { it.readBytes() }
+            val _ = ParcelFileDescriptor.AutoCloseInputStream(stdout).use { it.readBytes() }
         } finally {
             file.delete()
         }

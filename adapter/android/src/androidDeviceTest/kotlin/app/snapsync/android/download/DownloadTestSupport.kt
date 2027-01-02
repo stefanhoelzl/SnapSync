@@ -32,7 +32,7 @@ internal fun removeAllDownloads() {
  */
 internal fun awaitBroadcastsIdle() {
     val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    ParcelFileDescriptor.AutoCloseInputStream(
+    val _ = ParcelFileDescriptor.AutoCloseInputStream(
         automation.executeShellCommand("am wait-for-broadcast-idle"),
     ).use { it.readBytes() }
 }

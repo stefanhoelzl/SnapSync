@@ -80,9 +80,9 @@ abstract class IntegrationModule {
 /**
  * The INTEGRATION measurement (`docs/build.md`, "Coverage"): per module, what `:test:integration` alone
  * covers, through Kover's own report library over the suite's binary report and the module's JVM classes, less what
- * the serialization plugin wrote into them ([SerializationGlue.generated]). Writes one
- * Kover XML per module and `summary.md`, the table the coverage phases read, and fails on every target missed and every
- * exception no longer needed — all of them in one run.
+ * the serialization plugin and the coroutine compiler wrote into them ([SerializationGlue.generated],
+ * [TailCallTrace]). Writes one Kover XML per module and `summary.md`, the table the coverage phases read,
+ * and fails on every target missed and every exception no longer needed — all of them in one run.
  */
 abstract class IntegrationCoverageTask : DefaultTask() {
     @get:InputFile
@@ -126,14 +126,17 @@ abstract class IntegrationCoverageTask : DefaultTask() {
                 ),
             )
             val text = xml.readText()
-            // A throw of `InvalidProgramState` is no miss here either: the zero gate's own reading, shared.
+            // A throw of `InvalidProgramState` and a dead `when` arm are no miss here either: the zero gate's own
+            // reading, shared.
             val bytes = m.classes.files.filter { it.isDirectory }.flatMap { root ->
                 root.walkTopDown().filter { it.extension == "class" }.map { it.readBytes() }.toList()
             }
-            val excusal = CoverageZero.unreachable(text, InvalidProgramStateGlue.find(bytes))
+            val unreachable = InvalidProgramStateGlue.find(bytes) + DeadWhenArmGlue.find(bytes)
+            val excusal = CoverageZero.unreachable(text, unreachable)
             mismatches += excusal.mismatches.map { "${m.path.get()}: $it" }
             logExcused(m.path.get(), excusal)
-            val generated = GeneratedCode.removed(text, SerializationGlue.generated(bytes), excusal.sites)
+            val written = SerializationGlue.generated(bytes) + TailCallTrace.generated(bytes)
+            val generated = GeneratedCode.removed(text, written, excusal.sites)
             Measured(m.path.get(), without(counters(text), excusal, generated), m.instructions.get(), m.branches.get())
         }
         val goal = goalInstructions.get() to goalBranches.get()
@@ -153,7 +156,7 @@ abstract class IntegrationCoverageTask : DefaultTask() {
     private fun logExcused(path: String, excusal: CoverageZero.Excusal) {
         if (excusal.sites.isEmpty()) return
         logger.lifecycle(
-            "$path: excused ${excusal.sites.size} InvalidProgramState site(s) — " +
+            "$path: excused ${excusal.sites.size} unreachable site(s) — " +
                 "${excusal.instructions} instruction(s), ${excusal.branches} branch(es)",
         )
         excusal.sites.forEach {

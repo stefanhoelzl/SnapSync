@@ -1,5 +1,5 @@
 [versions]
-kotlin = "2.4.20"
+kotlin = "2.5.0"
 compose = "1.13.0"
 # Compose Multiplatform versions Material 3 separately from the rest of the framework; this is the
 # newest stable release, the one compose 1.13.0 is released with (androidx Material 3 1.5.0).
@@ -13,11 +13,13 @@ orbit = "12.0.1"
 # The zero coverage gate reads compiled classes to recognise compiler glue by its shape (`CoverageZero`, build-logic).
 asm = "9.11.1"
 # The wire generation (`build-logic`, `snapsync.wire`): Fabrikt writes the DTOs; our route generator reads the
-# description with swagger-parser and writes Kotlin with KotlinPoet — 2.2.x, whose stdlib floor (2.1) the Gradle
-# daemon's embedded Kotlin can load. All three run isolated from the build's classpath.
+# description with swagger-parser and writes Kotlin with KotlinPoet. All three run isolated from the build's classpath,
+# so the Kotlin stdlib each needs never meets the Gradle daemon's. `build-logic` still COMPILES against KotlinPoet with
+# the Kotlin compiler Gradle embeds, which reads metadata one minor version ahead of its own: 2.5.0 (Kotlin 2.5 metadata)
+# needs a Gradle embedding Kotlin 2.4 or later (9.8.1 embeds 2.4.10).
 fabrikt = "30.1.0"
 swagger-parser = "2.1.49"
-kotlinpoet = "2.2.0"
+kotlinpoet = "2.5.0"
 coroutines = "1.11.0"
 sqldelight = "2.4.1"
 detekt = "1.23.8"

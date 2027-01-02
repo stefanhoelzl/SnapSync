@@ -62,7 +62,7 @@ class AssembleHost(
     val host: StatusContainerHost get() = assembled.value
 
     override fun assemble() {
-        assembled.value
+        val _ = assembled.value
     }
 
     @OptIn(CompositionOnly::class)

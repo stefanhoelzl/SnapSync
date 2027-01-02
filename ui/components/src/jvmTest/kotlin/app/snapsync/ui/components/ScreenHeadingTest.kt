@@ -48,7 +48,7 @@ class ScreenHeadingTest {
             }
         }
         val layouts = mutableListOf<TextLayoutResult>()
-        rule.onNodeWithText(longName).fetchSemanticsNode()
+        val _ = rule.onNodeWithText(longName).fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         val layout = layouts.single()
         assertEquals(2, layout.lineCount)

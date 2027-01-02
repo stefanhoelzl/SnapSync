@@ -16,7 +16,7 @@ import app.snapsync.ports.TransferOutcome
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.plusAssign
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -101,7 +101,7 @@ class ClauseDownloadHandlers(private val readTemp: (String) -> ByteArray?) {
     val drainsReported: Int get() = drains.load()
 
     private fun count(counter: AtomicInt) {
-        counter.incrementAndFetch()
+        counter += 1
     }
 
     private fun add(event: DownloadEvent) {

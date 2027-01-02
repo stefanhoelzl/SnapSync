@@ -103,7 +103,7 @@ object LiveEdge {
         // running the hook below still takes the server with it.
         Runtime.getRuntime().addShutdownHook(
             Thread {
-                runCatching { process.outputStream.close() }
+                val _ = runCatching { process.outputStream.close() }
                 if (!process.waitFor(5, TimeUnit.SECONDS)) process.destroyForcibly()
                 store.deleteRecursively()
             },

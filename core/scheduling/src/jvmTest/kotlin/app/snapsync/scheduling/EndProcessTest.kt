@@ -27,7 +27,7 @@ class EndProcessTest {
      */
     @AfterTest
     fun consumeWhatTheTestLibraryKept() {
-        runCatching { runTest { } }
+        val _ = runCatching { runTest { } }
     }
 
     private fun <T> onThisThread(block: () -> T): T {

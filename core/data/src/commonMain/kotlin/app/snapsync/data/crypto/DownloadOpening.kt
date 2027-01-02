@@ -35,7 +35,7 @@ class DownloadOpening(
     private val failures = MutableStateFlow<Map<String, OpenFailures>>(emptyMap())
 
     /** Where a download of [path] lands: at its path in a plain event, beside it until opened in an encrypted one. */
-    fun landing(path: String): Landing = when (held(membership.state.value)?.event?.encryption) {
+    fun landing(path: String): Landing = when (held(membership.state.value)?.let { it.event.encryption }) {
         is Encryption.Encrypted -> Landing.Sealed(SealedLanding.sealedOf(path), path)
         is Encryption.Plain, null -> Landing.Plain(path)
     }

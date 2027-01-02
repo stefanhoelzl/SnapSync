@@ -291,7 +291,7 @@ class IosRun(
     /** The app's own log, kept in the evidence as [name]. */
     private fun copyAppLog(device: String, name: String) {
         val log = File(simulators.dataContainer(device, BUNDLE), "Documents/debug.log")
-        runCatching { log.copyTo(evidence.file(name), true) }
+        val _ = runCatching { log.copyTo(evidence.file(name), true) }
     }
 
     /**
@@ -302,9 +302,9 @@ class IosRun(
         val crashes = evidence.file("crash/host").apply { mkdirs() }
         File(System.getProperty("user.home"), "Library/Logs/DiagnosticReports").walkTopDown()
             .filter { it.isFile && it.lastModified() >= started.toEpochMilli() }
-            .forEach { runCatching { it.copyTo(File(crashes, it.name), true) } }
+            .forEach { val _ = runCatching { it.copyTo(File(crashes, it.name), true) } }
         File(System.getProperty("user.home"), "Library/Logs/CoreSimulator/$device").takeIf { it.isDirectory }
-            ?.let { runCatching { it.copyRecursively(evidence.file("crash/simulator"), true) } }
+            ?.let { val _ = runCatching { it.copyRecursively(evidence.file("crash/simulator"), true) } }
         val cpu = shell.run(
             listOf("ps", "-A", "-o", "time=,pid=,comm="),
             30.seconds,

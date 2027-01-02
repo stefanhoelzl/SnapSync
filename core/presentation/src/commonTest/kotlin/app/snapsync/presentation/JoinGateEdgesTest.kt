@@ -59,6 +59,7 @@ import kotlin.time.Instant
 
 private const val EVENT_ID = "22222222-2222-4222-8222-222222222222"
 private const val OTHER_EVENT_ID = "33333333-3333-4333-8333-333333333333"
+private const val THIRD_EVENT_ID = "44444444-4444-4444-8444-444444444444"
 
 /** The test's clock: 2026-07-09 12:00 UTC, in UTC. */
 private val CLOCK = CutoffFormatter(now = instants({ Instant.parse("2026-07-09T12:00:00Z") }), zone = TimeZone.UTC)
@@ -108,6 +109,9 @@ class JoinGateEdgesTest {
         var asked = 0
         var whileAsked: () -> Unit = {}
 
+        /** What the leave does to this world: the membership goes. */
+        var left: () -> Unit = { this.config.value = null }
+
         /** The invite the app was opened with, waiting for the screen; and each one the screen told opened. */
         val invites = MutableStateFlow<InviteLinkVerdict?>(null)
 
@@ -117,7 +121,7 @@ class JoinGateEdgesTest {
         val commands = TestCommands(
             leave = {
                 acts += "leave"
-                this.config.value = null
+                left()
             },
             commitJoin = { choice ->
                 acts += "commit"
@@ -303,6 +307,58 @@ class JoinGateEdgesTest {
 
         assertTrue(world.acts.isEmpty(), "a switch the member no longer wants left their event")
         assertEquals(OTHER_MEMBERSHIP, world.config.value)
+    }
+
+    @Test
+    fun `an invite overtaken by another while the switch was being weighed leaves nothing`() = runTest {
+        val world = World(OTHER_MEMBERSHIP).apply {
+            losesNothing = true
+            whileAsked = { pending.value = PendingJoin(testEventId(THIRD_EVENT_ID), JoinProgress.Loading) }
+        }
+        settle(gate(world, backgroundScope).onInvite(invited(testEventId(EVENT_ID), null)))
+
+        assertTrue(world.acts.isEmpty(), "the newer invite asks for itself")
+        assertEquals(OTHER_MEMBERSHIP, world.config.value)
+    }
+
+    @Test
+    fun `an invite overtaken by another while it loaded asks nothing of the joined event`() = runTest {
+        val world = World(OTHER_MEMBERSHIP)
+        world.load = {
+            world.pending.value = PendingJoin(testEventId(THIRD_EVENT_ID), JoinProgress.Loading)
+            FOUND
+        }
+        settle(gate(world, backgroundScope).onInvite(invited(testEventId(EVENT_ID), null)))
+
+        assertEquals(0, world.asked)
+        assertTrue(world.acts.isEmpty())
+    }
+
+    @Test
+    fun `a confirmed switch waits until the joined event is gone, or the switch is`() = runTest {
+        val third = testEventId(THIRD_EVENT_ID)
+        val ends: Map<String, World.() -> Unit> = mapOf(
+            "another event is joined" to { config.value = OTHER_MEMBERSHIP.copy(eventId = third) },
+            "given up" to { pending.value = null },
+            "overtaken" to { pending.value = PendingJoin(third, JoinProgress.Loading) },
+        )
+        for ((what, end) in ends) {
+            val world = World(OTHER_MEMBERSHIP)
+            val leaving = CompletableDeferred<Unit>()
+            world.left = { leaving.complete(Unit) } // a leave that cannot be written leaves the member joined
+            val acts = Job(backgroundScope.coroutineContext[Job])
+            val host = gate(world, CoroutineScope(backgroundScope.coroutineContext + acts))
+            settle(host.onInvite(invited(testEventId(EVENT_ID), null)))
+
+            host.onConfirmSwitch()
+            leaving.await()
+            val switching = acts.children.single()
+            assertTrue(switching.isActive, "$what: still joined, still wanted")
+            world.end()
+            settle(switching)
+
+            assertEquals(listOf("leave"), world.acts, what)
+        }
     }
 
     @Test
@@ -545,6 +601,23 @@ class JoinGateEdgesTest {
     }
 
     @Test
+    fun `a link whose key cannot be read opens over another event's join, open or joined`() = runTest {
+        val cut = InviteLinkVerdict.KeyUnreadable(testEventId(EVENT_ID))
+        val pending = World()
+        val host = gate(pending, backgroundScope)
+        settle(host.onInvite(invited(testEventId(OTHER_EVENT_ID), null)))
+        settle(host.onInvite(cut))
+
+        val joined = World(OTHER_MEMBERSHIP)
+        settle(gate(joined, backgroundScope).onInvite(cut))
+
+        for (world in listOf(pending, joined)) {
+            assertEquals(testEventId(EVENT_ID), world.pending.value?.eventId)
+            assertEquals(JoinProgress.WrongLink, world.pending.value?.phase)
+        }
+    }
+
+    @Test
     fun `a link refused at load for its key lands on the wrong-link phase`() = runTest {
         val world = World().apply { load = { JoinDetails.WrongLink } }
         settle(
@@ -562,6 +635,21 @@ class JoinGateEdgesTest {
     @Test
     fun `a commit refused for the link's key lands on the wrong-link phase with no retry`() = runTest {
         val world = World().apply { commit = { JoinCommit.WrongLink } }
+        val host = gate(world, backgroundScope)
+        settle(host.onInvite(invited(testEventId(EVENT_ID), null)))
+
+        settle(host.onConfirmJoin())
+
+        assertEquals(JoinProgress.WrongLink, world.pending.value?.phase)
+    }
+
+    @Test
+    fun `a commit refused while another event is joined has not landed`() = runTest {
+        val world = World()
+        world.commit = {
+            world.config.value = OTHER_MEMBERSHIP
+            JoinCommit.WrongLink
+        }
         val host = gate(world, backgroundScope)
         settle(host.onInvite(invited(testEventId(EVENT_ID), null)))
 

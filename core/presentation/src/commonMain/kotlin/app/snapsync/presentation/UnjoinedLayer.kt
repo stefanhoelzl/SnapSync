@@ -6,14 +6,12 @@ import app.snapsync.domain.request.RequestId
 import app.snapsync.domain.sharing.PhotoGrant
 import app.snapsync.domain.trust.LatestRefresh
 import app.snapsync.presentation.JoinedLayer.message
-import app.snapsync.presentation.JoinedLayer.shown
 import app.snapsync.presentation.RangeResolution.resolve
 import app.snapsync.presentation.ScreenModel.Companion.view
 import app.snapsync.presentation.UnjoinedLayer.asksAccessOnJoin
 import app.snapsync.presentation.UnjoinedLayer.message
 import app.snapsync.query.RequestStatus
 import app.snapsync.ui.state.CreateForm
-import app.snapsync.ui.state.JoinPhase
 import app.snapsync.ui.state.JoinStage
 import app.snapsync.ui.state.Layer
 import app.snapsync.ui.state.NetworkNotice
@@ -69,15 +67,21 @@ object UnjoinedLayer {
         val form = choices.form
         // Resolved only where there IS a window: the detail-less phases render no range row, so an absent
         // resolution is the honest answer rather than one invented from `now`.
-        val phase = pending.phase
-        val range = (phase as? JoinProgress.Detailed)?.let { display.resolve(form, it.event.startsAt, it.event.endsAt) }
+        val range: ResolvedRange?
+        val stage = when (val phase = pending.phase) {
+            is JoinProgress.Detailed -> {
+                val resolved = display.resolve(form, phase.event.startsAt, phase.event.endsAt)
+                range = resolved
+                JoinStage.Loaded(phase.shows, form.view(resolved, permission, choices.picking))
+            }
+            is JoinProgress.Eventless -> {
+                range = null
+                JoinStage.Unloaded(phase.shows)
+            }
+        }
         val layer = Layer.JoiningEvent(
             eventId = pending.eventId.value,
-            stage = when (val shown = phase.shows) {
-                is JoinPhase.Detailed ->
-                    JoinStage.Loaded(shown, form.view(checkNotNull(range), permission, choices.picking))
-                is JoinPhase.Eventless -> JoinStage.Unloaded(shown)
-            },
+            stage = stage,
             // The same transient cell the create and joined layers read: a rejected link is rejected
             // wherever it arrives, including over an open join surface, and it touches the join not at all.
             notice = transient,

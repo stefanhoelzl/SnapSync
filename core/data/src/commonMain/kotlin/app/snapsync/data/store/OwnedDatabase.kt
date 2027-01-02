@@ -61,7 +61,7 @@ abstract class OwnedDatabase<D>(
         val current = attempt.load()
         return when (val open = current.value) {
             is DbResult.Ok -> open.value.handle.execute { statements(open.value.database) }
-            is DbResult.Failed -> open.also { attempt.compareAndSet(current, lazy(::openOnce)) }
+            is DbResult.Failed -> open.also { val _ = attempt.compareAndSet(current, lazy(::openOnce)) }
         }
     }
 

@@ -57,7 +57,7 @@ sealed interface KeyPresence {
         fun of(
             membership: Membership?,
             fact: KeyRead,
-        ): KeyPresence = when (val encryption = membership?.event?.encryption) {
+        ): KeyPresence = when (val encryption = membership?.let { it.event.encryption }) {
             null, is Encryption.Plain -> NotNeeded
             is Encryption.Encrypted -> of(encryption, fact)
         }
@@ -89,7 +89,7 @@ sealed interface RestoreVerdict {
             offered: IdentifiedKey,
         ): RestoreVerdict = when (presence) {
             is KeyPresence.NotNeeded, is KeyPresence.Held, is KeyPresence.Unknown -> NotLost
-            is KeyPresence.Lost -> membership?.let { lost(it, offered) } ?: NotTheEventsKey
+            is KeyPresence.Lost -> if (membership == null) NotTheEventsKey else lost(membership, offered)
         }
 
         private fun lost(membership: Membership, offered: IdentifiedKey): RestoreVerdict =

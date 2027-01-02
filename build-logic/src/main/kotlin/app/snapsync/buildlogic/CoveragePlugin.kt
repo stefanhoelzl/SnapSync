@@ -169,7 +169,7 @@ abstract class CoverageZeroTask : DefaultTask() {
             root.walkTopDown().filter { it.extension == "class" }.toList()
         }
         val bytes = classFiles.map { it.readBytes() }
-        val glue = SerializationGlue.find(bytes) + InvalidProgramStateGlue.find(bytes)
+        val glue = SerializationGlue.find(bytes) + InvalidProgramStateGlue.find(bytes) + DeadWhenArmGlue.find(bytes)
         val v = CoverageZero.judge(
             report.get().asFile.readText(),
             CoverageZero.index(sources.files),

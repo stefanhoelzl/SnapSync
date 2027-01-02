@@ -100,7 +100,7 @@ class RpcConnection(baseUrl: String) : AutoCloseable {
     /** Drops the connection in use: the next call or stream opens a new one. */
     @Synchronized
     fun drop() {
-        opened?.let { runCatching { it.close() } }
+        opened?.let { val _ = runCatching { it.close() } }
         opened = null
     }
 

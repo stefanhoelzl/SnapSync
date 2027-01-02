@@ -52,8 +52,8 @@ import platform.darwin.dispatch_get_main_queue
 import platform.darwin.dispatch_sync
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.concurrent.atomics.decrementAndFetch
-import kotlin.concurrent.atomics.incrementAndFetch
+import kotlin.concurrent.atomics.minusAssign
+import kotlin.concurrent.atomics.plusAssign
 
 /*
  * The hand-off ports' contract bindings on iOS (`docs/contracts.md`, "Port contracts"): `LinkOpenerContract` recorded
@@ -190,9 +190,9 @@ internal class DeviceAppSettingsBinding(private val recorder: Recorder) : Bindin
         val recording = RecordingUrlOpenerApi(SystemUrlOpenerApi, recorder)
         val opener = object : UrlOpenerApi by recording {
             override fun open(url: NSURL, completion: (Boolean) -> Unit) {
-                unanswered.incrementAndFetch()
+                unanswered += 1
                 recording.open(url) { opened ->
-                    unanswered.decrementAndFetch()
+                    unanswered -= 1
                     completion(opened)
                 }
             }

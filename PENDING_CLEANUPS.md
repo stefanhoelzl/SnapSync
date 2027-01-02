@@ -476,3 +476,20 @@ rename moves one to the sealed shape before then.
   a served `name` only for a plain event; drop `currentRecord`'s readable branch and `shownName`'s encrypted case; and
   the `legacy` cases of `api/test/sealed-event-name.test.ts`, `sealed-meta-migration.test.ts` and `EventDirectoryTest`.
 - **Record:** `openspec/changes/archive/2026-11-09-seal-event-name` (design D4).
+
+## Once Kover filters Kotlin 2.5's dead `when` arm
+
+**Unlock condition:** a Kover release whose coverage engine filters a call of `throwNoWhenBranchMatchedException`
+([kotlinx-kover#845](https://github.com/Kotlin/kotlinx-kover/issues/845), proposed as
+[intellij-coverage#68](https://github.com/JetBrains/intellij-coverage/pull/68)). Kover 0.9.11 does not. Nothing
+fails when it arrives, so look at each Kover bump: `coverageZero` then prints no excused "dead when arm" any more.
+
+### The dead `when` arm the coverage gates excuse themselves (build)
+- **What:** Kotlin 2.5 ends an exhaustive `when` with a call of `throwNoWhenBranchMatchedException(subject)` in place of
+  `new NoWhenBranchMatchedException`. Kover filters only the old form, so it counts the unreachable block as missed.
+- **Where:** `DeadWhenArmGlue` and `DeadWhenArmGlueTest` in `build-logic`; its two uses in `CoveragePlugin` and
+  `IntegrationCoverage`.
+- **Remove:** delete both files and both uses, its bullet in `CoverageZero`'s KDoc, and its paragraph in
+  `docs/build.md` ("Coverage"). Move `isNoWhenBranchCall` to `ComposeGlue`, which still needs it: the group calls
+  around a composable's dead arm are Compose's. Re-measure that shape and `InvalidProgramStateGlue.onlyHopsInto`
+  against the new Kover.

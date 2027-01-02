@@ -53,8 +53,8 @@ class AndroidSharedFoldersTest {
 
     @AfterTest
     fun cleanUp() {
-        seeded.forEach { runCatching { context.contentResolver.delete(it, null, null) } }
-        savedByAnotherApp.forEach { runCatching { MediaStoreSeeder.deleteSavedByAnotherApp(it) } }
+        seeded.forEach { val _ = runCatching { context.contentResolver.delete(it, null, null) } }
+        savedByAnotherApp.forEach { val _ = runCatching { MediaStoreSeeder.deleteSavedByAnotherApp(it) } }
         if (virtualDisk) shell("sm set-virtual-disk false")
     }
 

@@ -147,7 +147,7 @@ class ProxyCompletenessTest {
                 }
                 else -> {
                     answers[javaName(member)] = { valueOf(type, variant, proxied = true) }
-                    call()
+                    val _ = call()
                 }
             }
         }

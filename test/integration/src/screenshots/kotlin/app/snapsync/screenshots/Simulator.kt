@@ -16,7 +16,7 @@ internal class Simulator(private val udid: String, override val port: Int) : Cap
 
     /** It ignores SIGTERM, and a launch over a live one renders black — hence the wait. */
     override suspend fun terminate() {
-        runCatching { simctl("terminate", udid, BUNDLE) }
+        val _ = runCatching { simctl("terminate", udid, BUNDLE) }
         awaitGone()
     }
 

@@ -22,7 +22,7 @@ internal object PlatformNames {
         "ApplicationExitInfo", "AlertDialog", "ConnectivityController", "DefaultDatabaseErrorHandler", "DownloadInfo",
         "ForceStopRunnable", "SystemJobScheduler", "PopulateExtendedAttributes",
         // Kotlin's, Java's and Compose's.
-        "OutOfMemoryError", "NoSuchMethodError", "NoWhenBranchMatchedException", "ConcurrentModificationException",
+        "OutOfMemoryError", "NoSuchMethodError", "ConcurrentModificationException",
         "FileInputStream", "FileNotFoundException", "WatchService", "InfiniteTransition", "LocalAccessibilityManager",
         "DatePicker", "NotNull",
         // The libraries' and the tools'.

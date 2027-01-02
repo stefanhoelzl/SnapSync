@@ -104,7 +104,7 @@ class AndroidImportContractTest {
 
     @AfterTest
     fun cleanUp() {
-        created.forEach { runCatching { context.contentResolver.delete(it, null, null) } }
+        created.forEach { val _ = runCatching { context.contentResolver.delete(it, null, null) } }
         staging.deleteRecursively()
         albums.forEach {
             File(

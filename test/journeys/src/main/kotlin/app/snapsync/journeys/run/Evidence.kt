@@ -49,8 +49,8 @@ class ResourceSampler(private val evidence: Evidence, private val shell: Shell) 
     @Volatile private var running = true
     private val sampler = thread(isDaemon = true, name = "resources") {
         while (running) {
-            runCatching { log.appendText(sample()) }
-            runCatching { Thread.sleep(EVERY.inWholeMilliseconds) }
+            val _ = runCatching { log.appendText(sample()) }
+            val _ = runCatching { Thread.sleep(EVERY.inWholeMilliseconds) }
         }
     }
 

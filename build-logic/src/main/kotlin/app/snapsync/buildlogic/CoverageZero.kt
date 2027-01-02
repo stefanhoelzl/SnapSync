@@ -28,6 +28,9 @@ import java.io.File
  *   `new InvalidProgramState; dup; ldc "<because>"; invokespecial <init>(String); athrow` — an elvis's `pop` before it
  *   included — and the ONE conditional arm that alone leads into it. A block that computes anything else, a block two
  *   arms lead into, and an exception of any other type are not this shape: the line is judged as ever.
+ * - **The dead arm of an exhaustive `when`** ([DeadWhenArmGlue]) outside Compose's groups: the block Kotlin ends such
+ *   a `when` with, which hands the subject to the stdlib's `throwNoWhenBranchMatchedException`, and the jump into it.
+ *   It is here only until Kover filters that block itself (`PENDING_CLEANUPS.md`).
  *
  * The declaration ranges come from a source scan, and the scan is CHECKED against the bytecode: every composable
  * method the report lists (a `Composer` parameter in its descriptor, not a lambda) must match a scanned declaration of

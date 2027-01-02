@@ -106,14 +106,16 @@ integrationCoverage { goal(instructions = 95, branches = 85) }
   meets the goal) fails the build, so the list shrinks on its own and cannot go stale. A module with no branches meets
   any branch target. Every run writes `test/integration/build/reports/integration-coverage/summary.md`: each module's
   measurement, its target, and the gap to the goal. A measurement that moves between two runs of the same code is a
-  flaky test to fix, never a margin. Of what the zero gate excuses (below), only a throw of `InvalidProgramState` is
-  excused here, through the SAME reading (`CoverageZero.unreachable`) — taken out of the totals, so "make the state an
-  `InvalidProgramState`" ends a branch for both gates alike; the compiler glue is not, since a percentage absorbs it.
-  What kotlinx-serialization's plugin writes INTO a `@Serializable` class — its deserialization constructor and
-  `write$Self` — leaves the totals too, covered and missed alike (`SerializationGlue.generated`, read from the
-  bytecode): it is generated code like SQLDelight's or the wire's, but sits in a class a person wrote, on its header
-  line, where a package skip cannot reach it. In `:ui:state` it was most of the module's branches, so it both held the
-  measurement down and hid what a person wrote. The zero gate leaves none of it out: the unit tests still cover it.
+  flaky test to fix, never a margin. Of what the zero gate excuses (below), a throw of `InvalidProgramState` and the
+  dead arm of a `when` outside a composable are excused here, through the SAME reading (`CoverageZero.unreachable`) —
+  taken out of the totals, so "make the state an `InvalidProgramState`" ends a branch for both gates alike; the other
+  compiler glue is not, since a percentage absorbs it. What kotlinx-serialization's plugin writes INTO a
+  `@Serializable` class — its deserialization constructor and `write$Self` — leaves the totals too, covered and missed
+  alike (`SerializationGlue.generated`, read from the bytecode): it is generated code like SQLDelight's or the wire's,
+  but sits in a class a person wrote, on its header line, where a package skip cannot reach it. In `:ui:state` it was
+  most of the module's branches, so it both held the measurement down and hid what a person wrote. So does the async
+  stack trace Kotlin 2.5 writes at every tail call of a suspend function (`TailCallTrace`): up to seventy instructions a
+  call, in lines a person wrote. The zero gate leaves none of it out: the unit tests still cover it.
   The wiring modules are held at 100/100, the suite being the test written for them, and the entry points too.
 - **`skipped(reason, packages)`: the one way to leave something out**, its reason read in review. WHERE it stands
   decides what it skips: at the top of the block, the module from every measurement; inside `unit { }` or
@@ -166,11 +168,18 @@ The compiler's trace guard, `if (isTraceInProgress()) traceEventEnd()`, shares a
 exactly, an `ifeq` on `isTraceInProgress` skipping only the trace call. A branch someone writes on it stays theirs.
 
 *The dead arm of an exhaustive `when`, on body lines.* Kotlin ends a `when` over a sealed or enum subject with a
-`NoWhenBranchMatchedException` no value reaches; inside a composable the compiler wraps it in a replace group. Kover
-filters the throw, but not the group calls or a conditional jump into the block (a sealed `when`'s last `is` arm). The
-allowance is exact: those instructions, and one arm per such jump. A word-picking `when` is not left to this rule but
-restructured: a plain mapping function chooses (testable with no Compose) and the composable renders once —
+throw no value reaches (`throwNoWhenBranchMatchedException(subject)`); inside a composable the compiler wraps it in a
+replace group. Kover reports the group calls missed, and a conditional jump into the block (a sealed `when`'s last `is`
+arm). The allowance is exact: those instructions, and one arm per such jump. A word-picking `when` is not left to this
+rule but restructured: a plain mapping function chooses (testable with no Compose) and the composable renders once —
 `:ui:screens`' `Phrase`.
+
+*The same dead arm outside a composable, until Kover filters it.* Kover filters the throw Kotlin wrote before 2.5 and
+not yet the call 2.5 writes, so the gate recognises the block in the bytecode: the subject's load, boxed where the call
+needs an object, straight into the call, entered only by a `when`'s jumps or switch. It excuses what Kover counts there —
+the block's instructions on the line that leads into it, and one branch per conditional jump. Every other arm of the
+`when` is judged as ever. Once a Kover filters the block, the task prints no "dead when arm" any more and the shape goes
+(`PENDING_CLEANUPS.md`).
 
 *kotlinx-serialization's zero-mask missing-field check.* In a `@Serializable` class whose every field has a default,
 the plugin's deserialization constructor still opens with `if ((0 & seen) != 0) throwMissingFieldException(…)`: the
@@ -183,9 +192,9 @@ and is never excused: its check is real, and a test that leaves the field out re
 The gate also
 refuses a report whose per-line counts do not add up to its own totals, so a Kover upgrade that moves the counts fails
 loudly instead of passing vacuously. Logic: `build-logic`'s `CoverageZero` (the report's judgement), `ComposeGlue` and
-`ComposableDeclarations` (Compose's glue and the declarations it is checked against), `SerializationGlue` and
-`InvalidProgramStateGlue` (the other shapes), over `Bytecode` (tested by
-`CoverageZeroTest` and `ComposeGlueTest`, which the root `check` runs).
+`ComposableDeclarations` (Compose's glue and the declarations it is checked against), `SerializationGlue`,
+`InvalidProgramStateGlue` and `DeadWhenArmGlue` (the other shapes), over `Bytecode` (tested by
+`CoverageZeroTest`, `ComposeGlueTest`, `DeadWhenArmGlueTest` and `TailCallTraceTest`, which the root `check` runs).
 
 **Inline functions need no exemption.** Kover credits inlined execution back to the inline function's own source
 lines; an uncovered inline helper is untested, not unmeasurable. An inline body with many branches is still awkward to
