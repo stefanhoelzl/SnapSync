@@ -6,8 +6,6 @@ plugins {
     alias(libs.plugins.compose)
     // The rig switch, `rigEnabled` (`-Psnapsync.rig=true`).
     id("snapsync.rig")
-    // This module's simulator TEST binary links :adapter:generic:sentry and therefore Sentry's symbols.
-    id("snapsync.sentry-cocoa")
 }
 
 kotlin {
