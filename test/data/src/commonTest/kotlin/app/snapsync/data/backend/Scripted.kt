@@ -19,6 +19,9 @@ internal const val VERSION = "1.4"
 internal class ScriptedTransport(var answer: (HttpRequest) -> HttpResult = { ok() }) : HttpTransport {
     val requests = mutableListOf<HttpRequest>()
 
+    /** What an answer waits for — nothing, unless a test holds it. */
+    var held: suspend () -> Unit = {}
+
     val calls: List<String>
         get() = requests.map { r ->
             val token = r.headers["Authorization"]?.removePrefix("Bearer ")
@@ -27,6 +30,7 @@ internal class ScriptedTransport(var answer: (HttpRequest) -> HttpResult = { ok(
 
     override suspend fun send(request: HttpRequest): HttpResult {
         requests += request
+        held()
         return answer(request)
     }
 }

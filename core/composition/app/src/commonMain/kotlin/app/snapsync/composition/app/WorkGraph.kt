@@ -4,7 +4,6 @@ import app.snapsync.application.membership.LoadShareSet
 import app.snapsync.application.process.RecordFootprint
 import app.snapsync.application.push.RegisterPush
 import app.snapsync.data.gallery.GrantRead
-import app.snapsync.domain.receiving.RecognitionAsk
 import app.snapsync.entrypoints.AfterJoin
 import app.snapsync.entrypoints.AfterSettings
 import app.snapsync.entrypoints.DeletedTransfers
@@ -90,25 +89,13 @@ class WorkGraph(
     val prelude: Prelude =
         Prelude(services.shared.membership, services.shared.eventKeyStore, backend.refreshAttestation)
 
-    /** A recognition pass before a drain imports, or once a grant became usable. */
-    private val recognitionBeforeImporting: Recognition = Recognition(
-        membership.branch,
-        receiving.recognitionNeeded,
-        receiving.recognize,
-        RecognitionAsk.BEFORE_IMPORTING,
-    )
-
-    /** A recognition pass after a selection was published. */
-    val selectionRecognitionPass: Recognition = Recognition(
-        membership.branch,
-        receiving.recognitionNeeded,
-        receiving.recognize,
-        RecognitionAsk.AFTER_SELECTION,
-    )
+    /** The recognition pass: before a drain imports, once a grant became usable, after a selection was published. */
+    val recognition: Recognition =
+        Recognition(membership.branch, receiving.recognitionNeeded, receiving.recognize)
 
     val importReceived: ImportReceived = ImportReceived(
         membership.branch,
-        recognitionBeforeImporting,
+        recognition,
         receiving.importReady,
         album.forImport,
         album.markFilled,
@@ -187,7 +174,7 @@ class WorkGraph(
     val downloadStaged: OnDownloadStaged = OnDownloadStaged(importReceived, receivedReport)
 
     /** The photo grant changed after the launch: the received photos are recognised, and the total counted. */
-    val grantChanged: OnGrantChanged = OnGrantChanged(runtime, recognitionBeforeImporting, status.count)
+    val grantChanged: OnGrantChanged = OnGrantChanged(runtime, recognition, status.count)
 
     /** The process's one recovery of what a dead process's imports left, once the grant can be read. */
     val selectionAnswerable: OnSelectionAnswerable =

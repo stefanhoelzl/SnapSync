@@ -87,6 +87,10 @@ enum class RecognitionAsk {
 
     /** After a selection was published: unless one did, or the store still holds the membership recognised. */
     AFTER_SELECTION,
+    ;
+
+    /** The ask one pass answers for this and [other]: [BEFORE_IMPORTING] is due wherever [AFTER_SELECTION] is. */
+    fun with(other: RecognitionAsk): RecognitionAsk = if (this == other) this else BEFORE_IMPORTING
 }
 
 /** Whether a recognition pass is due. */

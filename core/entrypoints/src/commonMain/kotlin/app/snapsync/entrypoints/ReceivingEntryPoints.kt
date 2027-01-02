@@ -99,24 +99,29 @@ class PhotoCheck(
     }
 }
 
+/** One request of a [Recognition]: [trigger] names why the app is reading, [ask] what makes a pass due. */
+class RecognitionRequest(val trigger: UnionTrigger, val ask: RecognitionAsk)
+
 /**
- * A recognition pass of the joined membership's received photos, when one is due for [ask]'s reason — single-flight
- * per reason, so the grant and a drain never read the library twice at once. Each request names why the app is
- * reading — the push, the wake, the grant that asked — and the pass's union read tells the backend the first
- * request's, which the backend records for the operator: a push wake's read never says it was given access.
+ * A recognition pass of the joined membership's received photos, when one is due — one at a time, whatever asked for
+ * it: a grant, a drain and a selection never read the library twice at once. A pass covers what every request it
+ * answers asks. Its union read tells the backend the first request's trigger, which the backend records for the
+ * operator: a push wake's read never says it was given access.
  */
 class Recognition(
     private val membership: MembershipBranch,
     private val needed: RecognitionNeeded,
     private val recognize: RecognizeReceivedPhotos,
-    private val ask: RecognitionAsk,
-) : AskedSequence<UnionTrigger, Unit>("recognition-${ask.name.lowercase()}") {
+) : AskedSequence<RecognitionRequest, Unit>("recognition") {
+    override fun joined(first: RecognitionRequest, then: RecognitionRequest): RecognitionRequest =
+        RecognitionRequest(first.trigger, first.ask.with(then.ask))
+
     @OptIn(EntryPointCall::class)
-    override suspend fun pass(asked: UnionTrigger, on: Run) = on.steps {
+    override suspend fun pass(asked: RecognitionRequest, on: Run) = on.steps {
         membership(membership, Freshness.Cached) {
             active { joined ->
-                when (required { needed(joined, ask) }) {
-                    RecognitionNeed.DUE -> isolated("recognise") { recognize(joined, asked) }
+                when (required { needed(joined, asked.ask) }) {
+                    RecognitionNeed.DUE -> isolated("recognise") { recognize(joined, asked.trigger) }
                     RecognitionNeed.NOT_DUE -> Unit
                 }
             }
@@ -141,7 +146,7 @@ class ImportReceived(
 ) : AskedSequence<UnionTrigger, Unit>("import-received", yieldsToJoin = true) {
     @OptIn(EntryPointCall::class)
     override suspend fun pass(asked: UnionTrigger, on: Run) = on.steps {
-        run(recognition, asked)
+        run(recognition, RecognitionRequest(asked, RecognitionAsk.BEFORE_IMPORTING))
         membership(membership, Freshness.Cached) {
             active { joined ->
                 when (val readiness = required { ready(joined) }) {
@@ -287,7 +292,7 @@ class OnGrantChanged(
 ) : BackgroundEntryPoint<PhotoGrant>(runtime) {
     @OptIn(EntryPointCall::class)
     override suspend fun run(arg: PhotoGrant, on: DeliveryRun) = on.steps {
-        run(recognition, UnionTrigger.GRANT)
+        run(recognition, RecognitionRequest(UnionTrigger.GRANT, RecognitionAsk.BEFORE_IMPORTING))
         isolated("total") { count() }
     }
 }
