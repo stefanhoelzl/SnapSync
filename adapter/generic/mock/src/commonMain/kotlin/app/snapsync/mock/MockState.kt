@@ -21,7 +21,6 @@ import app.snapsync.ports.PlatformAssetId
 import app.snapsync.ports.ResourceKind
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.TransferFailure
 import app.snapsync.ports.TransferNetwork
 import app.snapsync.ports.TrustSlots
@@ -235,7 +234,6 @@ private class SlotDto(
     val account: String,
     val shared: Boolean,
     val value: String,
-    val protection: String,
 )
 
 @Serializable
@@ -248,7 +246,7 @@ private class KeychainDto(val slots: List<SlotDto>) {
     fun into(items: MutableMap<SecureSlot, SecureStoreRead.Found>) {
         slots.forEach { dto ->
             KNOWN_SLOTS.firstOrNull { it.service == dto.service && it.account == dto.account && it.shared == dto.shared }
-                ?.let { items[it] = SecureStoreRead.Found(dto.value, StoredProtection.valueOf(dto.protection)) }
+                ?.let { items[it] = SecureStoreRead.Found(dto.value) }
         }
     }
 
@@ -267,7 +265,6 @@ private class KeychainDto(val slots: List<SlotDto>) {
                     slot.account,
                     slot.shared,
                     found.value,
-                    found.protection.name,
                 )
             },
         )

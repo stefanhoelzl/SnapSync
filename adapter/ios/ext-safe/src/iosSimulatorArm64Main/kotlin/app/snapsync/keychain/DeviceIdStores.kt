@@ -6,7 +6,6 @@ import app.snapsync.config.APP_GROUP
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.WriteOutcome
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -78,7 +77,7 @@ internal class AppGroupFileSecureStore(private val directory: String?) : SecureS
         // A file that exists but holds nothing is NOT an absence to mint over: something wrote it and produced this,
         // and minting would hand the process a second identity. Unreadable, so the caller defers and a human looks.
         if (text.isBlank()) return SecureStoreRead.Unavailable("secure file is present but empty")
-        SecureStoreRead.Found(text, StoredProtection.BACKGROUND_READABLE)
+        SecureStoreRead.Found(text)
     }
 
     override fun write(slot: SecureSlot, value: String): WriteOutcome = memScoped {

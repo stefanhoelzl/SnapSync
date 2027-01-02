@@ -4,7 +4,6 @@ import app.snapsync.levers.StoreFault
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.WriteOutcome
 
 /**
@@ -25,7 +24,7 @@ internal class InMemorySecureStore(
 
     override fun write(slot: SecureSlot, value: String): WriteOutcome {
         refusals.of(slot, StoreFault.WRITE)?.let { return WriteOutcome.Failed(it) }
-        items[slot] = SecureStoreRead.Found(value, StoredProtection.BACKGROUND_READABLE)
+        items[slot] = SecureStoreRead.Found(value)
         return WriteOutcome.Ok
     }
 

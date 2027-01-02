@@ -15,7 +15,6 @@ import app.snapsync.ports.Preferences
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 
 // The storage mocks (`docs/testing.md`, "Mocks"): each holds what the device keeps on disk — which a relaunch of the
 // app finds again — and hands a process a port-typed face over it. The operator reads and writes the disk the way an
@@ -230,7 +229,7 @@ class PreferencesMock {
  */
 class SecureStoreMock(seed: Map<SecureSlot, String> = emptyMap()) {
     internal val items = SnapshotMap<SecureSlot, SecureStoreRead.Found>().apply {
-        putAll(seed.mapValues { SecureStoreRead.Found(it.value, StoredProtection.BACKGROUND_READABLE) })
+        putAll(seed.mapValues { SecureStoreRead.Found(it.value) })
     }
 
     private val faults = ArmedFaults<SecureSlot, StoreFault>()

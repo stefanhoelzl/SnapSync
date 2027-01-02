@@ -6,7 +6,6 @@ import app.snapsync.inbound.AppProcessOnly
 import app.snapsync.ports.PlatformDeviceId
 import app.snapsync.ports.SecureSlot
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.WriteOutcome
 import app.snapsync.testsupport.fileExists
 import app.snapsync.testsupport.readTextFile
@@ -42,16 +41,13 @@ class AppGroupFileSecureStoreTest {
     }
 
     @Test
-    fun `a written value reads back verbatim and background-readable`() = withTempDirectory { dir ->
+    fun `a written value reads back verbatim`() = withTempDirectory { dir ->
         val store = AppGroupFileSecureStore(dir)
         assertEquals(WriteOutcome.Ok, store.write(deviceId, "11111111-0000-4000-8000-000000000002"))
 
         val read = store.read(deviceId)
         assertIs<SecureStoreRead.Found>(read)
         assertEquals("11111111-0000-4000-8000-000000000002", read.value)
-        // The file is written CompleteUntilFirstUserAuthentication like every other App-Group file, so
-        // this is the honest answer.
-        assertEquals(StoredProtection.BACKGROUND_READABLE, read.protection)
     }
 
     @Test

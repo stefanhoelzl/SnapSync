@@ -20,7 +20,6 @@ import app.snapsync.mock.DatabasesMock
 import app.snapsync.mock.fakeCrypto
 import app.snapsync.ports.EncryptionSlots
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,7 +67,7 @@ class RestoreEventKeyTest {
         joinedEncrypted()
         assertEquals(RestoreOutcome.NothingChanged, restore(ids.mint().key), "another key")
         secure.answers[EncryptionSlots.EVENT_KEY] =
-            SecureStoreRead.Found(EventKeyText.encode(own.key), StoredProtection.BACKGROUND_READABLE)
+            SecureStoreRead.Found(EventKeyText.encode(own.key))
         keys.reload()
         assertEquals(RestoreOutcome.NothingChanged, restore(own.key), "held already")
         assertEquals(RestoreAnswer.NothingChanged, RestoreOutcome.NothingChanged.answer)

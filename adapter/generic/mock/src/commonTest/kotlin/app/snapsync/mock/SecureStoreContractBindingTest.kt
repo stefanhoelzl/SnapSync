@@ -11,7 +11,6 @@ import app.snapsync.contracts.proxy.recorded
 import app.snapsync.contracts.verify
 import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import kotlin.test.Test
 
 /**
@@ -46,11 +45,11 @@ class SecureStoreContractBindingTest {
                     SecureStoreState.EMPTY -> inMemorySecureStore()
                     SecureStoreState.HOLDING_BACKGROUND_READABLE ->
                         inMemorySecureStore(
-                            mutableMapOf(slot to SecureStoreRead.Found(seed, StoredProtection.BACKGROUND_READABLE)),
+                            mutableMapOf(slot to SecureStoreRead.Found(seed)),
                         )
                     SecureStoreState.HOLDING_RESTRICTED ->
                         inMemorySecureStore(
-                            mutableMapOf(slot to SecureStoreRead.Found(seed, StoredProtection.RESTRICTED)),
+                            mutableMapOf(slot to SecureStoreRead.Found(seed)),
                         )
                     SecureStoreState.HOLDING_UNDER_A_LOST_KEY -> error("answered above")
                 }.recorded(log),

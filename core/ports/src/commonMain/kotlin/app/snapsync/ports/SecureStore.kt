@@ -24,10 +24,13 @@ package app.snapsync.ports
  */
 interface SecureStore : Port {
 
-    /** Read the item: its value and how it is currently protected. */
+    /** Read the item. */
     fun read(slot: SecureSlot): SecureStoreRead
 
-    /** Persist [value], replacing any existing item, under the protection this store requires. */
+    /**
+     * Persist [value], replacing any existing item, so that background work reads it on a **locked** device once it was
+     * unlocked since boot: that is when these values are read.
+     */
     fun write(slot: SecureSlot, value: String): WriteOutcome
 
     /** Delete the item. Deleting an absent item is [WriteOutcome.Ok]. */
@@ -48,8 +51,8 @@ data class SecureSlot(val service: String, val account: String, val shared: Bool
 /** The three answers a [SecureStore] read can give. `Absent` and `Unavailable` are **not** the same. */
 sealed interface SecureStoreRead {
 
-    /** The item exists. [protection] is how the store reports it is currently protected. */
-    data class Found(val value: String, val protection: StoredProtection) : SecureStoreRead
+    /** The item exists. */
+    data class Found(val value: String) : SecureStoreRead
 
     /** The item genuinely does not exist — the only state that may mint. */
     data object Absent : SecureStoreRead
@@ -64,33 +67,4 @@ sealed interface SecureStoreRead {
      * reads the three-state shape instead. Decision record: `changes/…/reshape-keychain-port` (D3).
      */
     data class Unavailable(val detail: String) : SecureStoreRead
-}
-
-/**
- * How a stored item is protected, as much as the store is willing to say — platform-free, so no protection-class
- * identifier crosses this seam.
- *
- * Three members rather than a boolean because [RESTRICTED] and [UNREPORTED] are different facts even
- * though they drive the same action. Collapsing them would be a collapse nobody chose (law
- * `docs/architecture.md`, "Errors and containment").
- */
-enum class StoredProtection {
-
-    /**
-     * Readable by background work on a **locked** device, once it has been unlocked since boot. This
-     * is what every SnapSync item requires: background work runs while the device is idle, which
-     * usually means locked, and that is precisely when these values are read.
-     */
-    BACKGROUND_READABLE,
-
-    /**
-     * Stored under *some other* protection — deliberately a "not the required one" answer, not a
-     * claim about which. Reported, never repaired: every build since v0.1 writes [BACKGROUND_READABLE],
-     * so this is a diagnostic. If a device log needs to know which class an item was actually filed
-     * under, the adapter that read it is where that is recorded.
-     */
-    RESTRICTED,
-
-    /** The store did not report how the item is protected. A different fact from [RESTRICTED], logged as such. */
-    UNREPORTED,
 }

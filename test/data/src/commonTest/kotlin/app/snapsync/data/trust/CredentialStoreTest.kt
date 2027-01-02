@@ -6,7 +6,6 @@ import app.snapsync.domain.trust.AttestKeyId
 import app.snapsync.domain.trust.BearerToken
 import app.snapsync.format.TokenText
 import app.snapsync.ports.SecureStoreRead
-import app.snapsync.ports.StoredProtection
 import app.snapsync.ports.TrustSlots
 import app.snapsync.ports.WriteOutcome
 import kotlin.test.Test
@@ -108,8 +107,8 @@ class CredentialStoreTest {
     }
 
     @Test
-    fun `a token under another protection is read verbatim and never rewritten`() {
-        secure.answers[TOKEN] = SecureStoreRead.Found("bearer-from-june", StoredProtection.RESTRICTED)
+    fun `a stored token is read verbatim and never rewritten`() {
+        secure.answers[TOKEN] = SecureStoreRead.Found("bearer-from-june")
         assertEquals("bearer-from-june", record.token().text())
         assertTrue(secure.untouched(), "a read never writes")
     }
@@ -129,7 +128,7 @@ class CredentialStoreTest {
         val held = CachedCredentialStore(
             SecureCredentialStore(
                 RecordingSecureStore().also { s ->
-                    s.answers[TOKEN] = SecureStoreRead.Found("T1", StoredProtection.BACKGROUND_READABLE)
+                    s.answers[TOKEN] = SecureStoreRead.Found("T1")
                 },
             ),
         )
@@ -147,7 +146,7 @@ class CredentialStoreTest {
         val cached = CachedCredentialStore(record)
         assertIs<TokenRead.Unavailable>(cached.token())
 
-        secure.answers[TOKEN] = SecureStoreRead.Found("T1", StoredProtection.BACKGROUND_READABLE)
+        secure.answers[TOKEN] = SecureStoreRead.Found("T1")
         assertEquals("T1", cached.token().text(), "a locked read must not be cached as anything")
     }
 
