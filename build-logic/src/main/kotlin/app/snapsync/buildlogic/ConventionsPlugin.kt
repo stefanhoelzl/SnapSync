@@ -43,9 +43,9 @@ class ConventionsPlugin : Plugin<Project> {
     /**
      * `./gradlew buildHealth` — declared-but-unused module dependencies (`docs/architecture.md`).
      *
-     * Gradle prevents *using* a dependency that is not declared; nothing prevents *declaring* one that is not used, and
-     * that gap is not academic here: a core module once declared another and imported nothing from it for months,
-     * contradicting the documented dependency graph while every check stayed green.
+     * Gradle prevents *using* a dependency that is not declared; nothing prevents *declaring* one that is not used,
+     * and a core module that declares another it imports nothing from contradicts the documented dependency graph
+     * while every check stays green.
      *
      * The root plugin only AGGREGATES; each subproject must apply it or `buildHealth` reports nothing and still
      * succeeds — a vacuous pass of exactly the kind the guards exist to prevent.
@@ -136,10 +136,10 @@ class ConventionsPlugin : Plugin<Project> {
     }
 
     /**
-     * Off macOS no simulator runs an iOS test, yet `build` compiled every module's test klibs for both iOS targets (37
-     * Kotlin/Native compiles on Linux, linked and run never). `ios-build`'s `iosPlatformTest` compiles and runs the iOS
-     * tests on a Mac, so on any other host their compiles are switched off; the main iOS compiles stay, so iOS-only
-     * breakage in production code still fails `build` (the Linux-runnable proxy, AGENTS.md).
+     * Off macOS no simulator runs an iOS test, yet `build` would compile every module's test klibs for both iOS
+     * targets (37 Kotlin/Native compiles, linked and run never). `ios-build`'s `iosPlatformTest` compiles and runs
+     * the iOS tests on a Mac, so on any other host their compiles are switched off; the main iOS compiles stay, so
+     * iOS-only breakage in production code still fails `build` (the Linux-runnable proxy, AGENTS.md).
      */
     private fun iosTestCompilesOff(project: Project) {
         project.tasks.matching { IOS_TEST_COMPILE.matches(it.name) }.configureEach { enabled = false }

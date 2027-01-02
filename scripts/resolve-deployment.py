@@ -3,13 +3,11 @@
 
 WHY THIS EXISTS. A deployment fact — the device-facing domain, the storage zone, the Apple team and
 bundle ids — is read by FOUR toolchains: Deno (`api/`), Gradle (`core/`), Xcode (`iosApp/`) and
-Astro (`site/`), plus the App Store metadata. Before this, each held its own copy: the domain lived in
-NINE places, six of them pinned by nothing at all, and `TEAM_ID`/`BUNDLE_ID` were written twice in two
-languages with nothing checking they agreed — while composing the App Attest `rpIdHash` and the AASA
-`appIDs`, where drift fails every attestation and stops every universal link matching, SILENTLY.
+Astro (`site/`), plus the App Store metadata. A copy per toolchain drifts unseen: `TEAM_ID` and
+`BUNDLE_ID` compose the App Attest `rpIdHash` and the AASA `appIDs`, where drift fails every attestation
+and stops every universal link matching, SILENTLY.
 
-Guards did not scale because guards are opt-in: they cover what someone remembered, which is exactly how
-`BACKGROUND_UPLOAD_URL_BASE` — the device-facing upload host itself — went unpinned. Generation is total.
+Guards do not scale: they are opt-in and cover what someone remembered. Generation is total.
 
 WHY PYTHON. The jobs that resolve do not share a toolchain (ci.yml's `ios-build` installs Java only;
 `api-test` and `deploy.yml`'s `api` job install Deno only; `metadata` neither), so neither runtime can be the
@@ -42,9 +40,8 @@ import sys
 # ── The key inventory: the contract of record ──────────────────────────────────────────────────────
 #
 # For every key: which RENDERINGS it appears in, its SCOPE, when it is REQUIRED, its DEFAULT where
-# absence has a defined meaning, and its RATIONALE. This is where the load-bearing comments that used to
-# live in `api/src/config.ts` belong now, because the values are consumed by several toolchains and a
-# comment in one of them is invisible to the others.
+# absence has a defined meaning, and its RATIONALE. The load-bearing comments on a value belong here, because several
+# toolchains consume it and a comment in one of them is invisible to the others.
 #
 # The RENDERING SET is the whole containment guarantee. There is deliberately NO secret/non-secret
 # classification: a key reaches exactly the artifacts named here and no others, which is checkable
@@ -123,8 +120,7 @@ INVENTORY = [
         The device-facing origin, and the host the AASA is served for. ONE value behind the app's
         LINK_ORIGIN, the `applinks:` entitlement, the compile-time upload host, the served AASA, the
         site's canonical URLs and the App Store listing URLs. It MUST be a domain we control: swapping
-        the backend runtime is then a DNS repoint rather than a forced rebuild, which is what let the
-        previous runtime be retired without a TestFlight round.
+        the backend runtime is then a DNS repoint rather than a forced rebuild.
 
         Reaches the xcconfig as `ASSOCIATED_DOMAIN` (an entitlement substitution, which can only read a
         build setting), the plist as `uploadBase`, and the xcconfig again as `UPLOAD_SCHEME`/`UPLOAD_HOST`
@@ -163,9 +159,8 @@ INVENTORY = [
     Key("appStoreUrl", [JSON, SITE, PLIST], doc="""
         The app's App Store page. Read by TWO consumers, which is why it is one value: the site's download
         button links here, and the device shows it when the backend refuses the build as too old
-        — a state whose only remedy is this link. (`GET /join` once
-        redirected app-less visitors here too; it now serves the one constant event page, which carries the
-        site's button instead.) Rendered to the api bundle as well, which reads it nowhere today.
+        — a state whose only remedy is this link. (`GET /join` serves the one constant event page, which
+        carries the site's button.) Rendered to the api bundle as well, which reads it nowhere today.
 
         ⚠️ **No country segment.** The country-less `apps.apple.com/app/id<id>` resolves to the visitor's
         own storefront, which is right only while the app is offered in every storefront a visitor may
@@ -204,22 +199,21 @@ INVENTORY = [
         two readers: the Android app starts Firebase with it, and the backend's FCM sender addresses
         `projects/<id>/messages:send` with it and sends only to tokens registered under it (an FCM token is
         bound to the project that issued it; the app registers the project id as its token's `env`). A public
-        fact — it ships in every APK. EMPTY until the project exists: an empty id starts no Firebase on the
+        fact — it ships in every APK. It may be EMPTY: an empty id starts no Firebase on the
         device and sends no FCM push, so Android members get no wake and their photos arrive on the next
         opening, which the spec already allows.
     """),
     Key("firebaseApplicationId", [PROPS], doc="""
         The Firebase Android app id (`1:<sender>:android:<hash>`) the app starts Firebase with. Public — it
-        ships in every APK — and rendered here rather than read from a `google-services.json`, as every other
-        deployment value reaches the build. Empty until the Firebase project exists.
+        ships in every APK — and rendered here rather than read from a `google-services.json`, as every
+        other deployment value reaches the build. Empty where the project id is.
     """),
     Key("firebaseApiKey", [PROPS], doc="""
         The Firebase Android API key the app starts Firebase with. Public by design (it ships in every APK and
-        identifies the project; it authorises nothing on its own). Empty until the Firebase project exists.
+        identifies the project; it authorises nothing on its own). Empty where the project id is.
     """),
     Key("firebaseSenderId", [PROPS], doc="""
-        The Firebase project number — FCM's sender id — the app starts Firebase with. Public. Empty until the
-        Firebase project exists.
+        FCM's sender id (the Firebase project number). Public. Empty where the project id is.
     """),
     Key("androidSigningCertDigests", [JSON], doc="""
         The SHA-256 digests of the signing certificates an Android attestation may name, colon-separated
@@ -248,7 +242,7 @@ INVENTORY = [
     """),
     Key("eventWindowMaxSeconds", [JSON, PROPS], doc="""
         Largest permitted `endsAt - startsAt`, and the absent-`endsAt` fallback. Reaches Gradle too, where
-        `:core` generates the app's `EVENT_WINDOW_MAX_SECONDS` from it: the create screen's picker bounds
+        `:core:domain` generates the app's `EventWindow.MAX` from it: the create screen's picker bounds
         a range to it, so the limit the host is shown and the limit the backend enforces are ONE value
         rather than a copy that could drift into a refusal the screen cannot explain. DELIBERATELY DISTINCT
         from the lifetime even while they hold the same number: they answer different questions ("how
@@ -290,7 +284,7 @@ INVENTORY = [
     Key("storage.s3Region", [JSON], required="kind==bunny", doc="""
         S3 region of the storage zone, used only to presign download URLs. The S3 HOST is DERIVED from it
         at the use site (`<region>-s3.storage.bunnycdn.com`) rather than stated, so the two cannot
-        disagree — they previously did restate one fact as two constants.
+        disagree.
     """),
     Key("storage.root", [JSON], required="kind==filesystem", doc="""
         Directory the local rig's filesystem shim reads and writes. Never reaches a deployed bundle.
@@ -314,8 +308,8 @@ INVENTORY = [
     Key("attestTokenKey", [JSON], required="kind==bunny", env_ref=True, doc="""
         Signs and verifies the device bearer token. MUST be set on the Edge Script BEFORE the code reading
         it is merged: CI ships code but cannot ship platform config, so merging first takes the backend
-        down until it is set by hand. That is not hypothetical — it is how this backend stayed dead for
-        two weeks.
+        down until it is set by hand. A backend that cannot boot for a missing value stays dead until
+        someone looks (two weeks, once).
     """),
     Key("databaseUrl", [JSON], required="kind==bunny", env_ref=True, doc="""
         libSQL/HTTP URL of this deployment's relational store (`docs/architecture.md`). An environment
@@ -360,7 +354,7 @@ INVENTORY = [
         Whether this build is DISTRIBUTED. One discriminator, from which the renderers derive
         APS_ENVIRONMENT (the entitlement, xcconfig) and `apnsEnv` / `sentryEnvironment` (the plist, and
         Gradle's JSON for the Android build) —
-        settings that must agree and were once held together only by a comment. Deriving them makes
+        settings that must agree. Deriving them makes
         disagreement unrepresentable. It also gates the DSN: absence is the off-switch.
 
         `apnsEnv` is reported by the app in `devices/<id>/config.json`, so the backend picks the right
@@ -385,7 +379,7 @@ INVENTORY = [
 
         Read by the `CrashReporting` adapter in BOTH processes, each from its own bundle, alongside
         `sentryEnvironment`. Absent in every dev/sideload build; only a CI Release archive resolves it
-        (`docs/deployment.md`). It cannot be injected on an `xcodebuild` line any more —
+        (`docs/deployment.md`). It cannot be injected on an `xcodebuild` line —
         a build-setting override cannot substitute into a generated resource — so an on-device build
         that reports is a `workflow_dispatch` of `ci.yml`, not a sideload.
     """),
@@ -657,9 +651,8 @@ def render_xcconfig(flat: dict) -> str:
 
     Every value below is therefore a LITERAL from an authored file, or an enum this function chooses.
     That is what removes the comment hazard structurally: `//` still opens a comment here, and there is
-    still no escape for it, but no value that could contain one can reach this rendering any more. The
-    `$()` guard the upload base used to carry is deliberately GONE rather than generalised — a per-site
-    escape is what failed, since it covers what someone remembered.
+    still no escape for it, but no value that could contain one can reach this rendering. There is
+    deliberately no per-site `$()` guard: it covers what someone remembered.
 
     `UPLOAD_SCHEME`/`UPLOAD_HOST` are how that survives a value which DOES contain `//`. Both bundles'
     `Info.plist` must carry `BackgroundUploadURLBase` — `assetsd` reads it there to validate the
@@ -667,8 +660,8 @@ def render_xcconfig(flat: dict) -> str:
     — but an `Info.plist` substitution reads a build setting, and a build setting cannot hold a URL. So
     the URL is COMPOSED AT ITS DESTINATION, `$(UPLOAD_SCHEME)://$(UPLOAD_HOST)/api/v2`, out of two parts
     neither of which can contain `//`: a scheme this function chooses, and a bare host from authored
-    JSON. The `//` lands in the plist, where it is data. Composing at the destination is not the escape
-    that failed; it is the absence of anything to escape.
+    JSON. The `//` lands in the plist, where it is data. Composing at the destination is no escape; it
+    is the absence of anything to escape.
     """
     p = project(flat, XCCONFIG)
     distributed = p.get("channel") == "release"
@@ -693,8 +686,7 @@ def render_plist(flat: dict) -> str:
     """The values BOTH iOS processes read from their own bundle (`docs/deployment.md`).
 
     Keyed by the inventory's own names, so this artifact is a direct projection of the inventory as the
-    JSON and site renderings already are — the `SCREAMING_SNAKE` names it replaces were xcconfig build
-    settings, and carrying them here would preserve the shape of the thing being removed.
+    JSON and site renderings are.
 
     A property list ESCAPES, which is the whole reason these values live here: `uploadBase`,
     `appStoreUrl` and `sentryDsn` all carry `//`, which the xcconfig grammar reads as a comment
@@ -702,8 +694,7 @@ def render_plist(flat: dict) -> str:
 
     `appStoreUrl` is on the device because the version gate's refusal has exactly one remedy — install a
     newer build — and a screen that states the remedy without offering the link is a dead end. It is the
-    same value the site links to and `GET /join` redirects to; carrying a fourth copy on the device is
-    how the three would drift.
+    same value the site links to; a copy on the device would drift from it.
 
     `apnsEnv` and `sentryEnvironment` are DERIVED from the same `channel` discriminant that gives the
     entitlement its `APS_ENVIRONMENT`, so the three cannot disagree. `sentryDsn` is emitted only for a

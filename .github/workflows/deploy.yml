@@ -1,9 +1,8 @@
 name: deploy
 
-# EVERYTHING A MERGE TO `main` SHIPS, EXCEPT THE iOS BUILD — one workflow, `main` only. Every CHECK lives
-# in the one unfiltered gate workflow, ci.yml, whose aggregate `ci` is the required check; this file
-# holds only the deployers those gates have already cleared. Capabilities: backend-deployment,
-# deployment-configuration, web-site. Decision record: the
+# EVERYTHING A MERGE TO `main` SHIPS, EXCEPT THE iOS BUILD — one workflow, `main` only. Every CHECK lives in the one
+# unfiltered gate workflow, ci.yml, whose jobs are the required checks; this file holds only the deployers those gates
+# have already cleared. Engineering: `docs/deployment.md`; capability web-site. Decision record: the
 # `unify-main-deploy-workflow` change under `openspec/changes/archive/`.
 #
 #   * changes                  — decides whether the backend changed since the commit that is LIVE
@@ -65,8 +64,7 @@ jobs:
   # pending run can be DISPLACED: an api merge queues behind a running deploy, a docs merge queues behind
   # it and cancels it, and a `before..sha` diff of the docs push contains no api path — the api change
   # would never deploy, and nothing anywhere would be red. Diffing from the commit `/health` reports as
-  # serving, any later run still sees it. (When the api deploys lived in their own path-filtered workflow
-  # this could not happen: only api pushes ever entered that group.)
+  # serving, any later run still sees it.
   #
   # It is also self-healing: an api deploy that went red BEFORE publishing leaves the old commit live, so
   # the next push to `main` retries it rather than forgetting it.
@@ -124,19 +122,17 @@ jobs:
   # Deploys the api upload endpoint to bunny Edge Scripting — the ONE runtime. The device-facing host
   # is the custom domain `snapsync.stho.net` (we own it via Bunny DNS), CNAME'd to the pull zone fronting
   # the Edge Script. Runs only when `changes` finds the api changed since the live commit.
-  # Capabilities: backend-deployment, deployment-configuration.
+  # Engineering: `docs/deployment.md`.
   #
-  # THE CHECK SET IS NOT HERE, AND ITS ABSENCE IS THE POINT. ci.yml's `api-test` job runs
-  # fmt/lint/type-check/tests on every ref and gates the REQUIRED `ci` check on `main`'s branch ruleset,
+  # THE CHECK SET IS NOT HERE, AND ITS ABSENCE IS THE POINT. ci.yml's `api-test` job, a REQUIRED check on
+  # `main`'s branch ruleset, runs fmt/lint/type-check/tests on every ref,
   # so a commit CANNOT reach `main` unless they passed on the PR that carried it. Re-running them here
   # would be a second copy of a gate that has already fired.
   #
-  # It used to be the other way round — the checks ran here, ordered before the deploy step, and were
-  # required by nothing. `/ship` arms auto-merge and auto-merge waits on REQUIRED checks only, so a PR
-  # that broke the backend merged green and the deploy failed on `main` instead, with the deploy
-  # skipped and production silently serving the previous bundle. A check that can only fail after merge
-  # is not a gate. Do NOT move the check set back into this job: it runs only on `main`, and a required
-  # check that never posts on a PR freezes every merge.
+  # A check that runs only here can only fail after the merge: `/ship` arms auto-merge, auto-merge waits on REQUIRED
+  # checks only, and production then silently keeps serving the previous bundle. That is not a gate. Do NOT move the
+  # check set back into this job: it runs only on `main`, and a required check that never posts on a PR freezes every
+  # merge.
   #
   # What this leaves uncovered, stated rather than implied: merges are rebase-only, so the commit on
   # `main` is not the commit `api-test` ran against, and nothing re-checks it here. The ruleset admits
@@ -147,23 +143,19 @@ jobs:
   # (writing an Edge Script's env vars needs the full-access ACCOUNT key, which also owns the photo storage
   # zone and our DNS zone), so CI holds only the script-scoped deploy key. Every non-secret value is
   # therefore RESOLVED FROM A DEPLOYMENT (`deployments/`, `scripts/resolve-deployment.py`) and ships inside
-  # the bundle with the code that reads it — the same anti-drift property source constants used to give,
-  # without pinning the values into the source of one toolchain. Only genuine SECRETS live in the Edge
-  # Script env, set once by hand, and the bundle carries their variable NAMES, never their values.
+  # the bundle with the code that reads it — the anti-drift property of source constants, without pinning the values
+  # into the source of one toolchain. Only genuine SECRETS live in the Edge Script env, set once by hand, and the
+  # bundle carries their variable NAMES, never their values.
   #
   # THERE IS A POST-PUBLISH BOOT PROBE, and it is required. `POST /code` + `POST /publish` succeed whether
-  # or not the script can boot, so the deploy step alone does NOT prove the script serves — that is how the
-  # previous runtime stayed fail-closed for two weeks with CI green throughout. `migrate-runtime-to-bunny`
-  # declined a probe CONDITIONALLY ("prevention replaces detection... anything that reintroduces
-  # platform-side required config reintroduces the silent-corpse failure with nothing watching"); the
-  # condition has fired, so detection is back.
+  # or not the script can boot, so the deploy step alone does NOT prove the script serves — a runtime once stayed
+  # fail-closed for two weeks with CI green throughout (decision record `migrate-runtime-to-bunny`).
   #
-  # BE PRECISE ABOUT WHICH HALF IT RESTORES. The probe witnesses that the script BOOTED and that THIS bundle
-  # is serving. It does NOT witness that any configured value is CORRECT: a value that is present but wrong
-  # boots and probes green — which is the other half of the 2026-07 outage, where BUNNY_STORAGE_ZONE named
-  # a zone that does not exist. Probe coverage is exactly the set of faults startup turns into a throw, so
-  # a new platform-side value is only covered if it is declared in a deployment (readable, diffable) or
-  # made to fail closed at boot.
+  # BE PRECISE ABOUT WHAT IT COVERS. The probe witnesses that the script BOOTED and that THIS bundle is serving. It
+  # does NOT witness that any configured value is CORRECT: a value that is present but wrong boots and probes green —
+  # which is the other half of the 2026-07 outage, where BUNNY_STORAGE_ZONE named a zone that does not exist. Probe
+  # coverage is exactly the set of faults startup turns into a throw, so a new platform-side value is only covered if
+  # it is declared in a deployment (readable, diffable) or made to fail closed at boot.
   #
   # BUNNY'S OWN ROLLBACK IS STILL UNAVAILABLE. Measured on run 32748912239: the script-scoped deploy key
   # returns 401 on both `GET /compute/script/<id>/releases` and `GET /compute/script/<id>`. Release
@@ -187,7 +179,7 @@ jobs:
   # cannot write the Edge Script's environment, so which code is published is the only lever it has. The
   # maintenance and real bundles are the same commit resolved from two deployments that differ in one key,
   # which is why `/health` reports the window state and both probes assert it — the sha cannot tell them
-  # apart. Capability `docs/deployment.md`; decision record
+  # apart. `docs/deployment.md`; decision record
   # `openspec/changes/archive/2026-08-27-add-deploy-maintenance-mode/design.md`.
   #
   # ── THE STORE'S SHAPE IS ASSERTED, ON BOTH BRANCHES ──────────────────────────────────────────────────
@@ -205,7 +197,7 @@ jobs:
   #
   # `actions: read` is what lets the capture and rollback steps reach `bundle-<sha>` from EARLIER RUNS via
   # the artifacts API — `actions/download-artifact` addresses only this run's artifacts. Those artifacts are
-  # looked up repo-wide BY NAME, so bundles archived by the former `api-deploy.yml` still restore.
+  # looked up repo-wide BY NAME.
   api:
     needs: changes
     if: needs.changes.outputs.api == 'true'
@@ -273,9 +265,8 @@ jobs:
 
       # ── Does this deploy touch the schema at all? ────────────────────────────────────────────────
       #
-      # THE ANSWER DECIDES WHETHER THERE IS AN OUTAGE. Most deploys change no schema, and those must cost
-      # exactly what they cost today: one publish, one probe, no window. Only a deploy with an unapplied
-      # migration pays for the maintenance dance below.
+      # THE ANSWER DECIDES WHETHER THERE IS AN OUTAGE. Most deploys change no schema, and those must cost one publish,
+      # one probe, no window. Only a deploy with an unapplied migration pays for the maintenance dance below.
       #
       # THREE OUTCOMES, NOT TWO. `deno run` exits non-zero on a crash as well, so `0`/`1` would make
       # "nothing pending" and "the check blew up" the same answer — and a crash read as "nothing pending"
@@ -336,10 +327,8 @@ jobs:
       # during it.
       #
       # THE ARCHIVE IS SELF-SEEDING, so this is not a hurdle a first migrating deploy has to clear: EVERY
-      # green deploy to `main` archives its bundle, migrating or not. The deploy that introduced this
-      # pipeline was itself non-migrating, so it archived the commit that the next migrating deploy reads
-      # back from `/health`. The check can realistically only fire if a green deploy is older than the
-      # 90-day retention, or if the last deploy went red and never archived.
+      # green deploy to `main` archives its bundle, migrating or not. The check can realistically only fire if a green
+      # deploy is older than the 90-day retention, or if the last deploy went red and never archived.
       - name: Capture the live bundle, and prove it can be restored
         id: live
         if: steps.plan.outputs.pending == 'true'
@@ -397,8 +386,8 @@ jobs:
           deploy_key: ${{ secrets.BUNNY_DEPLOY_KEY }}
           file: api/dist/main.js
 
-      # GATES THE MIGRATION. Migrating while the previous bundle is still serving is the very interval
-      # this change exists to close, so the migration does not start until the window is observed open.
+      # GATES THE MIGRATION. Migrating while the previous bundle is still serving is the very interval the window
+      # exists to close, so the migration does not start until the window is observed open.
       #
       # ⚠️ ONE OBSERVATION, ~119 POINTS OF PRESENCE. This polls one hostname, which resolves to one PoP,
       # and no propagation contract is published. Green here means "very likely every PoP is serving the
@@ -628,7 +617,7 @@ jobs:
   # It holds ONLY the storage-zone password (BUNNY_STORAGE_ACCESS_KEY) — the same secret the nightly sweep
   # uses — and NEVER the bunny account key (which owns DNS + every user's photos), nor the api job's
   # script-scoped deploy key. Routing is not configured here: it lives in the api bundle as source-owned
-  # code (no pull-zone edge rules). Capability backend-deployment.
+  # code (no pull-zone edge rules).
   site:
     runs-on: ubuntu-26.04
     permissions:
