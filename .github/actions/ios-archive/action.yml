@@ -7,8 +7,7 @@
 # read. A composite action is STEP-level, so the calling job keeps its name (= its status-check context)
 # unchanged.
 #
-# It holds the security-sensitive scaffolding both callers share: Java/Gradle/Konan setup, the extension-framework
-# compile (the shipping iosArm64 klib), the App Store Connect API key, an ephemeral signing keychain, and BOTH
+# It holds the security-sensitive scaffolding both callers share: Java/Gradle/Konan setup, the App Store Connect API key, an ephemeral signing keychain, and BOTH
 # persistent certs (Distribution + Development — importing both is deliberate: an empty keychain makes automatic
 # signing mint a NEW cert each run, and `xcodebuild archive` provisions a development identity in addition to the
 # distribution one; see ci.yml's ios-deliver and the ios-testflight-delivery spec).
@@ -23,7 +22,7 @@
 #     (`docs/deployment.md`). Pointing a DEV build at another backend is done on the interactive dev build loop, where
 #     the IPA is actually delivered to a device — CI produces no installable dev IPA.
 name: iOS archive (signed)
-description: Compile the extension framework, import signing certs, and produce a signed device xcarchive.
+description: Import signing certs and produce a signed device xcarchive.
 
 inputs:
   build-config:
@@ -94,7 +93,7 @@ runs:
     # the property is deprecated since Kotlin 2.3.20 (`disableNativeCache()` replaces it), so an ignored property and
     # a real no-op look the same.
     #
-    # Per-task cost, cold (`--profile`, the archive's three Gradle invocations): `:app:ios:linkDebugFrameworkIosArm64`
+    # Per-task cost, cold (`--profile`, the archive's Gradle invocations): `:app:ios:linkDebugFrameworkIosArm64`
     # 301.9 s (96% of its invocation), `:app:ios:extension:linkDebugFrameworkIosArm64` 56.5 s (97%), every klib
     # compile of the app invocation together 10.5 s.
     #
@@ -133,12 +132,6 @@ runs:
           konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}-device-
           konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}-
           konan-${{ runner.os }}-
-
-    # Compile the background-upload extension's Kotlin core (the shipping iosArm64 framework) ahead of the archive,
-    # whose extension target links it.
-    - name: Compile the background-upload extension framework
-      shell: bash
-      run: ./gradlew :app:ios:extension:compileKotlinIosArm64
 
     # Write the App Store Connect API key (.p8) for xcodebuild's auth flags.
     - name: Prepare App Store Connect API key
@@ -267,9 +260,9 @@ runs:
     # discarded — the cache entries it leaves in ~/.konan are the entire point — and it writes to
     # `app/ios/build/bin/`, not the archive `ios-deliver` re-signs, so it cannot disturb delivery.
     #
-    # COST, and why it is not on anyone's critical path: a main run restores the family it saved and pays
-    # roughly the warm link (the full cold build, ~9 min, after a Kotlin or dependency bump). `ios-build` on main gates `ci` but no merge waits on a main run, and
-    # `ios-deliver` needs this job only for its archive artifact, which is already uploaded above.
+    # COST, and why it is not on anyone's critical path: a main run restores the family it saved and pays roughly the
+    # warm link (the full cold build, ~9 min, after a Kotlin or dependency bump). `ios-build` on main gates `ci` but no
+    # merge waits on a main run, and `ios-deliver` needs this job only for its archive artifact, which is already uploaded above.
     #
     # `continue-on-error` because a cache warm-up must NEVER fail a merge that delivers to TestFlight.
     # Absence is not silent, though: the step below reports what actually landed and warns when the
