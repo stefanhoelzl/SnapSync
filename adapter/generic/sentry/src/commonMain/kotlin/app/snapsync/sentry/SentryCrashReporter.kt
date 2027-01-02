@@ -32,7 +32,8 @@ import io.sentry.kotlin.multiplatform.protocol.Breadcrumb
  * - Off: the SDK's failed-HTTP-request capture (the logging seam already reports those failures, titled
  *   by what failed), default PII, and on Android screenshot and view-hierarchy attachments. The tap and gesture
  *   breadcrumbs and the SDK's own auto-start are off in this module's Android manifest, which sentry-android reads at
- *   init. ANR reporting stays on: an app frozen until the system closes it is reported. The
+ *   init. Freeze reporting stays on, on both
+ *   platforms: an ANR on Android, an app hang of two seconds or more on iOS. The
  *   SDK's random per-install `user.id` is the one deliberate identifier (it powers affected-device counts, linked to
  *   nothing) — do not scrub it. Release-health sessions are off (a per-launch
  *   usage record). Bugsink ingests errors only, so tracing stays unset and replay stays at its off default.
@@ -72,7 +73,10 @@ class SentryCrashReporter : CrashReporter {
             sdk.enableCaptureFailedRequests = false
             sdk.attachScreenshot = false
             sdk.attachViewHierarchy = false
+            // The app freezing is reported. iOS: only while the app is active, and at the SDK's two
+            // seconds, which sentry-kmp passed on in the wrong unit before 0.29.0 — so until then none was ever sent.
             sdk.isAnrEnabled = true
+            sdk.enableAppHangTracking = true
             sdk.maxBreadcrumbs = options.maxBreadcrumbs
             // Every event and breadcrumb leaves as the shaping says, the SDK's automatic breadcrumbs included.
             sdk.beforeBreadcrumb = { crumb -> crumb.shapedAs(shaping.crumb(crumb.toCrumb())) }
@@ -159,11 +163,11 @@ internal fun SentryEvent.toCrashEvent(): CrashEvent = CrashEvent(
 
 /**
  * Write back what the shaping returned. Breadcrumbs are matched by position (see [CrashEvent]); the exceptions and the
- * contexts are not written back, because sentry-kmp copies neither onto the native event (`applyKmpEvent`, 0.27.0).
+ * contexts are not written back, because sentry-kmp copies neither onto the native event (`applyKmpEvent`, 0.30.0).
  *
  * Release, build number and fingerprint are written back as the shaping returned them, which wins on both platforms:
  * `beforeSend` runs after each native SDK applied its options, and sentry-kmp copies them onto the native event
- * (`applyKmpEvent`, read at 0.27.0 — the contract's `WIRE_THE_SHAPING_IS_WHAT_LEAVES` asserts it on the wire).
+ * (`applyKmpEvent`, read at 0.30.0 — the contract's `WIRE_THE_SHAPING_IS_WHAT_LEAVES` asserts it on the wire).
  */
 internal fun SentryEvent.shapedAs(shaped: CrashEvent): SentryEvent {
     message = message?.copy(message = shaped.message, formatted = shaped.formatted, params = shaped.params)

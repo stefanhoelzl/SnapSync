@@ -34,7 +34,7 @@ import kotlin.time.Duration.Companion.seconds
  *
  * The adapter and the SDK are process-global — the idempotence flag, the SDK hub — and other
  * tests in this executable initialise Sentry too. So every clause gets a fresh instance the only way one exists
- * here: the SDK closed, its envelope cache wiped (a rejected or undelivered envelope persists there ACROSS runs and
+ * here: the SDK closed, its envelope cache wiped (an undelivered envelope persists there ACROSS runs and
  * blocks every later one — measured 2026-09-23), the start flag forgotten, and the channel reset.
  */
 @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)

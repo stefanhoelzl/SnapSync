@@ -132,11 +132,10 @@ internal-app-sharing link and never reaches the internal track (below).
 - **Bugsink's limits, measured against the hosted instance (2026-07-29)**: it **drops attachments entirely**, caps
   an event at `MAX_EVENT_SIZE` = 1 MiB judged on the decoded body (the gzip wire size says nothing), and stores 340 KB
   context strings byte-identical.
-- ⚠️ **An over-cap event is not dropped; it blocks the queue.** sentry-cocoa deletes a cached envelope only on a
-  `200` and sends the oldest first, so a rejected one stays in the process's `Caches/io.sentry`, is re-sent on every
-  trigger, and blocks every report behind it, across launches, until `maxCacheItems` (30) newer envelopes evict it.
-  Nothing on screen says so (`SentryHttpTransport.m` at 8.58.2; M7 in
-  `changes/archive/2026-09-23-diagnostics-reporter-contracts`). So every outgoing event is bounded **by
+- ⚠️ **An over-cap event is lost, silently.** sentry-cocoa deletes a cached envelope on any `2xx`, `4xx` or `5xx`
+  (`SentryHttpTransport.m` at 9.35.0), so a rejected report never arrives and nothing on screen says so. (Builds on
+  sentry-cocoa 8 kept it instead, and it blocked every report behind it: M7 in
+  `changes/archive/2026-09-23-diagnostics-reporter-contracts`.) So every outgoing event is bounded **by
   construction** (the caps sit in the domain's `EventBounds`, `crash/`), and the `CrashReporter` contract's
   `WIRE_WORST_CASE_DUMP_ARRIVES` clause fails `ios-build`'s platform tests if they stop fitting.
 

@@ -60,9 +60,8 @@ class DiagnosticDump(
          *
          * It is a hard bound, not a target. The reporting channel's server rejects an event over
          * 1 MiB with a `413` ([EventBounds]), and the SDK surfaces no transport error, so the report completes
-         * and tells the user nothing. The refused report is also not dropped: it stays queued and blocks every later
-         * report from the app, across launches, until 30 newer envelopes evict it. The only defence is to stay clear of
-         * the ceiling.
+         * and tells the user nothing. The refused report is lost: the SDK deletes it like a delivered one. The only
+         * defence is to stay clear of the ceiling.
          *
          * The report rides in an event with other parts, so this budget is one row of a **whole-event sum**. Every
          * other row is capped too:

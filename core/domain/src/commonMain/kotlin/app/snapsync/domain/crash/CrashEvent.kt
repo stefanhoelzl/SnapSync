@@ -28,7 +28,7 @@ data class Crumb(
  * SDK's [formatted] rendering, [params], the attached [breadcrumbs], the [tags] the scopes added and the [release] and
  * [dist] it is filed under — and writes back what the shaping returns, [fingerprint] included. A captured message's
  * text arrives there as [formatted] (measured on the Sentry SDK), so the shaping reads and shapes both. The SDK writes
- * neither an event's exceptions nor its contexts back from its send hook (read at sentry-kmp 0.27.0), so nothing here
+ * neither an event's exceptions nor its contexts back from its send hook (read at sentry-kmp 0.30.0), so nothing here
  * shapes them: what an exception says is fixed at capture ([ReportedFailure]).
  */
 data class CrashEvent(

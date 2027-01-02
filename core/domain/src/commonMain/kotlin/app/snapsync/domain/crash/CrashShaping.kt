@@ -13,7 +13,7 @@ class CrashShaping private constructor(private val eventTextBytes: Int, private 
     /**
      * An event as it may leave: filed under the build it describes ([CrashTags.DESCRIBED_RELEASE]), grouped under what
      * it was captured with ([CrashTags.FINGERPRINT]), its message capped at [EventBounds.EVENT_TEXT_BYTES] — one
-     * runaway string must not make an event the ingest refuses, which would block the queue behind it — and every
+     * runaway string must not make an event the ingest refuses, which would lose the report — and every
      * breadcrumb it carries shaped as [crumb] shapes one.
      */
     fun event(event: CrashEvent): CrashEvent = filed(event).copy(

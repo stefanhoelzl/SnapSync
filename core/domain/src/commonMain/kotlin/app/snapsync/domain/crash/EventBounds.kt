@@ -7,10 +7,9 @@ package app.snapsync.domain.crash
  * The ceiling is 1 MiB of the event's **decoded** body, measured against the real Bugsink instance on 2026-07-29. The
  * compressed wire size says nothing about it: a 1.5 MB event went over the wire as 3.8 KB.
  *
- * ⚠️ Crossing it does not lose one event, it blocks the queue. sentry-cocoa deletes a cached envelope only on a `200`
- * and always sends the oldest first, so a refused one is re-sent on every trigger and holds back every later report
- * from its process, across launches, until 30 newer envelopes evict it (`SentryHttpTransport.m` at 8.58.2). That is why
- * every event is bounded **by construction**.
+ * ⚠️ Crossing it loses the event, and nothing says so: sentry-cocoa deletes a refused envelope like a delivered one
+ * (`SentryHttpTransport.m` at 9.35.0), so the crash or bug report it held never arrives. That is why every event is
+ * bounded **by construction**.
  */
 object EventBounds {
     /**

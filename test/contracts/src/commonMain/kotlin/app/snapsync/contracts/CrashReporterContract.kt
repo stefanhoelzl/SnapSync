@@ -180,7 +180,7 @@ class CrashReporterSubject(
  * - The SDK's own per-install id rides every event.
  * - Under the production shaping (`CrashShaping.STANDARD`): an event and its breadcrumbs leave their ids in full, a
  *   report leaves verbatim, and the worst-case report — full log budget, a full set of over-long breadcrumbs — still
- *   arrives below the ingest's maximum size, so a refused one never blocks the queue.
+ *   arrives below the ingest's maximum size, so none is refused and lost.
  *
  * - A process that ends on an uncaught `InvalidProgramState` — whatever road it took there — leaves a crash report the
  *   next start delivers, its `because` intact through the production shaping

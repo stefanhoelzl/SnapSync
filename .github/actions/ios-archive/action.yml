@@ -194,7 +194,7 @@ runs:
     # no such coupling.
     #
     # Keyed on project.pbxproj because this repo has NO Package.resolved — the pin lives in the pbxproj
-    # (`kind = exactVersion; version = 8.58.2`), which is also why xcode-cache's default key, a
+    # (`kind = exactVersion; version = 9.35.0`), which is also why xcode-cache's default key, a
     # hashFiles over `**/Package.resolved`, would have hashed nothing and produced one constant key that
     # never invalidates on a dependency bump. pbxproj is over-sensitive instead (7 commits touched it in
     # 60 days): a spurious miss costs one clone, a spurious HIT would serve a stale revision.
