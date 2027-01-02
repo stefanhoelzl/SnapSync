@@ -34,6 +34,8 @@ dependencies {
     testImplementation(project(":core:presentation"))
     testImplementation(libs.kotlinx.datetime)
     testImplementation(kotlin("test"))
+    // Fixture ids: `testEventId("E1")`.
+    testImplementation(project(":test:ids"))
     testImplementation(libs.coroutines.core)
     testImplementation(libs.kotlinx.serialization.json)
 }

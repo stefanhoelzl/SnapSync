@@ -302,6 +302,7 @@ class QualityPlugin : Plugin<Project> {
             ":test:client" to "harness",
             ":test:control" to "harness",
             ":test:verifies" to "harness",
+            ":test:ids" to "harness",
             ":test:cli" to "harness",
             ":test:journeys" to "harness",
             ":test:levers" to "harness",
@@ -309,7 +310,6 @@ class QualityPlugin : Plugin<Project> {
             // Modules with no production source at all.
             ":test:architecture" to "tests",
             ":test:integration" to "tests",
-            ":test:feature" to "tests",
             ":test:data" to "tests",
             ":test:partial-grant" to "tests",
             ":test:no-grant" to "tests",

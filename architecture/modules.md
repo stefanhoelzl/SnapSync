@@ -50,8 +50,8 @@ flowchart LR
     test_control[":test:control"]
     test_data[":test:data"]
     test_edge[":test:edge"]
-    test_feature[":test:feature"]
     test_harness_driver[":test:harness-driver"]
+    test_ids[":test:ids"]
     test_integration[":test:integration"]
     test_journeys[":test:journeys"]
     test_launch_adapters[":test:launch-adapters"]
@@ -76,6 +76,7 @@ flowchart LR
   adapter_android --> core_presentation
   adapter_android --> core_query
   adapter_android --> test_contracts
+  adapter_android --> test_ids
   adapter_android --> test_verifies
   adapter_android --> ui_components
   adapter_android --> ui_screens
@@ -96,6 +97,7 @@ flowchart LR
   adapter_generic_mock --> core_ports
   adapter_generic_mock --> core_wire
   adapter_generic_mock --> test_contracts
+  adapter_generic_mock --> test_ids
   adapter_generic_mock --> test_levers
   adapter_generic_mock --> ui_state
   adapter_generic_motionphoto --> test_verifies
@@ -120,6 +122,7 @@ flowchart LR
   adapter_ios_ext_safe --> core_inbound
   adapter_ios_ext_safe --> core_ports
   adapter_ios_ext_safe --> test_contracts
+  adapter_ios_ext_safe --> test_ids
   adapter_ios_ext_safe --> test_verifies
   adapter_ios_ui --> adapter_ios_app_only
   adapter_ios_ui --> adapter_ios_ext_safe
@@ -220,6 +223,7 @@ flowchart LR
   core_data --> core_ports
   core_data --> core_scheduling
   core_data --> core_wire
+  core_domain --> test_ids
   core_entrypoints --> core_application
   core_entrypoints --> core_data
   core_entrypoints --> core_domain
@@ -235,6 +239,7 @@ flowchart LR
   core_presentation --> core_domain
   core_presentation --> core_inbound
   core_presentation --> core_query
+  core_presentation --> test_ids
   core_presentation --> test_verifies
   core_presentation --> ui_state
   core_query --> core_data
@@ -255,6 +260,7 @@ flowchart LR
   test_architecture --> core_ports
   test_architecture --> core_wire
   test_architecture --> test_contracts
+  test_architecture --> test_ids
   test_architecture --> test_levers
   test_architecture --> test_verifies
   test_architecture --> ui_state
@@ -291,22 +297,18 @@ flowchart LR
   test_data --> core_scheduling
   test_data --> core_wire
   test_data --> test_contracts
+  test_data --> test_ids
   test_data --> test_levers
   test_data --> test_verifies
   test_edge --> adapter_generic_app
   test_edge --> test_contracts
-  test_feature --> adapter_generic_mock
-  test_feature --> core_application
-  test_feature --> core_data
-  test_feature --> core_domain
-  test_feature --> core_format
-  test_feature --> core_inbound
-  test_feature --> core_ports
   test_harness_driver --> app_desktop
+  test_ids --> core_domain
   test_integration --> core_domain
   test_integration --> core_format
   test_integration --> core_presentation
   test_integration --> test_control
+  test_integration --> test_ids
   test_integration --> ui_state
   test_journeys --> adapter_generic_app
   test_journeys --> core_domain
@@ -365,6 +367,7 @@ flowchart LR
   ui_screens --> core_format
   ui_screens --> core_presentation
   ui_screens --> core_query
+  ui_screens --> test_ids
   ui_screens --> test_verifies
   ui_screens --> ui_components
   ui_screens --> ui_state

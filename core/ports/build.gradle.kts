@@ -33,7 +33,7 @@ kotlin {
 // bundles, measured by the entry mocks' dispatch tests (`EntryDispatchTest`). A member with a default body is logic in
 // a declaration layer and moves out.
 coverage {
-    unit(alsoCoveredBy = listOf(":adapter:generic:mock", ":test:feature"))
+    unit(alsoCoveredBy = listOf(":adapter:generic:mock", ":test:data"))
     // What it does not reach is the screens' date formatting (`DateFormatting`, read only by the UI, which this suite
     // renders none of) and the platform answers no member's day gives: a file denied, a VIEW with no URI, a change
     // PhotoKit refuses, a phone without App Attest. No branches: any branch target is met.

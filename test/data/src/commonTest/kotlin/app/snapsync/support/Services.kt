@@ -1,6 +1,6 @@
 @file:OptIn(app.snapsync.inbound.AppProcessOnly::class)
 
-package app.snapsync.feature.support
+package app.snapsync.support
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
@@ -48,7 +48,7 @@ import kotlin.time.Instant
 // (`docs/testing.md`, "Service-backed suites compose real services over port mocks"). A use case under test sees
 // exactly what production hands it; what a test observes or forces is at the PORT, never a double of a repository.
 
-/** The instant the feature tests' clock is pinned at, unless a test states another. */
+/** The instant these suites' clock is pinned at, unless a test states another. */
 val TEST_NOW: Instant = Instant.parse("2026-06-15T12:00:00Z")
 
 /** A clock pinned at [now], in UTC. */

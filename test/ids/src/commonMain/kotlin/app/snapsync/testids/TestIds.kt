@@ -10,13 +10,13 @@ import app.snapsync.domain.event.EventId
 // names are two ids, and ids sort as their names do.
 
 /** The event id fixture [name] stands for. */
-internal fun testEventId(name: String): EventId = EventId.parse(name) ?: EventId.parse(uuidOf(name))!!
+fun testEventId(name: String): EventId = EventId.parse(name) ?: EventId.parse(uuidOf(name))!!
 
 /** The device id fixture [name] stands for. */
-internal fun testDeviceId(name: String): DeviceId = DeviceId.parse(name) ?: DeviceId.parse(uuidOf(name))!!
+fun testDeviceId(name: String): DeviceId = DeviceId.parse(name) ?: DeviceId.parse(uuidOf(name))!!
 
 /** The asset id [text] spells — a fixture's own, so a non-canonical one fails the test that wrote it. */
-internal fun testAssetId(text: String): AssetId = requireNotNull(
+fun testAssetId(text: String): AssetId = requireNotNull(
     AssetId.parse(text),
 ) { "not a canonical asset id: '$text'" }
 

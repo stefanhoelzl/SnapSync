@@ -40,6 +40,8 @@ kotlin {
         // "Where each test runs"), so this suite never sees the Compose backend iOS renders these
         // screens through; only the simulator app's runs (journeys, screenshots) render that one.
         commonTest.dependencies {
+            // Fixture ids: `testEventId("E1")`.
+            implementation(project(":test:ids"))
             implementation(kotlin("test"))
             // The multiplatform `runComposeUiTest` API (no JUnit4 rule — that artifact is JVM-only).
             implementation(libs.compose.ui.test)

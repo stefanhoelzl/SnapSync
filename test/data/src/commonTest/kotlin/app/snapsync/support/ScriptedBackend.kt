@@ -1,4 +1,4 @@
-package app.snapsync.feature.support
+package app.snapsync.support
 
 import app.snapsync.data.backend.BackendExchange
 import app.snapsync.data.backend.BackendGateway

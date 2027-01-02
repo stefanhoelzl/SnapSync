@@ -21,8 +21,6 @@ kotlin {
 
 // Coverage (`docs/architecture.md`, "Coverage").
 coverage {
-    // `:test:feature` beside `:test:data`: the join-time load's suite runs over the feature tests' ledger and
-    // scripted backend.
-    unit(alsoCoveredBy = listOf(":test:data", ":test:feature"))
+    unit(alsoCoveredBy = listOf(":test:data"))
     integration() // at the goal
 }

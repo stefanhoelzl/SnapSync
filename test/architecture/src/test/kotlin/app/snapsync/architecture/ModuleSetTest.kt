@@ -121,8 +121,8 @@ class ModuleSetTest {
         // It asserts two further things the module graph cannot state about itself: that each layer declares only the
         // edge its law permits (so `ports` cannot reach `data`), and that it declares it with `implementation()` — an
         // `api()` edge would republish the layer to every downstream consumer, dissolving the boundary the split
-        // exists to create. The one edge outside a layer's law is its tests' `:test:verifies`, inside a test source
-        // set's `dependencies`: an annotation that depends on nothing.
+        // exists to create. The edges outside a layer's law are its tests', inside a test source set's
+        // `dependencies` ([TEST_ONLY]).
         val permitted = mapOf(
             // The domain layer: values and pure policy, depending on nothing.
             "domain" to emptySet<String>(),
@@ -190,9 +190,7 @@ class ModuleSetTest {
             Regex("""(\w+)\(project\(\s*"([^"]+)"\s*\)\)""").findAll(text).mapNotNull { m ->
                 val (configuration, target) = m.destructured
                 when {
-                    // A test claims the scenario its layer decides (`@Verifies`). `:test:verifies` depends on
-                    // nothing, so it hands the layer no platform, and only the layer's tests see it.
-                    target == VERIFIES && tests.any { m.range.first in it } && configuration == "implementation" -> null
+                    target in TEST_ONLY && tests.any { m.range.first in it } && configuration == "implementation" -> null
                     target !in allowed ->
                         "$module declares project(\"$target\"), which is not a permitted edge. " +
                             "A core module may depend only on ${allowed.ifEmpty { "nothing" }} — an edge out " +
@@ -233,7 +231,12 @@ class ModuleSetTest {
     }
 
     private companion object {
-        const val VERIFIES = ":test:verifies"
+        /**
+         * What a core layer's tests may name beside the layer's own edges: the annotation that claims a scenario
+         * (`@Verifies`) and the fixture ids. They depend on nothing and on the domain, so neither hands a layer a
+         * platform.
+         */
+        val TEST_ONLY = setOf(":test:verifies", ":test:ids")
 
         /** The character ranges of [build]'s `…Test.dependencies { … }` blocks. */
         fun testBlocks(build: String): List<IntRange> =
@@ -274,10 +277,9 @@ class ModuleSetTest {
         val SUPPORT = setOf(
             ":app:jvm",
             ":test:integration", ":test:architecture", ":test:harness-driver",
-            ":test:edge", ":test:client", ":test:control", ":test:verifies",
+            ":test:edge", ":test:client", ":test:control", ":test:verifies", ":test:ids",
             ":test:cli",
-            ":test:feature", ":test:journeys",
-            ":test:data",
+            ":test:data", ":test:journeys",
             ":test:partial-grant", ":test:no-grant",
         )
     }

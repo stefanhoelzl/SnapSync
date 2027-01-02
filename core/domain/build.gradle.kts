@@ -14,6 +14,15 @@ deployment {
     generateEventWindow(packageName = "app.snapsync.domain.event")
 }
 
+kotlin {
+    sourceSets {
+        commonTest.dependencies {
+            // Fixture ids: `testEventId("E1")`.
+            implementation(project(":test:ids"))
+        }
+    }
+}
+
 // Coverage (`docs/architecture.md`, "Coverage").
 coverage {
     unit()

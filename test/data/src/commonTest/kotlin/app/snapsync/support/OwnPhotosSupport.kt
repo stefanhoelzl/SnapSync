@@ -1,4 +1,4 @@
-package app.snapsync.feature.support
+package app.snapsync.support
 
 import app.snapsync.data.gallery.GalleryTranslation.assetId
 import app.snapsync.data.sharing.AssetMarks
@@ -35,7 +35,7 @@ import app.snapsync.ports.ResourceKind
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-// A member's own photos as the feature tests read them: the REAL `OwnPhotos` (the data layer's one place a
+// A member's own photos as these suites read them: the REAL `OwnPhotos` (the data layer's one place a
 // contribution is derived, read and admitted) over the in-memory photo library, observed at the gallery port.
 
 /** The capture range `[from, until]`, its event the same dates — `until` 30 days on unless stated. */

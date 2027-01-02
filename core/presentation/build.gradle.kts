@@ -28,6 +28,8 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
+            // Fixture ids: `testEventId("E1")`.
+            implementation(project(":test:ids"))
             implementation(libs.orbit.test)
             // `@Verifies`: a scenario the presentation layer's own state decides (the create form's draft) is claimed
             // here, by the test that reduces it.
