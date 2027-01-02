@@ -55,7 +55,7 @@ class MembershipChangesIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Any member renames the event for everyone until its photos are deleted",
+        requirement = "The rename dialog accepts only a usable new name",
         scenario = "Cancelling a rename changes nothing",
     )
     fun cancelling_the_rename_dialog_keeps_the_name() = behaviour {
@@ -111,7 +111,7 @@ class MembershipChangesIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Any member renames the event for everyone until its photos are deleted",
+        requirement = "A rename that meets a deleted event says it is over",
     )
     fun a_rename_after_the_deletion_fails_and_keeps_the_member_in_the_event() = behaviour {
         given {
@@ -156,7 +156,7 @@ class MembershipChangesIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "A settings change takes effect as soon as it applies",
+        requirement = "A wider or narrower range changes what the event lists",
         scenario = "Narrowing then widening restores the photos",
     )
     fun a_photo_withdrawn_by_a_narrower_range_is_offered_again_once_it_is_widened() = behaviour {

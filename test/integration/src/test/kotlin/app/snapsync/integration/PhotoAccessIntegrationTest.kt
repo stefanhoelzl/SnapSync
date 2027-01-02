@@ -98,7 +98,7 @@ class PhotoAccessIntegrationTest {
     // limited grant over the selection, wherever stored, is `SelectedPhotosTest`'s (`:test:partial-grant`).
     @Verifies(
         spec = "photo-access",
-        requirement = "Limited access is a working membership whose scope is the selection",
+        requirement = "Limited access is offered wherever the phone offers it",
         scenario = "Android 14 offers a selection",
     )
     fun only_the_selected_photos_inside_the_range_leave_the_device() = behaviour {
@@ -152,7 +152,7 @@ class PhotoAccessIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-access",
-        requirement = "Limited access is a working membership whose scope is the selection",
+        requirement = "Limited access can be up to date, and is no problem",
         scenario = "Up to date over the selection",
     )
     fun every_selected_photo_shared_and_every_received_one_arrived_is_up_to_date() = behaviour {
@@ -173,7 +173,7 @@ class PhotoAccessIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen counts the photos shared and received",
+        requirement = "The photo counts never contradict the status line",
         scenario = "Limited access shows counts",
     )
     fun up_to_date_under_limited_access_counts_the_selection_beside_the_choice_to_widen() = behaviour {
@@ -392,7 +392,7 @@ class PhotoAccessIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-access",
-        requirement = "Switching between full and limited access re-uploads only what was de-selected",
+        requirement = "Widening to full access shares the rest without repeating uploads",
         scenario = "Widening to full access",
     )
     fun widening_to_full_access_sends_only_the_newly_in_scope_photos() = behaviour {
@@ -453,7 +453,7 @@ class PhotoAccessIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-access",
-        requirement = "The system's access dialog is raised only by a deliberate tap",
+        requirement = "Once the member has answered, the access line leads to Settings",
         scenario = "A refused member is taken to Settings",
     )
     @Verifies(
@@ -465,7 +465,7 @@ class PhotoAccessIntegrationTest {
     // `RefusedAccessTest`'s (`:test:no-grant`).
     @Verifies(
         spec = "photo-access",
-        requirement = "The system's access dialog is raised only by a deliberate tap",
+        requirement = "Once the member has answered, the access line leads to Settings",
         scenario = "A refused Android member is not asked twice",
     )
     fun a_refused_member_tapping_the_access_line_is_taken_to_settings_and_asked_nothing() = behaviour {

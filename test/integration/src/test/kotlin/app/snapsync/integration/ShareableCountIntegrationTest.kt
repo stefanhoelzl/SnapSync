@@ -92,7 +92,7 @@ class ShareableCountIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The join screen shows how many photos will be shared",
+        requirement = "The count is left out when there is nothing to count",
         scenario = "No count without access",
     )
     fun no_count_without_a_usable_grant() = behaviour {

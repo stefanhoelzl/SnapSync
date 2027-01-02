@@ -81,7 +81,7 @@ class DeviceRefusalIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "A failed create says so and changes nothing",
+        requirement = "A failed create says what went wrong",
         scenario = "A refused phone's create says why",
     )
     fun a_refused_create_says_why_and_leaves_the_phone_in_no_event() = behaviour {
@@ -100,7 +100,7 @@ class DeviceRefusalIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The front screen tells a refused phone before it tries",
+        requirement = "Create tries to verify a refused phone again",
         scenario = "A refusal the service stopped making heals on the next tap",
     )
     fun a_refusal_the_service_stops_making_heals_on_the_next_tap() = behaviour {
@@ -166,7 +166,7 @@ class DeviceRefusalIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that cannot be verified is shown, and never blamed on the member",
+        requirement = "The unverified-device line asks nothing, and names a cause only for a refusal",
         scenario = "A refused phone's line names the cause",
     )
     fun a_joined_phone_the_service_comes_to_refuse_is_told_the_cause_on_its_status_line() = behaviour {
@@ -188,12 +188,12 @@ class DeviceRefusalIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "The certificates of a refused phone are summarised, never sent",
         scenario = "A refused phone's offered report shows which root its proof ends at",
     )
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A report offered for an unverified phone carries what its refusal rested on",
         scenario = "Any other report carries no certificate facts",
     )
     fun only_a_report_offered_for_the_refusal_carries_the_certificates_the_phone_presented() = behaviour {
@@ -226,7 +226,7 @@ class DeviceRefusalIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "The certificates of a refused phone are summarised, never sent",
         scenario = "A refused phone's offered report shows which root its proof ends at",
     )
     fun an_offered_report_names_a_refusal_the_service_gave_no_detail_for_as_it_was_named() = behaviour {
@@ -248,7 +248,7 @@ class DeviceRefusalIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A report offered for an unverified phone carries what its refusal rested on",
     )
     fun an_iphone_s_offered_report_carries_the_service_s_answer_and_no_certificates() = behaviour {
         // App Attest exposes no certificates to the app, so an iPhone's offered report has the answer alone.

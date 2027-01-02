@@ -256,12 +256,12 @@ class RangeIntentsTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host may let guests join for longer than the event lasts",
+        requirement = "A choice of days counts from the event's end",
         scenario = "A party kept open a week",
     )
     @Verifies(
         spec = "create-event",
-        requirement = "The host may let guests join for longer than the event lasts",
+        requirement = "A choice of days counts from the event's end",
         scenario = "Without an end time no day is shown",
     )
     fun `a number of days chosen on the form keeps a coming event open that long after its end`() = runTest {
@@ -303,7 +303,7 @@ class RangeIntentsTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host may let guests join for longer than the event lasts",
+        requirement = "A choice of days counts from the event's end",
         scenario = "A range already over counts from now",
     )
     fun `a number of days chosen on the form for a range already over counts from now and skips the sheet`() = runTest {

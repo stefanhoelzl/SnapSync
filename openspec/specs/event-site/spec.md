@@ -12,22 +12,10 @@ Decision record: changes/archive/2026-07-21-web-event-download
 ## Requirements
 
 ### Requirement: An invite link without the app opens the event's page
-Opening an event's invite link, in either form (capability `invite-link`), in a browser where SnapSync does
-not claim it SHALL show a page naming the event and how many photos are ready to download. The page SHALL
-also show:
-- the event's dates as the host chose them, in the host's own calendar, wherever the visitor is (an event
-  created before the event kept its host's calendar shows its dates in Coordinated Universal Time);
-- whether the event has not started yet, is happening now, or has ended;
-- how many members it has;
-- once it has ended, how many of them have finished sharing their photos, and the date until which its
-  photos stay available at the latest (capability `event-lifetime`).
 
-The event's name, dates, status and members SHALL be shown even when the browser runs no script. An encrypted
-event's name, which SnapSync's service cannot read (capability `invite-link`), SHALL be shown without a script only
-as the name its invite carries for previews, and not at all when the invite carries none. Once the whole invite has
-opened the event in the browser, the page SHALL show the name the members gave the event in its place, even where
-the invite's preview name is missing, stale or altered. The page SHALL work in any modern browser on any platform,
-with no install, no account and no sign-in.
+Opening an event's invite link, in either form (capability `invite-link`), in a browser where SnapSync does not
+claim it SHALL show a page naming the event and how many photos are ready to download. The page SHALL work in
+any modern browser on any platform, with no install, no account and no sign-in.
 
 #### Scenario: A guest on Android opens the invite
 - **WHEN** a guest opens a valid invite link on an Android phone
@@ -41,6 +29,16 @@ with no install, no account and no sign-in.
 - **WHEN** a visitor opens an event's invite of the fragment form, and another opens the same event's invite of the path form
 - **THEN** both see the same page for that event
 
+### Requirement: The event page shows the event's dates, members and progress
+
+The event page SHALL show:
+- the event's dates as the host chose them, in the host's own calendar, wherever the visitor is (in Coordinated
+  Universal Time for an event created before events kept their host's calendar);
+- whether the event has not started yet, is happening now, or has ended;
+- how many members it has;
+- once it has ended, how many of them have finished sharing their photos, and the date until which its photos
+  stay available at the latest (capability `event-lifetime`).
+
 #### Scenario: The dates are the host's
 - **WHEN** a host in Berlin creates an event from Saturday 4 October to Sunday 5 October, and a visitor in New York opens its invite
 - **THEN** the page shows Saturday 4 October to Sunday 5 October
@@ -53,6 +51,12 @@ with no install, no account and no sign-in.
 - **WHEN** a visitor opens the invite of an event that has ended, where 4 of its 6 members have finished sharing
 - **THEN** the page says the event has ended, that 4 of 6 members have finished sharing, and until when the photos stay available
 
+### Requirement: The event page names the event without scripts
+
+The event's name, dates, status and members SHALL be shown even when the browser runs no script. An encrypted
+event's name, which SnapSync's service cannot read (capability `invite-link`), SHALL be shown without a script
+only as the name its invite carries for previews, and not at all when the invite carries none.
+
 #### Scenario: A browser without scripts
 - **WHEN** a visitor opens a valid invite of the path form in a browser that runs no script
 - **THEN** the page still names the event and shows its dates, status and members
@@ -62,32 +66,45 @@ with no install, no account and no sign-in.
   script
 - **THEN** the page shows the event's dates, status and members, and names no event
 
+### Requirement: The members' name for an encrypted event replaces its preview name
+
+Once the whole invite has opened an encrypted event in the browser, the page SHALL show the name the members
+gave the event in its place, even where the invite's preview name is missing, stale or altered.
+
 #### Scenario: The members' name replaces a stale preview name
 - **WHEN** an encrypted event "Ana's 3oth" was renamed to "Ana's 30th", and a visitor opens an invite shared before the
   rename, whole, in a browser that runs scripts
 - **THEN** the page names the event "Ana's 30th"
 
 ### Requirement: A shared invite previews its event
-When an invite of the path form is shared in a messenger or anywhere else that shows a link preview, the
-preview SHALL name the event and SHALL show its dates and how many members it has, or once it has ended,
-how many have finished sharing. An encrypted event's preview SHALL name the event as its invite's preview name
-(capability `invite-link`), and SHALL name no event when the invite carries none. A preview SHALL NEVER show any of
-the event's photos. The preview of an invite whose event never existed, or whose photos were deleted because it
-finished or reached the end of its lifetime, SHALL say the link is invalid or expired and SHALL NOT name any event,
-whatever name the invite carries. An invite of the fragment form SHALL preview as SnapSync's event page, naming no
-event.
+
+When an invite of the path form is shared in a messenger or anywhere else that shows a link preview, the preview
+SHALL name the event and SHALL show its dates and how many members it has, or once it has ended, how many have
+finished sharing. A preview SHALL NEVER show any of the event's photos. An invite of the fragment form SHALL
+preview as SnapSync's event page, naming no event.
 
 #### Scenario: Sharing an invite in a chat
 - **WHEN** a member pastes an event's path-form invite into a messenger
 - **THEN** the link preview shows the event's name, its dates and how many members it has
 
+#### Scenario: A preview shows no photo
+- **WHEN** an invite of an event full of photos is previewed
+- **THEN** the preview's image is SnapSync's icon, not a photo from the event
+
+### Requirement: An encrypted event previews under its preview name
+
+An encrypted event's preview SHALL name the event as its invite's preview name (capability `invite-link`), and
+SHALL name no event when the invite carries none.
+
 #### Scenario: Sharing an encrypted event's invite in a chat
 - **WHEN** a member of the encrypted event "Ana's 30th" shares its invite into a messenger
 - **THEN** the link preview shows "Ana's 30th", its dates and how many members it has
 
-#### Scenario: A preview shows no photo
-- **WHEN** an invite of an event full of photos is previewed
-- **THEN** the preview's image is SnapSync's icon, not a photo from the event
+### Requirement: An invite that leads nowhere previews as invalid or expired
+
+The preview of an invite whose event never existed, or whose photos were deleted because it finished or reached
+the end of its lifetime, SHALL say the link is invalid or expired and SHALL NOT name any event, whatever name
+the invite carries.
 
 #### Scenario: An expired invite's preview
 - **WHEN** the path-form invite of a finished event whose photos were deleted is pasted into a messenger
@@ -115,26 +132,31 @@ whatever device or browser the visitor uses.
 - **THEN** the page says the link is invalid or expired and still offers SnapSync on both the App Store and Google Play
 
 ### Requirement: The zip holds every photo the members have shared
+
 The downloaded zip SHALL contain every photo and video the event's members have shared that has finished
-arriving in the event — including those shared by members who have since left — each as its original file,
-under its original name, with same-named files kept apart by renaming rather than one replacing another. A
-Live Photo SHALL be saved as its still image and, beside it, its motion video, the two under the same name
-apart from their extensions, so the pair stays together when opened again; a renamed Live Photo SHALL keep
-its two files under the same new name. The zip SHALL be named after the event. Which photos are in the event,
-and when a photo is withdrawn from it, is capability `photo-sharing`.
+arriving in the event — including those shared by members who have since left — each as its original file, under
+its original name, with same-named files kept apart by renaming rather than one replacing another. The zip SHALL
+be named after the event. Which photos are in the event, and when a photo is withdrawn from it, is capability
+`photo-sharing`.
 
 #### Scenario: A full download
 - **WHEN** a visitor downloads an event whose members have shared 40 photos and videos, none of them Live
   Photos
 - **THEN** the zip holds 40 files, each under its original file name, and is named after the event
 
-#### Scenario: A Live Photo
-- **WHEN** the event holds a Live Photo whose still is "IMG_4471.HEIC"
-- **THEN** the zip holds "IMG_4471.HEIC" and its motion video "IMG_4471.MOV"
-
 #### Scenario: Two photos with the same name
 - **WHEN** two members' photos carry the same original file name
 - **THEN** both are in the zip, one of them under a distinguishing name
+
+### Requirement: A Live Photo stays a pair in the zip
+
+A Live Photo SHALL be saved as its still image and, beside it, its motion video, the two under the same name
+apart from their extensions, so the pair stays together when opened again; a renamed Live Photo SHALL keep its
+two files under the same new name.
+
+#### Scenario: A Live Photo
+- **WHEN** the event holds a Live Photo whose still is "IMG_4471.HEIC"
+- **THEN** the zip holds "IMG_4471.HEIC" and its motion video "IMG_4471.MOV"
 
 #### Scenario: Two Live Photos with the same name
 - **WHEN** two members' Live Photos carry the same original file name
@@ -199,13 +221,12 @@ visitor to check their connection and reload, and SHALL NOT claim the link is in
 - **THEN** the page asks them to check their connection and reload, and does not call the link invalid
 
 ### Requirement: An encrypted event's photos open only with the whole invite
-An encrypted event's page opened with its whole invite SHALL offer the event's photos exactly as a plain event's page
-does, opened in the visitor's browser (capability `invite-link`), each under the name it had on its sender's phone,
-also opened in the browser, and the zip SHALL be named after the name the members gave the event. A photo whose name
-does not open with the invite's key SHALL be left out of the zip, a Live Photo's still and video together. Opened
-without the key, or with another, the page SHALL still show the event's dates, status and members, SHALL name the event
-only as its invite's preview name, if it carries one, SHALL say that only the whole invite opens its photos, SHALL
-still offer "Get SnapSync", and SHALL offer no download.
+
+An encrypted event's page opened with its whole invite SHALL offer the event's photos exactly as a plain event's
+page does, opened in the visitor's browser (capability `invite-link`), each under the name it had on its
+sender's phone, also opened in the browser, and the zip SHALL be named after the name the members gave the
+event. A photo whose name does not open with the invite's key SHALL be left out of the zip, a Live Photo's still
+and video together.
 
 #### Scenario: The whole invite downloads the photos
 - **WHEN** a visitor opens an encrypted event's whole invite in a browser and downloads its photos
@@ -216,6 +237,12 @@ still offer "Get SnapSync", and SHALL offer no download.
 - **WHEN** a visitor downloads an encrypted event's photos with its whole invite, and one Live Photo's name does not
   open with the invite's key
 - **THEN** the zip holds every other photo, and neither the still nor the video of that Live Photo
+
+### Requirement: Without its key, an invite opens no photos on the page
+
+An encrypted event's page opened without the key, or with another, SHALL still show the event's dates, status
+and members, SHALL name the event only as its invite's preview name, if it carries one, SHALL say that only the
+whole invite opens its photos, SHALL still offer "Get SnapSync", and SHALL offer no download.
 
 #### Scenario: An invite without its key
 - **WHEN** a visitor opens an encrypted event's invite whose key was cut off

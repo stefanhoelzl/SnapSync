@@ -26,14 +26,10 @@ foldable, the system MAY rotate it.
 
 ### Requirement: The first frame is never a guessed state
 
-The first frame the app shows SHALL be derived from what the device actually holds: a joined member
-SHALL see the joined screen (with the neutral line until state is read, or a condition that outranks it already
-known — capability `sync-status`), and a member with no event the create screen. A read of the membership that
-fails temporarily — including on a locked device — SHALL NOT drop a joined member to the create screen. While the
-app cannot read whether the device is in an event, and has not read it since it started, it SHALL say that the
-event cannot be read right now and that the member has not left it, and SHALL offer to try again, which shows that
-it is working while it does; the app menu SHALL stay in reach. Once a read succeeds, the app SHALL show what it
-found.
+The first frame the app shows SHALL be derived from what the device actually holds: a joined member SHALL see
+the joined screen (with the neutral line until state is read, or a condition that outranks it already known —
+capability `sync-status`), and a member with no event the create screen. A read of the membership that fails
+temporarily — including on a locked device — SHALL NOT drop a joined member to the create screen.
 
 #### Scenario: Joined launch
 - **WHEN** a joined member launches the app
@@ -43,6 +39,13 @@ found.
 #### Scenario: A locked-device wake keeps the membership
 - **WHEN** the app is woken in the background before the phone has been unlocked since restart
 - **THEN** the membership is kept, nothing is reset, and the work is done after the next unlock
+
+### Requirement: An unreadable membership is told, with a way to try again
+
+While the app cannot read whether the device is in an event, and has not read it since it started, it SHALL say
+that the event cannot be read right now and that the member has not left it, and SHALL offer to try again, which
+shows that it is working while it does; the app menu SHALL stay in reach. Once a read succeeds, the app SHALL
+show what it found.
 
 #### Scenario: An unreadable membership is told, not taken for a leave
 - **WHEN** the app is opened and cannot read whether the device is in an event, having read nothing since it
@@ -82,16 +85,26 @@ screen.
 - **THEN** the new photos are fetched and imported, and no screen is shown
 
 ### Requirement: The app menu is one tap away on every screen
-Every screen SHALL show a menu button beside the app's name that opens the app menu, except while the event settings
-are open and while a join or a create is in progress — there the menu SHALL NOT be offered: during a join or a
-create the button SHALL NOT be shown, and while the settings are open over the joined screen, tapping that screen
-closes the settings instead. The menu SHALL hold, first and set apart from the rest, the switch whether photos may
-use mobile data with a note saying what it currently means (capability `mobile-data`); then, set apart, "Report a
-problem" (capability `privacy-security`); then links to SnapSync's website and its Privacy Policy (capability
-`web-site`); and, last, the app's version and build number, which is shown and not tappable. Following a link SHALL
-open the page in the browser, leaving the app where it was. Flipping the switch SHALL leave the menu open. Closing
-the menu — by tapping outside it, its close button, swiping it away or going back — SHALL leave the screen exactly
-as it was before the menu opened, apart from what the switch changed.
+
+Every screen SHALL show a menu button beside the app's name that opens the app menu, except while the event
+settings are open and while a join or a create is in progress — there the menu SHALL NOT be offered: during a
+join or a create the button SHALL NOT be shown, and while the settings are open over the joined screen, tapping
+that screen closes the settings instead.
+
+#### Scenario: Editing event settings
+- **WHEN** the member has the event settings open and taps where the menu button is on the joined screen above them
+- **THEN** the settings close and no menu opens
+
+#### Scenario: A join in progress
+- **WHEN** a join or a create is in progress
+- **THEN** no menu button is shown until it has finished or failed
+
+### Requirement: The app menu holds the mobile-data switch, the problem report, the links and the version
+
+The menu SHALL hold, first and set apart from the rest, the switch whether photos may use mobile data with a
+note saying what it currently means (capability `mobile-data`); then, set apart, "Report a problem" (capability
+`privacy-security`); then links to SnapSync's website and its Privacy Policy (capability `web-site`); and, last,
+the app's version and build number, which is shown and not tappable.
 
 #### Scenario: Opening the menu while joined
 - **WHEN** a joined member taps the menu button
@@ -102,17 +115,16 @@ as it was before the menu opened, apart from what the switch changed.
 - **WHEN** someone with no event opens the app
 - **THEN** the menu button is shown and opens the same menu, the mobile-data switch included
 
+### Requirement: The app menu leaves the app as it was
+
+Following a link in the app menu SHALL open the page in the browser, leaving the app where it was. Flipping the
+mobile-data switch SHALL leave the menu open. Closing the menu — by tapping outside it, its close button,
+swiping it away or going back — SHALL leave the screen exactly as it was before the menu opened, apart from what
+the switch changed.
+
 #### Scenario: Reading the Privacy Policy
 - **WHEN** a member taps the Privacy Policy in the menu
 - **THEN** the policy opens in the browser, and returning to SnapSync shows the screen they left
-
-#### Scenario: Editing event settings
-- **WHEN** the member has the event settings open and taps where the menu button is on the joined screen above them
-- **THEN** the settings close and no menu opens
-
-#### Scenario: A join in progress
-- **WHEN** a join or a create is in progress
-- **THEN** no menu button is shown until it has finished or failed
 
 #### Scenario: Closing the menu
 - **WHEN** the member opens the menu and then taps outside it
@@ -152,25 +164,29 @@ from elsewhere.
 
 ### Requirement: A page the phone will not open is told
 
-When the member follows a link to a page outside the app (the website or the Privacy Policy in the app menu, or the
-store button on the update-required notice) and the phone does not open it, the app SHALL tell the member on the
-screen they are on. It SHALL say that the page could not be opened, and SHALL say where the page can be found: the
-website's address for a page of SnapSync's website, or the store by name for SnapSync's store page. The notice SHALL
-be calm, in line with "Failures are told calmly", SHALL clear itself after a moment or when tapped, and SHALL leave
-the screen otherwise as it was. When the phone does open the page, no notice SHALL be shown.
+When the member follows a link to a page outside the app (the website or the Privacy Policy in the app menu, or
+the store button on the update-required notice) and the phone does not open it, the app SHALL tell the member on
+the screen they are on. It SHALL say that the page could not be opened, and SHALL say where the page can be
+found: the website's address for a page of SnapSync's website, or the store by name for SnapSync's store page.
 
 #### Scenario: The phone does not open the Privacy Policy
 - **WHEN** a member taps the Privacy Policy in the menu and the phone does not open it
 - **THEN** the app says the page could not be opened and shows the website's address, and the screen is otherwise
   as it was
 
-#### Scenario: The notice clears itself
-- **WHEN** the notice that a page could not be opened is shown and the member does nothing
-- **THEN** after a moment the notice is gone
-
 #### Scenario: The phone does not open the store
 - **WHEN** a member taps the App Store button on the update-required notice and the phone does not open it
 - **THEN** the app says the App Store could not be opened, and the update-required notice stays as it was
+
+### Requirement: The notice that a page did not open is calm and brief
+
+The notice that a page could not be opened SHALL be calm, in line with "Failures are told calmly", SHALL clear
+itself after a moment or when tapped, and SHALL leave the screen otherwise as it was. When the phone does open
+the page, no notice SHALL be shown.
+
+#### Scenario: The notice clears itself
+- **WHEN** the notice that a page could not be opened is shown and the member does nothing
+- **THEN** after a moment the notice is gone
 
 #### Scenario: The page opens
 - **WHEN** a member taps the website in the menu and the phone opens it
@@ -178,20 +194,12 @@ the screen otherwise as it was. When the phone does open the page, no notice SHA
 
 ### Requirement: A failing service is told as what it is
 
-When SnapSync's service fails while the device has a usable network, the app SHALL tell the member which of three
-conditions applies, each in its own words, wherever that screen tells a failure:
-
-- **SnapSync cannot be reached**: no answer came back, or the answer was not one the app understands, such as a
-  page a Wi-Fi network or a proxy put in its place;
+When SnapSync's service fails while the device has a usable network, the app SHALL tell the member which of
+three conditions applies, each in its own words, wherever that screen tells a failure:
+- **SnapSync cannot be reached**: no answer came back, or not one the app understands;
 - **SnapSync is having trouble**: the service answered that it failed;
 - **SnapSync is being updated and is back shortly**: the service answered that it is briefly unavailable for an
   update.
-
-Only *cannot be reached* SHALL suggest that the member check their connection. None of the three SHALL be shown as
-the device having no network (capability `sync-status`), as this phone being refused (capability
-`privacy-security`), or by marking anything the member typed as wrong. An answer the app does not understand SHALL
-count as no answer: whatever the member or the app asked for SHALL NOT be treated as done, and SHALL be tried
-again as after any other failure.
 
 #### Scenario: No answer is told as unreachable
 - **WHEN** the device has a network and the service does not answer
@@ -205,6 +213,23 @@ again as after any other failure.
 - **WHEN** the service answers that it is being updated
 - **THEN** the app says SnapSync is being updated and is back shortly, and does not ask the member to check their
   connection
+
+### Requirement: Only an unreachable service suggests checking the connection
+
+Of the three conditions a failing service is told as, only *cannot be reached* SHALL suggest that the member
+check their connection. None of the three SHALL be shown as the device having no network (capability
+`sync-status`), as this phone being refused (capability `privacy-security`), or by marking anything the member
+typed as wrong.
+
+#### Scenario: A service in trouble is not blamed on the connection
+- **WHEN** the service answers that it failed
+- **THEN** the app says SnapSync is having trouble, and suggests neither that the member check their connection nor that the device has no network
+
+### Requirement: An answer the app does not understand counts as no answer
+
+An answer the app does not understand, such as a page a Wi-Fi network or a proxy put in its place, SHALL count
+as no answer: whatever the member or the app asked for SHALL NOT be treated as done, and SHALL be tried again as
+after any other failure.
 
 #### Scenario: A Wi-Fi login page is not an answer
 - **WHEN** a Wi-Fi network answers in the service's place with a login page
@@ -222,37 +247,41 @@ screen never promises an album, a feed or a date range the membership will not p
 ### Requirement: Picking a date range is guided and only offers what is allowed
 
 Picking the range a member shares SHALL happen in one dialog holding the dates and both times, committed by one
-confirmation. The first tap on a day SHALL set the start, the second the end (the same day twice meaning
-a single day), and a third SHALL start over; changing the days SHALL keep the chosen times. The event's own range
-is picked on the create screen itself (capability `create-event`). Where a
-range is bounded — an event's range, and the range a member shares (at most 30 days, overlapping the event's
-dates, capability `join-event`) — days and times that would break the bound SHALL be unselectable and a
-picked value SHALL be kept within it. When picking the range a member shares, the event's own days SHALL stay
-marked in the calendar. An end before the start SHALL be unreachable. Cancelling SHALL leave the previous
-choice untouched. The dialog SHALL hold only the calendar and the times: the quick choices for what a member
-shares are on the screen beside it (capability `join-event`).
+confirmation. The dialog SHALL hold only the calendar and the times: the quick choices for what a member shares
+are on the screen beside it (capability `join-event`). The event's own range is picked on the create screen
+itself (capability `create-event`). Cancelling SHALL leave the previous choice untouched.
+
+#### Scenario: Cancel keeps the old choice
+- **WHEN** the member opens the custom picker and cancels
+- **THEN** the previous choice is unchanged
+
+### Requirement: Two taps pick a range of days
+
+The first tap on a day SHALL set the start, the second the end (the same day twice meaning a single day), and a
+third SHALL start over; changing the days SHALL keep the chosen times.
+
+#### Scenario: Third tap starts over
+- **WHEN** a start and end day are picked and the member taps a third day
+- **THEN** that day becomes the new start
+
+### Requirement: A date range that is not allowed cannot be picked
+
+Where a range is bounded — an event's range, and the range a member shares (at most 30 days, overlapping the
+event's dates, capability `join-event`) — days and times that would break the bound SHALL be unselectable and a
+picked value SHALL be kept within it. An end before the start SHALL be unreachable. When picking the range a
+member shares, the event's own days SHALL stay marked in the calendar.
 
 #### Scenario: A shared range around the event
 - **WHEN** the member picks a custom range for what they share
 - **THEN** the event's days are marked, only days that keep the range at most 30 days long and overlapping the
   event can be picked, and the confirmed range has its end after its start
 
-#### Scenario: Third tap starts over
-- **WHEN** a start and end day are picked and the member taps a third day
-- **THEN** that day becomes the new start
-
-#### Scenario: Cancel keeps the old choice
-- **WHEN** the member opens the custom picker and cancels
-- **THEN** the previous choice is unchanged
-
 ### Requirement: Text entry sheets stay usable while typing
 
-A sheet that asks for a line of text SHALL keep its field and both actions visible while the keyboard
-is shown, SHALL keep confirm disabled while the text is empty or unchanged from what it opened with — except a
-description the app wrote for the member to send, which may be confirmed as it stands (capability
-`privacy-security`) — SHALL trim surrounding spaces, and SHALL show a refusal as a message rather than on the
-field. While its action is running it SHALL stay open, show that it is working, and refuse both a second confirm and
-dismissal.
+A sheet that asks for a line of text SHALL keep its field and both actions visible while the keyboard is shown,
+SHALL keep confirm disabled while the text is empty or unchanged from what it opened with — except a description
+the app wrote for the member to send, which may be confirmed as it stands (capability `privacy-security`) —
+SHALL trim surrounding spaces, and SHALL show a refusal as a message rather than on the field.
 
 #### Scenario: The keyboard does not cover confirm
 - **WHEN** the member types into a text sheet with the keyboard up
@@ -265,6 +294,11 @@ dismissal.
 #### Scenario: A report the app wrote can be sent as it stands
 - **WHEN** the app offers to report a problem it found and opens the report sheet with the description written
 - **THEN** confirm is available without the member changing the text
+
+### Requirement: A running text sheet stays open until it is done
+
+While the action of a sheet that asks for a line of text is running, the sheet SHALL stay open, show that it is
+working, and refuse both a second confirm and dismissal.
 
 #### Scenario: A running sheet cannot be dismissed
 - **WHEN** the member has confirmed and the action is still running

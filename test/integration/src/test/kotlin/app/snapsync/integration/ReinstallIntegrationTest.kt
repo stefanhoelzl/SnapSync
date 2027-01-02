@@ -30,7 +30,7 @@ class ReinstallIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "A deleted received photo never comes back",
+        requirement = "A reinstall recognises the received photos still in the library",
         scenario = "A reinstall recognises received photos",
     )
     @Verifies(
@@ -93,7 +93,7 @@ class ReinstallIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "A deleted received photo never comes back",
+        requirement = "A reinstall recognises the received photos still in the library",
         scenario = "A reinstall recognises received photos",
     )
     fun an_android_rejoin_recognises_the_received_photos_filed_into_the_event_album() = behaviour {
@@ -122,7 +122,7 @@ class ReinstallIntegrationTest {
     )
     @Verifies(
         spec = "photo-sharing",
-        requirement = "On Android under full access, only photos in the DCIM folder are shared",
+        requirement = "The event-album folder is judged like any other in DCIM",
         scenario = "An own photo moved into the event album is shared",
     )
     fun an_android_reinstall_shares_no_received_album_photo_back_but_an_own_photo_put_there() = behaviour {
@@ -156,7 +156,7 @@ class ReinstallIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos are never shared back",
+        requirement = "Nothing is shared after a join until received photos are recognised",
         scenario = "A rejoin that cannot reach the event shares nothing yet",
     )
     fun a_rejoin_that_cannot_read_the_event_shares_nothing_until_it_can() = behaviour {
@@ -207,7 +207,7 @@ class ReinstallIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos are never shared back",
+        requirement = "Nothing is shared after a join until received photos are recognised",
         scenario = "A rejoin that cannot reach the event shares nothing yet",
     )
     fun a_background_wake_retries_the_read_a_rejoin_could_not_make() = behaviour {
@@ -241,7 +241,7 @@ class ReinstallIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos are never shared back",
+        requirement = "Nothing is shared after a join until received photos are recognised",
         scenario = "A rejoin that cannot reach the event shares nothing yet",
     )
     fun the_network_returning_retries_the_read_a_rejoin_could_not_make() = behaviour {
@@ -277,7 +277,7 @@ class ReinstallIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "A deleted received photo never comes back",
+        requirement = "A reinstall recognises the received photos still in the library",
         scenario = "A rejoin that cannot reach the event receives nothing twice",
     )
     fun a_rejoin_that_cannot_read_the_event_receives_nothing_again_once_it_can() = behaviour {
@@ -307,7 +307,7 @@ class ReinstallIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "A deleted received photo never comes back",
+        requirement = "A reinstall recognises the received photos still in the library",
         scenario = "A rejoin that cannot reach the event receives nothing twice",
     )
     fun a_photo_downloaded_again_is_not_saved_while_recognition_cannot_read_the_event() = behaviour {
@@ -354,7 +354,7 @@ class ReinstallIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos are never shared back",
+        requirement = "Nothing is shared after a join until received photos are recognised",
         scenario = "A received photo from before the event is recognised after a reinstall",
     )
     fun a_received_photo_from_before_the_event_is_not_shared_by_a_rejoin_whose_range_covers_it() = behaviour(
@@ -382,7 +382,7 @@ class ReinstallIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos are never shared back",
+        requirement = "Nothing is shared after a join until received photos are recognised",
         scenario = "A received photo from before the event added to a limited selection is not shared back",
     )
     fun a_received_photo_from_before_the_event_added_to_a_limited_selection_is_not_shared() = behaviour(
@@ -425,7 +425,7 @@ class ReinstallIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos are never shared back",
+        requirement = "Nothing is shared after a join until received photos are recognised",
         scenario = "Received photos added to a limited selection are not shared back",
     )
     fun received_photos_added_to_a_limited_selection_later_are_recognised_not_shared() = behaviour {

@@ -198,7 +198,7 @@ class AndroidImportContractTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos arrive in full fidelity",
+        requirement = "A copy converted to keep moving loses nothing else",
         scenario = "A HEIC Live Photo is saved on Android as a JPEG",
     )
     // The receiving part: the re-encode keeps the location. The sharing part is `AndroidSharedFoldersTest`'s.
@@ -290,7 +290,7 @@ class AndroidImportContractTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos arrive in full fidelity",
+        requirement = "A moving photo arrives moving",
         scenario = "A Live Photo reaches Android as its still",
     )
     fun `a Live Photo whose still cannot carry the motion arrives as its still exactly once`(): Unit = runBlocking {

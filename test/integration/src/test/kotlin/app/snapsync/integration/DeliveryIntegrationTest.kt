@@ -24,7 +24,7 @@ class DeliveryIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Photos travel without the app being opened",
+        requirement = "iPhones upload in the background",
         scenario = "Uploads continue after the app is suspended",
     )
     fun uploads_continue_after_the_app_is_left_and_queued_photos_follow() = behaviour {
@@ -50,7 +50,7 @@ class DeliveryIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Photos travel without the app being opened",
+        requirement = "Photos travel over any network unless the member chose otherwise",
         scenario = "Uploads wait for Wi-Fi when the member chose so",
     )
     fun a_photo_kept_off_mobile_data_uploads_in_the_background_once_on_wifi() = behaviour {
@@ -162,7 +162,7 @@ class DeliveryIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "delivery", requirement = "Photos travel without the app being opened")
+    @Verifies(spec = "delivery", requirement = "Android phones upload in the background")
     fun on_android_a_plain_events_photo_is_uploaded_straight_from_the_library() = behaviour {
         // Android's uploader reads a photo from the library itself: a plain event's photo is handed over as the library
         // item, never staged as a file first.
@@ -226,7 +226,7 @@ class DeliveryIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Photos travel without the app being opened",
+        requirement = "Android phones upload in the background",
         scenario = "A new photo wakes the app on Android",
     )
     fun a_photo_taken_days_after_the_last_opening_wakes_the_app_and_uploads_on_android() = behaviour {
@@ -259,7 +259,7 @@ class DeliveryIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Photos travel without the app being opened",
+        requirement = "Android phones upload in the background",
         scenario = "A new photo wakes the app on Android",
     )
     fun a_photo_taken_while_a_wake_still_works_wakes_the_app_again_on_android() = behaviour {
@@ -289,7 +289,7 @@ class DeliveryIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "delivery", requirement = "Photos travel without the app being opened")
+    @Verifies(spec = "delivery", requirement = "Android phones upload in the background")
     fun without_the_library_change_wake_a_new_photo_waits_for_another_wake() = behaviour {
         given {
             joinedEvent()
@@ -365,7 +365,7 @@ class DeliveryIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Leaving or switching stops every transfer for the old event",
+        requirement = "After a switch, uploads go only to the new event",
         scenario = "A switch redirects uploads",
     )
     fun a_switch_sends_nothing_more_to_the_old_event_and_uploads_to_the_new_one() = behaviour {
@@ -468,7 +468,7 @@ class DeliveryIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Only new photos are announced by a silent wake, and never only by it",
+        requirement = "In a large event a new photo may wake only some members",
         scenario = "A large event wakes some members per photo",
     )
     fun a_member_the_service_did_not_wake_receives_the_photo_at_the_next_background_check() = behaviour {
@@ -503,7 +503,7 @@ class DeliveryIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Only new photos are announced by a silent wake, and never only by it",
+        requirement = "Without a wake, new photos still arrive",
         scenario = "Opening the app catches up",
     )
     fun opening_the_app_brings_a_photo_no_wake_announced() = behaviour {
@@ -531,7 +531,7 @@ class DeliveryIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Only new photos are announced by a silent wake, and never only by it",
+        requirement = "Without a wake, new photos still arrive",
         scenario = "A force-quit stops receiving until the next opening",
     )
     fun after_a_force_quit_nothing_arrives_until_the_app_is_opened_and_then_everything_does() = behaviour {

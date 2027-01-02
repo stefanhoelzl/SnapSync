@@ -26,15 +26,18 @@ import kotlin.time.Duration.Companion.seconds
 class DeclaredPhotosIntegrationTest {
 
     @Test
-    @Verifies(spec = "sync-status", requirement = "Progress counts only what this membership shares")
     @Verifies(
         spec = "sync-status",
-        requirement = "Direction arrows show the work left and the transfer running",
+        requirement = "There is to receive what the others declared, not only what is ready",
+    )
+    @Verifies(
+        spec = "sync-status",
+        requirement = "With no transfer running, the status line says what the work waits for",
         scenario = "Waiting for the others' photos",
     )
     @Verifies(
         spec = "sync-status",
-        requirement = "Progress counts only what this membership shares",
+        requirement = "There is to receive what the others declared, not only what is ready",
         scenario = "Photos still uploading count toward what there is to receive",
     )
     @Verifies(
@@ -112,10 +115,10 @@ class DeclaredPhotosIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "sync-status", requirement = "Progress counts only what this membership shares")
+    @Verifies(spec = "sync-status", requirement = "What there is to receive grows and shrinks with the event")
     @Verifies(
         spec = "sync-status",
-        requirement = "Progress counts only what this membership shares",
+        requirement = "What there is to receive grows and shrinks with the event",
         scenario = "A departing member's undelivered photos stop counting",
     )
     fun a_member_leaving_before_its_photos_arrive_takes_them_out_of_the_total() = behaviour {
@@ -179,7 +182,7 @@ class DeclaredPhotosIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen counts the photos shared and received",
+        requirement = "A direction switched off says so in place of its progress",
         scenario = "Sharing switched off",
     )
     fun switching_sharing_off_counts_only_the_others_photos_as_received() = behaviour {
@@ -220,7 +223,7 @@ class DeclaredPhotosIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen counts the photos shared and received",
+        requirement = "A direction switched off says so in place of its progress",
         scenario = "Receiving switched off keeps what arrived",
     )
     fun switching_receiving_off_keeps_the_count_of_what_arrived() = behaviour {

@@ -24,7 +24,7 @@ class TrustIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "Only a genuine SnapSync app can change an event",
+        requirement = "Anything but a genuine app is refused, even with the link",
         scenario = "An Android phone with an unlocked bootloader",
     )
     fun a_phone_the_service_refuses_cannot_join_and_the_event_is_unchanged() = behaviour {
@@ -134,7 +134,7 @@ class TrustIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A verification problem never loses a photo",
+        requirement = "A photo is sent only with a proof, and a valid one is enough",
         scenario = "A phone whose proof was refused sends no photo until it is verified again",
     )
     fun a_phone_whose_proof_was_refused_sends_no_photo_until_it_is_verified_again() = behaviour {
@@ -238,7 +238,7 @@ class TrustIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "No account and no personal identity",
+        requirement = "The device identifier may outlast a reinstall, not a factory reset",
         scenario = "Reinstalling on the same phone",
     )
     fun a_reinstalled_phone_is_known_by_the_same_device_identifier() = behaviour {

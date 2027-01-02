@@ -26,7 +26,7 @@ class BackDatedEventIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest",
+        requirement = "No event outlives its latest day",
         scenario = "A back-dated event",
     )
     @Verifies(

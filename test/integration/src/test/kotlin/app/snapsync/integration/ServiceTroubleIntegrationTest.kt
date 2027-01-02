@@ -22,7 +22,7 @@ class ServiceTroubleIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "A photo already in an event is not uploaded again for it",
+        requirement = "A repeated upload is allowed in two cases and never shows twice",
         scenario = "An offline join may upload again, never duplicate",
     )
     fun a_rejoin_joins_whatever_trouble_its_own_listing_meets() = behaviour {
@@ -139,7 +139,7 @@ class ServiceTroubleIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refusal is told only while it stands",
         scenario = "No answer is not a refusal",
     )
     fun a_proof_renewal_that_meets_trouble_is_made_again() = behaviour {
@@ -192,7 +192,7 @@ class ServiceTroubleIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Leaving asks first, then is instant and works offline",
+        requirement = "A confirmed leave is complete at once, even offline",
     )
     fun a_leave_that_meets_trouble_is_told_again_until_the_service_takes_it() = behaviour {
         given { joinedEvent() }
@@ -262,7 +262,7 @@ class ServiceTroubleIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "A photo already in an event is not uploaded again for it",
+        requirement = "A repeated upload is allowed in two cases and never shows twice",
         scenario = "An offline join may upload again, never duplicate",
     )
     fun a_rejoin_whose_own_listing_never_arrives_joins_all_the_same() = behaviour {

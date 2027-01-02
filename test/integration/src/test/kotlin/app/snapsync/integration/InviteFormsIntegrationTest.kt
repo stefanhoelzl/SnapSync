@@ -20,7 +20,7 @@ class InviteFormsIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Every invite form opens in every future version",
+        requirement = "A new event's invite opens in every app still in use",
         scenario = "A new event's invite opens in every app in use",
     )
     fun a_plain_events_fragment_form_invite_opens_the_join_screen() = behaviour {

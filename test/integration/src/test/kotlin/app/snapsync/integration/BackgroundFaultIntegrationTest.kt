@@ -21,7 +21,7 @@ class BackgroundFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest",
+        requirement = "A leave counts even when the service could not take it at once",
         scenario = "A leave the service failed to take still counts",
     )
     fun a_leave_the_service_answered_unreadably_is_sent_again_once_it_works_and_then_no_more() = behaviour {
@@ -55,7 +55,7 @@ class BackgroundFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest",
+        requirement = "A member counts as done only once the service knows it",
         scenario = "A member who cannot say they are done holds deletion back",
     )
     fun a_received_report_the_service_answered_unreadably_is_told_again_once_it_works() = behaviour {
@@ -85,7 +85,7 @@ class BackgroundFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "A photo is never lost on the way",
+        requirement = "A failing service withdraws no photo",
         scenario = "Photos shared while the service fails reach the others later",
     )
     fun a_shared_set_the_service_answered_unreadably_is_published_again_once_it_works() = behaviour {

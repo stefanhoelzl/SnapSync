@@ -785,7 +785,7 @@ class JoinScreenTest {
     @Test
     @Verifies(
         spec = "event-album",
-        requirement = "The album is offered on by default and declinable in one tap",
+        requirement = "The join surface says what the album will collect",
         scenario = "On Android the explanation names received photos only",
     )
     fun `a phone with folder albums offers the album — collecting only what is received`() = runComposeUiTest {
@@ -803,7 +803,7 @@ class JoinScreenTest {
     @Test
     @Verifies(
         spec = "event-album",
-        requirement = "The album is offered on by default and declinable in one tap",
+        requirement = "The join surface says what the album will collect",
         scenario = "On Android without receiving the album collects nothing",
     )
     fun `a phone with folder albums says the album collects nothing without receiving`() = runComposeUiTest {
@@ -841,7 +841,7 @@ class JoinScreenTest {
     @Test
     @Verifies(
         spec = "event-album",
-        requirement = "The album is offered on by default and declinable in one tap",
+        requirement = "The join surface says what the album will collect",
         scenario = "The explanation follows the switches",
     )
     fun `an iPhone with sharing off says the album collects what is received`() = runComposeUiTest {

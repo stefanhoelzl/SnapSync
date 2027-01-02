@@ -33,7 +33,10 @@ import kotlin.test.Test
 class AlbumIntegrationTest {
 
     @Test
-    @Verifies(spec = "event-album", requirement = "The album holds the event as this device holds it")
+    @Verifies(
+        spec = "event-album",
+        requirement = "The album is named after the event and holds a photo from the first moment",
+    )
     fun enqueued_uploads_are_placed_in_the_album_before_they_finish_and_only_once() = behaviour {
         val (_, album) = given {
             extensionUploadsOnly()
@@ -74,7 +77,7 @@ class AlbumIntegrationTest {
     )
     @Verifies(
         spec = "photo-sharing",
-        requirement = "On Android under full access, only photos in the DCIM folder are shared",
+        requirement = "The event-album folder is judged like any other in DCIM",
         scenario = "The event album's photos are not shared",
     )
     fun an_android_phone_is_offered_the_album_and_it_collects_received_photos_only() = behaviour {
@@ -356,7 +359,7 @@ class AlbumIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "event-album", requirement = "Turning the album on gathers what is already there")
+    @Verifies(spec = "event-album", requirement = "Gathering never doubles a photo and never makes the member wait")
     fun neither_a_save_nor_a_join_waits_for_the_gather_it_starts() = behaviour {
         val event = given {
             extensionUploadsOnly()
@@ -686,7 +689,7 @@ class AlbumIntegrationTest {
     @Test
     @Verifies(
         spec = "event-album",
-        requirement = "The album holds the event as this device holds it",
+        requirement = "The album is named after the event and holds a photo from the first moment",
         scenario = "An offline photo is already in the album",
     )
     fun an_own_photo_taken_offline_is_in_the_album_while_its_upload_waits() = behaviour {
@@ -714,7 +717,7 @@ class AlbumIntegrationTest {
     @Test
     @Verifies(
         spec = "event-album",
-        requirement = "The album holds the event as this device holds it",
+        requirement = "The album is named after the event and holds a photo from the first moment",
         scenario = "A received photo is never loose",
     )
     fun a_received_photo_is_filed_in_the_album_as_it_is_created() = behaviour {
@@ -794,7 +797,7 @@ class AlbumIntegrationTest {
     @Test
     @Verifies(
         spec = "event-album",
-        requirement = "Turning the album on gathers what is already there",
+        requirement = "Gathering never doubles a photo and never makes the member wait",
         scenario = "A photo shared before the join arrives shortly after",
     )
     fun a_photo_shared_to_an_earlier_event_joins_the_new_album_after_the_first_pass() = behaviour {
@@ -827,7 +830,7 @@ class AlbumIntegrationTest {
     @Test
     @Verifies(
         spec = "event-album",
-        requirement = "Turning the album on gathers what is already there",
+        requirement = "Gathering never doubles a photo and never makes the member wait",
         scenario = "Gathering twice changes nothing",
     )
     fun gathering_again_over_an_unchanged_event_keeps_one_album_and_imports_nothing() = behaviour {

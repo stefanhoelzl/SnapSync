@@ -53,7 +53,7 @@ class InviteLinkIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Every invite form opens in every future version",
+        requirement = "A new event's invite opens in every app still in use",
         scenario = "A link shared today opens in an app from before this version",
     )
     fun a_plain_events_shared_invite_is_the_fragment_form_older_apps_read() = behaviour {
@@ -69,7 +69,7 @@ class InviteLinkIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Every invite form opens in every future version",
+        requirement = "An invite is one of three links",
         scenario = "The invite carries the event identifier only",
     )
     fun a_plain_events_invite_carries_its_identifier_and_nothing_else() = behaviour {
@@ -92,7 +92,7 @@ class InviteLinkIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Every invite form opens in every future version",
+        requirement = "An invite is one of three links",
         scenario = "The invite carries the event identifier only",
     )
     fun an_encrypted_events_invite_carries_its_identifier_and_its_key_only() = behaviour {
@@ -424,7 +424,7 @@ class InviteLinkIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "The joined screen offers the invite until the event's photos are deleted",
+        requirement = "The QR code is shown on request, as an invitation",
         scenario = "The QR code is shown on request",
     )
     fun the_qr_code_shows_on_request_and_closing_it_returns_the_joined_screen_unchanged() = behaviour {
@@ -452,7 +452,7 @@ class InviteLinkIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "The joined screen offers the invite until the event's photos are deleted",
+        requirement = "The QR code is shown on request, as an invitation",
         scenario = "The QR code is not shown until asked for",
     )
     fun the_joined_screen_opens_without_the_qr_code() = behaviour {
@@ -509,7 +509,7 @@ class InviteLinkIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "The joined screen offers the invite until the event's photos are deleted",
+        requirement = "An invite is offered only while it can be offered whole",
         scenario = "A deleted event offers no invite",
     )
     fun deletion_takes_the_shown_qr_code_away() = behaviour {
@@ -536,7 +536,7 @@ class InviteLinkIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "The joined screen offers the invite until the event's photos are deleted",
+        requirement = "A QR code already shown stays until it is closed",
         scenario = "A shown QR code stays while the key cannot be read",
     )
     fun a_shown_qr_code_stays_while_the_key_cannot_be_read() = behaviour {

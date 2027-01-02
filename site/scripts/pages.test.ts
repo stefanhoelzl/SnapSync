@@ -85,7 +85,7 @@ Deno.test("an invalid link's view offers both stores, and no download", () => {
 });
 
 // @Verifies(spec = "web-site", requirement = "The landing page describes SnapSync and offers both stores", scenario = "Both stores are offered")
-// @Verifies(spec = "privacy-security", requirement = "The event's identity goes only to SnapSync's own service", scenario = "The landing page carries no invite")
+// @Verifies(spec = "privacy-security", requirement = "Only the event page's button hands an invite to Google Play", scenario = "The landing page carries no invite")
 // The landing page's Google Play link is the listing itself, with no referrer.
 Deno.test("the landing page links both stores, the Google Play listing without a referrer", () => {
   const html = landing();
@@ -242,7 +242,7 @@ function policy(): string {
     .replace(/\s+/g, " ");
 }
 
-// @Verifies(spec = "privacy-security", requirement = "The Privacy Policy states what leaves the device", scenario = "An Android user reads the policy")
+// @Verifies(spec = "privacy-security", requirement = "The Privacy Policy covers both platforms and every release", scenario = "An Android user reads the policy")
 Deno.test(
   "the policy names Android's push provider and how Android's integrity check works",
   () => {

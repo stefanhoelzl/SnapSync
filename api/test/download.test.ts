@@ -134,7 +134,7 @@ const eventApp = (db: Db, f: FetchLike = fakeStorage(TEMPLATE).fetch, now = NOW)
 
 // @Verifies(spec = "event-site", requirement = "An invite link without the app opens the event's page", scenario = "A guest on Android opens the invite")
 // The api's part: the name, the dates and the members it renders. The photo count is the page's script's.
-// @Verifies(spec = "event-site", requirement = "An invite link without the app opens the event's page", scenario = "A browser without scripts")
+// @Verifies(spec = "event-site", requirement = "The event page names the event without scripts", scenario = "A browser without scripts")
 // Rendered by the api, so it needs no script.
 // @Verifies(spec = "event-site", requirement = "A shared invite previews its event", scenario = "Sharing an invite in a chat")
 // The api's part: the preview's title and description it renders.
@@ -187,7 +187,7 @@ Deno.test("event page: an ended event still has its photos, so it renders as end
   db.close();
 });
 
-// @Verifies(spec = "event-site", requirement = "A shared invite previews its event", scenario = "An expired invite's preview")
+// @Verifies(spec = "event-site", requirement = "An invite that leads nowhere previews as invalid or expired", scenario = "An expired invite's preview")
 // @Verifies(spec = "event-site", requirement = "An invalid or expired link says so", scenario = "A truncated link")
 // The path form's part: a malformed id renders the invalid view.
 // @Verifies(spec = "event-site", requirement = "An invalid or expired link says so", scenario = "An event that has been deleted")

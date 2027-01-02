@@ -19,7 +19,7 @@ class UnopenableReceivedFileIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Other members' photos arrive in the photo library automatically",
+        requirement = "A file the phone cannot open does not hold up the others",
         scenario = "A photo the phone cannot open",
     )
     @Verifies(

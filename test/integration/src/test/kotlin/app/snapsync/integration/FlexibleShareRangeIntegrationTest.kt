@@ -28,7 +28,7 @@ class FlexibleShareRangeIntegrationTest {
     )
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Only photos inside the range the member chose are shared",
+        requirement = "The range is bounded, and only the member widens it",
         scenario = "A photo before the event inside the member's range is shared",
     )
     fun photos_from_before_the_start_wait_for_it_and_are_shared_once_it_has_passed() = behaviour(
@@ -83,7 +83,7 @@ class FlexibleShareRangeIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Only photos inside the range the member chose are shared",
+        requirement = "The range is bounded, and only the member widens it",
         scenario = "A photo after the event inside the member's range is shared",
     )
     fun a_photo_after_the_event_inside_the_members_range_is_shared() = behaviour(startAt = DURING) {
@@ -106,7 +106,7 @@ class FlexibleShareRangeIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "What the member is told is shared is exactly what is shared",
+        requirement = "Before the start, the count includes the photos that wait for it",
         scenario = "Before the start the preview counts the photos that wait for it",
     )
     fun before_the_start_the_preview_counts_the_photos_that_wait_for_it() = behaviour(startAt = BEFORE_THE_START) {
@@ -141,7 +141,7 @@ class FlexibleShareRangeIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "A member's share is settled only after their own range has ended",
+        requirement = "A member is done once all they share and receive has arrived",
         scenario = "A range that ends after the event keeps it unfinished",
     )
     fun a_range_ending_after_the_event_is_settled_at_its_own_end() = behaviour(startAt = DURING) {

@@ -65,7 +65,7 @@ class SwitchQuestionIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Opening another event's invite asks before switching",
+        requirement = "A confirmed switch leaves first, then opens the new event",
         scenario = "Backing out after the leave leaves no event",
     )
     fun cancelling_the_new_join_after_a_confirmed_switch_leaves_the_device_in_no_event() = behaviour {
@@ -128,7 +128,7 @@ class SwitchQuestionIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Opening another event's invite asks before switching",
+        requirement = "The switch question is skipped only when nothing can be lost",
         scenario = "A member still sharing keeps the question",
     )
     fun an_ended_event_with_a_member_still_sharing_keeps_the_question() = behaviour {
@@ -147,7 +147,7 @@ class SwitchQuestionIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Opening another event's invite asks before switching",
+        requirement = "A doubt keeps the switch question",
         scenario = "Offline keeps the question",
     )
     fun an_ended_finished_event_the_phone_cannot_ask_about_keeps_the_question() = behaviour {
@@ -171,7 +171,7 @@ class SwitchQuestionIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Opening another event's invite asks before switching",
+        requirement = "The switch question is skipped only when nothing can be lost",
         scenario = "A finished event is switched away from without asking",
     )
     fun a_finished_event_is_left_for_the_invite_without_a_question() = behaviour {
@@ -209,7 +209,7 @@ class SwitchQuestionIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Opening another event's invite asks before switching",
+        requirement = "The switch question is skipped only when nothing can be lost",
         scenario = "A deleted event is switched away from without asking",
     )
     fun a_deleted_event_is_left_for_the_invite_without_a_question() = behaviour {
@@ -225,7 +225,7 @@ class SwitchQuestionIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Opening another event's invite asks before switching",
+        requirement = "A switch without the question leaves as a confirmed one does",
         scenario = "Backing out after a switch without asking leaves no event",
     )
     fun cancelling_the_join_after_a_quiet_switch_leaves_the_device_in_no_event() = behaviour {

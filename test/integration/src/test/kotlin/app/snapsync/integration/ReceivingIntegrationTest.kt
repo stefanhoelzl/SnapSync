@@ -167,7 +167,7 @@ class ReceivingIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Other members' photos arrive in the photo library automatically",
+        requirement = "A device never receives its own photos",
         scenario = "Own photos are not received back",
     )
     fun this_devices_own_shared_photos_are_never_downloaded_back() = behaviour {

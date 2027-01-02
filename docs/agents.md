@@ -66,9 +66,10 @@ ran on a PR; dropping one is a deliberate, confirmed act inside `/ship` (`docs/d
   green run. Anything an archive must *enforce* belongs in `openspec/config.yaml`'s `context:` block, which is
   hand-authored, injected into every OpenSpec agent, and the one surface `update` does not rewrite.
 - **`openspec validate --specs --strict` checks structure, not truth.** It asks whether a spec has a Purpose,
-  Requirements, and SHALL/WHEN/THEN with a scenario; it has never opened a `.kt` file. It passes on a tree whose specs
-  the code contradicts (measured with 28 audited drifts, four of them specs contradicting themselves within one file).
-  Green means well-formed. It does not mean true, and nothing in CI does.
+  Requirements, and SHALL/WHEN/THEN with a scenario, and (since CLI 1.14.1) whether each requirement's text stays
+  within 500 characters; it has never opened a `.kt` file. It passes on a tree whose specs the code contradicts
+  (measured with 28 audited drifts, four of them specs contradicting themselves within one file). Green means
+  well-formed. It does not mean true, and nothing in CI does.
 
 ## Harness limits, with their history
 

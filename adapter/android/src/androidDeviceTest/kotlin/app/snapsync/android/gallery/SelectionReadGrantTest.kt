@@ -54,7 +54,7 @@ class SelectionReadGrantTest {
     @Test
     @Verifies(
         spec = "photo-access",
-        requirement = "Switching between full and limited access re-uploads only what was de-selected",
+        requirement = "Widening to full access shares the rest without repeating uploads",
         scenario = "Widening right after changing the selection",
     )
     fun `a selection read the grant widened under is published as no selection`(): Unit = runBlocking {

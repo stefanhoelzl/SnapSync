@@ -77,7 +77,7 @@ class AppExperienceIntegrationTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "The first frame is never a guessed state",
+        requirement = "An unreadable membership is told, with a way to try again",
         scenario = "An unreadable membership is told, not taken for a leave",
     )
     fun an_unreadable_membership_is_told_and_tried_again() = behaviour {
@@ -147,7 +147,7 @@ class AppExperienceIntegrationTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "The app menu is one tap away on every screen",
+        requirement = "The app menu holds the mobile-data switch, the problem report, the links and the version",
         scenario = "The menu before joining",
     )
     fun the_menu_opens_from_the_create_screen() = behaviour {
@@ -189,7 +189,7 @@ class AppExperienceIntegrationTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "The app menu is one tap away on every screen",
+        requirement = "The app menu leaves the app as it was",
         scenario = "Flipping the mobile-data switch",
     )
     fun flipping_mobile_data_off_keeps_the_menu_open() = behaviour {
@@ -253,7 +253,7 @@ class AppExperienceIntegrationTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "Picking a date range is guided and only offers what is allowed",
+        requirement = "A date range that is not allowed cannot be picked",
         scenario = "A shared range around the event",
     )
     fun the_picker_marks_the_event_and_keeps_the_range_bounded() = behaviour {
@@ -286,7 +286,7 @@ class AppExperienceIntegrationTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "Picking a date range is guided and only offers what is allowed",
+        requirement = "Two taps pick a range of days",
         scenario = "Third tap starts over",
     )
     fun a_third_day_tapped_starts_a_new_range() = behaviour {

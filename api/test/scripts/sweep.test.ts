@@ -220,7 +220,7 @@ Deno.test("event phase → an event past its deadline is deleted; one within it 
   d.close();
 });
 
-// @Verifies(spec = "privacy-security", requirement = "The service records how photos are delivered", scenario = "The record outlives the event's photos")
+// @Verifies(spec = "privacy-security", requirement = "The delivery record is for the operator alone and kept 30 days", scenario = "The record outlives the event's photos")
 // The sweep's half: deleting an event leaves the delivery record of its requests as it was — those rows age out on
 // their own 30 days, the request-log phase's (`request-log-report.test.ts`).
 Deno.test("event phase → deleting an event leaves the delivery record of its requests", async () => {
@@ -385,7 +385,7 @@ Deno.test("event phase → ONE active member keeps a within-deadline event alive
   d.close();
 });
 
-// @Verifies(spec = "event-lifetime", requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest", scenario = "Created but never joined")
+// @Verifies(spec = "event-lifetime", requirement = "No event outlives its latest day", scenario = "Created but never joined")
 Deno.test("event phase → a MINTED-BUT-NEVER-JOINED event is not empty and survives", async () => {
   // Every fresh event is in this state: `POST /events` always produces a zero-device event, because the
   // creator confirms through the same join gate a scanned QR uses. Reaping it would delete a mint before
@@ -398,7 +398,7 @@ Deno.test("event phase → a MINTED-BUT-NEVER-JOINED event is not empty and surv
   d.close();
 });
 
-// @Verifies(spec = "event-lifetime", requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest", scenario = "An event created ahead of its start")
+// @Verifies(spec = "event-lifetime", requirement = "No event outlives its latest day", scenario = "An event created ahead of its start")
 Deno.test("event phase → the deadline anchors at max(createdAt, openUntil), both directions", async () => {
   const d = await db();
   // Open until long before its creation (no create admits it; a row that says so) → anchored at createdAt
@@ -434,7 +434,7 @@ async function done(d: Db, eventId: string, deviceId: string) {
   );
 }
 
-// @Verifies(spec = "event-lifetime", requirement = "An event stays open until the date its host chose", scenario = "The host alone does not finish it")
+// @Verifies(spec = "event-lifetime", requirement = "The open-until date holds deletion back and changes nothing else", scenario = "The host alone does not finish it")
 Deno.test("event phase → a FINISHED event is completed at once; not before its open-until date", async () => {
   const d = await db();
   const FINISHED = "cccccccc-0000-4000-8000-000000000003";
@@ -475,7 +475,7 @@ Deno.test("event phase → a member who has not received everything keeps a fini
   d.close();
 });
 
-// @Verifies(spec = "event-lifetime", requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest", scenario = "A late guest keeps the event alive")
+// @Verifies(spec = "event-lifetime", requirement = "An event is finished once it is past its open-until date and everyone in it is done", scenario = "A late guest keeps the event alive")
 Deno.test("event phase → a late JOIN moves the clock: 3 days after the last join", async () => {
   const d = await db();
   const E = "cccccccc-0000-4000-8000-000000000003";

@@ -16,7 +16,7 @@ class DeletedAnswerIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "The app never leaves an event on its own",
+        requirement = "A deleted event stays on the phone and is said to be over",
         scenario = "Sharing into a deleted event marks it over",
     )
     fun sharing_answered_with_the_photos_deleted_shows_the_event_over_and_the_member_stays() = behaviour {
@@ -38,7 +38,7 @@ class DeletedAnswerIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "The app never leaves an event on its own",
+        requirement = "Only the server's confirmation makes an event over",
         scenario = "A server error never ends a membership",
     )
     fun sharing_the_service_fails_or_garbles_never_says_the_event_is_over() = behaviour {

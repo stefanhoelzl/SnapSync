@@ -45,7 +45,7 @@ class RenameIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Any member renames the event for everyone until its photos are deleted",
+        requirement = "The rename dialog accepts only a usable new name",
     )
     fun the_backend_TRIMMED_name_is_what_lands_everywhere() = behaviour {
         val (event, _) = given { joinedWeekend() }
@@ -123,7 +123,7 @@ class RenameIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "A failed rename keeps the dialog and never ends the membership",
+        requirement = "A failed rename never changes the membership",
         scenario = "A rename that meets a missing event keeps the member joined",
     )
     fun a_rename_of_a_SWEPT_event_leaves_the_membership_joined_and_intact() = behaviour {

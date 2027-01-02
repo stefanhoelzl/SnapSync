@@ -56,7 +56,7 @@ class OsCompletionIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Photos travel without the app being opened",
+        requirement = "A save that was cut short is made up for",
         scenario = "A save that ran out of time completes later",
     )
     fun a_heartbeat_wake_runs_the_tail_then_completes_once_and_re_arms() = behaviour {
@@ -156,7 +156,7 @@ class OsCompletionIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Photos travel without the app being opened",
+        requirement = "A save that was cut short is made up for",
         scenario = "A save that ran out of time completes later",
     )
     fun upload_session_events_release_at_the_drain_then_run_the_tail() = behaviour {
@@ -237,7 +237,7 @@ class OsCompletionIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Photos travel without the app being opened",
+        requirement = "A save that was cut short is made up for",
         scenario = "A save that ran out of time completes later",
     )
     fun a_push_whose_union_read_fails_still_imports_what_is_staged() = behaviour {

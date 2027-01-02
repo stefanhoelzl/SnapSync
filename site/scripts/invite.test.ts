@@ -14,7 +14,7 @@ Deno.test("a valid invite decodes to its event and its payload", () => {
 
 // @Verifies(spec = "event-site", requirement = "An invalid or expired link says so", scenario = "A truncated link")
 // The fragment form's part: a cut-off invite decodes to none, which the page shows as invalid.
-// @Verifies(spec = "privacy-security", requirement = "The event's identity goes only to SnapSync's own service", scenario = "An invalid invite is never handed over")
+// @Verifies(spec = "privacy-security", requirement = "Only the event page's button hands an invite to Google Play", scenario = "An invalid invite is never handed over")
 // The page's part: an invalid link decodes to no invite, so there is none to hand over.
 Deno.test("anything else is no invite", () => {
   for (const hash of [
@@ -30,7 +30,7 @@ Deno.test("anything else is no invite", () => {
   }
 });
 
-// @Verifies(spec = "privacy-security", requirement = "The event's identity goes only to SnapSync's own service", scenario = "Following the event page's Google Play button")
+// @Verifies(spec = "privacy-security", requirement = "Only the event page's button hands an invite to Google Play", scenario = "Following the event page's Google Play button")
 // The page's part: Google Play's link carries the invite and nothing else. What Play does with it is the store's.
 Deno.test("the Play link carries exactly v and d, encoded as one query value", () => {
   const invite = decodeInvite(`#v=3&d=${D}&extra=secret`)!;

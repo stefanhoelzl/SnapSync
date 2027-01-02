@@ -41,7 +41,7 @@ class RefusedLinkIntegrationTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "A page the phone will not open is told",
+        requirement = "The notice that a page did not open is calm and brief",
         scenario = "The notice clears itself",
     )
     fun the_word_on_a_page_that_did_not_open_clears_itself() = behaviour {
@@ -91,7 +91,7 @@ class RefusedLinkIntegrationTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "A page the phone will not open is told",
+        requirement = "The notice that a page did not open is calm and brief",
         scenario = "The page opens",
     )
     fun a_page_the_phone_opens_is_not_told() = behaviour {

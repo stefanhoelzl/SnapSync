@@ -27,7 +27,7 @@ class ReportsAndRefusalsIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refused user is told what they can do",
         scenario = "A phone whose proof is not recognised is not blamed",
     )
     fun a_phone_the_service_cannot_verify_is_told_so_and_offered_a_report() = behaviour {
@@ -43,7 +43,7 @@ class ReportsAndRefusalsIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refused user is told what they can do",
         scenario = "An unofficial copy of the app is pointed to the store",
     )
     fun an_unofficial_copy_is_told_it_is_not_the_official_app() = behaviour {
@@ -59,7 +59,7 @@ class ReportsAndRefusalsIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refusal is told only while it stands",
         scenario = "A refusal the service stops making clears",
     )
     fun a_refusal_the_service_stops_making_clears_and_creating_and_joining_work() = behaviour {
@@ -97,7 +97,7 @@ class ReportsAndRefusalsIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report carries the device's state",
         scenario = "The report shows what the user saw and what slowed the device",
     )
     fun a_report_reads_the_shown_counts_and_the_conditions_slowing_the_device() = behaviour {
@@ -137,7 +137,7 @@ class ReportsAndRefusalsIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report carries the recent activity and the counts the user saw",
         scenario = "A member with limited photo access sends a report",
     )
     fun a_report_from_a_limited_member_says_how_many_photos_the_selection_holds() = behaviour {

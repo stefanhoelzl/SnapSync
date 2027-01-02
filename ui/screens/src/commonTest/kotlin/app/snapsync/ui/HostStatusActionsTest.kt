@@ -228,7 +228,7 @@ class HostStatusActionsTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Any member renames the event for everyone until its photos are deleted",
+        requirement = "The rename dialog accepts only a usable new name",
         scenario = "An unchanged or empty name cannot be submitted",
     )
     fun `the rename sheet cannot save the current name or only spaces`() =
@@ -264,7 +264,7 @@ class HostStatusActionsTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "The joined screen offers the invite until the event's photos are deleted",
+        requirement = "The QR code is shown on request, as an invitation",
         scenario = "The QR code and the shared link are the same invite",
     )
     fun `the QR code drawn is the link that share hands over`() {
@@ -549,7 +549,7 @@ class HostStatusActionsTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "The app menu is one tap away on every screen",
+        requirement = "The app menu holds the mobile-data switch, the problem report, the links and the version",
         scenario = "Opening the menu while joined",
     )
     fun `a joined member's menu holds the mobile-data switch and its note, the report, both links and the build`() =
@@ -595,7 +595,7 @@ class HostStatusActionsTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "The app menu is one tap away on every screen",
+        requirement = "The app menu leaves the app as it was",
         scenario = "Closing the menu",
     )
     fun `a tap outside the open menu closes it and leaves the screen as it was`() =
@@ -612,7 +612,7 @@ class HostStatusActionsTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "The app menu is one tap away on every screen",
+        requirement = "The app menu leaves the app as it was",
         scenario = "Closing the menu with its close button",
     )
     fun `the menu's close button closes it and leaves the screen as it was`() =

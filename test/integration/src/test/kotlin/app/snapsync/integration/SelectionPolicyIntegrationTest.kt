@@ -51,7 +51,7 @@ class SelectionPolicyIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Media that is certainly not an event photo is excluded",
+        requirement = "A photo in a messaging-app or screenshot album is excluded",
         scenario = "A photo in a WhatsApp album is excluded",
     )
     fun a_whatsapp_album_photo_is_neither_uploaded_nor_shared() = behaviour {
@@ -118,7 +118,7 @@ class SelectionPolicyIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Media that is certainly not an event photo is excluded",
+        requirement = "A photo in a messaging-app or screenshot album is excluded",
         scenario = "A photo in a user album named \"Screenshots\" is excluded",
     )
     fun a_photo_in_an_album_the_member_named_screenshots_is_neither_uploaded_nor_shared() = behaviour {

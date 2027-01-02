@@ -221,7 +221,7 @@ class EventUnionTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "The service keeps an encrypted event's photo names only encrypted",
+        requirement = "A received photo of an encrypted event keeps its sender's name",
         scenario = "A photo whose name does not open",
     )
     fun `a photo whose sealed name does not open is left out, and the rest of the page is read`() = runTest {

@@ -31,7 +31,7 @@ class OsUploaderIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Photos travel without the app being opened",
+        requirement = "iPhones upload in the background",
         scenario = "Uploads work below iOS 26.1",
     )
     fun below_26_1_the_app_uploads_on_its_own_wakes() = behaviour {
@@ -187,7 +187,7 @@ class OsUploaderIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "A photo is never lost on the way",
+        requirement = "A repeated upload never shows as a second copy",
         scenario = "A photo both uploaders pick up arrives once",
     )
     fun a_photo_both_uploaders_pick_up_arrives_once() = behaviour {

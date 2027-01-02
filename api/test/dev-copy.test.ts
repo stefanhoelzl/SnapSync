@@ -28,7 +28,7 @@ async function watchingFetch(body: () => Promise<void>): Promise<string[]> {
   return fetched;
 }
 
-// @Verifies(spec = "privacy-security", requirement = "The service reports its own failures to the operator", scenario = "A development copy of the service fails")
+// @Verifies(spec = "privacy-security", requirement = "Service failures are reported by the deployed service, to the operator only", scenario = "A development copy of the service fails")
 // The edge's part (`main.ts`): no address starts no reporter, so an uncaught failure is answered and logged and reported
 // nowhere. That a development copy has no address is the resolver's part, its own Python test.
 Deno.test("dev copy → the edge with no reporting address reports an uncaught failure nowhere", async () => {
@@ -52,7 +52,7 @@ Deno.test("dev copy → the edge with no reporting address reports an uncaught f
   assert(lines[0].includes("uncaught") && !lines[0].includes("bugsink="), lines[0]);
 });
 
-// @Verifies(spec = "privacy-security", requirement = "The service reports its own failures to the operator", scenario = "A development copy of the service fails")
+// @Verifies(spec = "privacy-security", requirement = "Service failures are reported by the deployed service, to the operator only", scenario = "A development copy of the service fails")
 // The sweep's part (`sweep.ts`): with no address its run's failure report is sent nowhere — the run fails instead.
 Deno.test("dev copy → the sweep with no reporting address sends its failure report nowhere", async () => {
   const send = senderFor("", "dev-sha");

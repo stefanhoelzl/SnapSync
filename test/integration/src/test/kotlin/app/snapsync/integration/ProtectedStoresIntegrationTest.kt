@@ -34,7 +34,7 @@ class ProtectedStoresIntegrationTest {
     @Test
     @Verifies(
         spec = "mobile-data",
-        requirement = "The member chooses for the device whether photos may use mobile data",
+        requirement = "A mobile-data choice that cannot be saved or read spends no data",
         scenario = "A choice the phone cannot read",
     )
     fun a_mobile_data_choice_the_phone_cannot_read_is_off_on_screen_and_for_every_photo() = behaviour {
@@ -64,7 +64,7 @@ class ProtectedStoresIntegrationTest {
     @Test
     @Verifies(
         spec = "mobile-data",
-        requirement = "The member chooses for the device whether photos may use mobile data",
+        requirement = "A mobile-data choice that cannot be saved or read spends no data",
         scenario = "A change that cannot be saved",
     )
     fun a_mobile_data_change_that_cannot_be_saved_keeps_the_choice_in_effect() = behaviour {
@@ -88,7 +88,7 @@ class ProtectedStoresIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Joining happens only on confirmation and needs a connection",
+        requirement = "A failed join is told and leaves nothing half-joined",
         scenario = "A join whose key the phone cannot keep",
     )
     fun a_join_whose_key_the_phone_cannot_keep_fails_with_retry_and_enrols_nothing() = behaviour {
@@ -120,7 +120,7 @@ class ProtectedStoresIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Joining happens only on confirmation and needs a connection",
+        requirement = "A failed join is told and leaves nothing half-joined",
         scenario = "A failed join is retryable and leaves nothing behind",
     )
     fun a_join_the_phone_cannot_name_itself_for_fails_and_enrols_nothing() = behaviour {
@@ -280,7 +280,7 @@ class ProtectedStoresIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Reopening the current event's invite changes nothing",
+        requirement = "The whole invite restores a lost key",
         scenario = "Reopening the invite restores a lost key",
     )
     fun reopening_the_whole_invite_restores_the_lost_key_in_place() = behaviour {
@@ -398,7 +398,7 @@ class ProtectedStoresIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Reopening the current event's invite changes nothing",
+        requirement = "The whole invite restores a lost key",
         scenario = "An incomplete invite does not restore a lost key",
     )
     fun an_invite_without_its_key_does_not_restore_a_lost_key() = behaviour {
@@ -422,7 +422,7 @@ class ProtectedStoresIntegrationTest {
 
     // A settings change re-drives receiving — and with the key lost it starts nothing, and stops nothing either.
     @Test
-    @Verifies(spec = "sync-status", requirement = "A device that lost the event's key asks for its invite")
+    @Verifies(spec = "sync-status", requirement = "Without the event's key nothing moves until the invite is opened")
     fun a_settings_change_while_the_key_is_lost_downloads_nothing() = behaviour {
         given {
             joinedEvent()

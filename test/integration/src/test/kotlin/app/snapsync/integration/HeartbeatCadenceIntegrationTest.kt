@@ -27,7 +27,7 @@ class HeartbeatCadenceIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Only new photos are announced by a silent wake, and never only by it",
+        requirement = "Without a wake, new photos still arrive",
         scenario = "No wake arrives",
     )
     fun a_full_grant_sharer_keeps_looking_during_the_event() = behaviour(startAt = DURING) {
@@ -47,7 +47,7 @@ class HeartbeatCadenceIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Only new photos are announced by a silent wake, and never only by it",
+        requirement = "Without a wake, new photos still arrive",
         scenario = "No wake arrives",
     )
     fun a_full_grant_sharer_looks_in_hourly_after_the_end() = behaviour(startAt = DURING) {
@@ -68,7 +68,7 @@ class HeartbeatCadenceIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Only new photos are announced by a silent wake, and never only by it",
+        requirement = "Without a wake, new photos still arrive",
         scenario = "No wake arrives",
     )
     fun a_member_who_only_receives_idles_instead_of_keeping_no_wake() = behaviour {
@@ -83,7 +83,7 @@ class HeartbeatCadenceIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Only new photos are announced by a silent wake, and never only by it",
+        requirement = "Without a wake, new photos still arrive",
         scenario = "No wake arrives",
     )
     fun a_sharer_whose_uploads_are_held_back_idles() = behaviour {
@@ -102,7 +102,7 @@ class HeartbeatCadenceIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Only new photos are announced by a silent wake, and never only by it",
+        requirement = "Without a wake, new photos still arrive",
         scenario = "No wake arrives",
     )
     fun a_partial_grant_idles_because_a_new_camera_photo_never_joins_the_selection() = behaviour {
@@ -124,7 +124,7 @@ class HeartbeatCadenceIntegrationTest {
     @Test
     @Verifies(
         spec = "mobile-data",
-        requirement = "With mobile data off, photos wait for an unrestricted Wi-Fi",
+        requirement = "Photos held back travel once an unrestricted Wi-Fi is there",
         scenario = "Reaching Wi-Fi sends what waited",
     )
     fun with_mobile_data_off_the_busy_heartbeat_waits_for_an_unrestricted_network() = behaviour(startAt = DURING) {

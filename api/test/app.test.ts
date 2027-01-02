@@ -480,7 +480,7 @@ Deno.test("sweepVerdict → deadline drops; finished, emptiness or the clock com
   );
 });
 
-// @Verifies(spec = "event-lifetime", requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest", scenario = "The latest day")
+// @Verifies(spec = "event-lifetime", requirement = "No event outlives its latest day", scenario = "The latest day")
 Deno.test("sweepVerdict → photos and joins right up to the deadline do not keep the event past it", () => {
   // Busy to the last: a landing and a join an hour before the deadline, members still sharing.
   const deadline = ENDS + 30 * DAY;
@@ -491,7 +491,7 @@ Deno.test("sweepVerdict → photos and joins right up to the deadline do not kee
   assertEquals(sweepVerdict(busy, counts, deadline + 1, STORAGE_MAX_SECONDS), "drop");
 });
 
-// @Verifies(spec = "event-lifetime", requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest", scenario = "A month-long event kept open a month")
+// @Verifies(spec = "event-lifetime", requirement = "No event outlives its latest day", scenario = "A month-long event kept open a month")
 Deno.test("sweepVerdict → a month-long event kept open a month is dropped 60 days after its start", () => {
   // 1–31 July, created at its start, kept open 30 days: open until 30 August, busy to the last.
   const month = {

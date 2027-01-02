@@ -63,7 +63,7 @@ class ShareSetIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "A photo already in an event is not uploaded again for it",
+        requirement = "A repeated upload is allowed in two cases and never shows twice",
         scenario = "A photo in two events is shared to each",
     )
     fun a_switch_starts_the_new_events_share_set_afresh_and_uploads_for_it() = behaviour {
@@ -203,7 +203,7 @@ class ShareSetIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "A photo already in an event is not uploaded again for it",
+        requirement = "A repeated upload is allowed in two cases and never shows twice",
         scenario = "An offline join may upload again, never duplicate",
     )
     fun a_join_whose_listing_fails_still_joins_and_uploads() = behaviour {
@@ -288,7 +288,7 @@ class ShareSetIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "A photo already in an event is not uploaded again for it",
+        requirement = "A repeated upload is allowed in two cases and never shows twice",
         scenario = "An offline join may upload again, never duplicate",
     )
     fun a_rejoin_that_cannot_record_what_the_event_holds_still_joins() = behaviour {
@@ -313,7 +313,7 @@ class ShareSetIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "A photo already in an event is not uploaded again for it",
+        requirement = "A repeated upload is allowed in two cases and never shows twice",
         scenario = "An offline join may upload again, never duplicate",
     )
     fun a_join_whose_listing_fails_and_whose_share_set_cannot_be_written_still_joins() = behaviour {

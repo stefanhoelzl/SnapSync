@@ -204,7 +204,7 @@ class MotionPhotoTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos arrive in full fidelity",
+        requirement = "A moving photo arrives moving",
         scenario = "A motion photo iPhone does not recognise arrives as its still",
     )
     fun an_implausible_or_foreign_trailer_is_no_motion_photo() {

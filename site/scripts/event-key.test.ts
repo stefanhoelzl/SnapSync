@@ -19,7 +19,7 @@ const K = btoa(String.fromCharCode(...KEY))
   .replace(/\//g, "_")
   .replace(/=+$/, "");
 
-// @Verifies(spec = "event-site", requirement = "An encrypted event's photos open only with the whole invite", scenario = "An invite without its key")
+// @Verifies(spec = "event-site", requirement = "Without its key, an invite opens no photos on the page", scenario = "An invite without its key")
 // The page's part: a cut-off key opens nothing.
 Deno.test("the invite's k is the event key, and nothing else is", () => {
   assertEquals(keyFromFragment("#k=" + K), KEY);
@@ -43,7 +43,7 @@ Deno.test("a key opens only the event whose key id it is", async () => {
   assert(!(await opens(new Uint8Array(32), KEY_ID)));
 });
 
-// @Verifies(spec = "event-site", requirement = "An invite link without the app opens the event's page", scenario = "The members' name replaces a stale preview name")
+// @Verifies(spec = "event-site", requirement = "The members' name for an encrypted event replaces its preview name", scenario = "The members' name replaces a stale preview name")
 // The page's part: what replaces the server-rendered preview name is the name the event's record opens to.
 Deno.test(
   "a sealed name opens with the invite's key, trimmed, and a record it does not open names nothing",

@@ -28,7 +28,7 @@ class LeaveIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Leaving asks first, then is instant and works offline",
+        requirement = "A confirmed leave is complete at once, even offline",
         scenario = "Leaving while offline",
     )
     fun leaving_offline_shows_the_create_screen_at_once_and_moves_nothing_more() = behaviour {
@@ -60,7 +60,7 @@ class LeaveIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Leaving asks first, then is instant and works offline",
+        requirement = "A confirmed leave is complete at once, even offline",
     )
     fun a_deletion_the_service_answers_after_a_leave_does_not_bring_the_event_back() = behaviour {
         val event = given {
@@ -82,7 +82,7 @@ class LeaveIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Leaving asks first, then is instant and works offline",
+        requirement = "A confirmed leave is complete at once, even offline",
     )
     fun a_rename_the_service_answers_after_a_leave_does_not_bring_the_event_back() = behaviour {
         val event = given {
@@ -149,7 +149,7 @@ class LeaveIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "manage-membership", requirement = "Leaving asks first, then is instant and works offline")
+    @Verifies(spec = "manage-membership", requirement = "A confirmed leave is complete at once, even offline")
     fun a_leave_the_phone_cannot_write_keeps_the_member_fully_joined_and_tells_the_service_nothing() = behaviour {
         given {
             extensionUploadsOnly()
@@ -184,7 +184,7 @@ class LeaveIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Leaving asks first, then is instant and works offline",
+        requirement = "A confirmed leave is complete at once, even offline",
         scenario = "Leave cancels transfers under way",
     )
     fun a_leave_stops_the_upload_and_the_download_under_way() = behaviour {
@@ -222,7 +222,7 @@ class LeaveIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Leaving asks first, then is instant and works offline",
+        requirement = "A confirmed leave is complete at once, even offline",
         scenario = "Leave cancels transfers under way",
     )
     fun a_leave_whose_download_store_cannot_be_cleared_still_stops_the_download_under_way() = behaviour {
@@ -253,7 +253,7 @@ class LeaveIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "manage-membership", requirement = "Leaving asks first, then is instant and works offline")
+    @Verifies(spec = "manage-membership", requirement = "A confirmed leave is complete at once, even offline")
     fun a_photo_selected_after_a_leave_is_shared_nowhere() = behaviour {
         given {
             limitedMember()

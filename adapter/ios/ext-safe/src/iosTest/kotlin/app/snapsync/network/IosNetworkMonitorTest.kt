@@ -36,7 +36,7 @@ class IosNetworkMonitorTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The app says when it cannot reach the network",
+        requirement = "Only a lasting loss of the network is reported as one",
         scenario = "Mobile data off but on Wi-Fi",
     )
     fun `a satisfied path is online and so is a satisfiable one`() {

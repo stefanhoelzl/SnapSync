@@ -65,7 +65,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report carries the recent activity and the counts the user saw",
     )
     fun a_confirmed_dump_carries_both_logs_and_the_live_counts() = behaviour {
         given {
@@ -100,11 +100,11 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report carries the device's state",
     )
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A device fact that is missing never stops a bug report",
         scenario = "A device fact cannot be read",
     )
     fun a_dump_carries_the_device_state_the_operating_system_reports() = behaviour {
@@ -144,7 +144,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report carries the device's state",
     )
     fun a_dump_names_every_condition_as_the_operating_system_reports_it() = behaviour {
         given { joinedEvent() }
@@ -164,7 +164,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report carries the device's state",
     )
     fun a_dump_says_the_device_was_offline_or_blocked_as_the_system_reported_it() = behaviour {
         given { joinedEvent() }
@@ -216,7 +216,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report carries the device's state",
     )
     fun a_dump_carries_the_mobile_data_choice_as_the_member_switched_it() = behaviour {
         given { joinedEvent() }
@@ -241,7 +241,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A device fact that is missing never stops a bug report",
         scenario = "A device fact cannot be read",
     )
     fun an_unreadable_mobile_data_choice_is_marked_unreadable_and_the_report_still_goes() = behaviour {
@@ -262,7 +262,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A device fact that is missing never stops a bug report",
         scenario = "A device fact cannot be read",
     )
     fun device_conditions_that_never_answer_are_marked_failed_and_the_report_still_goes() = behaviour {
@@ -306,7 +306,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report carries the recent activity and the counts the user saw",
     )
     fun a_dump_carries_the_counts_the_screen_showed() = behaviour {
         given { camUploaded() }
@@ -340,7 +340,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report carries the recent activity and the counts the user saw",
     )
     fun the_dump_travels_verbatim_with_its_identifiers_intact() = behaviour {
         // The deliberate carve-out: a dump is confirmed by the operator
@@ -371,7 +371,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "The user is told where a report goes and what became of it",
         scenario = "The user sends a report",
     )
     fun a_huge_pair_of_logs_still_fits_the_budget() = behaviour {
@@ -431,7 +431,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "The user is told where a report goes and what became of it",
     )
     fun a_sent_report_is_told_as_sent_and_the_word_clears_itself() = behaviour {
         // What the user is told once the dump is handed off: "sent", never more.
@@ -451,7 +451,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A device fact that is missing never stops a bug report",
         scenario = "A device fact cannot be read",
     )
     fun an_unreadable_download_store_marks_its_counts_failed_and_the_report_still_goes() = behaviour {
@@ -477,7 +477,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A device fact that is missing never stops a bug report",
         scenario = "A device fact cannot be read",
     )
     fun an_unreadable_upload_ledger_marks_the_photo_counts_failed_not_zero() = behaviour {
@@ -499,7 +499,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A build that cannot report saves the report on the phone",
         scenario = "A build that cannot report keeps the report on the phone",
     )
     fun a_build_that_reports_nowhere_keeps_the_report_and_says_so() = behaviour(reporting = HostReporting.NOWHERE) {
@@ -523,7 +523,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "The user is told where a report goes and what became of it",
         scenario = "The report can be neither sent nor saved",
     )
     fun a_report_that_can_be_neither_sent_nor_saved_says_so() = behaviour(reporting = HostReporting.NOWHERE) {
@@ -543,7 +543,7 @@ class DiagnosticDumpIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report holds nothing beyond the app and the device's state",
         scenario = "A report holds nothing beyond the app and the device's state",
     )
     fun a_report_holds_only_the_app_s_and_the_device_s_state() = behaviour {
@@ -561,7 +561,10 @@ class DiagnosticDumpIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "app-experience", requirement = "The app menu is one tap away on every screen")
+    @Verifies(
+        spec = "app-experience",
+        requirement = "The app menu holds the mobile-data switch, the problem report, the links and the version",
+    )
     fun the_screen_names_the_running_build() = behaviour {
         // The app menu's footer reads the build the composition was handed, not a guess.
         lateinit var shown: Seen<WorldEvent.UiChanged>

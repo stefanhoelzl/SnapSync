@@ -14,7 +14,7 @@ class ReceivedMediaIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos arrive in full fidelity",
+        requirement = "A moving photo arrives moving",
         scenario = "A Live Photo stays live",
     )
     fun a_live_photo_arrives_with_its_movie_and_a_video_arrives() = behaviour {

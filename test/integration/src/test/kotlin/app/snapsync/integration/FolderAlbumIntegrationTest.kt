@@ -34,7 +34,7 @@ class FolderAlbumIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Other members' photos arrive in the photo library automatically",
+        requirement = "Received photos sit beside the member's own",
         scenario = "On Android, a received photo is in the camera roll",
     )
     fun with_the_album_off_a_received_photo_is_saved_into_no_album() = behaviour {
@@ -55,7 +55,7 @@ class FolderAlbumIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Other members' photos arrive in the photo library automatically",
+        requirement = "Received photos sit beside the member's own",
         scenario = "On Android with the album on, a received photo is in the event's album",
     )
     fun with_the_album_on_a_received_photo_is_saved_into_the_event_s_folder() = behaviour {
@@ -162,7 +162,7 @@ class FolderAlbumIntegrationTest {
     @Test
     @Verifies(
         spec = "event-album",
-        requirement = "The album survives leaving and is reused on rejoin",
+        requirement = "On Android a renamed album counts as deleted",
         scenario = "On Android a renamed album is not followed",
     )
     fun a_photo_received_after_the_member_renamed_the_folder_goes_to_the_camera_folder() = behaviour {

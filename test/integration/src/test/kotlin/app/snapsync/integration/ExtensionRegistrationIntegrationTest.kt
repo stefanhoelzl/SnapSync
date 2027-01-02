@@ -12,7 +12,7 @@ import kotlin.test.Test
  * does not already hold the registration. A grant widened to full registers it; a launch over a registration iOS holds
  * registers nothing again; a revoke leaves the registration as iOS holds it.
  */
-@Verifies(spec = "delivery", requirement = "Photos travel without the app being opened")
+@Verifies(spec = "delivery", requirement = "iPhones upload in the background")
 class ExtensionRegistrationIntegrationTest {
 
     @Test

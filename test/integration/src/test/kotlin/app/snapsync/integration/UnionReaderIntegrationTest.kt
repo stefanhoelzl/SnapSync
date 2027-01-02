@@ -15,7 +15,7 @@ class UnionReaderIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "The service records how photos are delivered",
+        requirement = "The delivery record says why and how a photo moved",
         scenario = "A member's app is woken for a new photo",
     )
     fun a_read_woken_by_a_new_photo_tells_the_service_so() = behaviour {
@@ -35,7 +35,7 @@ class UnionReaderIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "The service records how photos are delivered",
+        requirement = "The delivery record says why and how a photo moved",
         scenario = "A member's app is woken for a new photo",
     )
     fun a_cold_push_wake_recognising_the_received_photos_tells_the_service_it_was_woken_for_one() = behaviour {
@@ -59,7 +59,7 @@ class UnionReaderIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "The service records how photos are delivered",
+        requirement = "The delivery record says why and how a photo moved",
         scenario = "A member's app is woken for a new photo",
     )
     fun the_read_a_push_caused_names_the_position_it_announced_and_when_the_app_acted() = behaviour {
@@ -86,7 +86,7 @@ class UnionReaderIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "The service records how photos are delivered",
+        requirement = "The delivery record says why and how a photo moved",
         scenario = "A member's app is woken for a new photo",
     )
     fun the_read_a_push_caused_echoes_the_position_the_push_named() = behaviour {

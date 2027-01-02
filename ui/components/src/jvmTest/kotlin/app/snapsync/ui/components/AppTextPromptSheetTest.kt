@@ -60,7 +60,7 @@ class AppTextPromptSheetTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "Text entry sheets stay usable while typing",
+        requirement = "A running text sheet stays open until it is done",
         scenario = "A running sheet cannot be dismissed",
     )
     fun `while busy neither Cancel nor a swipe down closes the sheet or moves it off the screen`() {
@@ -75,7 +75,7 @@ class AppTextPromptSheetTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "Text entry sheets stay usable while typing",
+        requirement = "A running text sheet stays open until it is done",
         scenario = "A running sheet cannot be dismissed",
     )
     fun `while busy a tap outside the sheet leaves it open and on the screen`() {

@@ -61,7 +61,7 @@ class WithdrawalIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Deleting or no longer sharing a photo withdraws it",
+        requirement = "A withdrawal takes effect at the next look and recalls no copy",
         scenario = "A photo deleted mid-upload is withdrawn",
     )
     fun a_photo_deleted_while_its_bytes_travel_is_withdrawn_and_stays_so_when_they_land() = behaviour {
@@ -117,7 +117,7 @@ class WithdrawalIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Deleting or no longer sharing a photo withdraws it",
+        requirement = "A withdrawal takes effect at the next look and recalls no copy",
         scenario = "A deletion noticed late is still withdrawn",
     )
     fun a_deletion_the_device_notices_days_later_is_withdrawn_then() = behaviour {
@@ -196,7 +196,7 @@ class WithdrawalIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Restoring or re-including a photo shares it again",
+        requirement = "A photo that was only out of scope returns without a new upload",
         scenario = "Narrow then widen re-uploads nothing",
     )
     fun a_photo_narrowed_out_and_widened_back_returns_without_its_bytes_travelling_again() = behaviour {
@@ -230,7 +230,7 @@ class WithdrawalIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Deleting or no longer sharing a photo withdraws it",
+        requirement = "A photo no longer shared is not uploaded again",
         scenario = "A photo no longer shared is not sent again after its upload failed",
     )
     fun a_photo_narrowed_out_after_its_upload_failed_is_not_sent_again_until_shared_again() = behaviour {

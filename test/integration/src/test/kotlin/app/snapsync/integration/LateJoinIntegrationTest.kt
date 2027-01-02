@@ -68,7 +68,7 @@ class LateJoinIntegrationTest {
     )
     @Verifies(
         spec = "event-lifetime",
-        requirement = "An event stays open until the date its host chose",
+        requirement = "The open-until date holds deletion back and changes nothing else",
         scenario = "Guests join a party that is over",
     )
     fun a_guest_of_a_party_already_over_joins_the_next_day_and_shares_and_receives() = behaviour {
@@ -92,7 +92,7 @@ class LateJoinIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "An event stays open until the date its host chose",
+        requirement = "The open-until date holds deletion back and changes nothing else",
         scenario = "The range still bounds the photos",
     )
     fun a_photo_taken_after_a_back_dated_party_is_not_shared() = behaviour {

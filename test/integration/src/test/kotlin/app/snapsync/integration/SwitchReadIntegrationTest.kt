@@ -42,7 +42,7 @@ class SwitchReadIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Opening another event's invite asks before switching",
+        requirement = "The switch question is skipped only when nothing can be lost",
         scenario = "A deleted event is switched away from without asking",
     )
     fun an_ended_event_the_service_reports_deleted_as_the_invite_opens_is_left_without_a_question() = behaviour {

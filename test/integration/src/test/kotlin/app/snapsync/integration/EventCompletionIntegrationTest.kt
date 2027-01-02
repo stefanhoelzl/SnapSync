@@ -95,7 +95,7 @@ class EventCompletionIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest",
+        requirement = "A leave counts even when the service could not take it at once",
         scenario = "A leave made offline still counts",
     )
     fun a_leave_made_offline_reaches_the_backend_on_a_later_wake() = behaviour {
@@ -156,7 +156,7 @@ class EventCompletionIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "event-lifetime", requirement = "A member's share is settled only after their own range has ended")
+    @Verifies(spec = "event-lifetime", requirement = "A member is done once all they share and receive has arrived")
     fun a_member_who_lost_the_event_s_key_after_receiving_everything_still_tells_the_event_so() =
         behaviour(startAt = DURING) {
             val event = given {
@@ -173,7 +173,7 @@ class EventCompletionIntegrationTest {
         }
 
     @Test
-    @Verifies(spec = "event-lifetime", requirement = "A member's share is settled only after their own range has ended")
+    @Verifies(spec = "event-lifetime", requirement = "A member is done once all they share and receive has arrived")
     fun a_wake_that_cannot_read_the_device_identity_never_says_the_member_holds_everything() =
         behaviour(startAt = DURING) {
             val event = given {
@@ -198,7 +198,7 @@ class EventCompletionIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "A member's share is settled only after their own range has ended",
+        requirement = "A member is done once all they share and receive has arrived",
         scenario = "A late guest's photos reopen the others",
     )
     fun a_late_guest_s_photos_keep_the_event_unfinished_until_they_are_in_this_library() = behaviour(startAt = DURING) {
@@ -246,7 +246,7 @@ class EventCompletionIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "A member's share is settled only after their own range has ended",
+        requirement = "A member is done once all they share and receive has arrived",
         scenario = "A range that ends early is done early",
     )
     fun a_share_only_member_whose_range_ended_early_holds_up_nobody() = behaviour(startAt = DURING) {

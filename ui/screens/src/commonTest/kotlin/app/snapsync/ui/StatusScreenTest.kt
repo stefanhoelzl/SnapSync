@@ -452,7 +452,7 @@ class StatusScreenTest {
         onNode(countsText()).assertDoesNotExist()
     }
 
-    // @Verifies(spec = "manage-membership", requirement = "Any member renames the event for everyone until its photos are deleted", scenario = "A phone that lost the event's key cannot rename")
+    // @Verifies(spec = "manage-membership", requirement = "Without its key, an encrypted event cannot be renamed", scenario = "A phone that lost the event's key cannot rename")
     // The screen's half: no whole invite, no rename. The use case refuses to send one too (`RenameEvent`).
     @Test
     fun `an event with no whole invite offers neither share, QR nor rename`() = runComposeUiTest {
@@ -837,12 +837,12 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "The joined screen offers the invite until the event's photos are deleted",
+        requirement = "The QR code is shown on request, as an invitation",
         scenario = "The QR code reads as an invitation",
     )
     @Verifies(
         spec = "invite-link",
-        requirement = "The joined screen offers the invite until the event's photos are deleted",
+        requirement = "The QR code is shown on request, as an invitation",
         scenario = "The caption addresses the member",
     )
     fun `the QR sheet renders when the state says it is up`() = runComposeUiTest {
@@ -1502,7 +1502,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Any member renames the event for everyone until its photos are deleted",
+        requirement = "An event whose photos were deleted cannot be renamed",
         scenario = "A deleted event cannot be renamed",
     )
     fun `a deleted event is shown as over and offers only Leave which does not ask`() = runComposeUiTest {
@@ -1546,7 +1546,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen explains how the event works for this member",
+        requirement = "The explanation says where the group's photos arrive, and how to catch up",
         scenario = "A sharing and receiving member",
     )
     fun `a sharing and receiving member is told what happens to both sides and what to do when photos stall`() =
@@ -1574,7 +1574,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen explains how the event works for this member",
+        requirement = "The explanation says where the group's photos arrive, and how to catch up",
         scenario = "No album",
     )
     fun `without an album the group's photos land beside the member's own`() = runComposeUiTest {
@@ -1585,7 +1585,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen explains how the event works for this member",
+        requirement = "The explanation says what is not happening and how to change it",
         scenario = "Sharing switched off",
     )
     fun `sharing switched off says so and its link opens the event's settings`() = runComposeUiTest {
@@ -1608,7 +1608,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen explains how the event works for this member",
+        requirement = "The explanation says what is not happening and how to change it",
         scenario = "Receiving switched off",
     )
     fun `receiving switched off says so and its link opens the event's settings`() = runComposeUiTest {
@@ -1629,7 +1629,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen explains how the event works for this member",
+        requirement = "The explanation says what is not happening and how to change it",
         scenario = "No photo access",
     )
     fun `without access nothing is shared or received and the link asks exactly as the status line does`() =
@@ -1681,7 +1681,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen explains how the event works for this member",
+        requirement = "The explanation says what is not happening and how to change it",
         scenario = "No photo access",
     )
     fun `a refused grant's link goes to the phone's Settings`() = runComposeUiTest {
@@ -1701,7 +1701,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen explains how the event works for this member",
+        requirement = "The explanation says which of the member's photos are shared",
         scenario = "Limited access",
     )
     fun `limited access names the selection and offers both ways to widen it`() = runComposeUiTest {
@@ -1722,7 +1722,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen is whole until the event is deleted",
+        requirement = "Every part of the joined screen stays, whatever the status",
         scenario = "The actions stay in reach on a small phone",
     )
     fun `on the smallest phone the footer stays on screen while the content scrolls`() = runComposeUiTest {
@@ -1764,7 +1764,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen explains how the event works for this member",
+        requirement = "The explanation says where the group's photos arrive, and how to catch up",
         scenario = "The remedy is always there",
     )
     fun `every status keeps the remedy for photos that are not arriving`() = runComposeUiTest {
@@ -1781,7 +1781,7 @@ class StatusScreenTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen is whole until the event is deleted",
+        requirement = "Every part of the joined screen stays, whatever the status",
         scenario = "No access still shows everything",
     )
     fun `without photo access every part of the joined screen is there and the line asks for access`() =

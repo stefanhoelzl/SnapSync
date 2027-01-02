@@ -167,12 +167,12 @@ class CreateFlowTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "Create waits for a name and a complete range",
         scenario = "The next missing step is named from the start",
     )
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "Create waits for a name and a complete range",
         scenario = "A name alone does not allow Create",
     )
     @Verifies(
@@ -182,7 +182,7 @@ class CreateFlowTest {
     )
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "Create waits for a name and a complete range",
         scenario = "Setting the end time completes the range",
     )
     fun `the line above Create names the next missing step`() = createTest { rig ->
@@ -207,7 +207,7 @@ class CreateFlowTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The end time counts only once its hour and minute are chosen",
         scenario = "Choosing only the end's hour does not set the end time",
     )
     fun `an end hour alone still asks for the end time and Create stays disabled`() = createTest { rig ->
@@ -227,7 +227,7 @@ class CreateFlowTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The create screen says how long the event lasts and what it shares",
         scenario = "The duration and the consequence are stated",
     )
     fun `a five-day range reads that it lasts 5 days beside what its dates share`() = createTest { rig ->
@@ -273,12 +273,12 @@ class CreateFlowTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host may let guests join for longer than the event lasts",
+        requirement = "The create screen explains what a longer stay means",
         scenario = "A longer stay is explained",
     )
     @Verifies(
         spec = "create-event",
-        requirement = "The host may let guests join for longer than the event lasts",
+        requirement = "The create screen explains what a longer stay means",
         scenario = "The default says nothing more",
     )
     fun `choosing how long others can join explains it and creates with that day`() = createTest { rig ->
@@ -297,7 +297,7 @@ class CreateFlowTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host may let guests join for longer than the event lasts",
+        requirement = "A choice of days counts from the event's end",
         scenario = "Without an end time no day is shown",
     )
     fun `without an end time the choices and the explanation name no day`() = createTest { rig ->

@@ -170,7 +170,7 @@ class SelectionIsTheWalkIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-access",
-        requirement = "Switching between full and limited access re-uploads only what was de-selected",
+        requirement = "Widening to full access shares the rest without repeating uploads",
         scenario = "A photo de-selected earlier returns on widening",
     )
     fun a_photo_de_selected_earlier_is_uploaded_again_on_widening() = behaviour {

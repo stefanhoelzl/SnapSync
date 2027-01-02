@@ -48,7 +48,7 @@ class CaptureRangeIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Only photos inside the range the member chose are shared",
+        requirement = "The range is bounded, and only the member widens it",
         scenario = "The host cannot widen a member's choice",
     )
     fun a_range_narrower_than_the_events_dates_is_the_one_that_shares() = behaviour {
@@ -68,7 +68,7 @@ class CaptureRangeIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Only photos inside the range the member chose are shared",
+        requirement = "The range is bounded, and only the member widens it",
         scenario = "A link cannot widen a member's range",
     )
     fun a_range_an_invite_carries_is_ignored_and_the_join_screens_range_shares() = behaviour {

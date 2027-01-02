@@ -24,7 +24,7 @@ class TrustAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refusal is told only while it stands",
         scenario = "No answer is not a refusal",
     )
     fun a_create_whose_first_proof_the_service_fails_to_mint_fails_without_a_refusal() = behaviour {
@@ -48,7 +48,7 @@ class TrustAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refusal is told only while it stands",
         scenario = "No answer is not a refusal",
     )
     fun a_create_whose_proof_challenge_goes_stale_twice_fails_without_a_refusal() = behaviour {
@@ -68,7 +68,7 @@ class TrustAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refusal is told only while it stands",
         scenario = "No answer is not a refusal",
     )
     fun a_create_whose_proof_challenge_the_service_fails_to_issue_fails_without_a_refusal() = behaviour {
@@ -100,7 +100,7 @@ class TrustAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refusal is told only while it stands",
         scenario = "No answer is not a refusal",
     )
     fun a_create_whose_proof_the_service_cannot_be_reached_to_mint_fails_without_a_refusal() = behaviour {
@@ -124,7 +124,7 @@ class TrustAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that cannot be verified is shown, and never blamed on the member",
+        requirement = "The unverified-device line asks nothing, and names a cause only for a refusal",
     )
     fun a_renewal_whose_challenge_the_service_fails_to_issue_names_no_refusal() = behaviour {
         given {
@@ -158,7 +158,7 @@ class TrustAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that cannot be verified is shown, and never blamed on the member",
+        requirement = "The unverified-device line asks nothing, and names a cause only for a refusal",
         scenario = "A refused phone's line names the cause",
     )
     fun a_renewal_the_service_holds_no_record_for_attests_afresh_and_its_refusal_is_named() = behaviour {

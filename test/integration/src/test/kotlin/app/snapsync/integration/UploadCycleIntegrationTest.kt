@@ -76,7 +76,7 @@ class UploadCycleIntegrationTest {
     @Verifies(spec = "delivery", requirement = "Losing photo access stops new uploads but lets in-flight ones finish")
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Deleting or no longer sharing a photo withdraws it",
+        requirement = "Losing access to the library withdraws nothing",
         scenario = "Revoked access withdraws nothing",
     )
     fun a_revoked_grant_withholds_the_cycle_and_leaves_the_published_union_intact() = behaviour {
@@ -194,7 +194,7 @@ class UploadCycleIntegrationTest {
     // ---- the presence walk ----------------------------------------------------------------------------------------
 
     @Test
-    @Verifies(spec = "photo-sharing", requirement = "Deleting or no longer sharing a photo withdraws it")
+    @Verifies(spec = "photo-sharing", requirement = "Losing access to the library withdraws nothing")
     fun an_unreadable_walk_retracts_nothing_and_the_next_readable_walk_retracts_the_deleted_photo() = behaviour {
         given {
             extensionUploadsOnly()

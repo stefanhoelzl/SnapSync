@@ -97,7 +97,7 @@ class CreateFormClockTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The start follows the clock until the host chooses the range",
+        requirement = "The host's first choice in the range fixes the start",
         scenario = "A choice in the range freezes the start",
     )
     fun `an untouched create range follows the clock minute by minute and a chosen one stays`() = runTest {

@@ -23,7 +23,7 @@ class CreateFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "A failed create says so and changes nothing",
+        requirement = "A failed create says what went wrong",
         scenario = "A service in trouble is reported as such",
     )
     @Verifies(
@@ -51,7 +51,7 @@ class CreateFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "A failed create says so and changes nothing",
+        requirement = "A failed create says what went wrong",
         scenario = "An update in progress is reported as brief",
     )
     @Verifies(
@@ -86,7 +86,7 @@ class CreateFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "A failed create says so and changes nothing",
+        requirement = "A failed create says what went wrong",
         scenario = "An unreachable server is reported as such",
     )
     @Verifies(
@@ -109,7 +109,7 @@ class CreateFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "A failing service is told as what it is",
+        requirement = "An answer the app does not understand counts as no answer",
         scenario = "A Wi-Fi login page is not an answer",
     )
     fun a_create_answered_by_a_wifi_login_page_is_no_answer_and_creates_nothing() = behaviour {
@@ -127,7 +127,7 @@ class CreateFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "A failed create says so and changes nothing",
+        requirement = "A failed create keeps what the host entered",
         scenario = "A failed create keeps what the host entered",
     )
     fun a_failed_create_keeps_the_name_and_range_and_one_tap_retries_with_them() = behaviour {
@@ -191,7 +191,7 @@ class CreateFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "Creating an event that is already over asks how long guests have to join",
+        requirement = "A create after the sheet proceeds like any other",
         scenario = "A retry after a failure asks again",
     )
     fun a_retry_of_a_failed_back_dated_create_asks_again_how_long_guests_have() = behaviour(

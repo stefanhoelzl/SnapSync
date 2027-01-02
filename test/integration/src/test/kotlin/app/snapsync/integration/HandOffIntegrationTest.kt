@@ -33,7 +33,7 @@ class HandOffIntegrationTest {
     )
     @Verifies(
         spec = "invite-link",
-        requirement = "Every invite form opens in every future version",
+        requirement = "An encrypted event's invite may carry its name for previews",
         scenario = "An encrypted event's invite carries its key",
     )
     fun sharing_the_invite_hands_the_share_sheet_the_invite_the_screen_shows_named_for_previews() = behaviour {
@@ -86,7 +86,7 @@ class HandOffIntegrationTest {
     @Test
     @Verifies(
         spec = "app-experience",
-        requirement = "The app menu is one tap away on every screen",
+        requirement = "The app menu leaves the app as it was",
         scenario = "Reading the Privacy Policy",
     )
     fun a_menu_link_opens_its_page_outside_the_app() = behaviour {
@@ -95,7 +95,7 @@ class HandOffIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "photo-access", requirement = "The system's access dialog is raised only by a deliberate tap")
+    @Verifies(spec = "photo-access", requirement = "Once the member has answered, the access line leads to Settings")
     fun opening_settings_opens_the_app_s_settings_page_once() = behaviour {
         whenever { tap(UiIntent.OpenSettings) }
         then { times(1) { event<WorldEvent.SettingsOpened>() } }

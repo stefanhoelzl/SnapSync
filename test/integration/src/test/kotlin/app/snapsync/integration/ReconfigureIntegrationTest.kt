@@ -110,7 +110,7 @@ class ReconfigureIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "A settings change takes effect as soon as it applies",
+        requirement = "Switching a direction off stops its transfers",
         scenario = "Turning receiving off stops downloads",
     )
     fun turning_receive_off_cancels_in_flight_downloads_and_imports_nothing() = behaviour {
@@ -152,7 +152,7 @@ class ReconfigureIntegrationTest {
     @Verifies(spec = "photo-sharing", requirement = "Deleting or no longer sharing a photo withdraws it")
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen shows one status line in a fixed priority",
+        requirement = "With both directions switched off, the status line says so",
         scenario = "Neither sharing nor receiving is said plainly",
     )
     fun switching_both_directions_off_withdraws_the_photos_and_says_so() = behaviour {
@@ -195,7 +195,7 @@ class ReconfigureIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen shows one status line in a fixed priority",
+        requirement = "With both directions switched off, the status line says so",
         scenario = "Neither sharing nor receiving is said plainly",
     )
     fun both_directions_off_without_photo_access_says_so() = behaviour {

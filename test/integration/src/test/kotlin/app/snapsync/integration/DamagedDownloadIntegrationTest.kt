@@ -92,7 +92,7 @@ class DamagedDownloadIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that lost the event's key asks for its invite",
+        requirement = "Without the event's key nothing moves until the invite is opened",
     )
     fun a_download_that_lands_after_the_key_was_lost_is_not_opened() = behaviour {
         given {

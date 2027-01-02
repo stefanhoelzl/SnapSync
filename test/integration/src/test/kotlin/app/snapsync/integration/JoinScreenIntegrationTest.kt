@@ -116,7 +116,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The join screen lets the member decide separately whether to share, whether to receive, and whether to keep an album",
+        requirement = "The join screen says what is shared and what never is",
         scenario = "Limited access is told what is shared",
     )
     fun under_limited_access_the_join_screen_shares_the_selection() = behaviour {
@@ -152,7 +152,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The shared capture range is always bounded and chosen by the member",
+        requirement = "The range is the event's dates, from now, or custom",
         scenario = "From now shares from this moment to the event's end",
     )
     fun from_now_shares_from_the_current_time_to_the_end() = behaviour {
@@ -175,7 +175,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The shared capture range is always bounded and chosen by the member",
+        requirement = "The range is the event's dates, from now, or custom",
         scenario = "Now is unavailable outside the window",
     )
     fun from_now_is_not_offered_before_the_start_or_after_the_end() = behaviour {
@@ -206,7 +206,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The shared capture range is always bounded and chosen by the member",
+        requirement = "A custom range may reach outside the event, within bounds",
         scenario = "A custom range may start before the event",
     )
     fun a_range_starting_the_day_before_shares_photos_from_then() = behaviour {
@@ -235,7 +235,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The shared capture range is always bounded and chosen by the member",
+        requirement = "A custom range may reach outside the event, within bounds",
         scenario = "A custom range may end after the event",
     )
     fun a_range_ending_after_the_event_shares_photos_until_then() = behaviour {
@@ -259,7 +259,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The shared capture range is always bounded and chosen by the member",
+        requirement = "A custom range may reach outside the event, within bounds",
         scenario = "A custom range is at most 30 days long",
     )
     fun the_calendar_allows_no_end_later_than_30_days_after_the_start() = behaviour {
@@ -279,7 +279,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The shared capture range is always bounded and chosen by the member",
+        requirement = "A custom range may reach outside the event, within bounds",
         scenario = "A custom range must overlap the event",
     )
     fun the_calendar_allows_no_range_outside_the_event() = behaviour {
@@ -343,7 +343,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Photo access is explained before the system ever asks",
+        requirement = "The system asks for photo access only once the guest confirms",
         scenario = "Confirming raises the system's dialog and joins",
     )
     fun confirming_asks_for_access_and_joins_when_access_is_allowed() = confirmingJoins(PhotoGrant.GRANTED)
@@ -351,7 +351,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Photo access is explained before the system ever asks",
+        requirement = "The system asks for photo access only once the guest confirms",
         scenario = "Confirming raises the system's dialog and joins",
     )
     fun confirming_asks_for_access_and_joins_when_access_is_limited() = confirmingJoins(PhotoGrant.LIMITED)
@@ -359,7 +359,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Photo access is explained before the system ever asks",
+        requirement = "The system asks for photo access only once the guest confirms",
         scenario = "Confirming raises the system's dialog and joins",
     )
     fun confirming_asks_for_access_and_joins_when_access_is_refused() = confirmingJoins(PhotoGrant.DENIED)
@@ -367,7 +367,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Photo access is explained before the system ever asks",
+        requirement = "The system asks for photo access only once the guest confirms",
         scenario = "Cancelling abandons the join without asking",
     )
     fun cancelling_a_first_join_asks_nothing_and_joins_nothing() = behaviour {
@@ -387,7 +387,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Photo access is explained before the system ever asks",
+        requirement = "A guest who already answered the system sees no notice",
         scenario = "A user who already answered the system joins without a dialog",
     )
     fun a_member_who_granted_access_joins_with_no_dialog() = answeredJoinsPlainly(PhotoGrant.GRANTED)
@@ -395,7 +395,7 @@ class JoinScreenIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Photo access is explained before the system ever asks",
+        requirement = "A guest who already answered the system sees no notice",
         scenario = "A user who already answered the system joins without a dialog",
     )
     fun a_member_who_refused_access_joins_with_no_dialog() = answeredJoinsPlainly(PhotoGrant.DENIED)

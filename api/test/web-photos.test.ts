@@ -86,7 +86,7 @@ type Photo = {
   resources: { role: string; filename: string; url: string }[];
 };
 
-// @Verifies(spec = "privacy-security", requirement = "A link to a single photo lasts only as long as the photo is shared", scenario = "A photo link copied from the event page lapses")
+// @Verifies(spec = "privacy-security", requirement = "A photo link from the event page lapses after about an hour", scenario = "A photo link copied from the event page lapses")
 // The api's part: the page's links are signed for an hour. Storage refuses them after.
 Deno.test("web photos → the page's own shape: each complete photo with its resources' names and 1-hour links", async () => {
   const db = await storeWithEvent();
@@ -121,7 +121,7 @@ Deno.test("web photos → an incomplete photo is left out; a departed member's p
   db.close();
 });
 
-// @Verifies(spec = "privacy-security", requirement = "A link to a single photo lasts only as long as the photo is shared", scenario = "A photo withdrawn while the event page is open")
+// @Verifies(spec = "privacy-security", requirement = "A photo link from the event page lapses after about an hour", scenario = "A photo withdrawn while the event page is open")
 // The api's part: the photo leaves the list; a page holding its link fails the download (photo-links.test.ts).
 Deno.test("web photos → a withdrawn photo is no longer listed", async () => {
   const db = await storeWithEvent();

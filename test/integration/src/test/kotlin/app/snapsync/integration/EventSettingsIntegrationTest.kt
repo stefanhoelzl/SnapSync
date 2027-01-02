@@ -31,7 +31,7 @@ class EventSettingsIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Settings explain what a change does",
+        requirement = "Sharing less asks first and says what it does",
         scenario = "Switching sharing off asks first",
     )
     fun switching_sharing_off_asks_before_anything_changes() = behaviour {
@@ -52,7 +52,7 @@ class EventSettingsIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Settings explain what a change does",
+        requirement = "Sharing less asks first and says what it does",
         scenario = "Narrowing is described honestly",
     )
     fun narrowing_asks_before_the_range_changes() = behaviour {
@@ -72,7 +72,7 @@ class EventSettingsIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Settings explain what a change does",
+        requirement = "Sharing less asks first and says what it does",
         scenario = "Keeping sharing changes nothing",
     )
     fun keeping_sharing_leaves_the_switch_on_and_withdraws_nothing() = behaviour {
@@ -135,7 +135,7 @@ class EventSettingsIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "A settings change takes effect as soon as it applies",
+        requirement = "A wider or narrower range changes what the event lists",
         scenario = "Moving the start earlier shares older photos",
     )
     fun moving_the_start_earlier_shares_the_newly_included_photos_and_keeps_the_rest() = behaviour {
@@ -208,7 +208,7 @@ class EventSettingsIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Event settings change as they are made, without leaving, until the event's photos are deleted",
+        requirement = "Each settings change applies as it is made",
         scenario = "A change applies without a Save",
     )
     fun the_album_turned_on_stays_on_after_closing_and_reopening() = behaviour {
@@ -230,7 +230,7 @@ class EventSettingsIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Event settings change as they are made, without leaving, until the event's photos are deleted",
+        requirement = "Each settings change applies as it is made",
         scenario = "Closing changes nothing further",
     )
     fun closing_untouched_settings_leaves_the_membership_as_it_was() = behaviour {
@@ -258,7 +258,7 @@ class EventSettingsIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Event settings change as they are made, without leaving, until the event's photos are deleted",
+        requirement = "Each settings change applies as it is made",
         scenario = "The last of several quick changes stands",
     )
     fun the_last_of_three_quick_flips_of_receiving_stands() = behaviour {
@@ -289,7 +289,7 @@ class EventSettingsIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Event settings change as they are made, without leaving, until the event's photos are deleted",
+        requirement = "A member may switch both sharing and receiving off",
         scenario = "Both directions may be off",
     )
     fun a_receive_only_member_turning_receiving_off_stays_in_the_event_doing_nothing() = behaviour {
@@ -310,7 +310,7 @@ class EventSettingsIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Event settings change as they are made, without leaving, until the event's photos are deleted",
+        requirement = "The settings show and bound the range as the join does",
         scenario = "A range narrower than the event shows as custom",
     )
     fun a_range_starting_after_the_event_opens_as_custom() = behaviour {
@@ -329,7 +329,7 @@ class EventSettingsIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Event settings change as they are made, without leaving, until the event's photos are deleted",
+        requirement = "The settings show and bound the range as the join does",
         scenario = "A start before the event's start is kept",
     )
     fun a_start_before_the_event_is_kept_and_said() = behaviour(startAt = DURING_THE_SHORT_EVENT) {

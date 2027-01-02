@@ -22,7 +22,7 @@ class VerificationFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that cannot be verified is shown, and never blamed on the member",
+        requirement = "A failing service or network is not told as an unverified device",
         scenario = "Unreachable server with an expired verification",
     )
     fun an_expired_proof_the_service_cannot_be_reached_to_renew_is_told_as_unreachable() =
@@ -31,7 +31,7 @@ class VerificationFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that cannot be verified is shown, and never blamed on the member",
+        requirement = "A failing service or network is not told as an unverified device",
         scenario = "An update with an expired verification",
     )
     fun an_expired_proof_during_an_update_is_told_as_back_shortly() =
@@ -66,7 +66,7 @@ class VerificationFaultIntegrationTest {
     )
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that cannot be verified is shown, and never blamed on the member",
+        requirement = "The unverified-device line asks nothing, and names a cause only for a refusal",
         scenario = "A failure without a verdict names no cause",
     )
     fun an_expired_proof_the_service_answers_but_gives_none_for_is_cannot_be_verified() = behaviour {
@@ -95,7 +95,7 @@ class VerificationFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refusal is told only while it stands",
         scenario = "No answer is not a refusal",
     )
     fun a_create_whose_proof_gets_no_answer_says_the_service_cannot_be_reached_never_a_refusal() = behaviour {
@@ -122,7 +122,7 @@ class VerificationFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refusal is told only while it stands",
         scenario = "No answer is not a refusal",
     )
     fun a_create_whose_fresh_key_the_attestation_server_cannot_vouch_for_is_never_told_as_a_refusal() = behaviour {
@@ -181,12 +181,12 @@ class VerificationFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A verification problem never loses a photo",
+        requirement = "A photo is sent only with a proof, and a valid one is enough",
         scenario = "A renewal fails while the proof is still valid",
     )
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that cannot be verified is shown, and never blamed on the member",
+        requirement = "An unverified device is told only after a fresh attempt failed",
         scenario = "A verification about to be renewed is not an alarm",
     )
     fun a_renewal_that_fails_while_the_proof_is_valid_keeps_sharing_and_tells_nothing() = behaviour {

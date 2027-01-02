@@ -19,7 +19,7 @@ class KeptOpenEventIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "An event stays open until the date its host chose",
+        requirement = "The open-until date holds deletion back and changes nothing else",
         scenario = "A party kept open before it starts",
     )
     fun a_party_kept_open_a_week_is_not_finished_before_the_week_is_over() = behaviour {

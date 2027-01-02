@@ -52,7 +52,7 @@ class DamagedDiagnosticsIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "The user is told where a report goes and what became of it",
         scenario = "The user sends a report",
     )
     fun a_report_whose_logs_the_disk_fails_goes_and_says_so() = behaviour {

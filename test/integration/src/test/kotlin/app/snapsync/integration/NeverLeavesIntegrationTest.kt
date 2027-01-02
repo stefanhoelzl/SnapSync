@@ -28,7 +28,7 @@ class NeverLeavesIntegrationTest {
     )
     @Verifies(
         spec = "sync-status",
-        requirement = "An ended event is marked without stopping sync",
+        requirement = "After the end, the screen says when everyone has shared",
         scenario = "Everyone has shared",
     )
     fun a_finished_event_is_still_joined_and_up_to_date_when_the_member_next_opens_the_app() = behaviour {
@@ -63,7 +63,7 @@ class NeverLeavesIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "The app never leaves an event on its own",
+        requirement = "A deleted event stays on the phone and is said to be over",
         scenario = "A deleted event is not left silently",
     )
     fun a_deleted_event_keeps_the_member_and_says_it_is_over() = behaviour {
@@ -86,7 +86,7 @@ class NeverLeavesIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "The app never leaves an event on its own",
+        requirement = "A deleted event stays on the phone and is said to be over",
         scenario = "A deleted event is not left silently",
     )
     fun a_deletion_the_phone_cannot_record_keeps_the_member_and_is_shown_at_the_next_opening() = behaviour {
@@ -114,7 +114,7 @@ class NeverLeavesIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "event-lifetime", requirement = "The app never leaves an event on its own")
+    @Verifies(spec = "event-lifetime", requirement = "A deleted event stays on the phone and is said to be over")
     fun a_photo_selected_after_the_event_s_photos_were_deleted_is_not_shared() = behaviour {
         given {
             limitedMember()
@@ -140,7 +140,7 @@ class NeverLeavesIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "The app never leaves an event on its own",
+        requirement = "Only the server's confirmation makes an event over",
         scenario = "A premature \"gone\" is disbelieved",
     )
     fun an_event_the_service_cannot_find_before_its_last_day_stays_joined_and_shared_to() = behaviour {

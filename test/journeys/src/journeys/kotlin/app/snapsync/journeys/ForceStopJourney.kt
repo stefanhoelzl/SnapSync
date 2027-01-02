@@ -41,7 +41,7 @@ class ForceStopJourney {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "A force-quit pauses the app's own background uploading only until the next opening",
+        requirement = "On Android only a force-stop pauses uploading",
         scenario = "Reopening after a force-stop on Android resumes uploading",
     )
     fun aPhotoTakenWhileTheAppWasForceStoppedIsSharedOnceItIsOpened() = runBlocking {

@@ -84,22 +84,22 @@ class Journeys {
     )
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos arrive in full fidelity",
+        requirement = "A moving photo arrives moving",
         scenario = "A Live Photo stays live",
     )
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos arrive in full fidelity",
+        requirement = "A moving photo arrives moving",
         scenario = "An Android motion photo reaches iPhone as a Live Photo",
     )
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos arrive in full fidelity",
+        requirement = "A moving photo arrives moving",
         scenario = "A Live Photo reaches Android as a motion photo",
     )
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos arrive in full fidelity",
+        requirement = "A moving photo arrives moving",
         scenario = "A motion photo stays moving between Android phones",
     )
     @Verifies(
@@ -109,7 +109,7 @@ class Journeys {
     )
     @Verifies(
         spec = "delivery",
-        requirement = "Only the original is uploaded, complete",
+        requirement = "On Android the file the phone stores is uploaded",
         scenario = "An Android motion photo travels as one file",
     )
     // Each run boots a fresh simulator, signed into no iCloud account, or a fresh `google_apis` emulator, signed into

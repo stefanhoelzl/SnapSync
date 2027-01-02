@@ -102,7 +102,7 @@ class FullStackIntegrationTest {
     )
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen counts the photos shared and received",
+        requirement = "The photo counts never contradict the status line",
         scenario = "No counts while access is missing",
     )
     fun the_counts_line_tracks_what_was_shared_and_received() = behaviour {
@@ -154,7 +154,7 @@ class FullStackIntegrationTest {
     @Verifies(spec = "sync-status", requirement = "A not-yet-started event says when it starts")
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen counts the photos shared and received",
+        requirement = "The photo counts never contradict the status line",
         scenario = "No counts before the start or before the app has looked",
     )
     fun a_future_event_says_how_long_until_it_starts_and_shows_no_counts() = behaviour {
@@ -171,7 +171,7 @@ class FullStackIntegrationTest {
     @Verifies(spec = "sync-status", requirement = "Direction arrows show the work left and the transfer running")
     @Verifies(
         spec = "sync-status",
-        requirement = "Direction arrows show the work left and the transfer running",
+        requirement = "With no transfer running, the status line says what the work waits for",
         scenario = "A new photo waiting to upload",
     )
     fun upload_completion_advances_uistate_and_world_outcomes() = behaviour {
@@ -515,7 +515,7 @@ class FullStackIntegrationTest {
     )
     @Verifies(
         spec = "join-event",
-        requirement = "The join screen lets the member decide separately whether to share, whether to receive, and whether to keep an album",
+        requirement = "The join screen says what is shared and what never is",
         scenario = "Share only",
     )
     fun upload_only_uploads_own_but_imports_no_foreign() = behaviour {
@@ -551,12 +551,12 @@ class FullStackIntegrationTest {
     )
     @Verifies(
         spec = "sync-status",
-        requirement = "Direction arrows show the work left and the transfer running",
+        requirement = "\"Up to date\" means no direction has work left",
         scenario = "Receive-only ignores the member's own gallery",
     )
     @Verifies(
         spec = "join-event",
-        requirement = "The join screen lets the member decide separately whether to share, whether to receive, and whether to keep an album",
+        requirement = "The join screen says what is shared and what never is",
         scenario = "Receive only",
     )
     fun download_only_imports_foreign_and_reads_in_sync_through_a_zero_total() = behaviour {
@@ -625,7 +625,7 @@ class FullStackIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "manage-membership", requirement = "Leaving asks first, then is instant and works offline")
+    @Verifies(spec = "manage-membership", requirement = "A confirmed leave is complete at once, even offline")
     fun leaving_flips_the_screen_before_the_backend_delete_completes() = behaviour {
         val event = given {
             joinedEvent().also {

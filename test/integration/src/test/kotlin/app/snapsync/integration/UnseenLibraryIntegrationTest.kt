@@ -121,7 +121,7 @@ class UnseenLibraryIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "A deleted received photo never comes back",
+        requirement = "A reinstall recognises the received photos still in the library",
         scenario = "A reinstall recognises received photos",
     )
     fun a_reinstalled_phone_whose_library_does_not_answer_recognises_its_photos_once_it_does() = behaviour {

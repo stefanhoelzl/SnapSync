@@ -91,7 +91,7 @@ Deno.test("middleware → exactly one line per request, out= the bytes sent", as
   );
 });
 
-// @Verifies(spec = "privacy-security", requirement = "The service records how photos are delivered", scenario = "Two builds of one version")
+// @Verifies(spec = "privacy-security", requirement = "The delivery record describes the phone and the app", scenario = "Two builds of one version")
 Deno.test("middleware → two builds of one version are told apart by their build", async () => {
   const { app, lines } = logged((a) => a.get("/x", (c) => c.body(null, 204)));
   for (

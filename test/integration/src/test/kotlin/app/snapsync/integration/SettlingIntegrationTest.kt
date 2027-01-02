@@ -24,7 +24,7 @@ class SettlingIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "A member's share is settled only after their own range has ended",
+        requirement = "Only a complete look after the end settles a member's share",
         scenario = "A look that fails after the end settles nothing",
     )
     fun a_library_that_cannot_be_read_after_the_end_settles_nothing() = behaviour(startAt = DURING) {
@@ -77,7 +77,7 @@ class SettlingIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "A member's share is settled only after their own range has ended",
+        requirement = "Only a complete look after the end settles a member's share",
         scenario = "A look that fails after the end settles nothing",
     )
     fun a_walk_that_finds_the_library_unreadable_after_the_end_settles_nothing() = behaviour(startAt = DURING) {
@@ -107,7 +107,7 @@ class SettlingIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "A member's share is settled only after their own range has ended",
+        requirement = "Only a complete look after the end settles a member's share",
     )
     fun a_walk_begun_before_the_end_settles_nothing_however_late_it_publishes() = behaviour(startAt = DURING) {
         given {
@@ -140,7 +140,7 @@ class SettlingIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "A member's share is settled only after their own range has ended",
+        requirement = "Only a complete look after the end settles a member's share",
         scenario = "A member who shares nothing settles at the end",
     )
     fun a_member_who_shares_nothing_settles_at_the_end_without_a_look() = behaviour(startAt = DURING) {
@@ -203,7 +203,7 @@ class SettlingIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "A member's share is settled only after their own range has ended",
+        requirement = "Settling starts over after a rejoin and never stops sharing",
         scenario = "Rejoining after the end settles again",
     )
     fun a_member_who_rejoins_after_the_end_settles_again() = behaviour(startAt = DURING) {

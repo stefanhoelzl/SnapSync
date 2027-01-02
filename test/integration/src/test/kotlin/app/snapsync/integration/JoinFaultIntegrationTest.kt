@@ -26,7 +26,7 @@ class JoinFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The join screen verifies the event before offering to join",
+        requirement = "A failed load is told and can be retried",
         scenario = "A service in trouble can be retried",
     )
     fun a_load_the_service_fails_says_it_is_having_trouble_and_retry_loads_it() = behaviour {
@@ -50,7 +50,7 @@ class JoinFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The join screen verifies the event before offering to join",
+        requirement = "A failed load is told and can be retried",
         scenario = "An unreachable server can be retried",
     )
     fun a_load_that_gets_no_answer_says_so_and_retry_loads_it_once_the_service_answers() = behaviour {
@@ -74,7 +74,7 @@ class JoinFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The join screen verifies the event before offering to join",
+        requirement = "An event being updated loads again by itself",
         scenario = "An update in progress loads by itself",
     )
     fun a_load_during_an_update_loads_by_itself_once_the_service_suggests() = behaviour {
@@ -129,7 +129,7 @@ class JoinFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Joining happens only on confirmation and needs a connection",
+        requirement = "A failed join is told and leaves nothing half-joined",
         scenario = "A join the service fails says which way",
     )
     fun a_join_the_service_fails_says_it_is_having_trouble_and_joins_nothing() =
@@ -138,7 +138,7 @@ class JoinFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Joining happens only on confirmation and needs a connection",
+        requirement = "A failed join is told and leaves nothing half-joined",
         scenario = "A join the service fails says which way",
     )
     fun a_join_during_an_update_says_so_and_joins_nothing() = aJoinThatMeets(
@@ -162,7 +162,7 @@ class JoinFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Joining happens only on confirmation and needs a connection",
+        requirement = "A failed join is told and leaves nothing half-joined",
         scenario = "An answer the app cannot read is not a join",
     )
     @Verifies(

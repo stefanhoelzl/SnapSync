@@ -34,12 +34,12 @@ class CreateDraftTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "Create waits for a name and a complete range",
         scenario = "A name alone does not allow Create",
     )
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The event's range may lie in the past or the future, up to 30 days long",
         scenario = "A same-day event needs only its end time",
     )
     fun `Create is offered only for a named draft whose end follows its start within the event window`() {
@@ -60,17 +60,17 @@ class CreateDraftTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "Create waits for a name and a complete range",
         scenario = "The next missing step is named from the start",
     )
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "Create waits for a name and a complete range",
         scenario = "A name alone does not allow Create",
     )
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "Create waits for a name and a complete range",
         scenario = "Setting the end time completes the range",
     )
     fun `the form names the next missing step — then the event's duration`() {
@@ -86,7 +86,7 @@ class CreateDraftTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The create screen says how long the event lasts and what it shares",
         scenario = "The duration and the consequence are stated",
     )
     fun `a range spanning five days lasts five days`() {
@@ -99,7 +99,7 @@ class CreateDraftTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The start follows the clock until the host chooses the range",
+        requirement = "The host's first choice in the range fixes the start",
         scenario = "A choice in the range freezes the start",
     )
     fun `an untouched draft follows the clock and a chosen range does not`() {
@@ -127,7 +127,7 @@ class CreateDraftTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The start follows the clock until the host chooses the range",
+        requirement = "The host's first choice in the range fixes the start",
         scenario = "A frozen start survives a short absence",
     )
     fun `a start the host set stays through a short absence with the rest of the range`() {
@@ -169,12 +169,12 @@ class CreateDraftTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host may let guests join for longer than the event lasts",
+        requirement = "A choice of days counts from the event's end",
         scenario = "The choices show their days",
     )
     @Verifies(
         spec = "create-event",
-        requirement = "The host may let guests join for longer than the event lasts",
+        requirement = "The host chooses a number of days, not a day",
         scenario = "Changing the range keeps the choice",
     )
     fun `a choice of days follows the range's end and keeps its number`() {

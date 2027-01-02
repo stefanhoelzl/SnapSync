@@ -58,7 +58,7 @@ class ReceivedCopyIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos are never shared back",
+        requirement = "A received photo the library stores again stays out",
         scenario = "A duplicated received photo is not shared back on iPhone",
     )
     fun a_copy_of_a_received_photo_in_an_iphone_library_is_not_shared() = behaviour {
@@ -78,7 +78,7 @@ class ReceivedCopyIntegrationTest {
     @Test
     @Verifies(
         spec = "receiving-photos",
-        requirement = "Received photos are never shared back",
+        requirement = "A received photo the library stores again stays out",
         scenario = "A received photo the library stores again is not shared back",
     )
     fun a_copy_of_a_received_photo_in_an_android_library_is_not_shared() = behaviour {

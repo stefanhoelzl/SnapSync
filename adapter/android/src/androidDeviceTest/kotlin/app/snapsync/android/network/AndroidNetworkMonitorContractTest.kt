@@ -94,7 +94,7 @@ class AndroidNetworkMonitorContractTest {
     )
     @Verifies(
         spec = "mobile-data",
-        requirement = "With mobile data off, photos wait for an unrestricted Wi-Fi",
+        requirement = "Photos held back travel once an unrestricted Wi-Fi is there",
         scenario = "Data Saver holds photos on an ordinary Wi-Fi",
     )
     fun `Data Saver on an unmetered Wi-Fi is restricted and switching it off is told at once`(): Unit = runBlocking {
@@ -235,7 +235,7 @@ class AndroidNetworkMonitorContractTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The app says when it cannot reach the network",
+        requirement = "Only a lasting loss of the network is reported as one",
         scenario = "Mobile data off but on Wi-Fi",
     )
     fun `an unmetered Wi-Fi is online and unrestricted`(): Unit = runBlocking {

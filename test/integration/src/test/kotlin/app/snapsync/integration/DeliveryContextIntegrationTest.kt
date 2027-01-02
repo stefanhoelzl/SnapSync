@@ -22,7 +22,7 @@ class DeliveryContextIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "The service records how photos are delivered",
+        requirement = "The delivery record follows each photo from one phone to the next",
         scenario = "A photo travels from one member to another",
     )
     fun a_read_carries_the_device_and_the_conditions_it_reads_now() = behaviour {
@@ -54,7 +54,7 @@ class DeliveryContextIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "The service records how photos are delivered",
+        requirement = "The delivery record follows each photo from one phone to the next",
         scenario = "A photo travels from one member to another",
     )
     fun a_photo_added_while_the_app_runs_tells_when_and_how_it_arrived_without_waiting_for_a_wake() = behaviour {
@@ -74,7 +74,7 @@ class DeliveryContextIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "The service records how photos are delivered",
+        requirement = "The delivery record follows each photo from one phone to the next",
         scenario = "A photo travels from one member to another",
     )
     fun a_leave_tells_the_delivery_facts_not_told_yet_before_it_leaves() = behaviour {
@@ -100,7 +100,7 @@ class DeliveryContextIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "The service records how photos are delivered",
+        requirement = "The delivery record follows each photo from one phone to the next",
         scenario = "A photo travels from one member to another",
     )
     fun photos_that_land_together_are_each_told_once() = behaviour {

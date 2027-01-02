@@ -17,7 +17,7 @@ import kotlin.test.Test
 class LostKeyAmidTransfersIntegrationTest {
 
     @Test
-    @Verifies(spec = "sync-status", requirement = "A device that lost the event's key asks for its invite")
+    @Verifies(spec = "sync-status", requirement = "Without the event's key nothing moves until the invite is opened")
     fun a_download_that_lands_in_a_process_without_the_key_is_not_saved() = behaviour {
         given {
             joinedEvent()
@@ -141,7 +141,7 @@ class LostKeyAmidTransfersIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Leaving asks first, then is instant and works offline",
+        requirement = "A confirmed leave is complete at once, even offline",
     )
     fun a_taken_leave_the_phone_cannot_strike_off_is_told_once_more() = behaviour {
         given {

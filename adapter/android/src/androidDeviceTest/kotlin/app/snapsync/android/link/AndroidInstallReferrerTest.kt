@@ -51,13 +51,13 @@ class AndroidInstallReferrerTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Without the app, an invite leads to a store and back",
+        requirement = "Installing from Google Play leads to the invite's join screen",
         scenario = "Installing from Google Play opens the join screen",
     )
     // Play answers the same referrer at every start for 90 days: delivering it once is this reader's decision alone.
     @Verifies(
         spec = "invite-link",
-        requirement = "Without the app, an invite leads to a store and back",
+        requirement = "A carried invite is acted on once, and only if there is one",
         scenario = "The carried invite opens only once",
     )
     fun `a referrer is delivered raw once`() {

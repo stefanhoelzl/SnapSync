@@ -214,7 +214,7 @@ class KeyLostTest {
         }
     }
 
-    // @Verifies(spec = "invite-link", requirement = "Every invite form opens in every future version", scenario = "An encrypted event's invite carries its key")
+    // @Verifies(spec = "invite-link", requirement = "An encrypted event's invite may carry its name for previews", scenario = "An encrypted event's invite carries its key")
     // The QR code is the invite as scanned; the share sheet's carries the event's name for link previews.
     @OptIn(MintsInviteText::class, RendersInvite::class)
     @Test

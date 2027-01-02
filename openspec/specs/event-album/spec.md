@@ -19,10 +19,7 @@ Decision record: changes/archive/2026-07-08-add-event-album
 
 The join surface (capability `join-event`) SHALL offer the event album as its own choice, separate from the
 choices to share and to receive, switched on unless the member unchecks it; joining without touching it SHALL
-create the album. The surface SHALL tell the member which photos the album will collect for their current
-choices — on iPhone the photos they share, the photos they receive, both, or nothing; on Android the photos
-they receive, their own photos staying in the camera folder, or nothing — and, when unchecked, that no album
-will be created. The choice SHALL be changeable later (capability `manage-membership`).
+create the album. The choice SHALL be changeable later (capability `manage-membership`).
 
 #### Scenario: Joining without touching the album choice
 - **WHEN** a member joins without changing the album choice
@@ -31,6 +28,12 @@ will be created. The choice SHALL be changeable later (capability `manage-member
 #### Scenario: Declining the album
 - **WHEN** a member unchecks the album choice and joins
 - **THEN** no album is created and no photo is placed in one
+
+### Requirement: The join surface says what the album will collect
+
+The join surface SHALL tell the member which photos the album will collect for their current choices — on iPhone
+the photos they share, the photos they receive, both, or nothing; on Android the photos they receive, their own
+photos staying in the camera folder, or nothing — and, when unchecked, that no album will be created.
 
 #### Scenario: The explanation follows the switches
 - **WHEN** an iPhone member turns sharing off and keeps receiving on the join surface
@@ -46,14 +49,11 @@ will be created. The choice SHALL be changeable later (capability `manage-member
 
 ### Requirement: The album holds the event as this device holds it
 
-While the album is on, it SHALL contain every photo of this event that the device holds, as far as the
-platform allows. On iPhone that is the member's own photos being shared to the event and the photos received
-from other members of this event. On Android it is the photos received from other members of this event: an
-Android album is a folder, and the member's own photos SHALL stay where their camera saved them — never moved
-out of the camera folder and never copied. The album SHALL be titled with the event's name when it is
-created; on Android, characters a folder name cannot hold are left out. A received photo SHALL appear in the
-album the moment it appears in the library, never loose first. On iPhone an own photo SHALL be placed as soon
-as the device queues it for sharing, without waiting for the upload — also when offline.
+While the album is on, it SHALL contain every photo of this event that the device holds, as far as the platform
+allows. On iPhone that is the member's own photos being shared to the event and the photos received from other
+members of this event. On Android it is the photos received from other members of this event: an Android album
+is a folder, and the member's own photos SHALL stay where their camera saved them — never moved out of the
+camera folder and never copied.
 
 #### Scenario: Both directions land in the album
 - **WHEN** an iPhone member who shares and receives takes a photo and receives one during the event
@@ -63,6 +63,17 @@ as the device queues it for sharing, without waiting for the upload — also whe
 - **WHEN** an Android member who shares and receives takes a photo and receives one during the event
 - **THEN** the received photo is in the event's album, and their own photo stays in the camera folder and is not in the album
 
+#### Scenario: A photo not being shared is not placed
+- **WHEN** a photo lies outside the member's capture range or is excluded (capability `photo-sharing`)
+- **THEN** it is not placed in the album
+
+### Requirement: The album is named after the event and holds a photo from the first moment
+
+The album SHALL be titled with the event's name when it is created; on Android, characters a folder name cannot
+hold are left out. A received photo SHALL appear in the album the moment it appears in the library, never loose
+first. On iPhone an own photo SHALL be placed as soon as the device queues it for sharing, without waiting for
+the upload — also when offline.
+
 #### Scenario: An offline photo is already in the album
 - **WHEN** an iPhone member takes an in-range photo with no network connection
 - **THEN** it is placed in the album before its upload has completed
@@ -71,20 +82,13 @@ as the device queues it for sharing, without waiting for the upload — also whe
 - **WHEN** a photo from another member is saved into the library
 - **THEN** it is already in the album at the moment it becomes visible
 
-#### Scenario: A photo not being shared is not placed
-- **WHEN** a photo lies outside the member's capture range or is excluded (capability `photo-sharing`)
-- **THEN** it is not placed in the album
-
 ### Requirement: Turning the album on gathers what is already there
 
-The album SHALL be filled with the photos the device already holds for the event whenever it is turned
-on — at a join, a rejoin, a switch, a saved change of settings, or photo access becoming usable while the
-app runs: on iPhone own photos currently shared to it and photos already received from it; on Android the
-photos already received from it, which are moved out of the camera folder into the album. Photos received for
-a different event SHALL NOT be added. On iPhone, photos this device shared before the join that the new event
-also covers SHALL be added once the device has looked at them, which MAY be shortly after the join rather
-than at once. Gathering SHALL never add a photo twice and SHALL NOT make the member wait. On Android a received
-photo the app can no longer move — one saved before the app was reinstalled — SHALL stay in the camera folder.
+The album SHALL be filled with the photos the device already holds for the event whenever it is turned on — at a
+join, a rejoin, a switch, a saved change of settings, or photo access becoming usable while the app runs: on
+iPhone own photos currently shared to it and photos already received from it; on Android the photos already
+received from it, which are moved out of the camera folder into the album. Photos received for a different event
+SHALL NOT be added.
 
 #### Scenario: Turning the album on later
 - **WHEN** an iPhone member who joined without the album turns it on in settings
@@ -97,6 +101,13 @@ photo the app can no longer move — one saved before the app was reinstalled �
 #### Scenario: A photo from another event stays out
 - **WHEN** the device holds a photo received in an earlier event that is not part of this event
 - **THEN** it is not added to this event's album
+
+### Requirement: Gathering never doubles a photo and never makes the member wait
+
+On iPhone, photos this device shared before the join that the new event also covers SHALL be added to the album
+once the device has looked at them, which MAY be shortly after the join rather than at once. Gathering SHALL
+never add a photo twice and SHALL NOT make the member wait. On Android a received photo the app can no longer
+move — one saved before the app was reinstalled — SHALL stay in the camera folder.
 
 #### Scenario: A photo shared before the join arrives shortly after
 - **WHEN** an iPhone member joins with the album on, and a photo they shared to an earlier event lies inside
@@ -123,12 +134,10 @@ arrive in the camera folder (capability `receiving-photos`).
 
 ### Requirement: The album survives leaving and is reused on rejoin
 
-Leaving the event SHALL NOT delete the album or its photos. Rejoining the same event with the album on
-SHALL reuse the existing album. Photos SHALL be placed in the album this event created even if another event
-shares its name; renaming the event (capability `manage-membership`) SHALL NOT retitle an album already
-created. On iPhone photos SHALL be placed in that album even if the member renamed it. On Android an album the
-member renamed SHALL NOT be followed: it counts as deleted (requirement "A deleted album is recreated only
-when the member asks"), so later received photos arrive in the camera folder until the member opts in again.
+Leaving the event SHALL NOT delete the album or its photos. Rejoining the same event with the album on SHALL
+reuse the existing album. Photos SHALL be placed in the album this event created even if another event shares
+its name; renaming the event (capability `manage-membership`) SHALL NOT retitle an album already created. On
+iPhone photos SHALL be placed in that album even if the member renamed it.
 
 #### Scenario: Rejoin reuses the album
 - **WHEN** a member leaves an event and later rejoins it with the album on
@@ -138,13 +147,19 @@ when the member asks"), so later received photos arrive in the camera folder unt
 - **WHEN** an iPhone member renames the event's album in Photos
 - **THEN** new event photos are still placed in it
 
-#### Scenario: On Android a renamed album is not followed
-- **WHEN** an Android member renames the event's album in a gallery app and then receives a photo
-- **THEN** the photo arrives in the camera folder, and the renamed album keeps the photos it held
-
 #### Scenario: Two events with the same name
 - **WHEN** a member has been in two events with the same name
 - **THEN** each event's photos go to that event's own album
+
+### Requirement: On Android a renamed album counts as deleted
+
+On Android an album the member renamed SHALL NOT be followed: it counts as deleted (requirement "A deleted album
+is recreated only when the member asks"), so later received photos arrive in the camera folder until the member
+opts in again.
+
+#### Scenario: On Android a renamed album is not followed
+- **WHEN** an Android member renames the event's album in a gallery app and then receives a photo
+- **THEN** the photo arrives in the camera folder, and the renamed album keeps the photos it held
 
 ### Requirement: A deleted album is recreated only when the member asks
 

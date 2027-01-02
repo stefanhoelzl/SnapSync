@@ -103,7 +103,7 @@ class UnusableAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "A failed create says so and changes nothing",
+        requirement = "A failed create says what went wrong",
         scenario = "A rejected name is reported as such",
     )
     fun what_the_service_says_of_a_create_is_what_the_host_is_told() = behaviour {
@@ -240,7 +240,7 @@ class UnusableAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "A photo already in an event is not uploaded again for it",
+        requirement = "A repeated upload is allowed in two cases and never shows twice",
         scenario = "An offline join may upload again, never duplicate",
     )
     fun a_rejoin_whose_own_listing_says_nothing_usable_still_joins_and_shares() = behaviour {
@@ -282,7 +282,7 @@ class UnusableAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A refused phone is told why",
+        requirement = "A refused phone's proof decides the cause named",
     )
     fun a_proof_refused_for_no_named_reason_is_told_as_one_the_service_does_not_recognise() = behaviour {
         given {
@@ -308,7 +308,7 @@ class UnusableAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "Leaving asks first, then is instant and works offline",
+        requirement = "A confirmed leave is complete at once, even offline",
     )
     fun a_leave_owed_to_an_event_deleted_meanwhile_is_not_sent_again() = behaviour {
         val event = given {
@@ -339,7 +339,7 @@ class UnusableAnswersIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Joining happens only on confirmation and needs a connection",
+        requirement = "A failed join is told and leaves nothing half-joined",
         scenario = "A failed join is retryable and leaves nothing behind",
     )
     fun a_join_the_service_no_longer_knows_the_event_for_joins_nothing() = behaviour {

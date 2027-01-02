@@ -81,7 +81,7 @@ class NetworkIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The app says when it cannot reach the network",
+        requirement = "The app resumes its work when the network returns",
         scenario = "The network returns while the app is open",
     )
     fun the_network_s_return_resumes_the_app_s_work_without_an_opening() = behaviour {
@@ -104,7 +104,7 @@ class NetworkIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The app says when it cannot reach the network",
+        requirement = "Only a lasting loss of the network is reported as one",
         scenario = "A brief drop shows nothing",
     )
     fun a_drop_shorter_than_the_grace_shows_nothing_and_resumes_nothing() = behaviour {
@@ -128,7 +128,7 @@ class NetworkIntegrationTest {
     // The requirement's own condition — the app resumes its work when the network returns *while it is open* — seen from
     // the other side: in the background, the return resumes nothing.
     @Test
-    @Verifies(spec = "sync-status", requirement = "The app says when it cannot reach the network")
+    @Verifies(spec = "sync-status", requirement = "The app resumes its work when the network returns")
     fun a_return_while_backgrounded_resumes_nothing() = behaviour {
         given {
             joinedEvent()
@@ -173,12 +173,12 @@ class NetworkIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Without a network, the join screen waits for one",
+        requirement = "An invite opened without a network loads once it returns",
         scenario = "An invite opened offline loads once the network returns",
     )
     @Verifies(
         spec = "join-event",
-        requirement = "The join screen verifies the event before offering to join",
+        requirement = "A failed load is told and can be retried",
         scenario = "Offline, the event can be retried",
     )
     fun an_invite_opened_offline_loads_by_itself_once_the_network_returns() = behaviour {

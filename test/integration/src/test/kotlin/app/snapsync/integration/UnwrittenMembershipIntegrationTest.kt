@@ -19,7 +19,7 @@ class UnwrittenMembershipIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Joining happens only on confirmation and needs a connection",
+        requirement = "A failed join is told and leaves nothing half-joined",
         scenario = "A failed join is retryable and leaves nothing behind",
     )
     fun a_join_the_phone_cannot_record_stays_retryable_and_joins_on_retry() = behaviour {
@@ -46,7 +46,7 @@ class UnwrittenMembershipIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Joining happens only on confirmation and needs a connection",
+        requirement = "A failed join is told and leaves nothing half-joined",
         scenario = "A failed join is retryable and leaves nothing behind",
     )
     fun a_join_the_phone_cannot_tell_it_is_free_for_fails_and_enrols_nothing() = behaviour {

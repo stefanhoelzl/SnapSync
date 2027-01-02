@@ -173,7 +173,7 @@ async function page(
 
 const sealedRow = { name: null, sealedMeta: SEALED, keyId: KEY_ID };
 
-// @Verifies(spec = "event-site", requirement = "A shared invite previews its event", scenario = "Sharing an encrypted event's invite in a chat")
+// @Verifies(spec = "event-site", requirement = "An encrypted event previews under its preview name", scenario = "Sharing an encrypted event's invite in a chat")
 // The preview names the event from the invite's own preview name, which the service cannot read from its row.
 Deno.test("event page: a sealed event is named by the invite's preview name, escaped and cut to 100", async () => {
   const open = await page(sealedRow);
@@ -193,7 +193,7 @@ Deno.test("event page: a sealed event is named by the invite's preview name, esc
   );
 });
 
-// @Verifies(spec = "event-site", requirement = "An invite link without the app opens the event's page", scenario = "An encrypted event without scripts and without a preview name")
+// @Verifies(spec = "event-site", requirement = "The event page names the event without scripts", scenario = "An encrypted event without scripts and without a preview name")
 // Without a preview name the server has no name to render: the page names no event.
 Deno.test("event page: a sealed event without a preview name names no event", async () => {
   const open = await page(sealedRow);
@@ -213,7 +213,7 @@ Deno.test("event page: a row's own name wins over any preview name the invite ca
   }
 });
 
-// @Verifies(spec = "event-site", requirement = "A shared invite previews its event", scenario = "An expired encrypted invite's preview names nothing")
+// @Verifies(spec = "event-site", requirement = "An invite that leads nowhere previews as invalid or expired", scenario = "An expired encrypted invite's preview names nothing")
 // A deleted event's page is the invalid view, whatever the invite says it is called.
 Deno.test("event page: a deleted sealed event names nothing, whatever the invite carries", async () => {
   const { status, html } =

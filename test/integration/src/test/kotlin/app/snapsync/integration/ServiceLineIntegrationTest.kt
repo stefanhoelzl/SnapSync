@@ -68,7 +68,7 @@ class ServiceLineIntegrationTest {
     )
     @Verifies(
         spec = "sync-status",
-        requirement = "The app says when it cannot reach the network",
+        requirement = "Only a lasting loss of the network is reported as one",
         scenario = "The server is down, not the network",
     )
     fun photos_waiting_while_the_service_cannot_be_reached_are_not_told_as_offline() = behaviour {
@@ -90,7 +90,7 @@ class ServiceLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A failing service is shown while photos wait",
+        requirement = "The failing-service line appears only on a fresh failure that matters",
         scenario = "Nothing waiting, nothing said",
     )
     fun an_outage_with_nothing_waiting_leaves_up_to_date() = behaviour {
@@ -110,7 +110,7 @@ class ServiceLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A failing service is shown while photos wait",
+        requirement = "The failing-service line appears only on a fresh failure that matters",
         scenario = "Opening the app retries before telling",
     )
     fun an_opening_after_a_background_failure_tells_nothing_once_its_own_attempt_succeeds() = behaviour {
@@ -143,7 +143,7 @@ class ServiceLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A failing service is shown while photos wait",
+        requirement = "The failing-service line appears only on a fresh failure that matters",
         scenario = "The line clears once the service works",
     )
     fun the_line_clears_once_the_service_works_again() = behaviour {

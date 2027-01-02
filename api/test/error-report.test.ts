@@ -61,7 +61,7 @@ function reporting(build: (app: Hono) => void) {
   return { app, lines };
 }
 
-// @Verifies(spec = "privacy-security", requirement = "A web visitor leaves no trace in the event", scenario = "The service fails while serving a visitor")
+// @Verifies(spec = "privacy-security", requirement = "A failure while serving a visitor is reported without their address", scenario = "The service fails while serving a visitor")
 // The report carries the request without the visitor's address (withoutAddress below).
 // @Verifies(spec = "privacy-security", requirement = "The service reports its own failures to the operator", scenario = "The service fails while a member's app uploads a photo")
 Deno.test("report → a throw reaches the tracker with its tags and the request; the line carries only its id", async () => {
@@ -200,7 +200,7 @@ Deno.test("report → one event and nothing beside it: no body, no token, no ses
   ]);
 });
 
-// @Verifies(spec = "privacy-security", requirement = "The service reports its own failures to the operator", scenario = "The requester's address is never sent")
+// @Verifies(spec = "privacy-security", requirement = "A service failure report holds no address and no encrypted event's name", scenario = "The requester's address is never sent")
 Deno.test("withoutAddress → strips every address-bearing header and the user's address", () => {
   const event = withoutAddress<Sentry.Event>({
     user: { id: "u", ip_address: "203.0.113.7" },
@@ -212,7 +212,7 @@ Deno.test("withoutAddress → strips every address-bearing header and the user's
   assertEquals(event.request?.headers, { accept: "*/*" });
 });
 
-// @Verifies(spec = "privacy-security", requirement = "The service reports its own failures to the operator", scenario = "A failing preview carries no event name")
+// @Verifies(spec = "privacy-security", requirement = "A service failure report holds no address and no encrypted event's name", scenario = "A failing preview carries no event name")
 // The invite's preview name rides the page request's URL; neither the report nor the request's line keeps it.
 Deno.test("report → a failing page request carries the event, never the invite's preview name", async () => {
   sent.length = 0;

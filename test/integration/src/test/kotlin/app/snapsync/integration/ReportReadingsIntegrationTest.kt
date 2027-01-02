@@ -24,7 +24,7 @@ class ReportReadingsIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A device fact that is missing never stops a bug report",
     )
     fun a_report_from_a_phone_that_states_no_memory_footprint_leaves_it_out() = behaviour {
         given {
@@ -42,7 +42,7 @@ class ReportReadingsIntegrationTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A bug report carries the recent activity and the counts the user saw",
         scenario = "A member with limited photo access sends a report",
     )
     fun a_report_from_a_limited_member_whose_selection_was_never_read_says_so_rather_than_zero() = behaviour {

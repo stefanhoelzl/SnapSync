@@ -67,7 +67,7 @@ class AfterTheEndIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "A member's share is settled only after their own range has ended",
+        requirement = "Settling starts over after a rejoin and never stops sharing",
         scenario = "Selecting more photos after the end",
     )
     fun a_photo_selected_after_the_end_is_shared() = behaviour(startAt = DURING) {

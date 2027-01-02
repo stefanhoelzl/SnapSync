@@ -127,7 +127,7 @@ class EventRangeTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The event's range may lie in the past or the future, up to 30 days long",
         scenario = "A past or future range can be chosen",
     )
     fun `a range that started three weeks ago or one that starts next month is a range to create`() {
@@ -186,7 +186,7 @@ class EventRangeTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The end time counts only once its hour and minute are chosen",
         scenario = "Choosing only the end's hour does not set the end time",
     )
     fun `settling the Until hour alone does not fill the minute or set the end`() {
@@ -201,7 +201,7 @@ class EventRangeTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The end time counts only once its hour and minute are chosen",
         scenario = "Choosing the end's minute first fills in the current hour",
     )
     fun `settling the Until minute with the hour blank takes the clock's hour`() {
@@ -212,7 +212,7 @@ class EventRangeTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The end time counts only once its hour and minute are chosen",
         scenario = "Choosing the end's minute first fills in the current hour",
     )
     fun `a minute drag fills a blank hour with the clock's hour and leaves the minute blank`() {
@@ -226,7 +226,7 @@ class EventRangeTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The end time counts only once its hour and minute are chosen",
         scenario = "Choosing the end's minute first fills in the current hour",
     )
     fun `a clock hour that is no valid end fills the start's hour instead`() {

@@ -92,7 +92,7 @@ class LimitedSelectionIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Under limited access the member's selection decides what a photo is",
+        requirement = "A received or unselected photo is not shared under limited access",
     )
     fun a_photo_selected_while_the_received_photos_record_cannot_be_read_leaves_once_it_can() = behaviour {
         given {
@@ -124,7 +124,7 @@ class LimitedSelectionIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Under limited access the member's selection decides what a photo is",
+        requirement = "The capture range still bounds a selection",
         scenario = "A selected photo outside the range stays private",
     )
     fun a_selected_photo_from_before_the_range_stays() = behaviour {
@@ -144,7 +144,7 @@ class LimitedSelectionIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Under limited access the member's selection decides what a photo is",
+        requirement = "The capture range still bounds a selection",
         scenario = "Photos selected for an earlier event stay private",
     )
     fun photos_picked_for_an_earlier_event_stay() = behaviour {
@@ -168,7 +168,7 @@ class LimitedSelectionIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Under limited access the member's selection decides what a photo is",
+        requirement = "The capture range still bounds a selection",
         scenario = "A selected undated photo is not shared",
     )
     fun a_selected_undated_photo_stays() = behaviour {
@@ -188,7 +188,7 @@ class LimitedSelectionIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Under limited access the member's selection decides what a photo is",
+        requirement = "A received or unselected photo is not shared under limited access",
         scenario = "A received photo in the selection is not shared back",
     )
     fun a_received_photo_in_the_selection_stays() = behaviour {
@@ -225,7 +225,7 @@ class LimitedSelectionIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-access",
-        requirement = "Switching between full and limited access re-uploads only what was de-selected",
+        requirement = "A switch of access changes which kinds of photo are shared",
         scenario = "A selected screenshot leaves on widening to full access",
     )
     fun widening_to_full_access_withdraws_a_selected_screenshot_and_sends_nothing_again() = behaviour {
@@ -245,7 +245,7 @@ class LimitedSelectionIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "Restoring or re-including a photo shares it again",
+        requirement = "A photo that had left what the device shares is uploaded again",
         scenario = "A screenshot withdrawn by full access returns with limited access",
     )
     fun a_screenshot_withdrawn_by_full_access_is_uploaded_again_under_limited_access() = behaviour {

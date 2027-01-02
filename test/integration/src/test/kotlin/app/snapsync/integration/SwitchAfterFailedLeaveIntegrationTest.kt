@@ -16,7 +16,7 @@ import kotlin.test.Test
 class SwitchAfterFailedLeaveIntegrationTest {
 
     @Test
-    @Verifies(spec = "manage-membership", requirement = "Leaving asks first, then is instant and works offline")
+    @Verifies(spec = "manage-membership", requirement = "A confirmed leave is complete at once, even offline")
     fun a_switch_whose_leave_cannot_clear_stays_in_the_old_event() = behaviour {
         val next = given {
             val next = registeredEvent(name = "Anna's Wedding")

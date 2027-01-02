@@ -146,7 +146,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that cannot be verified is shown, and never blamed on the member",
+        requirement = "A failing service or network is not told as an unverified device",
         scenario = "Offline with an expired verification",
     )
     fun an_expired_verification_offline_says_offline() = behaviour {
@@ -166,7 +166,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that cannot be verified is shown, and never blamed on the member",
+        requirement = "An unverified device is told only after a fresh attempt failed",
         scenario = "Opening the app retries before alarming",
     )
     fun an_opening_after_a_failed_background_renewal_retries_before_saying_anything() = behaviour {
@@ -214,7 +214,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The app says when it cannot reach the network",
+        requirement = "Only a lasting loss of the network is reported as one",
         scenario = "A brief drop shows nothing",
     )
     fun a_drop_shorter_than_the_grace_says_nothing() = behaviour {
@@ -364,7 +364,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "Direction arrows show the work left and the transfer running",
+        requirement = "With no transfer running, the status line says what the work waits for",
         scenario = "The device's own waiting work comes first",
     )
     fun a_photo_waiting_here_reads_queued_before_waiting_for_others() = behaviour {
@@ -392,7 +392,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "Direction arrows show the work left and the transfer running",
+        requirement = "With no transfer running, the status line says what the work waits for",
         scenario = "A new photo waiting to upload",
     )
     fun a_recorded_photo_no_job_carries_waits_with_a_still_arrow() = behaviour {
@@ -429,7 +429,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "Direction arrows show the work left and the transfer running",
+        requirement = "With no transfer running, the status line says what the work waits for",
         scenario = "Reaching Wi-Fi replaces the waiting line",
     )
     fun reaching_wifi_turns_the_waiting_line_into_photos_on_their_way() = behaviour {
@@ -484,7 +484,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "Progress counts only what this membership shares",
+        requirement = "What there is to receive grows and shrinks with the event",
         scenario = "New contributions reopen the download side",
     )
     fun a_new_photo_from_another_member_reopens_the_download_side_until_it_arrives() = behaviour {
@@ -508,7 +508,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "Progress counts only what this membership shares",
+        requirement = "What there is to receive grows and shrinks with the event",
         scenario = "A withdrawn photo stops counting",
     )
     fun a_photo_withdrawn_before_it_arrived_leaves_the_total() = behaviour {
@@ -537,7 +537,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen shows how long the event lasts",
+        requirement = "The time left is given in days, then hours, then minutes",
         scenario = "A running event counts down in days",
     )
     fun a_running_event_counts_its_days_left() = behaviour(startAt = TWELFTH_OF_JULY_EVENING) {
@@ -555,7 +555,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen shows how long the event lasts",
+        requirement = "The time left is given in days, then hours, then minutes",
         scenario = "The last day counts in hours, then minutes",
     )
     fun the_last_day_counts_hours_then_minutes() = behaviour(startAt = TWELFTH_OF_JULY_EVENING) {
@@ -623,7 +623,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen counts the photos shared and received",
+        requirement = "The photo counts never contradict the status line",
         scenario = "Limited access shows counts",
     )
     fun a_limited_member_up_to_date_sees_what_they_shared() = behaviour {
@@ -719,7 +719,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "An ended event is marked without stopping sync",
+        requirement = "After the end, the screen says how many it waits for",
         scenario = "Waiting for the others",
     )
     fun after_the_end_up_to_date_names_how_many_members_have_not_finished() = behaviour(startAt = DURING_MAY) {
@@ -743,7 +743,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "An ended event is marked without stopping sync",
+        requirement = "After the end, the screen says how many it waits for",
         scenario = "Waiting for the others' photos after the end",
     )
     fun after_the_end_a_member_still_uploading_is_waited_for() = behaviour(startAt = DURING_MAY) {
@@ -770,7 +770,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen explains how the event works for this member",
+        requirement = "The explanation says which of the member's photos are shared",
         scenario = "The range the member chose is the one named",
     )
     fun the_joined_screen_names_the_range_the_member_chose() = behaviour {
@@ -786,7 +786,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen is whole until the event is deleted",
+        requirement = "Every part of the joined screen stays, whatever the status",
         scenario = "Before the start everything is available",
     )
     fun before_the_start_every_action_works() = behaviour {
@@ -797,7 +797,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen is whole until the event is deleted",
+        requirement = "Every part of the joined screen stays, whatever the status",
         scenario = "After the end everything is still available",
     )
     fun after_the_end_every_action_still_works() = behaviour(startAt = DURING_MAY) {
@@ -812,7 +812,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen is whole until the event is deleted",
+        requirement = "A deleted event's screen says it is over and keeps only what still applies",
         scenario = "A deleted event is shown as over",
     )
     fun a_deleted_event_keeps_its_counts_and_drops_its_members() = behaviour {
@@ -905,7 +905,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "An event kept open past its end says until when guests can join",
+        requirement = "A day until which guests can join is shown only while it says something",
         scenario = "A regular event",
     )
     fun a_regular_event_says_nothing_about_joining() = behaviour {
@@ -918,7 +918,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "An event kept open past its end says until when guests can join",
+        requirement = "A day until which guests can join is shown only while it says something",
         scenario = "The day has passed",
     )
     fun the_joinable_until_line_goes_once_its_day_has_passed() = behaviour {
@@ -969,7 +969,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "An ended event is marked without stopping sync",
+        requirement = "After the end, the screen says when everyone has shared",
         scenario = "A late guest turns it back",
     )
     fun a_late_guest_sharing_turns_everyone_shared_back_into_waiting() = behaviour(startAt = DURING_MAY) {
@@ -996,7 +996,7 @@ class StatusLineIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "An ended event is marked without stopping sync",
+        requirement = "After the end, the screen says when everyone has shared",
         scenario = "Everyone has shared",
     )
     fun everyone_has_shared_even_while_a_member_has_not_received_everything() = behaviour(startAt = DURING_MAY) {

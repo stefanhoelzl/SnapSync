@@ -17,7 +17,7 @@ const names = (union: UnionAsset[]) => zipEntries(union).entries.map((e) => e.na
 const fetched = (entries: { url: string; name: string }[]) =>
   entries.map(({ url, name }) => ({ url, name }));
 
-// @Verifies(spec = "event-site", requirement = "The zip holds every photo the members have shared", scenario = "A Live Photo")
+// @Verifies(spec = "event-site", requirement = "A Live Photo stays a pair in the zip", scenario = "A Live Photo")
 Deno.test("a Live Photo is its still and its video under one stem", () => {
   const { entries, photos } = zipEntries([live("IMG_4471.HEIC", "IMG_4471.MOV")]);
   assertEquals(fetched(entries), [
@@ -31,7 +31,7 @@ Deno.test("the video takes the still's stem even when its own name differs", () 
   assertEquals(names([live("IMG_1.HEIC", "FullSizeRender.mov")]), ["IMG_1.HEIC", "IMG_1.mov"]);
 });
 
-// @Verifies(spec = "event-site", requirement = "The zip holds every photo the members have shared", scenario = "Two Live Photos with the same name")
+// @Verifies(spec = "event-site", requirement = "A Live Photo stays a pair in the zip", scenario = "Two Live Photos with the same name")
 Deno.test("two same-named Live Photos are renamed as pairs", () => {
   assertEquals(names([live("IMG_1.HEIC", "IMG_1.MOV"), live("IMG_1.HEIC", "IMG_1.MOV")]), [
     "IMG_1.HEIC",

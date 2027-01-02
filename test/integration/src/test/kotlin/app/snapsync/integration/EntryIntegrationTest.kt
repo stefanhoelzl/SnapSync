@@ -135,7 +135,7 @@ class EntryIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Only new photos are announced by a silent wake, and never only by it",
+        requirement = "Without a wake, new photos still arrive",
         scenario = "No wake arrives",
     )
     fun a_token_failure_registers_nothing() = behaviour {
@@ -292,7 +292,7 @@ class EntryIntegrationTest {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "Photos travel without the app being opened",
+        requirement = "iPhones upload in the background",
         scenario = "Uploads work under limited access",
     )
     @Verifies(spec = "app-experience", requirement = "Background wakes do their work without showing anything")

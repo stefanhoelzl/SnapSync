@@ -84,7 +84,7 @@ class JoinAndLeaveTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The shared capture range is always bounded and chosen by the member",
+        requirement = "A custom range may reach outside the event, within bounds",
         scenario = "A range that breaks the rules is refused",
     )
     fun `a range that breaks the rule and a key that does not open the event send nothing`() = runTest {

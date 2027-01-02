@@ -68,7 +68,7 @@ class CreateEventIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The event's range may lie in the past or the future, up to 30 days long",
         scenario = "A range longer than 30 days cannot be chosen",
     )
     fun no_event_longer_than_30_days_is_created() = behaviour {
@@ -88,7 +88,7 @@ class CreateEventIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The event's range may lie in the past or the future, up to 30 days long",
         scenario = "An inverted range cannot be chosen",
     )
     fun no_event_ending_before_it_starts_is_created() = behaviour {
@@ -183,7 +183,7 @@ class CreateEventIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The creator joins through the same join screen as every guest",
+        requirement = "Abandoning the join after a create leaves the host in no event",
         scenario = "Cancelling after creating leaves the host in no event",
     )
     fun cancelling_the_new_events_join_screen_leaves_no_event() = behaviour {
@@ -200,7 +200,7 @@ class CreateEventIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "A failed create says so and changes nothing",
+        requirement = "A failed create says what went wrong",
         scenario = "Offline create reports the server as unreachable",
     )
     fun a_create_as_the_network_drops_says_the_server_was_unreachable() = behaviour {
@@ -221,7 +221,7 @@ class CreateEventIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "A failed create says so and changes nothing",
+        requirement = "A failed create says what went wrong",
         scenario = "A rejected name is reported as such",
     )
     fun a_name_the_service_refuses_is_told_as_such() = behaviour {
@@ -297,7 +297,7 @@ class CreateEventIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "Without a network, Create waits",
+        requirement = "A create under way outlasts a lost network",
         scenario = "A create under way is not interrupted",
     )
     fun a_create_under_way_finishes_before_the_notice_shows() = behaviour {
@@ -354,7 +354,7 @@ class CreateEventIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "Creating an event that is already over asks how long guests have to join",
+        requirement = "The sheet for an event already over offers days or a way back",
         scenario = "A choice creates the event",
     )
     fun choosing_how_long_guests_may_join_creates_the_event() = behaviour(startAt = TWELFTH_OF_OCTOBER) {
@@ -375,7 +375,7 @@ class CreateEventIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "Creating an event that is already over asks how long guests have to join",
+        requirement = "The sheet for an event already over offers days or a way back",
         scenario = "Cancelling keeps the draft",
     )
     fun dismissing_the_question_keeps_the_draft_and_creates_nothing() = behaviour(startAt = TWELFTH_OF_OCTOBER) {
@@ -403,7 +403,7 @@ class CreateEventIntegrationTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "Creating an event that is already over asks how long guests have to join",
+        requirement = "An event not yet over, or with days already chosen, needs no sheet",
         scenario = "An event still running needs no choice",
     )
     fun an_event_still_running_is_created_without_the_question() = behaviour {

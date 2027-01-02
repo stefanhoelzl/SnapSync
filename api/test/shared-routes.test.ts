@@ -665,7 +665,7 @@ async function assertChangeMovesNothing(change: Record<string, unknown>) {
   db.close();
 }
 
-// @Verifies(spec = "event-lifetime", requirement = "An event's photos are deleted once it is finished, and after 30 days at the latest", scenario = "A rename does not extend the lifetime")
+// @Verifies(spec = "event-lifetime", requirement = "No event outlives its latest day", scenario = "A rename does not extend the lifetime")
 Deno.test("PATCH /events/:id → a rename leaves the open-until date and the delete-by date where they were", async () => {
   await assertChangeMovesNothing({ name: "Renamed" });
 });
@@ -733,7 +733,7 @@ Deno.test("POST /events → the new event counts no member until someone joins",
   db.close();
 });
 
-// @Verifies(spec = "invite-link", requirement = "The invite link is the key to an event", scenario = "Without the link there is no way in")
+// @Verifies(spec = "invite-link", requirement = "Without the link, an event's photos cannot be found", scenario = "Without the link there is no way in")
 // The api's part: no route lists or finds events without an id, and a guessed id finds nothing. The storage zone
 // refusing listings is bunny's configuration.
 Deno.test("no route lists events, and an id nobody was given finds no event", async () => {

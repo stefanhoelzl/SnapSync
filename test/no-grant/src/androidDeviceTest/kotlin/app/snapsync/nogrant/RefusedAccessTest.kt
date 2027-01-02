@@ -37,7 +37,7 @@ class RefusedAccessTest {
     // (`PhotoAccessIntegrationTest`).
     @Verifies(
         spec = "photo-access",
-        requirement = "The system's access dialog is raised only by a deliberate tap",
+        requirement = "Once the member has answered, the access line leads to Settings",
         scenario = "A refused Android member is not asked twice",
     )
     fun `a refused member is asked nothing again with a screen in front to ask on`(): Unit = runBlocking {

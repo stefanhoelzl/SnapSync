@@ -74,7 +74,7 @@ class JoinGateIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "The join screen verifies the event before offering to join",
+        requirement = "A failed load is told and can be retried",
         scenario = "An unreachable server can be retried",
     )
     fun a_load_failure_is_retryable() = behaviour {
@@ -97,7 +97,7 @@ class JoinGateIntegrationTest {
     @Test
     @Verifies(
         spec = "join-event",
-        requirement = "Joining happens only on confirmation and needs a connection",
+        requirement = "A failed join is told and leaves nothing half-joined",
         scenario = "A failed join is retryable and leaves nothing behind",
     )
     fun a_failed_enrollment_does_not_join() = behaviour {
@@ -124,7 +124,7 @@ class JoinGateIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Opening another event's invite asks before switching",
+        requirement = "A confirmed switch leaves first, then opens the new event",
         scenario = "Confirming leaves, then configures the new event",
     )
     fun a_switch_leaves_the_current_event_then_joins_the_new_one_as_configured() = behaviour {
@@ -150,7 +150,7 @@ class JoinGateIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "invite-link", requirement = "Opening another event's invite asks before switching")
+    @Verifies(spec = "invite-link", requirement = "A confirmed switch leaves first, then opens the new event")
     fun a_switch_does_not_block_on_the_departed_events_delete() = behaviour {
         val (next, current) = given {
             // The backend holds E's DELETE open, so it never completes while the switch runs.
@@ -295,7 +295,7 @@ class JoinGateIntegrationTest {
     @Test
     @Verifies(
         spec = "event-lifetime",
-        requirement = "The app never leaves an event on its own",
+        requirement = "Only the server's confirmation makes an event over",
         scenario = "A server error never ends a membership",
     )
     fun a_transient_details_failure_never_tears_the_membership_down() = behaviour {

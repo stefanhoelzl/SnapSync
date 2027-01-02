@@ -39,28 +39,28 @@ internal object AcceptedUnclaimed {
         // ── MAY: every scenario whose outcome is an accepted "may" ─────────────────────────────────────────────
         Entry(
             "receiving-photos",
-            "A deleted received photo never comes back",
+            "A reinstall may receive some photos a second time",
             "A reinstall may receive again",
             MAY,
             "a reinstall forgets what was deleted; receiving it again is the accepted gap",
         ),
         Entry(
             "receiving-photos",
-            "A deleted received photo never comes back",
+            "A reinstall may receive some photos a second time",
             "A reinstall under limited access may receive again",
             MAY,
             "photos outside the selection cannot be recognised after a reinstall; receiving them again is accepted",
         ),
         Entry(
             "receiving-photos",
-            "Received photos are never shared back",
+            "A reinstall may share some received photos back",
             "A reinstall may share received photos back",
             MAY,
             "a photo an unmarking version received cannot be recognised; sharing it back is the accepted gap",
         ),
         Entry(
             "receiving-photos",
-            "Received photos are never shared back",
+            "A reinstall may share some received photos back",
             "A reinstall may share photos received in another event",
             MAY,
             "only the joined event's photos are read; another event's are the accepted gap",
@@ -143,7 +143,7 @@ internal object AcceptedUnclaimed {
         // ── PROCESS ───────────────────────────────────────────────────────────────────────────────────────────
         Entry(
             "privacy-security",
-            "The Privacy Policy states what leaves the device",
+            "The Privacy Policy covers both platforms and every release",
             "A new kind of data starts leaving the device",
             PROCESS,
             "a release obligation: the policy is updated with the release that starts sending; no run shows it",

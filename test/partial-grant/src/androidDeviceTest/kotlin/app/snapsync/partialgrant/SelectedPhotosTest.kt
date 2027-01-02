@@ -53,7 +53,7 @@ class SelectedPhotosTest {
     // selected photos in range are then shared is the core's (`PhotoAccessIntegrationTest`).
     @Verifies(
         spec = "photo-access",
-        requirement = "Limited access is a working membership whose scope is the selection",
+        requirement = "Limited access is offered wherever the phone offers it",
         scenario = "Android 14 offers a selection",
     )
     fun `the selected photos are the gallery under a selected-photos grant wherever they are stored`(): Unit =

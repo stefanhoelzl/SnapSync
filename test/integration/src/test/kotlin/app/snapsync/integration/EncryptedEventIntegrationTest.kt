@@ -31,7 +31,7 @@ class EncryptedEventIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Every invite form opens in every future version",
+        requirement = "An encrypted event's invite may carry its name for previews",
         scenario = "An encrypted event's invite carries its key",
     )
     fun an_encrypted_event_s_invite_carries_its_key() = behaviour {
@@ -46,7 +46,7 @@ class EncryptedEventIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "invite-link", requirement = "Every invite form opens in every future version")
+    @Verifies(spec = "invite-link", requirement = "A new event's invite opens in every app still in use")
     fun a_plain_event_keeps_the_fragment_form_invite() = behaviour {
         given {
             creatingPlain()
@@ -215,26 +215,26 @@ class EncryptedEventIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "sync-status", requirement = "A device that lost the event's key asks for its invite")
-    @Verifies(spec = "invite-link", requirement = "Reopening the current event's invite changes nothing")
+    @Verifies(spec = "sync-status", requirement = "Without the event's key nothing moves until the invite is opened")
+    @Verifies(spec = "invite-link", requirement = "The whole invite restores a lost key")
     @Verifies(
         spec = "invite-link",
-        requirement = "Only the whole invite opens an event's photos",
+        requirement = "An encrypted event's photo is never uploaded unencrypted",
         scenario = "A phone that cannot read the key uploads nothing",
     )
     @Verifies(
         spec = "invite-link",
-        requirement = "The joined screen offers the invite until the event's photos are deleted",
+        requirement = "An invite is offered only while it can be offered whole",
         scenario = "A phone that lost the event's key offers no invite",
     )
     @Verifies(
         spec = "invite-link",
-        requirement = "The joined screen offers the invite until the event's photos are deleted",
+        requirement = "An invite is offered only while it can be offered whole",
         scenario = "The invite returns with the key",
     )
     @Verifies(
         spec = "sync-status",
-        requirement = "A device that lost the event's key asks for its invite",
+        requirement = "Without the event's key nothing moves until the invite is opened",
         scenario = "The invite ends it",
     )
     fun a_lost_key_stops_both_directions_and_the_reopened_invite_resumes_them() = behaviour {
@@ -321,7 +321,7 @@ class EncryptedEventIntegrationTest {
     )
     @Verifies(
         spec = "invite-link",
-        requirement = "Every invite form opens in every future version",
+        requirement = "An invite carries nothing a member relies on but the key",
         scenario = "A stale preview name changes nothing in the app",
     )
     fun an_encrypted_event_s_name_is_served_only_sealed_and_a_stale_shared_invite_opens_under_its_current_name() =
@@ -369,7 +369,7 @@ class EncryptedEventIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "Every invite form opens in every future version",
+        requirement = "An invite carries nothing a member relies on but the key",
         scenario = "An invite without a preview name still opens",
     )
     fun a_whole_invite_without_its_preview_name_opens_the_event_named() = behaviour {
@@ -390,7 +390,7 @@ class EncryptedEventIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "join-event", requirement = "The join screen verifies the event before offering to join")
+    @Verifies(spec = "join-event", requirement = "A failed load is told and can be retried")
     fun a_whole_invite_whose_sealed_name_does_not_open_is_a_load_that_failed_never_an_unnamed_join() = behaviour {
         val (event, invite) = given {
             val event = createdEvent()
@@ -413,7 +413,7 @@ class EncryptedEventIntegrationTest {
     }
 
     @Test
-    @Verifies(spec = "manage-membership", requirement = "Leaving asks first, then is instant and works offline")
+    @Verifies(spec = "manage-membership", requirement = "A confirmed leave is complete at once, even offline")
     fun a_leave_whose_key_the_keychain_will_not_delete_still_leaves_and_the_next_event_joins() = behaviour {
         given { joinedEvent() }
 
@@ -435,7 +435,7 @@ class EncryptedEventIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "The service keeps an encrypted event's photo names only encrypted",
+        requirement = "A received photo of an encrypted event keeps its sender's name",
         scenario = "A received photo keeps its sender's name",
     )
     fun an_encrypted_event_s_photo_arrives_under_its_sender_s_name_which_the_service_held_only_sealed() = behaviour {
@@ -463,7 +463,7 @@ class EncryptedEventIntegrationTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "The service keeps an encrypted event's photo names only encrypted",
+        requirement = "A received photo of an encrypted event keeps its sender's name",
         scenario = "A photo whose name does not open",
     )
     fun a_photo_whose_sealed_name_does_not_open_never_arrives_and_the_others_still_do() = behaviour {

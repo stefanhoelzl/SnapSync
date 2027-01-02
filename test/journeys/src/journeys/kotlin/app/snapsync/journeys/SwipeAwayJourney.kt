@@ -44,7 +44,7 @@ class SwipeAwayJourney {
     @Test
     @Verifies(
         spec = "delivery",
-        requirement = "A force-quit pauses the app's own background uploading only until the next opening",
+        requirement = "On Android only a force-stop pauses uploading",
         scenario = "Swiping the app away on Android keeps uploading",
     )
     fun aPhotoTakenAfterTheAppWasSwipedAwayIsUploadedWithTheAppClosed() = runBlocking {

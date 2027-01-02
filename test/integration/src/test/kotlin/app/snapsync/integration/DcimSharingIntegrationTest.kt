@@ -44,7 +44,7 @@ class DcimSharingIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "When in doubt, a photo is shared",
+        requirement = "On Android, a photo in doubt is shared only from DCIM",
         scenario = "An Android motion photo is shared",
     )
     fun a_motion_photo_in_the_camera_folder_leaves_the_device() = behaviour {
@@ -63,7 +63,7 @@ class DcimSharingIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "On Android under full access, only photos in the DCIM folder are shared",
+        requirement = "The other exclusions apply inside DCIM too",
         scenario = "A screen recording in DCIM is not shared",
     )
     fun a_recording_in_the_screen_recordings_folder_stays_while_a_camera_video_leaves() = behaviour {
@@ -88,7 +88,7 @@ class DcimSharingIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "On Android under full access, only photos in the DCIM folder are shared",
+        requirement = "The other exclusions apply inside DCIM too",
         scenario = "A small image in DCIM is excluded",
     )
     fun an_image_below_the_floor_in_the_camera_folder_stays_while_a_photo_leaves() = behaviour {
@@ -177,7 +177,7 @@ class DcimSharingIntegrationTest {
     @Test
     @Verifies(
         spec = "photo-sharing",
-        requirement = "On Android under full access, only photos in the DCIM folder are shared",
+        requirement = "The DCIM rule holds only on Android under full access",
         scenario = "Under limited access a selected photo outside DCIM is shared",
     )
     fun a_selected_photo_saved_from_the_web_leaves_the_device_beside_a_camera_photo() = behaviour {

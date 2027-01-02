@@ -78,7 +78,7 @@ class MobileDataIntegrationTest {
     @Verifies(spec = "mobile-data", requirement = "With mobile data off, photos wait for an unrestricted Wi-Fi")
     @Verifies(
         spec = "sync-status",
-        requirement = "Direction arrows show the work left and the transfer running",
+        requirement = "With no transfer running, the status line says what the work waits for",
         scenario = "Photos waiting for Wi-Fi are named",
     )
     fun with_mobile_data_off_an_upload_waits_for_wifi_and_says_so() = behaviour {
@@ -124,7 +124,7 @@ class MobileDataIntegrationTest {
     @Verifies(spec = "mobile-data", requirement = "With mobile data off, photos wait for an unrestricted Wi-Fi")
     @Verifies(
         spec = "delivery",
-        requirement = "Photos travel without the app being opened",
+        requirement = "Photos travel over any network unless the member chose otherwise",
         scenario = "Downloads wait for Wi-Fi when the member chose so",
     )
     fun with_mobile_data_off_a_received_photo_waits_for_wifi() = behaviour {
@@ -202,7 +202,7 @@ class MobileDataIntegrationTest {
     @Test
     @Verifies(
         spec = "mobile-data",
-        requirement = "The member chooses for the device whether photos may use mobile data",
+        requirement = "The mobile-data choice is made in the menu and kept",
         scenario = "The choice carries to the next event",
     )
     fun the_choice_carries_to_the_next_event() = behaviour {
@@ -240,12 +240,12 @@ class MobileDataIntegrationTest {
     @Test
     @Verifies(
         spec = "mobile-data",
-        requirement = "The member chooses for the device whether photos may use mobile data",
+        requirement = "The mobile-data choice is made in the menu and kept",
         scenario = "Chosen before joining",
     )
     @Verifies(
         spec = "join-event",
-        requirement = "The join screen lets the member decide separately whether to share, whether to receive, and whether to keep an album",
+        requirement = "The join screen does not ask about mobile data",
         scenario = "Joining follows the device's mobile-data choice",
     )
     fun chosen_before_joining() = behaviour {
@@ -293,7 +293,7 @@ class MobileDataIntegrationTest {
     @Test
     @Verifies(
         spec = "mobile-data",
-        requirement = "With mobile data off, photos wait for an unrestricted Wi-Fi",
+        requirement = "Photos held back travel once an unrestricted Wi-Fi is there",
         scenario = "Reaching Wi-Fi sends what waited",
     )
     fun reaching_wifi_sends_what_waited_in_both_directions_without_opening_the_app() = behaviour {

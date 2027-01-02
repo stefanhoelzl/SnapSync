@@ -97,7 +97,10 @@ context: |
   …), never per mechanism. `## Purpose` is one paragraph: whom it serves and what it
   promises — no history, no measurements, at most one decision-record cite. An outcome
   lives in exactly ONE spec; another spec that depends on it names that capability
-  instead of restating it. There is no size budget; the swap test is the budget.
+  instead of restating it. A requirement states ONE behaviour, its text (without the
+  scenarios) at most 500 characters: CI validates with --strict, which fails on more.
+  Split a longer one; never cut a promise to fit. Beyond that there is no size budget;
+  the swap test is the budget.
 
   A change to an observable outcome still goes through the OpenSpec flow (user-driven,
   see AGENTS.md). A change no user could observe — a refactor, a new mechanism, a

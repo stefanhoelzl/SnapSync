@@ -41,7 +41,7 @@ class AppQrCodeTest {
     @Test
     @Verifies(
         spec = "invite-link",
-        requirement = "The joined screen offers the invite until the event's photos are deleted",
+        requirement = "The QR code is shown on request, as an invitation",
         scenario = "The QR stays scannable in dark mode",
     )
     fun `the code is drawn dark on light in the dark appearance as in the light`() {

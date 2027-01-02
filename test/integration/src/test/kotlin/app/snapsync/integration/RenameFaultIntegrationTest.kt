@@ -59,12 +59,12 @@ class RenameFaultIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "A failed rename keeps the dialog and never ends the membership",
+        requirement = "A rename that meets a deleted event says it is over",
         scenario = "A rename that meets a deleted event says it is over",
     )
     @Verifies(
         spec = "manage-membership",
-        requirement = "Any member renames the event for everyone until its photos are deleted",
+        requirement = "A rename that meets a deleted event says it is over",
     )
     fun a_rename_answered_with_the_photos_deleted_says_the_event_is_over_and_the_member_stays() = behaviour {
         given { joinedEvent() }

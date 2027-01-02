@@ -54,7 +54,7 @@ class DiagnosticDumpGestureTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "Every build offers a visible and a hidden way to report a problem",
         scenario = "The hidden way still opens the sheet",
     )
     fun `double-tapping the app name asks for the bug-report sheet`() = runComposeUiTest {
@@ -85,7 +85,7 @@ class DiagnosticDumpGestureTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "Every build offers a visible and a hidden way to report a problem",
         scenario = "The hidden way still opens the sheet",
     )
     fun `double-tapping the app name on the joined screen asks for the sheet too`() = runComposeUiTest {
@@ -217,7 +217,7 @@ class DiagnosticDumpGestureTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "A build that cannot report saves the report on the phone",
         scenario = "A build that cannot report keeps the report on the phone",
     )
     fun `a build that reports nowhere says the report stays on this device and saves it`() = runComposeUiTest {
@@ -259,7 +259,7 @@ class DiagnosticDumpGestureTest {
     @Test
     @Verifies(
         spec = "privacy-security",
-        requirement = "A detailed bug report leaves the phone only when the user sends one",
+        requirement = "Every build offers a visible and a hidden way to report a problem",
         scenario = "The hidden way still opens the sheet",
     )
     fun `the affordance exists on the joined surface too`() = runComposeUiTest {

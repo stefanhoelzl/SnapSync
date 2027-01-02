@@ -24,7 +24,7 @@ class SharingOffMidUploadIntegrationTest {
     @Test
     @Verifies(
         spec = "manage-membership",
-        requirement = "A settings change takes effect as soon as it applies",
+        requirement = "Switching a direction off stops its transfers",
         scenario = "Turning sharing off withdraws the upload under way",
     )
     fun turning_sharing_off_withdraws_the_upload_under_way_and_starts_no_other() = behaviour {
@@ -48,7 +48,7 @@ class SharingOffMidUploadIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen shows one status line in a fixed priority",
+        requirement = "With both directions switched off, the status line says so",
         scenario = "Switching both directions off mid-upload is said at once",
     )
     fun switching_both_directions_off_mid_upload_reads_not_sharing_or_receiving() = behaviour {
@@ -68,7 +68,7 @@ class SharingOffMidUploadIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "Direction arrows show the work left and the transfer running",
+        requirement = "\"Up to date\" means no direction has work left",
         scenario = "Switching sharing off mid-upload clears the upload arrow",
     )
     fun switching_sharing_off_mid_upload_clears_the_upload_arrow() = behaviour {
@@ -88,7 +88,7 @@ class SharingOffMidUploadIntegrationTest {
     @Test
     @Verifies(
         spec = "sync-status",
-        requirement = "The joined screen counts the photos shared and received",
+        requirement = "A direction switched off says so in place of its progress",
         scenario = "Switching sharing off mid-upload counts nothing as shared",
     )
     fun switching_sharing_off_mid_upload_counts_nothing_as_shared() = behaviour {

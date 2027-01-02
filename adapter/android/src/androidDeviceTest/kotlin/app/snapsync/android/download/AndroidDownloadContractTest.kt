@@ -140,7 +140,7 @@ class AndroidDownloadContractTest {
     @Test
     @Verifies(
         spec = "mobile-data",
-        requirement = "With mobile data off, photos wait for an unrestricted Wi-Fi",
+        requirement = "Photos held back travel once an unrestricted Wi-Fi is there",
         scenario = "Data Saver holds photos on an ordinary Wi-Fi",
     )
     fun `a download parked under Data Saver survives the process and arrives once Data Saver is off`(): Unit = runBlocking {

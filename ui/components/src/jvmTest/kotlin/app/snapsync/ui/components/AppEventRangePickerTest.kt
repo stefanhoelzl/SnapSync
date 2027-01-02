@@ -107,7 +107,7 @@ class AppEventRangePickerTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The end time counts only once its hour and minute are chosen",
         scenario = "Choosing only the end's hour does not set the end time",
     )
     fun `a set end hour with a blank minute shows the minute unset`() {
@@ -122,7 +122,7 @@ class AppEventRangePickerTest {
     @Test
     @Verifies(
         spec = "create-event",
-        requirement = "The host chooses the event's date range and its end time",
+        requirement = "The end time counts only once its hour and minute are chosen",
         scenario = "Choosing the end's minute first fills in the current hour",
     )
     fun `dragging the blank Until minutes reports it before the settle`() {
