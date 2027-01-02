@@ -126,6 +126,7 @@ GET  /device                            what THIS host honours and refuses (= `r
 
 $R screen tap --intent '<UiIntent JSON>'   what a finger does — the ONE person verb, e.g. '{"type":"LeaveEvent"}'
 $R screen shown                            what the screen shows now
+$R screen live                             only where the screen is the mock's
 $R host state                              the UiState last shown (none yet: no screen) + readiness + download progress + build facts
 $R host logs [--process extension] [--bytes N]   a process's device log, BOTH processes (agents only — never a test)
 $R host disk [--depth 2] [--largest 20]    what the app's files take on the REAL disk, per container: `shared` (the App
@@ -136,6 +137,7 @@ $R gallery seed --n N --kind bulk|policy|noise
 $R gallery add-moving --photo '{"date":…,"files":[{"name":…,"data":<base64>}]}'   ONE photo from a camera's own files —
                                            iPhone: a still (+ its movie → a Live Photo); Android: one motion-photo file
 $R --timeout 0 gallery wipe --scope all|assets|albums [--limit N] [--offset N]
+                                           a mocked library has no wipe and no add-moving
 $R adapters current | choose --choice "$(cat file)" | clear   the launch-time adapter choice (choose/clear EXIT the app)
 $R contract list [--grant G] [--precondition P]    the contracts registered for THIS host
 $R --timeout 0 contract run --name <name> [--host H] [--grant G] [--params '{"k":"v"}']
@@ -480,7 +482,8 @@ $R adapters current
 $R adapters clear                         # back to all real; exits
 ```
 
-- **Coherence is checked** (refused with every broken rule): a mocked backend needs mocked transfers, push service and
+- **Coherence is checked** (refused with every broken rule; the reasons: `docs/control-channel.md`, "Launch-time
+  adapters"): a mocked backend needs mocked transfers, push service and
   Secure Enclave, and a mocked Secure Enclave, upload queue or upload session a mocked backend; a mocked library needs
   mocked uploads; a REAL extension registration keeps every system the extension writes real — so mock
   `extension-registry` with anything shared, and drive the extension with `extension-host process`. A choice that does
@@ -498,12 +501,11 @@ $R adapters clear                         # back to all real; exits
   `upload-queue complete-job`. Both uploaders take the same photos,
   so to drive one alone take the other away (`uploaders=…`, below).
 - Mock state persists across relaunches (`rig/state/`, `rig/databases/` in the App Group), written by the app.
-- Measured 2026-09-28 on the SE2 (iOS 26.6.2): the choice above over the phone's REAL library — 55 resources (Live
-  Photo motion included) through the mocked queue into the mocked backend, all still there after a SIGKILL and
-  relaunch; `adapters clear` returned the app to all real. A choice that mocks the extension registration never
-  touches the real one.
+- `adapters clear` returns the app to all real. A choice that mocks the extension registration never touches the real
+  one.
 - On the phone only the verb can write the choice (the App Group is not USB-reachable); on a simulator a script may
-  write it before a launch into the `folder` that `adapters current` names (`ios-simulator`).
+  write it before a launch into the `folder` that `adapters current` names — `simctl` does not list an ad-hoc signed
+  app's App Group (`ios-simulator`).
 
 ## Waiting on what happens — `rig world events`
 
@@ -767,7 +769,8 @@ throws `LeverRefused`; an omitted `event` is the joined one, an omitted `device`
   by default — requests to that `api/openapi.yaml` operationId answer
   `BackendFault.SERVER_ERROR|MAINTENANCE|UNREACHABLE|MALFORMED|ENDED_FOR_GOOD|CLOSED`; an operation the API does not
   declare throws), `answer(operation, status, body, headers?)` (the next request to it is answered exactly so — JSON
-  unless a header says otherwise), `recover(operation?)` (lifts what `fail` and `answer` set — for every operation
+  unless a header says otherwise; for a body that decodes and still says nothing the app can use — an id that is no
+  id, a name no key opens), `recover(operation?)` (lifts what `fail` and `answer` set — for every operation
   when omitted: the service works again), `sweep(event?)`, `complete(event?)`, `wipeBytes(device?)`,
   `refuseNextCredential()`, `refuseAttestation(reason?, detail?)` (no reason: the phone is genuine again); reads
   `switches()` (every lever's state, the held calls), `membership(event?, device?)` (departed, publishes, the
@@ -778,7 +781,8 @@ throws `LeverRefused`; an omitted `event` is the joined one, an omitted `device`
   `foreignDevice(device, assets, event?, kind?, filename?, final?, uploading?)` (a fellow member with complete photos —
   `PhotoKind.MOTION_PHOTO`: each a real Google motion photo; `LIVE_PHOTO`, `VIDEO` and `UNKNOWN_TYPE` say what else a
   member can share; answers the event), `foreignDeviceLeave(device, event?)`,
-  `foreignDeviceRename(device, name, event?)`, `foreignDeviceReceived(device, event?)`.
+  `foreignDeviceRename(device, name, event?)`, `foreignDeviceSealedRename(device, sealedMeta, event?)` (a rename as the
+  sealed record it sends, by whatever key that member holds), `foreignDeviceReceived(device, event?)`.
 
 An own photo's bytes land unacknowledged with `upload-queue complete-job` and no extension invoke.
 
@@ -798,12 +802,15 @@ Nothing lands until you land it:
   — every live one when omitted — each end reported to the app; a transfer sends its file as it was when it was
   created); `cutOff(key, arrived?)` (its connection drops once that many bytes arrived — omitted, all of them, and
   only the answer is lost); `inProcess(on)` (Android's: a process that ends takes its live transfers, and the next
-  process hears each one failed); read `session()` (live keys, every created one, hand-backs).
+  process hears each one failed); `failAtOnce(on)` (every transfer the app starts fails before the session has answered
+  that it started, as on an Android phone without a network); read `session()` (live keys, every created one,
+  hand-backs).
 - `download-session` (`DownloadSessionLevers`) — the background download session:
   `finish(description?, status?, expected?, received?, base64Bytes?, base64Stored?)` (every in-flight transfer when
   omitted, nothing while this launch has not brought the session up; no status/length is a healthy `200`;
-  `base64Stored` is what the storage holds, sealed or not; `base64Bytes` is what each brought — a real motion photo,
-  say — and a fixed 16×16 JPEG otherwise), `reportEventsDrained()`; read `downloads()` (up, started, in flight).
+  `base64Stored` is what the storage holds, sealed or not — a damaged file, one sealed under another key; `base64Bytes`
+  is what each brought — a real motion photo, say — and a fixed 16×16 JPEG otherwise), `reportEventsDrained()`; read
+  `downloads()` (up, started, in flight).
 
 ```bash
 $R --url $B upload-queue job-limit --limit 2
@@ -856,8 +863,13 @@ What the operating system tells the app about the device, and what the app hands
 - `clock` (`ClockLevers`) — `set(at)` (an ISO instant), read `now()`. **Refused on the JVM host**, whose loop owns the
   clock: there `world.advanceTo(at)` moves it, with every timer due on the way.
 - `process-info` (`ProcessInfoLevers`) — `footprint(footprint?)`, read `info()`.
+- `process-metrics` (`ProcessMetricsLevers`) — `deliver(report)`: one recorded report of a kind (quiet, a run the system
+  ended, a freeze). JVM host only; on the iOS app host, `host process-metrics` feeds the real handler.
+- `integrity` (`IntegrityLevers`) — `attestationServerReachable(on)` (whether the vendor's server answers a fresh key's
+  attestation) and `restoredOntoAnotherPhone()`. The kind of proof follows from
+  the build's platform, never from a lever.
 - `crash-reporter` (`CrashReporterLevers`) — reads `started()`, `sent()` (each dump the reporter's backend received:
-  note, state, ledger, both logs, their bytes).
+  note, state, ledger, both logs, their bytes), `received()` (the automatic events, with the contexts that rode them).
 - `system-ui` (`SystemUiLevers`) — read `record()` (what the share sheet was handed, the URLs opened, the Settings page
   opened and in front); `leaveSettings()`, and the refusals `noWindow(on)`, `noSheet(on)`, `unclaimed(urls)`.
 - **Plain events**: a rig build creates ENCRYPTED events (their invite carries `#k=`), unlike a shipped one, which
@@ -906,7 +918,12 @@ it — and refused, naming the real system, everywhere else:
   left alone. Needs all three mocked. A running phone cannot enter the state: play the restart with `lock()` then a
   cold background relaunch (no scene).
 - `older-install` (`OlderInstallLevers`) — `stagedBacklog(device?, asset?)` (an install upgraded from a build before
-  per-asset byte release: a confirmed import whose staged files survive; answers the bytes it left on disk).
+  per-asset byte release: a confirmed import whose staged files survive; answers the bytes it left on disk);
+  `installedAt(ledgerBehind?, downloadsBehind?)` (what the device holds now, as an install whose databases are that many
+  versions older held it); `refusedShareRange()` (the joined membership's share range past 30 days, which this build
+  refuses); `membershipFile(bytes)` (what 0.4's `eventconfig.json`, which `installedAt` left, holds). The
+  `host relaunch` after each of the three is the update. How the older state is built: `docs/control-channel.md`,
+  "Typed services".
 
 ```bash
 $R --url $B databases fail --database ledger.db --table membership --kind delete
@@ -935,7 +952,8 @@ The operating system as the app meets it (`docs/control-channel.md`, "Typed serv
   `library permission --grant DENIED` from a usable grant then ends the process; the same host only).
 - `extension-host` (`ExtensionHostLevers`) — `process()` (the OS invokes the extension's `process()`: answers
   `completed|processing|failed`) and `terminate()`. The JVM host and the iOS app host serve it; Android refuses it. The
-  simulator's scripted job sets are `upload-jobs process`'s, see `ios-simulator`.
+  simulator's scripted job sets are `upload-jobs process`'s, see `ios-simulator`; beside it, `upload-jobs perform`
+  performs one job and `upload-jobs extension-record` plants, removes or refuses the registration.
 - Each OS system's face, needing its system mocked: `lifecycle` (`everActive()`), `links` (`startInstalled(referrer)`,
   the install referrer only a store delivers, once per installation), `push` (`kind(kind)` — `apns|fcm`, read as the
   app composes, so it takes effect at a relaunch; `refuseTokens(reason?)` — none: tokens again; the read `push()`:
