@@ -137,54 +137,34 @@ companion object names the service once — its name, what a host must offer bef
 (`LeverNeed`: a system mocked, the backend reachable, the build's version a cell the channel may change, the clock owned
 by no loop, or the host itself), and which of its methods only read (run unannounced; the rest are acts). The mock's
 operator implements the interface; a test calls the same interface. A method's return type is its reply: `Unit` for a
-lever, the value for a read. Nothing is echoed back. The backend is two services, and the photo library one:
+lever, the value for a read. Nothing is echoed back.
 
-- `backend` (`BackendLevers`) — the backend operator's levers and reads, implemented by `BackendOperator`. It needs the
-  backend mocked, so over the real `api/` every method is refused, with the reason. An operation fails in one of the
-  ways a service fails (`fail`), or answers exactly what a test spells out (`answer`): a body that decodes and still
-  says nothing the app can use — an id that is no id, a name no key opens — which no row the backend would store makes.
-- `public-backend` (`PublicBackendLevers`) — the backend's public surface as another member or the operator's seeding
-  reaches it: the union, the event, a device's objects, a fellow member joining, leaving, reporting what it received.
-  It needs only the backend reachable, so it holds against the real `api/` too. Each method names the operator members
-  it stands in for (`@StandsInFor`, each as `<Face>.<member>`).
-- `library` (`LibraryLevers`) — what the person holding the phone does to their library (a photo taken or deleted, the
-  grant, the partial selection, another app's album, the app's album deleted or renamed) and how the library answers
-  the app (a walk held or failed, an import refused or parked, an add held, how it holds an album), with three reads:
-  the library, the app's albums, the imports. Implemented by `PhotoLibraryOperator`; it needs the library mocked, so a
-  host whose library is real refuses it — a real library has no switch for how it answers. A photo is described by
-  the kinds the selection policy decides on (`LibraryPhotoKind`), never in the platform's vocabulary; the library in
-  that vocabulary is plumbing on `PhotoLibraryMock` (`contents`, `add`, `set`), for the rig's seed, the desktop
-  inspector and the contract bindings. How it holds an album (`albumKind`) is read as the app starts, so it takes
-  effect at the next relaunch, as on a device. The real library's own verbs are the host's `gallery` service
-  (`seed`, `wipe`, `addMoving`, `read`).
+**The services, their methods and their values are listed in the `rig-channel` skill**, from "The control channel's
+typed services" on. What stands here is why each is cut as it is:
 
-The operating system's background transfers each need their system mocked (`LeverNeed.*_MOCKED`), so a device host
-honours one only where its adapter choice mocks that system:
-
-- `upload-queue` (`UploadQueueLevers`) — the OS's upload-job queue: the cap, a create that fails, a job performed or
-  failed, a retry or an acknowledgement the queue refuses, a job presented under an address the app never gave it, and
-  the queue as a read.
-- `upload-session` (`UploadSessionLevers`) — the app uploader's background session: a transfer landed, one cut off on
-  the way, and the session as a read. What the service keeps of a cut upload follows from what its request declared,
-  as the real route keeps it; a test only says how many bytes arrived.
-- `download-session` (`DownloadSessionLevers`) — the background download session: a transfer finished (healthy, an
-  error answer, a short body, or bytes the operator chooses), the drain report, and the session as a read. The bytes
-  are what the member uploaded (`base64Bytes`, sealed here in an encrypted event) or what the storage holds
-  (`base64Stored`, as they are — a damaged file, one sealed under another key).
+- **The backend is two services.** `backend` (`BackendLevers`, implemented by `BackendOperator`) is the mock's operator,
+  so over the real `api/` every method is refused, with the reason. `public-backend` (`PublicBackendLevers`) is the
+  backend's public surface as another member or the operator's seeding reaches it: it needs only the backend reachable,
+  so it holds against the real `api/` too. Each of its methods names the operator members it stands in for
+  (`@StandsInFor`, each as `<Face>.<member>`).
+- **`library`** (`LibraryLevers`, implemented by `PhotoLibraryOperator`) needs the library mocked: a real library has no
+  switch for how it answers, and its own verbs are the host's `gallery` service. A photo is described by the kinds the
+  selection policy decides on (`LibraryPhotoKind`), never in the platform's vocabulary; the library in that vocabulary
+  is plumbing on `PhotoLibraryMock` (`contents`, `add`, `set`), for the rig's seed, the desktop inspector and the
+  contract bindings. How it holds an album (`albumKind`) is read as the app starts, as on a device.
+- **The background transfers** (`upload-queue`, `upload-session`, `download-session`) each need their system mocked
+  (`LeverNeed.*_MOCKED`), so a device host honours one only where its adapter choice mocks that system. What the service
+  keeps of a cut upload follows from what its request declared, as the real route keeps it; a test only says how many
+  bytes arrived.
 
 The operating system's relaunch for a session's events hands the app a live completion, which does not cross a wire: it
 stays the played OS's (the `os` service, `MockEntryDriver`), on the mock rather than its face.
 
-The device's surroundings (`SurroundingsLevers.kt`, `BuildLevers.kt`) each need their system mocked: `network`,
-`device-conditions`, `integrity` (whether the vendor's attestation server answers a fresh key's attestation; the kind
-of proof the phone makes follows from the build's platform, never from a lever), `process-info`, `crash-reporter`
-(what its backend received: the dumps, and the automatic events with the contexts that rode them) and `system-ui`
-(what the app handed the share sheet, the URL opener and the Settings page, and the levers that refuse a hand-over).
-Four differ:
+The device's surroundings (`SurroundingsLevers.kt`, `BuildLevers.kt`) each need their system mocked. Three differ:
 
 - `process-metrics` (`ProcessMetricsLevers`) needs the app composed over the process-metric reports' mock, which only
-  the JVM host does: a device's reports are the platform's own (MetricKit's on an iPhone, none on Android). It delivers
-  one report of a kind — quiet, a run the system ended, a freeze — and the app accounts for it inline, as on a phone.
+  the JVM host does: a device's reports are the platform's own (MetricKit's on an iPhone, none on Android). The app
+  accounts for a delivered report inline, as on a phone.
 
 - `clock` (`ClockLevers`) also needs a clock no loop owns, so the JVM host refuses it: its loop moves the clock with
   the timers due on the way (`world.advanceTo`), and a lever that set the clock alone would leave them behind — the
@@ -260,16 +240,12 @@ The operating system as the app meets it:
   delivers on. A delivery the OS hands a completion handler answers once delivered — its release is the world's
   `CompletionReleased` — or, with `awaitRelease` `true` for a host with no event stream, once released, with how long
   the app held it.
-- `played-os` (`PlayedOsLevers`) — the expiry, the completion record, the force-quit and whether a revoke ends the
-  process, implemented by `PlayedOs`; it needs the background-time holds mocked, and its `forceQuit` and
-  `revokingAccessEndsTheProcess` a host that owns the app's process.
-- `extension-host` (`ExtensionHostLevers`) — the OS invoking the upload extension's `process()`, and ending it. A host
-  implements it itself: the JVM host on the OS thread it owns, the iOS app host over the real extension root; Android,
-  which has no extension, refuses it.
-- One service per OS system's face, each needing its system mocked: `lifecycle`, `links` (the install referrer only a
-  store delivers), `push` (its kind — read as the app composes, so it takes effect at a relaunch — and whether it issues
-  tokens), `wake`, `background-time`, `extension-registry` (whether the OS carries the extension — `carried`, read at
-  launch — and the registration).
+- `played-os` (`PlayedOsLevers`), implemented by `PlayedOs`, needs the background-time holds mocked, and its
+  `forceQuit` and `revokingAccessEndsTheProcess` a host that owns the app's process.
+- `extension-host` (`ExtensionHostLevers`) — a host implements it itself: the JVM host on the OS thread it owns, the iOS
+  app host over the real extension root; Android, which has no extension, refuses it.
+- One service per OS system's face, each needing its system mocked. What the app reads as it composes or launches — the
+  push service's kind, whether the OS carries the extension — takes effect at a relaunch.
 
 A delivery hands the app a live completion handler, a thread or a run to expire, none of which crosses a wire, so the
 deliveries are plumbing on the mocks (`LifecycleMock.foreground`, `WakeMock.fire`, `ExtensionHostMock.process`, …),
@@ -279,23 +255,8 @@ called by the played OS and the desktop harness, never members of a face; the ex
 whose need is the host itself (`LeverNeed.HOST`): every host serves it and classifies it **method by method**, each
 honoured or refused with the host's reason (`HostServices.kt`: a host states each verb as `honoured { … }` or
 `refusing("why")`, and a refused one is never invoked). A host that serves no implementation of such a service leaves
-its methods unclassified, which its advertisement names. They are:
-
-- `screen` (`ScreenLevers`, implemented by `ScreenOperator`) — `tap(intent)`, `shown()`; `live()` only where the screen
-  is the mock's.
-- `host` (`HostLevers`) — `state()`; `logs(process?, bytes?)` (an agent's read: `TestsWaitOnEventsTest` keeps tests off
-  it); `relaunch(scene?)`, `reinstall()` and `invite(event?)` (the JVM host's); `disk(depth?, largest?)` and
-  `processMetrics(fields)` (the iOS app host's: the real disk per container, a synthetic MetricKit report through the
-  app's own handler).
-- `gallery` (`GalleryLevers`) — the photo library a camera fills: `seed(n, kind)`, `wipe(scope, limit?, offset?)`,
-  `addMoving(photo)`, `read(cutoff?, resources?, downloadOnly?)`; PhotoKit's or MediaStore's where the library is real,
-  the mock's otherwise (no wipe, no camera file there).
-- `adapters` (`AdaptersLevers`) — the launch-time adapter choice: `current()`, `choose(choice)` and `clear()`, which
-  exit the app once the answer has left. The app hosts'.
-- `contract` (`ContractLevers`) — `list(grant?, precondition?)` and `run(name, host?, grant?, params?)`, which answers
-  the recording or the outcome table and is refused on a host whose bindings run elsewhere (JVM, Android).
-- `upload-jobs` (`UploadJobLevers`) — the OS's upload-job queue, played where the channel plays it (the iOS simulator
-  app): `process(finished, jobLimit?)`, `perform(job, fail?)`, `extensionRecord(registered?, failNextWith?)`.
+its methods unclassified, which its advertisement names. They are `screen`, `host`, `gallery`, `adapters`, `contract` and
+`upload-jobs`. `host.logs()` is an agent's read: `TestsWaitOnEventsTest` keeps tests off it.
 
 **They are served over kRPC**, kotlinx-rpc's protocol, on a WebSocket at `ws://<host>:<port>/rpc` beside the rig's
 HTTP routes. The plugin generates the client a test calls (`client.levers(BackendLevers).offline(true)`,
@@ -388,27 +349,19 @@ order is the app's.
 ## Launch-time adapters
 
 **A rig build of the real iOS app — on a simulator or the phone — runs with some systems mocked and the rest real,
-chosen at launch**: its launch adapters. The systems are the mocks of `MockDevice`, one key each (`MockedSystem`):
-`backend`, `library`, `files`, `databases`, `preferences`, `keychain`, `integrity`, `crash-reporter`, `process-info`,
-`network`, `device-conditions`, `clock`, `wake`, `background-time`, `extension-registry`, `upload-queue`,
-`upload-session`, `downloads`, `lifecycle`, `links`, `push`, `screen`, `system-ui`. Not among them: the extension's
+chosen at launch**: its launch adapters. The systems are the mocks of `MockDevice`, one key each (`MockedSystem`); the
+`rig-channel` skill lists them, and how to write, read and clear a choice. Not among them: the extension's
 entry port (the channel already plays its invocations through the real adapter) and MetricKit (`host.processMetrics`
 feeds the real handler; the JVM host plays reports through `process-metrics` — a recorded one by kind — and through
 `host.processMetrics`, a bag of any shape, both into the mocked provider). Code: `:test:launch-adapters`.
 
-- **The adapters file** is `rig/adapters` in the App Group — the adapter choice: one `system=mock|real` per line, `#`
-  comments, a missing system real; and two more lines, each with a default. `uploaders=both|app|extension` says which
-  uploaders can work (`Uploaders`): the one taken away is an adapter that cannot do it, over the real system or its
-  mock, and `extension` is refused where the operating system has none. `new-events=encrypted|plain` says how the
-  build creates events (`BuildInfo.newEvents`). A member of an event may change these two, never which systems are
-  mocked. `adapters.choose(choice)` takes it, checks it, writes it and **exits the app**; the next start of any
-  process — a manual launch, a BGTask, a URLSession relaunch, a silent push, the upload extension — reads it, and the
-  app and the extension compose over ONE adapter choice. `adapters.current()` reads it (and names the folder it lives
-  in); `adapters.clear()` deletes the `rig/` folder — the choice and every mocked system's state — and exits. On a
-  simulator a script may write the file itself, into the `folder` that verb names (`simctl` does not list an
-  ad-hoc-signed app's App Group). On the phone the App Group is not reachable over USB, so only the verb writes it,
-  and the relaunch is the `snapsync-device` launch step. The verb refuses to change which systems are mocked while the
-  device is a member of an event, since the membership would be carried into another set of systems: leave first.
+- **The adapters file** is `rig/adapters` in the App Group: a missing system is real. Two more lines each have a
+  default. `uploaders` says which uploaders can work (`Uploaders`): the one taken away is an adapter that cannot do it,
+  over the real system or its mock. `new-events` says how the build creates events (`BuildInfo.newEvents`).
+- **The next start of any process reads it** — a manual launch, a BGTask, a URLSession relaunch, a silent push, the
+  upload extension — so the app and the extension compose over ONE adapter choice. That is why `adapters.choose` and
+  `adapters.clear` exit the app. `choose` refuses to change which systems are mocked while the device is a member of an
+  event, since the membership would be carried into another set of systems.
 - **Only the rig build reads it.** The rig variants of `platformAdapters()` and the extension's `extensionPorts()` read
   it through a real files adapter of their own (never a port the choice may have mocked) and hand each root its ports;
   production has no code for it and links no mock (`MockContainmentTest`).
@@ -439,7 +392,8 @@ feeds the real handler; the JVM host plays reports through `process-metrics` —
   none that hold photos or bytes — so a launch with mocked systems adds no photo state to its 32 MB.
 - **Measured** 2026-09-28 on an iOS 26 simulator and the SE2 (iOS 26.6.2): real photos with a mocked backend —
   create, join, a cycle through the mocked queue, the objects in the mocked backend, all surviving a relaunch (a
-  SIGKILL on the phone); an all-mock launch on the simulator; a misspelt file composing nothing.
+  SIGKILL on the phone); on the SE2 over its REAL library, 55 resources, Live Photo motion included; an all-mock launch
+  on the simulator; a misspelt file composing nothing.
 
 ## The Android emulator host
 
