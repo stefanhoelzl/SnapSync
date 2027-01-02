@@ -2,9 +2,10 @@
 
 The backend: a streaming proxy (Deno/TypeScript + Hono) on **bunny Edge Scripting**, served at
 `snapsync.stho.net`. It mints events, streams photo bytes from devices into a bunny storage zone,
-records who shares what in a relational store (bunny Database), verifies App Attest device tokens,
-wakes members with silent APNs pushes, and proxies the public `site/`. Downloads never pass through
-it: devices fetch presigned S3 URLs directly from bunny.
+records who shares what in a relational store (bunny Database), verifies device attestations (App
+Attest, Android key attestation), wakes members with silent pushes (APNs, FCM), and proxies the
+public `site/`. A download starts at its redirect; the bytes then come directly from bunny, over a
+presigned S3 URL.
 
 ## Run it
 

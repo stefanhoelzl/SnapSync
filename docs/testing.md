@@ -40,11 +40,11 @@ Keystore, MediaStore, WorkManager, DownloadManager). Each platform has the same 
 `connectedAndroidDeviceTest` on one emulator), and its **journeys**
 (`journeys (ios)`, `journeys (android)`, section "Journeys").
 
-The shared tests used to run on Kotlin/Native and on ART as well. In their history that caught only test NAMES those
-compilers reject (a comma for Kotlin/Native, an apostrophe or a space below DEX 040), never shared logic behaving
-differently at runtime; every real platform bug came from an adapter or a driver, through its contract binding. So a
-difference between runtimes in shared code is what the journeys catch — they run the composed app on each runtime.
-The Kotlin/Native compile of every shared source set is still checked by `ios-build` and the journeys' app builds.
+The shared tests do not run on Kotlin/Native or on ART: there they catch only test NAMES those compilers reject (a
+comma for Kotlin/Native, an apostrophe or a space below DEX 040), never shared logic behaving differently at runtime;
+every real platform bug comes from an adapter or a driver, through its contract binding. So a difference between
+runtimes in shared code is what the journeys catch — they run the composed app on each runtime. The Kotlin/Native
+compile of every shared source set is still checked by `ios-build` and the journeys' app builds.
 
 **Deno is a hard prerequisite of `build`.** `:adapter:generic:app:jvmTest` runs the `Backend`
 contract against the real `api/`, started as `src/dev/serve.ts --ephemeral` (loopback only, filesystem
@@ -55,8 +55,8 @@ store, no bunny zone reachable). Without Deno those tests **fail naming it**. Th
 **Build-property-gated source sets are compiled by CI.** Code built only under `-Psnapsync.rig=true` is invisible
 to `build`. That is what compile-time containment means, and it is also a blind spot. Both platforms' journeys build
 the rig app on every push, which compiles those trees in full. A gated tree that carries **tests** must have them
-RUN there too, not only compiled: the forge's gated test set once stopped compiling and stayed broken for weeks while
-a main-only compile step stayed green beside it. No gated tree carries tests today.
+RUN there too, not only compiled: a compile step on `main` alone lets a gated test set stay broken for weeks. No gated
+tree carries tests.
 
 ---
 
@@ -74,9 +74,9 @@ dependency to the module.
 toolchain cannot run anywhere else. Where two targets have equivalent implementations, they share one port contract
 (section 4).
 
-`commonTest` is where a test *goes*. It is not a reason to *move* code. Do not move a platform-to-neutral
-translation into the core just to reach the faster JVM loop. The translation stays beside its inputs, so
-its test asserts against the platform's own symbols rather than a copied constant (`docs/architecture.md`, "The core and its layers").
+`commonTest` is where a test *goes*. It is not a reason to *move* code. Do not move a platform-to-neutral translation
+into the core just to reach the faster JVM loop. The translation stays beside its inputs, so its test asserts against
+the platform's own symbols rather than a copied constant (`docs/architecture.md`, "The core and its layers").
 
 Non-`commonTest` source sets that exist today:
 
@@ -84,37 +84,36 @@ Non-`commonTest` source sets that exist today:
 |---|---|---|
 | `:adapter:ios:ext-safe`, `:adapter:ios:app-only` `iosTest` | these modules have no JVM target, so `iosTest` **is** their common set | no |
 | `:adapter:generic:app` `jvmTest` + `:adapter:ios:ext-safe` `iosTest` | JVM-driver and native-driver halves of one storage contract; together they cover both targets | no |
-| `:adapter:generic:app` `jvmTest` (backend Live bindings) | they launch `api/` as a local process, which a K/N test executable under `simctl` cannot do. Nothing is lost: the clients are `commonMain` code, and their K/N compile is covered by `commonTest` | yes, stated in the build file |
+| `:adapter:generic:app` `jvmTest` (backend Live bindings) | they launch `api/` as a local process, which a K/N test executable under `simctl` cannot do. Nothing is lost: the clients are `commonMain` code, and `build` compiles it for K/N | yes, stated in the build file |
 | `:ui:components` `jvmTest` | Compose component tests with no iOS counterpart | yes |
 | `:test:architecture` `src/test` | it reads the repository's own text | yes |
-| `:test:integration` `src/test` | drives the JVM host of the control channel, which is a JVM server. The lost coverage (the composed graph running on K/N over mocks) is partly covered by the core's own simulator tests and by the simulator app under the contracts and journeys | yes, stated in the build file |
+| `:test:integration` `src/test` | drives the JVM host of the control channel, which is a JVM server. The lost coverage (the composed graph running on K/N over mocks) is partly covered by the simulator app under the contracts and journeys | yes, stated in the build file |
 
 Where a target is genuinely skipped, the build file that declares the source set **says which coverage
 is lost and why**.
 
 ### Service-backed suites compose real services over port mocks
 
-A suite that needs a service is built the way production builds it: the **real** service over the ports' in-memory mocks from `:adapter:generic:mock`
-(`inMemoryDatabases()`, `inMemoryFiles()`, `inMemoryPreferences()`, `inMemorySecureStore()`, the gallery and access
-mocks). There are no doubles of the services: what a test observes or forces, it observes or forces **at the port** —
-the rows in the in-memory database, the files in an area, a refusal the mock answers on demand
-(`inMemoryDatabases(mapOf(name to DbOpen.OldSchema))`), a `Files` decorator that fails a write.
+A suite that needs a service is built the way production builds it: the **real** service over the ports' in-memory
+mocks from `:adapter:generic:mock` (`inMemoryDatabases()`, `inMemoryFiles()`, `inMemoryPreferences()`,
+`inMemorySecureStore()`, the gallery and access mocks). There are no doubles of the services: what a test observes or
+forces, it observes or forces **at the port** — the rows in the in-memory database, the files in an area, a refusal
+the mock answers on demand (`inMemoryDatabases(mapOf(name to DbOpen.OldSchema))`), a `Files` decorator that fails a
+write.
 
-Those suites live in **`:test:feature`** (JVM and the iOS simulator), which sees the services, the layers, the ports
-and the mocks together — the bug report's assembly over real reads (`AssembleBugReportTest`) among them; its
-`support/` package holds the shared setups (`configService`, `TestLedger`, `testIdentity`, `RecordingFiles`, …). The
-features it was named for are gone (the last became a use case in 4.10). A service's own tests live in `:core:services`
-(over hand-written port doubles) or, where they need the mocks, in `:adapter:generic:mock`'s `commonTest` — which also
-holds the composition's process tests and the mocks' own contract bindings, because the mocks are `internal` and only their own module's
-tests can build one in a chosen state.
+These suites live in **`:test:data`** (`commonTest` only), which sees the layers, the ports and the mocks together;
+its `support/` package holds the shared setups. The ids a test names an event, a device or a photo by are
+**`:test:ids`**' (`testEventId("E1")`), which every test source set may link. The mocks' own contract bindings are in
+`:adapter:generic:mock`'s `commonTest`, because the mocks are `internal` and only their own module's tests can build
+one in a chosen state.
 
-**The data layer's suites** live in **`:test:data`** for the same reason (JVM and the iOS simulator, `commonTest`
-only): `:core:data` may name no mock, and its repositories and the backend's protocol are tested over the real ones —
-the secure store, a scripted transport, a scripted integrity service — and observed at the port. Its pure translations
-(a reply's category, the issuers' answers, a DER chain) are tested in `:core:data`'s own `commonTest`, and the
-domain's verdicts in `:core:domain`'s. `:test:data` also tests the application layer's use cases, over the data they
-call; both layers are credited with it. A feature whose work runs `outliving` its caller runs under a runtime in its tests too
-(`support/Runtime.kt`'s `underRuntime { }`), so a cancelled caller leaves that work running as it does in the app.
+**The data layer** is tested there because `:core:data` may name no mock: its repositories and the backend's protocol
+are tested over the real ones — the secure store, a scripted transport, a scripted integrity service — and observed at
+the port. Its pure translations (a reply's category, the issuers' answers, a DER chain) are tested in `:core:data`'s
+own `commonTest`, and the domain's verdicts in `:core:domain`'s. `:test:data` also tests the application layer's use
+cases, over the data they call — the bug report's assembly over real reads (`AssembleBugReportTest`) among them — and
+both layers are credited with it. A test of an entry point or a sequence runs it under a `Runtime` of its own, so work
+that outlives its caller runs on as it does in the app.
 
 The runtime itself — entry-point bases, expiry and its grace, steps, single flight — is tested in
 `:core:scheduling`'s `commonTest` over virtual time, and `:core:inbound`'s log in its own; both modules sit at
@@ -141,14 +140,13 @@ Most of this risk has been removed by moving code:
 - OS callbacks arrive through entry ports (`Lifecycle`, `Links`, `PushNotifications`, `Ui`,
   `ExtensionHost`). The shell forwards each Swift callback to its adapter in one line; what a delivery runs is the
   composition's entry point. The rig's entry tests (`EntryIntegrationTest`, `OsCompletionIntegrationTest`) deliver each
-  entry to the JVM root and read what it did; `ExtensionEntryTest` (`:test:data`) pins the extension's re-read on
-  JVM and the simulator.
+  entry to the JVM root and read what it did; `ExtensionEntryTest` (`:test:data`) pins the extension's re-read.
 - The tap → `UiIntent` table is one factory in `:ui:screens`, and it is click-tested there.
 
 What is still uncovered:
-- Swift argument-level forwarding: the right entry called with a wrong argument of the same type. (Since 11f the
-  `BGTask` registration is Kotlin's — `IosWake` registers the heartbeat and expires the `Running` its delivery
-  answered — so Swift forwards no task identifier at all.)
+- Swift argument-level forwarding: the right entry called with a wrong argument of the same type. (The `BGTask`
+  registration is Kotlin's — `IosWake` registers the heartbeat and expires the `Running` its delivery answered — so
+  Swift forwards no task identifier.)
 - The hand-written shell entries outside the port: `onLaunch`, the event-link activity filter's call site,
   and the log-only callbacks.
 
@@ -170,7 +168,7 @@ module.** The one exception is a source set that a build script adds only under 
 | `:test:client` | the typed JVM client of that protocol (`RigClient`, and `levers(…)` — kRPC's generated client — for the typed services), its connection, replaced when it drops, and the waits on a host's events (`awaitEvent`, `awaitScreen`). `rig` (`:test:cli`) sends over the same connection. |
 | `:test:control` | what a test says over that client: a person's forms (`Person`), the behaviour DSL, `@Verifies`, plus the JVM host's own tests. |
 | `:test:levers` | the operator faces' typed interfaces and their value types (section 6, "Typed services"). The mocks implement them and a test calls them; neither sees the other. The only module the kotlinx-rpc compiler plugin runs on. Links into the app only through the mocks and the rig, so only under the rig property. |
-| `:test:integration` | the seam → UI-state integration suite, driven only over the protocol (section 7). Also the `journeys` source set. |
+| `:test:integration` | the seam → UI-state integration suite, driven only over the protocol (section 7). Also the `screenshots` source set, the store captures. |
 | `:test:edge` | `LiveEdge`: the real `api/` as a local Deno process, one per test JVM. Used by the backend contracts' Live bindings and the rig's JVM host's second backend. |
 | `:test:architecture` | JVM guards over the repository's text. What each guard checks: `docs/architecture.md`. |
 | `:test:harness-driver` | serves either desktop harness headlessly over HTTP. Dev infra, not a gate (section 8). |
@@ -191,12 +189,10 @@ and why that matters for architecture, is in `docs/architecture.md`.
 **Only ports have contracts, and a contract's subject IS the port.** A service built over a port is never a
 subject, even when the service is all a caller ever sees of the port: its rules are tested over the mocks
 (section 5), which are bound to the same contracts as the real adapters, so the mocks' fidelity is held where the
-adapters' is. (Eight contracts once took a service as subject — the ledger, the download store and six App-Group
-stores; their scenarios now live in those services' suites.) What an entry
-port's handler RUNS is the composition's, pinned by rig tests over the JVM root (section 7); an entry port's contract
-holds only its adapter's delivery to the handlers, driven through the adapter's own platform entries.
-A format a port's answers are framed into is not a port: the encrypted file format is held to shared reference
-vectors instead (below, `Crypto`).
+adapters' is. What an entry port's handler RUNS is the composition's, pinned by rig tests over the JVM root (section
+7); an entry port's contract holds only its adapter's delivery to the handlers, driven through the adapter's own
+platform entries. A format a port's answers are framed into is not a port: the encrypted file format is held to shared
+reference vectors instead (below, `Crypto`).
 
 **Every statement runs on every SQLite.** The services' SQL is tested over the `Databases` mock, which is real
 SQLite — but the JVM's, and the mock suites run on the JVM only. What each platform's own SQLite makes of the
@@ -243,25 +239,25 @@ Where bindings live: beside their implementations.
   face (`Fake`). Its clauses state each operation's OUTCOMES as `api/openapi.yaml` names them — `Full`,
   `EventNotFound`, `AppTooOld` — and its cells are those outcomes (`Backend.<operationId> → <Outcome>`, one
   `Backend.* → <Outcome>` for an outcome several operations share), which the port grid derives from the generated
-  replies; what an outcome MEANS is the services' decision above the gateway, tested beside those services
-  (`BackendGatewayTest` in `:test:data`, `BackendServicesTest`). A binding enters states through the backend's public
-  surface, `EdgeSetup` over HTTP — the real `api/`'s and the mock's alike — each step carrying the token of the device
-  it acts for, minted as a device mints one (`DeviceTokens`: a challenge, a proof, the mint) with the binding's keys: a
-  software Android key the local `api/` accepts (`SoftwareKeyAttestation`), the mock's in-memory proofs
-  (`InMemoryKeyAttestation`). Neither backend serves a gated request without a token
-  (`A_GATED_ROUTE_REFUSES_A_REQUEST_WITHOUT_A_TOKEN`). The `HttpTransport` port beneath it has its own
-  contract, held per engine (CIO and OkHttp on the JVM, OkHttp on `ANDROID_EMU`).
+  replies; what an outcome MEANS is decided above the gateway, and tested with what decides it (`:test:data`). A
+  binding enters states through the backend's public surface, `EdgeSetup` over HTTP — the real `api/`'s and the mock's
+  alike — each step carrying the token of the device it acts for, minted as a device mints one (`DeviceTokens`: a
+  challenge, a proof, the mint) with the binding's keys: a software Android key the local `api/` accepts
+  (`SoftwareKeyAttestation`), the mock's in-memory proofs (`InMemoryKeyAttestation`). Neither backend serves a gated
+  request without a token (`A_GATED_ROUTE_REFUSES_A_REQUEST_WITHOUT_A_TOKEN`). The `HttpTransport` port beneath it has
+  its own contract, held per engine (CIO and OkHttp on the JVM, OkHttp on `ANDROID_EMU`).
 - The live backend: `:adapter:generic:app` `jvmTest` — so every `build` runs it, not only CI's simulator job.
 - The iOS `Databases`, `Files` and `Preferences` adapters on Kotlin/Native: `:adapter:ios:ext-safe` tests.
 - The Android `Files`, `Databases`, `Preferences` and `SecureStore` adapters on ART: `:adapter:android`'s device tests
   (`src/androidDeviceTest`), on `ANDROID_EMU` — the only place the production schemas meet Android's SQLite.
   The Android module has no `commonTest` — every binding there needs the platform — so the convention plugin declares
   the device test for a module with `src/androidDeviceTest` too.
-- `DeviceIntegrity` on Android: its clauses but the vendor's run live on `ANDROID_EMU` (a key is made, attested, named and
-  signs; an unknown or unusable one refuses, and so does a process without the Keystore's provider) — which proves the adapter, never the hardware. The same test RECORDS a proof the api
-  replays through its real routes (`api/test/android-emulator-proof.test.ts`), which is what checks that the bytes the
-  adapter produces are the bytes the verifier reads. A real phone's chain first meets the production verifier in the
-  closed test; until then Google's recorded device chains stand in (`api/test/android-attest.test.ts`).
+- `DeviceIntegrity` on Android: its clauses but the vendor's run live on `ANDROID_EMU` (a key is made, attested, named
+  and signs; an unknown or unusable one refuses, and so does a process without the Keystore's provider) — which proves
+  the adapter, never the hardware. The same test RECORDS a proof the api replays through its real routes
+  (`api/test/android-emulator-proof.test.ts`), which is what checks that the bytes the adapter produces are the bytes
+  the verifier reads. A real phone's chain first meets the production verifier in the closed test; until then Google's
+  recorded device chains stand in (`api/test/android-attest.test.ts`).
 - Receiving on Android: the `Download` contract runs live on `ANDROID_EMU` over DownloadManager against the transfer
   fixture (`AndroidDownloadContractTest`, which also shows a transfer finished while no broadcast arrived is delivered
   by the next start), and the `GalleryImport` contract over the MediaStore import (`AndroidImportContractTest`, which
@@ -273,15 +269,15 @@ Where bindings live: beside their implementations.
   built, as its still, once; a killed import's pending item reads absent and is cleaned; the fixtures live in
   `src/androidDeviceTest/resources/import/`; an import into an event album lands only in its folder, and a killed one
   there is cleaned too). The motion photo is asserted on its bytes: whether Google Photos PLAYS it is measured on a
-  phone: a test cannot read what another app plays. The byte formats themselves are `:core:model`'s
-  `MotionPhoto.kt`, tested on the JVM. Whether a gallery app sorts by those dates, and whether a MOV plays, is the
-  closed test's.
+  phone: a test cannot read what another app plays. The byte formats themselves are `:adapter:generic:motionphoto`'s,
+  tested on the JVM. Whether a gallery app sorts by those dates, and whether a MOV plays, is the closed test's.
 - The event album on Android: the `FolderAlbum` contract runs live on `ANDROID_EMU` (`AndroidGalleryContractTest`) and
   over the library mock playing an Android library: two albums of one title are two folders; an empty album folder
   does not resolve until a photo lands; a moved photo keeps its `_ID` (measured at API 30 and 36 before it was pinned)
-  and stays in the default gallery's reads, like any folder's photo; an import into an album lands there. The one clause it cannot reach on the emulator
-  is a camera photo **another** app owns being left in place (every photo the test seeds is its own): the core never
-  hands one over (`FolderAlbumCoordinatorTest`, `AlbumGatherTest`), and the closed test observes the platform's refusal.
+  and stays in the default gallery's reads, like any folder's photo; an import into an album lands there. The one
+  clause it cannot reach on the emulator is a camera photo **another** app owns being left in place (every photo the
+  test seeds is its own): the core never hands one over (`AlbumUseCasesTest`), and the closed test observes the
+  platform's refusal.
 - The lesser photo grants on Android: a device-test APK is installed with every runtime permission it declares granted,
   and revoking one ends the process, so each grant is an APK of its own — `:adapter:android`'s holds the full grant,
   `:test:partial-grant`'s declares only `READ_MEDIA_VISUAL_USER_SELECTED` (the `Gallery` and `PhotoAccess` contracts'
@@ -292,20 +288,23 @@ Where bindings live: beside their implementations.
   the id is chosen for and no process can test on itself; it is checked by hand on the emulator.
 - `DateFormatting`: live on `JVM`, `IOS_SIM_KEXE` and `ANDROID_EMU` over each platform's real adapter — a skeleton's
   order, names and hour cycle in a pinned locale, a bare language, and the device's own. A space in an answer compares
-  as a plain one (CLDR's no-break and narrow no-break spaces before `PM` differ by platform version). Its grid is one
-  cells, `formats → returns` and the `DateFormats` handle's `format → returns`, recorded through the handle's proxy. The `:ui:components` tests render through the real JVM adapter, so a label is asserted as a locale writes it;
-  the `:ui:screens` tests through it too (an `expect` whose one real `actual` is the JVM's: that suite runs on the JVM only).
-- `Crypto`: live on `JVM`, `IOS_SIM_KEXE` and `ANDROID_EMU` — published known-answer vectors only (RFC 4231 HMAC, the GCM
-  specification's AES-256 test cases), so every platform computes what the others do. The encrypted file format framed
-  over it is not a contract: both its halves are held to `test/vectors/encrypted-file.json` (the Kotlin one by
+  as a plain one (CLDR's no-break and narrow no-break spaces before `PM` differ by platform version). Its grid is two
+  cells, `formats → returns` and the `DateFormats` handle's `format → returns`, recorded through the handle's proxy.
+  The `:ui:components` tests render through the real JVM adapter, so a label is asserted as a locale writes it; the
+  `:ui:screens` tests through it too (an `expect` whose one real `actual` is the JVM's: that suite runs on the JVM
+  only).
+- `Crypto`: live on `JVM`, `IOS_SIM_KEXE` and `ANDROID_EMU` — published known-answer vectors only (RFC 4231 HMAC, the
+  GCM specification's AES-256 test cases), so every platform computes what the others do. The encrypted file format
+  framed over it is not a contract: both its halves are held to `test/vectors/encrypted-file.json` (the Kotlin one by
   `EncryptedFileFormatTest` over the real JVM adapters, the TypeScript one by `api/test/encrypted-file.test.ts`), and
   on the JVM to Google Tink itself, which opens what `FileCipher` writes and the reverse; every read and write its
-  files refuse is the cipher's own suite's (`FileCipherTest`, `:test:data`). The mock module's
-  `fakeCrypto()` is not cryptography and is bound to nothing.
+  files refuse is the cipher's own suite's (`FileCipherTest`, `:test:data`). The mock module's `fakeCrypto()` is not
+  cryptography and is bound to nothing.
 - `NetworkMonitor`: live on `ANDROID_EMU` in all four states — online, restricted (the emulator's Wi-Fi marked metered
   through `cmd netpolicy`), airplane mode (offline), and the package denied by the `OEM_DENY_3` firewall chain
-  (blocked), each entered by the binding through the platform's shell; live on `IOS_SIM_APP` online; recorded on the SE2
-  online, in Low Data Mode (restricted) and in airplane mode, once each (`.ONLINE.rec`, `.RESTRICTED.rec`, `.OFFLINE.rec`).
+  (blocked), each entered by the binding through the platform's shell; live on `IOS_SIM_APP` online; recorded on the
+  SE2 online, in Low Data Mode (restricted) and in airplane mode, once each (`.ONLINE.rec`, `.RESTRICTED.rec`,
+  `.OFFLINE.rec`).
 - `DeviceConditions` (what a bug report says about power saving, the battery, the thermal state and the background
   allowance, capability `privacy-security`): live on `ANDROID_EMU` as an Android device and on `IOS_SIM_APP` as an
   iPhone, each clause holding a platform to its own facts and to answering the other's unsupported. The upload
@@ -324,17 +323,17 @@ Where bindings live: beside their implementations.
   iOS's blocked path (the per-app Cellular switch) has no host — no phone the project drives has a SIM — so its
   mapping is pinned by `IosNetworkMonitorTest` and documented, unmeasured, on `IosNetworkMonitor`.
 - The install referrer on Android (the invite a Play install carried, capability `invite-link`): which referrers are an
-  invite is pure and runs on the JVM (`EventLinkTest`, `inviteLinkFromInstallReferrer`); the once-per-install
-  bookkeeping runs on `ANDROID_EMU` over a scripted Play answer behind the reader's internal `ReferrerSource` seam and
-  the real `SharedPreferences` (`AndroidInstallReferrerTest`). The reader is a part of the Links
-  adapter, which asks it once per process, as the first screen is created; that the referrer arrives is the Links
-  contract's (`AndroidLinksContractTest`). What the real Play client answers on a Play-installed build is reachable only once the listing
-  is public (production launch), and is checked then by hand.
+  invite is pure and runs on the JVM (`LinkReadingTest`); the once-per-install bookkeeping runs on `ANDROID_EMU` over
+  a scripted Play answer behind the reader's internal `ReferrerSource` seam and the real `SharedPreferences`
+  (`AndroidInstallReferrerTest`). The reader is a part of the Links adapter, which asks it once per process, as the
+  first screen is created; that the referrer arrives is the Links contract's (`AndroidLinksContractTest`). What the
+  real Play client answers on a Play-installed build is reachable only once the listing is public (production launch),
+  and is checked then by hand.
 - The legacy copy's and the stores' suites — their rules, their migrations (each entered at its version through the
   `Databases` port, so the service's own open runs the chain) and their answers to every port failure:
-  `:adapter:generic:mock` `commonTest` (`data/legacy/`), over the storage mocks, which `DatabasesMockContractBindingTest`
-  and `StorageMockContractBindingsTest` hold to the platform adapters' clauses. The upload rows — their reads, the
-  walk's record and the guarded transitions — are the data layer's, over the real `ledger.db` schema in `:test:data`
+  `:test:data` (`data/legacy/`), over the storage mocks, which `DatabasesMockContractBindingTest` and
+  `StorageMockContractBindingsTest` hold to the platform adapters' clauses. The upload rows — their reads, the walk's
+  record and the guarded transitions — are the data layer's, over the real `ledger.db` schema in `:test:data`
   (`OwnUploadRowsTest`, `RowsResetAndProgressTest`), and the use cases over them `UploadUseCasesTest`'s.
 - Keychain and App-Group stores: `:adapter:ios:ext-safe` tests.
 - Simulator-app PhotoKit and URLSession: `:adapter:ios:app-only` `src/rig`.
@@ -401,7 +400,7 @@ question: what could an adapter answer at all? It reads `:core:ports` by reflect
   `BackgroundTime.begin` is handed, …) counted under each port that hands it out or is handed it.
 
 A throw is never a cell: a port answers every expected failure as a value in its signature
-(`docs/architecture.md`, "A port answers every expected failure as a value"), and the test **fails** on a
+(`docs/architecture.md`, "Ports"), and the test **fails** on a
 port member that declares `@Throws` — the one assertion it makes beyond its own scan. A member with a
 default body in the interface is not the adapter's answer, so it gets no cell. The test writes
 `build/reports/port-grid/port-grid.txt`. It also writes an estimate that marks a cell with `~` where a
@@ -452,12 +451,12 @@ answers do not depend on the host, and one check keeps the mock and the adapter 
   implementation in the port's **recording proxy** (`adapter.recorded(log)`, `:test:contracts`
   `proxy/`) before anything else, and builds the subject over the proxy only — the `EdgeSubject`, the
   `SeededLibrary`, each `Download` a factory opens.
-- A proxy forwards every call unchanged and records the cell it saw as the grid's own text, rendered by the
-  same `Covers.kt` the declarations use: the instance's class is the class the declaration names, on the
-  JVM and Kotlin/Native alike. It wraps what it hands on, too: the handlers passed to `inbound` (logged as
-  `Port.handlers.field(…)`, one wrapper per inbound kind), the callbacks handed to a member, and the handles a
-  member returns, takes or a handler receives (`Completion`, `Running`, `BackgroundTimeHold`, `LibraryChangeToken`), each under the port that
-  hands it out. A throw is never recorded — no port declares one — and passes unchanged.
+- A proxy forwards every call unchanged and records the cell it saw as the grid's own text, rendered by the same
+  `Covers.kt` the declarations use: the instance's class is the class the declaration names, on the JVM and
+  Kotlin/Native alike. It wraps what it hands on, too: the handlers passed to `inbound` (logged as
+  `Port.handlers.field(…)`, one wrapper per inbound kind), the callbacks handed to a member, and the handles a member
+  returns, takes or a handler receives (`Completion`, `Running`, `BackgroundTimeHold`, `LibraryChangeToken`), each
+  under the port that hands it out. A throw is never recorded — no port declares one — and passes unchanged.
 - Only the clause's **window** counts: from just before its body to the end of the binding's `dispose`.
   What `create` does to enter the state (seeding writes, `inbound`) satisfies no claim; a handler the
   adapter calls late, during the body or the disposal, does. A call after the window is dropped. So a
@@ -482,7 +481,7 @@ and neither does a claim inside a one-of group. `ClauseCoversTest` fails on any 
 covered. There is no list of exceptions, no annotation and no opt-out: new port surface (a member, a
 variant, a handler) needs its clause in the same change, or the port changes so the cell does not exist.
 `ClauseCoversTest` also fails on any file beside the contracts module's build file, sources and
-recordings, and `DeletionLedgerTest` keeps the retired open-cells list dead.
+recordings, and `DeletionLedgerTest` fails on a list of open cells.
 
 The one reading of "covered" is `ContractCoverage.coveredCells`, so a rule that counts a claim for less
 changes that function only. A renamed port member moves its cells, so it fails twice: its old cells are
@@ -495,8 +494,8 @@ A cell covered by one adapter says nothing about a port's other adapters. `Adapt
 and Android bytecode through ASM, the iOS klibs through `klib dump-ir`), so its facts are the compiler's, not a
 reading of source text.
 
-- **The adapters are derived.** An adapter is every production class, in any zone, that implements a grid port.
-  Rig code, `:test:*` modules and the mocks are not adapters (the mocks are held below).
+- **The adapters are derived.** An adapter is every production class, in any module, that implements a grid port. Rig
+  code, `:test:*` modules and the mocks are not adapters (the mocks are held below).
 - **Each binding names the class it proves:** `override val adapter = IosFiles::class`. The runner checks it at
   run time. Each recording proxy notes the class it wraps (`CallLog.wraps`), and a clause whose binding wrapped
   anything else fails. A wrapper the binding needs (a composition, a decorator) makes the wrapper the adapter.
@@ -505,8 +504,8 @@ reading of source text.
 - **A cell is covered for an adapter** when a real binding of that adapter (`ContractCoverage`'s reading:
   `Live` on a host CI runs, or `Replay` through its recording) reaches a clause that declares it. The one
   exception is the backend's `Backend.*` cells, which any real binding covers.
-- **A cell the code cannot answer is claimed, never listed.** `@NeverAnswers` (`:core:model`) on the
-  adapter class names the member (or `handler`) and the answer, typed as the grid writes it:
+- **A cell the code cannot answer is claimed, never listed.** `@NeverAnswers` (`:adapter:generic:app`) on the adapter
+  class names the member (or `handler`) and the answer, typed as the grid writes it:
 
   ```kotlin
   @NeverAnswers(
@@ -567,14 +566,13 @@ what the client's own reading makes of the answer (`Malformed`, `ServerError`, `
 decides. The local `api/` never enters them on request, so nothing else could produce those answers; every other
 backend state stays the real `api/`'s or the backend mock's.
 
-No host can enter "protected data unavailable before first unlock", and the reason is mechanical rather
-than a gap in the fleet: before first unlock the App-Group file the launch-time adapters read sits in a
-class the OS will not decrypt, so the choice reads `LaunchAdapters.Refused` and a rig build composes nothing — the observer is
-disabled by the very condition it would observe. A clause conditioned on it has no real host, so it is
-not written. What that state would prove is covered where a host CAN enter it: `SecureStoreContract`'s
-`INACCESSIBLE` clauses, reached on `IOS_SIM_KEXE`, where every `SecItem*` call answers `-25291` — the
-store the attestation token and keyId live in (`AttestState`, whose own suite holds that an unreadable
-item is never read as absent).
+No host can enter "protected data unavailable before first unlock", and the reason is mechanical rather than a gap in
+the fleet: before first unlock the App-Group file the launch-time adapters read sits in a class the OS will not
+decrypt, so the choice reads `LaunchAdapters.Refused` and a rig build composes nothing — the observer is disabled by
+the very condition it would observe. A clause conditioned on it has no real host, so it is not written. What that
+state would prove is covered where a host CAN enter it: `SecureStoreContract`'s `INACCESSIBLE` clauses, reached on
+`IOS_SIM_KEXE`, where every `SecItem*` call answers `-25291` — the store the attestation token and keyId live in
+(`SecureCredentialStore`, whose own suite holds that an unreadable item is never read as absent).
 
 ### How each host is run
 
@@ -594,8 +592,8 @@ between them. For example, a state that would push the app out of the foreground
 device and the rest runs live. The verb runs the entry for the host it is on. A contract asked to record
 for a host it is not running on **refuses**, so a recording can never be filed under the wrong host.
 
-The JVM rig host refuses the `contract` service (`LeverRefused`, naming `JVM`), as the Android app host does. JVM bindings run
-in `build`. The refusal exists so that "run everything the host lists" cannot pass with nothing run.
+The JVM rig host refuses the `contract` service (`LeverRefused`, naming `JVM`), as the Android app host does. JVM
+bindings run in `build`. The refusal exists so that "run everything the host lists" cannot pass with nothing run.
 
 ### Record and replay
 
@@ -616,7 +614,7 @@ recording is input to a clause, never an expectation.
   calls: an expiration handler fired, a relaunch's session events, a report handed over. On replay the replaying
   seam takes the events due after each call it answers (`Replayer.takeEvents`) and delivers them to the adapter as
   the OS did, on another thread. A call made while an event is still due, or an event never delivered, is
-  `Diverged`. A recording without events replays as it always did.
+  `Diverged`. A recording may hold no events.
 - Clause inputs are deterministic: fixed values, a fixed id generator, and addresses derived from the
   clause id.
 - A missing recording, or a missing block for a declared-reachable clause, is `Failed`, not `NotRunHere`.
@@ -628,18 +626,19 @@ recording is input to a clause, never an expectation.
   run overwrites the file. **Commit it unedited.** Git holds its history, and an iOS update that changes
   an answer shows up as a diff on the same host.
 
-**Recording.** Build with `-Psnapsync.rig=true`, install on the entitled device, and call
-`contract run --name <name>` over the rig (`rig`, `:test:cli`). It answers with the recording text and the live outcome table, and keeps
-it in the app's `Documents/contracts/` too. A production build contains none of the contract module, the
-bindings or the recorder.
+**Recording.** Build with `-Psnapsync.rig=true`, install on the entitled device, and call `contract run --name <name>`
+over the rig (`rig`, `:test:cli`). It answers with the recording text and the live outcome table, and keeps it in the
+app's `Documents/contracts/` too. A production build contains none of the contract module, the bindings or the
+recorder.
 
 Some states exist only once the app has left the person's hands, and their runs wait for it: the app sent to the home
-screen until its background time runs out (`BackgroundTime`). Each holds background time and waits — reading the app's own state, unrecorded — for the person
-to put the phone there. Two span launches, and are asked for in two steps (`?step=arm`, then `?step=collect`): the
-relaunch, where the app prepares a transfer in a session of its own and exits, and iOS relaunches it in the
-background to deliver the transfer's end (`TransferSession@IOS_DEVICE_APP.rec`, and `SharePresenter@IOS_DEVICE_APP.rec` from
-the same windowless launch); and MetricKit's delivery, which the run waits for across launches, about a day
-(`ProcessMetrics@IOS_DEVICE_APP.rec`). A step that records nothing answers `409`, so it never lands in a `.rec`.
+screen until its background time runs out (`BackgroundTime`). Each holds background time and waits — reading the app's
+own state, unrecorded — for the person to put the phone there. Two span launches, and are asked for in two steps (the
+run's `params`: `step` `arm`, then `collect`): the relaunch, where the app prepares a transfer in a session of its own
+and exits, and iOS relaunches it in the background to deliver the transfer's end
+(`TransferSession@IOS_DEVICE_APP.rec`, and `SharePresenter@IOS_DEVICE_APP.rec` from the same windowless launch); and
+MetricKit's delivery, which the run waits for across launches, about a day (`ProcessMetrics@IOS_DEVICE_APP.rec`). A
+step that records nothing is refused, so it never lands in a `.rec`.
 
 The extension cannot be reached by the rig directly. The verb writes a run request into the shared App
 Group and re-registers the extension. The OS invokes it, and the rig build's extension runs the contract
@@ -675,26 +674,28 @@ are under `openspec/changes/archive/`.
   and the pushes the backend would send).
 
 A mock with nothing to pull (`PreferencesMock`, `SecureStoreMock`, `DeviceIntegrityMock`) has no operator face;
-`DatabasesMock`'s answers only which databases the device saw opened. The port-typed factories the contract bindings use (`inMemoryGallery()`, ...)
-build the same classes over caller-held cells.
+`DatabasesMock`'s answers only which databases the device saw opened. The port-typed factories the contract bindings
+use (`inMemoryGallery()`, ...) build the same classes over caller-held cells.
 
 - **The backend mock** (`BackendMock`) is the JVM default backend. Its port face is the device API at the
   `HttpTransport` port (`BackendRouter`): it routes each request on the generated templates and answers the statuses,
   texts and JSON bodies `api/openapi.yaml` declares, so the app's real gateway, routes and replies run over it. The
   version a request declares is its own header — `BuildInfoMock`'s cell, which an operator may change to play an
-  update in place (`port(declared)` plays it for a baked build). It refuses a gated request with no `Authorization`, as every
-  backend does, checks a token it is sent — minted here and unexpired on the device's clock (30 days, as deployed) —
-  on the byte routes too, refuses one minted for another device than the path names, and its operator can make any operation answer a fault before it runs
-  (`fail(operationId, BackendFault, times)` — a failing store, a maintenance window, no answer, a malformed body). It holds the real backend's rules the contract checks and the ones it does not: membership is
-  one record with an active/departed state (the real backend's `done`/`left` split is observable through no route,
-  so the mock keeps none), the union spans departed members, nothing closes an event (an event is open until its
-  open-until date and its photos stay until the operator plays the sweep's completion; `closedAt` is derived for
-  builds that predate open-until dates, judged by the mock's clock — a device's mocks pass the time they play), a
-  member's received position only ever rises, an event admits any number of devices, a rejoin clears the stored manifest version, a strictly older manifest is answered and changes nothing,
-  names are 1–100 characters, and a write that makes something newly servable records a silent push to every other
-  active member holding a token, a random 40 of them past that bound (`pushesSent`, the APNs mock). An OS upload reaches the mock through
-  `BackendOperator.receive`, the byte route, which the upload-job queue mock's network is by default; a request to
-  the byte route over the port is answered the same.
+  update in place (`port(declared)` plays it for a baked build). It refuses a gated request with no `Authorization`,
+  as every backend does, checks a token it is sent — minted here and unexpired on the device's clock (30 days, as
+  deployed) — on the byte routes too, refuses one minted for another device than the path names, and its operator can
+  make any operation answer a fault before it runs (`fail(operationId, BackendFault, times)` — a failing store, a
+  maintenance window, no answer, a malformed body). It holds the real backend's rules the contract checks and the ones
+  it does not: membership is one record with an active/departed state (the real backend's `done`/`left` split is
+  observable through no route, so the mock keeps none), the union spans departed members, nothing closes an event (an
+  event is open until its open-until date and its photos stay until the operator plays the sweep's completion;
+  `closedAt` is derived for builds that predate open-until dates, judged by the mock's clock — a device's mocks pass
+  the time they play), a member's received position only ever rises, an event admits any number of devices, a rejoin
+  clears the stored manifest version, a strictly older manifest is answered and changes nothing, names are 1–100
+  characters, and a write that makes something newly servable records a silent push to every other active member
+  holding a token, a random 40 of them past that bound (`BackendOperator.pushes`). An OS upload reaches the mock
+  through `BackendOperator.receive`, the byte route, which the upload-job queue mock's network is by default; a
+  request to the byte route over the port is answered the same.
 - **The transfer mocks are the transfer contracts' `Fake` bindings** (`TransferContractBindingsTest`, beside them). A
   clause the mock fails is fixed in the mock. The PhotoKit tier's one free retry, which no real host shows, stays
   uncontracted.
@@ -710,26 +711,28 @@ build the same classes over caller-held cells.
 - **`LibraryAssets`** builds the photos an operator adds — an ordinary 12 MP photo by default, and the kinds the
   selection policy excludes (or must not).
 - **`MockDevice`** is the device as mocks — one of each, in common code. The JVM root's `JvmMocks` is one; a rig build
-  of the iOS app keeps one for the systems its launch-time adapters mocks (section 6). Each mock's durable state encodes to
-  text system by system (`MockState`), and `DatabasesMock` takes a directory, where its databases are files that
-  outlive the process. The module compiles for `iosArm64` for the adapter choice alone: only a rig build links it, and
-  `MockContainmentTest` fails the build the day a shipped root names it outside that switch.
+  of the iOS app keeps one for the systems its launch-time adapters mocks (section 6). Each mock's durable state
+  encodes to text system by system (`MockState`), and `DatabasesMock` takes a directory, where its databases are files
+  that outlive the process. The module compiles for `iosArm64` for the adapter choice alone: only a rig build links
+  it, and `MockContainmentTest` fails the build the day a shipped root names it outside that switch.
 
 ### The JVM root (`:app:jvm`)
 
 `JvmApp` composes the app on the JVM exactly as `SnapSyncRoot` does on the phone — `composeApp` over `AppPorts`, ports
 and nothing else — and the upload extension beside it exactly as `UploadExtensionRoot` does (`composeExtension` over
 `ExtensionPorts`), over the adapters **its caller** chooses for each launch, from a durable state the caller keeps:
-`JvmApp(scope, durable) { durable -> adapters }`. `JvmMocks` is that durable state as one mock per external system, and
-`JvmMocks.adapters(build, attests, http, logSinks)` its launch's adapters (`build` is a `BuildInfoMock`, its declared version a cell the caller holds, which every request declares); a
-caller may put the real `api/` behind the `HttpTransport` port instead (`KtorHttpTransport` over CIO). **`relaunch()` is process
-death**: the running app's collectors and launches end, and a new app is composed over a fresh set of port faces over the
-same durable state — only once the old app's work has ended, so nothing the dead launch still writes lands after the new
-one is up. It is wiring only — no lever, no test DSL — and gated as a shell.
+`JvmApp(scope, durable) { durable -> adapters }`. `JvmMocks` is that durable state as one mock per external system,
+and `JvmMocks.adapters(build, attests, http, logSinks)` its launch's adapters (`build` is a `BuildInfoMock`, its
+declared version a cell the caller holds, which every request declares); a caller may put the real `api/` behind the
+`HttpTransport` port instead (`KtorHttpTransport` over CIO). **`relaunch()` is process death**: the running app's
+collectors and launches end, and a new app is composed over a fresh set of port faces over the same durable state —
+only once the old app's work has ended, so nothing the dead launch still writes lands after the new one is up. It is
+wiring only — no lever, no test DSL — and gated as a shell.
 
 Its stated deviation from the phone:
-- process death is a cancellation, not a kill: a cancelled run still runs its `ensure` steps (a wake's re-arm among them)
-  before `relaunch()` returns, where a killed process runs nothing more. A test's baseline read after a relaunch sees them.
+- process death is a cancellation, not a kill: a cancelled run still runs its `ensure` steps (a wake's re-arm among
+  them) before `relaunch()` returns, where a killed process runs nothing more. A test's baseline read after a relaunch
+  sees them.
 - both processes live in one JVM: the app and the extension each set their own process up over their own process ports
   (the extension's files reach only the shared area, its crash channel is one nobody observes), and a process that
   supplies no log sinks leaves `Log`'s JVM-global writer list alone — the rig's JVM host hands the app's process its
@@ -741,15 +744,15 @@ The screen's "now" is the launch's `Clock`, like the core's: a test runs on mock
 (`UploadSessionMock`: a `URLSession`'s shape — four live transfers, no free retry, each end reported to the app as it
 happens), whose transfers the operator lands (`upload-session`'s `complete`); the extension's cycle runs when a caller
 invokes it (`extension-host.process()`) and its jobs land through `upload-queue`'s `completeJob`. Both would take the
-same photos, so a test about one of them says so: a test driving the extension's cycle fills the app's session
-first (`extensionUploadsOnly()`, over `upload-session.transferLimit(0)`: the app starts no transfer, and still walks,
-declares and places what it finds, as on a phone whose session is full), and a test under a partial grant, where the extension withholds by its own
-admission, lands the app's transfers. The push service re-delivers the token it issued to a relaunched process's
-request, as the OS answers every launch's.
+same photos, so a test about one of them says so: a test driving the extension's cycle fills the app's session first
+(`extensionUploadsOnly()`, over `upload-session.transferLimit(0)`: the app starts no transfer, and still walks,
+declares and places what it finds, as on a phone whose session is full), and a test under a partial grant, where the
+extension withholds by its own admission, lands the app's transfers. The push service re-delivers the token it issued
+to a relaunched process's request, as the OS answers every launch's.
 
-**Which OS it plays is the operator's.** By default the JVM host's OS carries no uploader of its own — iOS below 26.1 —
-so the registry answers `Unsupported` and the app registers nothing. `extension-registry.carried(true)` makes it iOS 26.1
-or later: a durable device fact the app reads at launch, so it reaches the app at the next `host.relaunch`, and a
+**Which OS it plays is the operator's.** By default the JVM host's OS carries no uploader of its own — iOS below 26.1
+— so the registry answers `Unsupported` and the app registers nothing. `extension-registry.carried(true)` makes it iOS
+26.1 or later: a durable device fact the app reads at launch, so it reaches the app at the next `host.relaunch`, and a
 registration made before is kept through the change. The mocked registry judges every change by the photo library's
 grant at that moment — under a partial grant it refuses both directions, and keeps the record a full grant made while
 reading it as absent until access is full again, as the SE2 recorded (`ExtensionRegistryContract`). The operator's
@@ -765,8 +768,6 @@ test on the JVM host runs over it. The app graph is eager and opens nothing (`Co
 person's arrival runs is `AssembleHost`, which no background launch reaches — so the JVM root and the phone build the
 same graph and run the same steps. Decision record: `changes/archive/2026-09-23-harden-seam-bug-classes`.
 
-The world (`:test:world`) and its mini-edge, which the JVM root and the mocks replaced, were deleted in 11g2b; their
-tests are rig tests now (section 7). `DeletionLedgerTest` keeps them deleted.
 
 ---
 
@@ -783,12 +784,12 @@ The hosts differ only in the hook they hand the server. They never differ in a r
 encoding. Both bind loopback only.
 
 **On the app host the rig is an adapter set, chosen at build time.** The root builds its real adapters as one lazy
-bundle (`AppDevicePorts`, `:core:compose`) and calls `platformAdapters(real, …)`, which a rig build compiles from
-`:test:rig`'s hook directory instead of the app's `src/prod`: the ports are the launch-time adapters' (below), the UI is
-decorated (`RigUi`, which forwards everything to the screen it wraps), how the build creates events is
-the launch's choice, and the server starts once the root has
-finished initializing. Nothing runs at image load and the root holds no rig field. The extension's rig build hands its
-root the adapter choice's ports too, and decorates its `ExtensionHost` so a requested contract runs in place of a cycle.
+bundle (`AppDevicePorts`, `:core:composition:app`) and calls `platformAdapters(real, …)`, which a rig build compiles
+from `:test:rig`'s hook directory instead of the app's `src/prod`: the ports are the launch-time adapters' (below),
+the UI is decorated (`RigUi`, which forwards everything to the screen it wraps), how the build creates events is the
+launch's choice, and the server starts once the root has finished initializing. Nothing runs at image load and the
+root holds no rig field. The extension's rig build hands its root the adapter choice's ports too, and decorates its
+`ExtensionHost` so a requested contract runs in place of a cycle.
 
 Verbs:
 - the **typed services** over kRPC (below) — a person's taps (`screen.tap`), the host's state and process (`host`), its
@@ -799,10 +800,10 @@ Verbs:
 - `GET /device` for what this host honours and refuses (the same as `rig.advertise()`),
 - `/health`.
 
-The string protocol is gone (3g-a): there is no `/os/<root>/<member>` route and no `POST /device/<verb>`. A delivery the
-OS hands a completion handler answers once delivered, or — `awaitRelease = true`, for a caller with no event stream —
-once the app released the handler, with how long it held it and what the device held then (`Released.atRelease`: the
-files staged, the upload session's handbacks, read on the releasing thread).
+There is no other route. A delivery the OS hands a completion handler answers once delivered, or —
+`awaitRelease = true`, for a caller with no event stream — once the app released the handler, with how long it held it
+and what the device held then (`Released.atRelease`: the files staged, the upload session's handbacks, read on the
+releasing thread).
 
 **A person has one verb: a tap** (`ScreenLevers.tap(UiIntent)`) — the very value the platform's screen hands the `Ui`
 port's `onIntent` handler (through `RigUi` on a device, the screen mock on the JVM host). There is no excluded tap and
@@ -817,17 +818,16 @@ readiness derived from it, the
 download progress read-model, the build's facts and the OS's extension answer. It reads nothing of its own: the screen
 follows the stores while the app is in front, as on the phone, so its counts move then and stand still while the app is
 away. It reports no ledger count: the ledger is the app's own bookkeeping, and bytes that landed — the app away
-included — are read from the backend. 11g2 dropped `ledger`, `permission`,
-`inviteUrl`, `eventName` and `transientError` (the last four are inside `ui`).
+included — are read from the backend.
 
 **On the JVM host every lever and read is a mock's operator face** — the backend's, the photo library's, the upload
-queue's, the download session's, the disk's, the clock's, the reporter's, the screen's — never the composed core
-(11g2b). What the app makes of a lever is observed, not awaited: `download-session`'s `finish` finishes the OS's
-transfers and answers; the staging and the import it starts are read off the staging directory and the library. The reconcile
-and the status read are the foreground entry's (`os.foreground()`), so the protocol has no verb for either. The
-gallery read is the library's own answer under the person's grant, through the selection policy — the whole library
-under a full grant, the person's selection under a partial one. Over the real backend, a lever or read only the
-backend mock's operator has answers `409` with the reason.
+queue's, the download session's, the disk's, the clock's, the reporter's, the screen's — never the composed core. What
+the app makes of a lever is observed, not awaited: `download-session`'s `finish` finishes the OS's transfers and
+answers; the staging and the import it starts are read off the staging directory and the library. The reconcile and
+the status read are the foreground entry's (`os.foreground()`), so the protocol has no verb for either. The gallery
+read is the library's own answer under the person's grant, through the selection policy — the whole library under a
+full grant, the person's selection under a partial one. Over the real backend, a lever or read only the backend mock's
+operator has is refused with the reason.
 
 **The JVM host plays the operating system, its expiry and its record included:**
 - `played-os.expire` is the OS saying time is up: every wake it granted is withdrawn (the `Running` each delivery
@@ -895,19 +895,19 @@ There are **no click, semantics or pixel verbs**. Taps and pixels belong to the 
   drops: a call whose connection never opened is sent once it opens, a call that may have reached the host is never
   sent again, and a wait on the host's events (`awaitScreen`) follows the stream again until its bound — an app a caller
   stopped and started, or one the operating system suspended, comes back with its sockets gone.
-- `:test:control` holds `Person`, the behaviour DSL and the JVM host's tests. Those tests run over **both** backends and prove the protocol is
-  faithful to the application: routes, state encoding, the vocabulary advertisement, refusals. The only untested code
-  in the channel is the iOS gallery seeder and wiper, for the reason its build file gives.
+- `:test:control` holds `Person`, the behaviour DSL and the JVM host's tests. Those tests run over **both** backends
+  and prove the protocol is faithful to the application: routes, state encoding, the vocabulary advertisement,
+  refusals. The only untested code in the channel is the iOS gallery seeder and wiper, for the reason its build file
+  gives.
 
 ### Typed services
 
 A mock's operator face becomes a **typed service**: a Kotlin interface in `:test:levers`, annotated `@Rpc`, whose
 companion object names the service once — its name, what a host must offer before any of its methods is honoured
 (`LeverNeed`: a system mocked, the backend reachable, the build's version a cell the channel may change, the clock owned
-by no loop, or the host itself), and which of its methods only read (run unannounced, as a `GET` was; the rest are
-acts). The mock's operator implements the interface; a test calls the same interface. A method's return type is its
-reply: `Unit` for a lever, the value for a read. Nothing is echoed back. The backend moved first, as two services, and
-the photo library next:
+by no loop, or the host itself), and which of its methods only read (run unannounced; the rest are acts). The mock's
+operator implements the interface; a test calls the same interface. A method's return type is its reply: `Unit` for a
+lever, the value for a read. Nothing is echoed back. The backend is two services, and the photo library one:
 
 - `backend` (`BackendLevers`) — the backend operator's levers and reads, implemented by `BackendOperator`. It needs the
   backend mocked, so over the real `api/` every method is refused, with the reason. An operation fails in one of the
@@ -928,8 +928,8 @@ the photo library next:
   effect at the next relaunch, as on a device. The real library's own verbs are the host's `gallery` service
   (`seed`, `wipe`, `addMoving`, `read`).
 
-The operating system's background transfers follow, each needing its system mocked (`LeverNeed.*_MOCKED`), so a device
-host honours one only where its adapter choice mocks that system:
+The operating system's background transfers each need their system mocked (`LeverNeed.*_MOCKED`), so a device host
+honours one only where its adapter choice mocks that system:
 
 - `upload-queue` (`UploadQueueLevers`) — the OS's upload-job queue: the cap, a create that fails, a job performed or
   failed, a retry or an acknowledgement the queue refuses, a job presented under an address the app never gave it, and
@@ -945,20 +945,21 @@ host honours one only where its adapter choice mocks that system:
 The operating system's relaunch for a session's events hands the app a live completion, which does not cross a wire: it
 stays the played OS's (the `os` service, `MockEntryDriver`), on the mock rather than its face.
 
-The device's surroundings followed (`SurroundingsLevers.kt`, `BuildLevers.kt`), each needing its system mocked:
-`network`, `device-conditions`, `integrity` (whether the vendor's attestation server answers a fresh key's attestation;
-the kind of proof the phone makes follows from the build's platform, never from a lever), `process-info`,
-`crash-reporter` (what its backend received: the dumps, and the automatic events with the contexts that rode them) and
-`system-ui` (what the app handed the share sheet, the URL opener and the Settings page, and the levers that refuse a
-hand-over). Four differ:
+The device's surroundings (`SurroundingsLevers.kt`, `BuildLevers.kt`) each need their system mocked: `network`,
+`device-conditions`, `integrity` (whether the vendor's attestation server answers a fresh key's attestation; the kind
+of proof the phone makes follows from the build's platform, never from a lever), `process-info`, `crash-reporter`
+(what its backend received: the dumps, and the automatic events with the contexts that rode them) and `system-ui`
+(what the app handed the share sheet, the URL opener and the Settings page, and the levers that refuse a hand-over).
+Four differ:
 
 - `process-metrics` (`ProcessMetricsLevers`) needs the app composed over the process-metric reports' mock, which only
   the JVM host does: a device's reports are the platform's own (MetricKit's on an iPhone, none on Android). It delivers
   one report of a kind — quiet, a run the system ended, a freeze — and the app accounts for it inline, as on a phone.
 
-- `clock` (`ClockLevers`) also needs a clock no loop owns, so the JVM host refuses it: its loop moves the clock with the
-  timers due on the way (`world.advanceTo`), and a lever that set the clock alone would leave them behind — the app would
-  read one time while its timers ran on another. A device host whose adapter choice mocks the clock serves it.
+- `clock` (`ClockLevers`) also needs a clock no loop owns, so the JVM host refuses it: its loop moves the clock with
+  the timers due on the way (`world.advanceTo`), and a lever that set the clock alone would leave them behind — the
+  app would read one time while its timers ran on another. A device host whose adapter choice mocks the clock serves
+  it.
 - `build` (`BuildLevers`) declares another marketing version, where the backend is the mock that reads it; and, where
   the build itself is the mock (`BuildInfoMock`), names another store page, or none, plays the platform the build
   is for (`platform(IOS|ANDROID)`) and how it creates events (`newEvents(PLAIN|ENCRYPTED)`) — the JVM host only, since a
@@ -973,8 +974,7 @@ A face's typed values are its own (`NetworkState`, `Footprint`, `ReceivedDump`, 
 screen's vocabulary, so a domain type crosses as the service's word for it. The typed accessors a host or an in-process
 test needs (the network's `NetworkAccess`, the clock's `Instant`) are plumbing on the mock, not on its face.
 
-The device's stores followed, each needing its system mocked (so a device host whose adapter choice mocks it honours it
-too):
+The device's stores each need their system mocked (so a device host whose adapter choice mocks it honours it too):
 
 - `databases` (`DatabasesLevers`, `DatabasesOperator`) — the read `opened()` (every database any process opened, in
   order), and `fail(database, table, kind, times?)`: the next statements of that kind on that table fail as SQLite
@@ -1003,8 +1003,8 @@ too):
     it. Every format cites the release source it copies (`v0.4:<path>:<line>`); each layer is deleted with the shim
     that reads it, and squashing a chain folds the layers below its new baseline into the baseline's.
   - `older-install.refusedShareRange()` stretches the joined membership's share range past 30 days on the device's own
-    ledger: a row a build with looser rules could have stored, which this build refuses (`MembershipRead.Unavailable.refused`).
-    The relaunch after it is the update (`RefusedMembershipIntegrationTest`).
+    ledger: a row a build with looser rules could have stored, which this build refuses
+    (`MembershipRead.Unavailable.refused`). The relaunch after it is the update (`RefusedMembershipIntegrationTest`).
   - `older-install.membershipFile(bytes)` replaces what 0.4's membership file (`eventconfig.json`, which `installedAt`
     left) holds: whatever corruption or a damaged backup left. No build wrote such a file; the update must keep the
     event whatever it holds (`LegacyRecordsFaultIntegrationTest`).
@@ -1021,7 +1021,7 @@ too):
 read, write and list, the databases' opens and their deletion — is a member of the mock class, which the face gate
 (`LeverFacesTest`) does not look at, as `BackendMock.watch` is. A face is only what a test may pull.
 
-The operating system as the app meets it followed (phase 3d):
+The operating system as the app meets it:
 
 - `os` (`OsLevers`) — the deliveries to the app's entry points: foreground, background, a push token or its failure, a
   Universal Link, a silent push, a background task, a transfer session's relaunch. A host implements it itself, over
@@ -1107,18 +1107,18 @@ about 0.6 s, measured on the JVM host (2026-10-13), most of it the JVM's start.
 `operator` — and holds every face that implements a declared service to it: each public member is a method of its
 interface or is named, as `<Face>.<member>`, by the `@StandsInFor` of a method on a surface every host serves.
 Nothing else excuses a member; plumbing between mocks (the byte route an OS upload lands on, the deliveries the played
-OS makes) lives on the mock, not its face. The faces
-not yet migrated sit in a list that may only shrink. The same test holds the null rule (an omittable parameter is
-nullable) and that every `@Rpc` interface is declared in `LEVER_SERVICES`.
+OS makes) lives on the mock, not its face. A face no service declares fails. The same test holds the null rule (an
+omittable parameter is nullable) and that every `@Rpc` interface is declared in `LEVER_SERVICES`.
 
 The plugin is experimental and must list the Kotlin version in `gradle/libs.versions.toml` (its versions page): a
 Kotlin bump waits for a kotlinx-rpc release that supports it. It runs on `:test:levers` alone; the rest of the build
 uses its descriptors (`@ExperimentalRpcApi`) and kRPC's Ktor modules, which are built against an older Ktor than ours
-(3.3.0 against 3.6.0, measured working on the JVM host, the Android emulator and the iOS simulator). On the JVM and Android the
-descriptor is found by NAME — `<interface>$$rpcServiceStub`, read through kotlin-reflect — so `:test:levers` publishes
-R8 rules that keep the stubs and the names of their interfaces. Without the second, the Android rig release crashed at
-start (`Unable to find a service descriptor of the class jv`: R8 had renamed the interface, measured 2026-10-13); the
-`journeys (android)` job runs that release, so a rule that stops holding fails there.
+(3.3.0 against 3.6.0, measured working on the JVM host, the Android emulator and the iOS simulator). On the JVM and
+Android the descriptor is found by NAME — `<interface>$$rpcServiceStub`, read through kotlin-reflect — so
+`:test:levers` publishes R8 rules that keep the stubs and the names of their interfaces. Without the second, the
+Android rig release crashed at start (`Unable to find a service descriptor of the class jv`: R8 had renamed the
+interface, measured 2026-10-13); the `journeys (android)` job runs that release, so a rule that stops holding fails
+there.
 
 ### The world's events
 
@@ -1143,55 +1143,54 @@ that is no read) is announced (`Acted`) and run where its request arrived, and *
 began**: a device's app outlives any one caller, so the host keeps only what came since the act before the latest (at
 most `WorldEvents.KEPT_AT_MOST` events) — a wait that follows its caller's act misses nothing of it and replays nothing
 older, and the same wait read twice reads the same. A shell waits on it with `rig world events` (the `rig-channel`
-skill). The journeys keep condition waits until they convert (a later phase).
+skill).
 
 **On the JVM host every request is a task of the loop**, on the channel's own lane: a `POST` and a typed service's call
-are **acts**, announced (`Acted`) before they do anything; a `GET` is a read, run there unannounced, because a read can
-still start app work (the state read refreshes the counts it reports). The mocks tell the stream what they record as
-they record it — the screen mock each state the app shows, the backend mock each request that reaches it, each one
-an operator's hold parks and each change it stores, the transfer mocks each upload job, session transfer and download
-the app hands them and each one's end, the
-library mock each hold it parks, each photo it creates and each album change, the system UI each hand-over (`Shared`, `UrlOpened`,
-`SettingsOpened`), the crash reporter each dump and each automatic event its backend received (`DumpReceived`, the
-whole dump; `EventReceived`, the event with its contexts) — on the thread
-that did it, so the order is the app's.
+are **acts**, announced (`Acted`) before they do anything; a `GET` is a read, run there unannounced, because the loop
+must see all the work it runs. The mocks tell the stream what they record as they record it — the screen mock each
+state the app shows, the backend mock each request that reaches it, each one an operator's hold parks and each change
+it stores, the transfer mocks each upload job, session transfer and download the app hands them and each one's end,
+the library mock each hold it parks, each photo it creates and each album change, the system UI each hand-over
+(`Shared`, `UrlOpened`, `SettingsOpened`), the crash reporter each dump and each automatic event its backend received
+(`DumpReceived`, the whole dump; `EventReceived`, the event with its contexts) — on the thread that did it, so the
+order is the app's.
 
 ### Launch-time adapters
 
 **A rig build of the real iOS app — on a simulator or the phone — runs with some systems mocked and the rest real,
-chosen at launch** (11h): its launch adapters. The systems are the mocks of `MockDevice`, one key each
-(`MockedSystem`): `backend`, `library`, `files`, `databases`, `preferences`, `keychain`, `integrity`, `crash-reporter`,
-`process-info`, `network`, `clock`, `wake`, `background-time`, `extension-registry`, `upload-queue`, `upload-session`,
-`downloads`, `lifecycle`, `links`, `push`, `screen`, `system-ui`. Not among them: the extension's entry port (the channel already plays its invocations through the real adapter) and
-MetricKit (`host.processMetrics` feeds the real handler; the JVM host plays reports through `process-metrics` —
-a recorded one by kind — and through `host.processMetrics`, a bag of any shape, both into the mocked provider).
-Code: `:test:launch-adapters`.
+chosen at launch**: its launch adapters. The systems are the mocks of `MockDevice`, one key each (`MockedSystem`):
+`backend`, `library`, `files`, `databases`, `preferences`, `keychain`, `integrity`, `crash-reporter`, `process-info`,
+`network`, `device-conditions`, `clock`, `wake`, `background-time`, `extension-registry`, `upload-queue`,
+`upload-session`, `downloads`, `lifecycle`, `links`, `push`, `screen`, `system-ui`. Not among them: the extension's
+entry port (the channel already plays its invocations through the real adapter) and MetricKit (`host.processMetrics`
+feeds the real handler; the JVM host plays reports through `process-metrics` — a recorded one by kind — and through
+`host.processMetrics`, a bag of any shape, both into the mocked provider). Code: `:test:launch-adapters`.
 
 - **The adapters file** is `rig/adapters` in the App Group — the adapter choice: one `system=mock|real` per line, `#`
   comments, a missing system real; and two more lines, each with a default. `uploaders=both|app|extension` says which
   uploaders can work (`Uploaders`): the one taken away is an adapter that cannot do it, over the real system or its
-  mock, and `extension` is refused where the operating system has none. `new-events=encrypted|plain` says how the build
-  creates events (`BuildInfo.newEvents`). A member of an event may change these two, never which systems are mocked. `adapters.choose(choice)` takes it, checks it, writes it and **exits the
-  app**; the next start of any process — a manual launch, a BGTask, a URLSession relaunch, a silent push, the upload
-  extension — reads it, and the app and the extension compose over ONE adapter choice. `adapters.current()`
-  reads it (and names the folder it lives in); `adapters.clear()` deletes the `rig/` folder — the choice
-  and every mocked system's state — and exits. On a simulator a script may write the file itself, into the `folder`
-  that verb names (`simctl` does not list an ad-hoc-signed app's App Group). On the phone the App Group is not
-  reachable over USB, so only the verb writes it, and the relaunch is the `snapsync-device` launch step. The verb
-  refuses to change which systems are mocked while the device is a member of an event, since the membership would be
-  carried into another set of systems: leave first.
+  mock, and `extension` is refused where the operating system has none. `new-events=encrypted|plain` says how the
+  build creates events (`BuildInfo.newEvents`). A member of an event may change these two, never which systems are
+  mocked. `adapters.choose(choice)` takes it, checks it, writes it and **exits the app**; the next start of any
+  process — a manual launch, a BGTask, a URLSession relaunch, a silent push, the upload extension — reads it, and the
+  app and the extension compose over ONE adapter choice. `adapters.current()` reads it (and names the folder it lives
+  in); `adapters.clear()` deletes the `rig/` folder — the choice and every mocked system's state — and exits. On a
+  simulator a script may write the file itself, into the `folder` that verb names (`simctl` does not list an
+  ad-hoc-signed app's App Group). On the phone the App Group is not reachable over USB, so only the verb writes it,
+  and the relaunch is the `snapsync-device` launch step. The verb refuses to change which systems are mocked while the
+  device is a member of an event, since the membership would be carried into another set of systems: leave first.
 - **Only the rig build reads it.** The rig variants of `platformAdapters()` and the extension's `extensionPorts()` read
   it through a real files adapter of their own (never a port the choice may have mocked) and hand each root its ports;
   production has no code for it and links no mock (`MockContainmentTest`).
 - **Coherence** (`AdapterChoice.incoherence`, JVM-tested beside it) — a choice that breaks a rule is refused, one
   reason per rule: a mocked backend needs mocked transfers (upload queue, upload session, downloads), push service and
-  Secure Enclave; a mocked Secure Enclave, upload queue or upload session needs the mocked backend (placeholder proofs and
-  bytes never reach the real one); a mocked library needs mocked uploads (a mocked photo has no bytes); and a REAL extension
-  registration keeps every system the extension writes real (backend, library, upload queue, files, databases,
-  preferences, keychain) — the operating system runs a real registration in the extension's own process, and a mocked
-  system would then have two writers. Mock the registration and the channel invokes the extension inside the app
-  (`extension-host.process()`). Anything no rule names may be chosen freely — real photos with a mocked backend
-  included.
+  Secure Enclave; a mocked Secure Enclave, upload queue or upload session needs the mocked backend (placeholder proofs
+  and bytes never reach the real one); a mocked library needs mocked uploads (a mocked photo has no bytes); and a REAL
+  extension registration keeps every system the extension writes real (backend, library, upload queue, files,
+  databases, preferences, keychain) — the operating system runs a real registration in the extension's own process,
+  and a mocked system would then have two writers. Mock the registration and the channel invokes the extension inside
+  the app (`extension-host.process()`). Anything no rule names may be chosen freely — real photos with a mocked
+  backend included.
 - **Refused means nothing composes.** A choice that does not parse, is incoherent, or whose state does not restore makes
   the launch compose NOTHING: every entry point still reaches its real adapter, which completes the OS's handler at
   once; the channel's server starts, `/health` says `adapters=REFUSED …` and every host method that would reach the
@@ -1215,37 +1214,40 @@ Code: `:test:launch-adapters`.
 ### The Android emulator host
 
 The Android rig build (`:app:android` under `-Psnapsync.rig=true`) serves the same protocol from inside the app on an
-emulator or the A40, reached over `adb -s <serial> forward tcp:<host port> tcp:18099` (load `snapsync-android`). It reads its adapter choice from
-the adapters file as the iOS app host does (`adapters.choose`/`clear` write it, and the app exits), with two differences that
-both come from Android not having every real adapter yet (today it has the screen, the lifecycle, the clock, the
-storage, attestation, the backend, links, the photo library, the system UI, the wakes, the background-time holds, the
-upload session, the downloads, push and the crash reporter). **No file is not all real**: it is every system mocked but
-the screen and its foreground life, fresh in memory at every start — what every launch without a file has always
-composed. And **a choice may leave real only the systems Android has an adapter for** (`AndroidRig.kt`'s list; naming
-another `real`, or omitting it, refuses the launch, which then composes nothing). A file-chosen launch saves its mocks'
-state beside the file, as on iOS, because a real store then outlives the process. It refuses `host.relaunch`, `host.reinstall` and the
-`extension-host` service (Android has no upload extension), and is contract host `ANDROID_EMU` in `GET /device` — the host the
-device tests run on too. The `journeys (android)` CI job drives it over every real adapter Android has
-(`journeys run --platform android`, `:test:journeys`). A build without the property composes every real adapter and starts; its crash reporter
-starts only on a distributed build, which carries a DSN.
+emulator or the A40, reached over `adb -s <serial> forward tcp:<host port> tcp:18099` (load `snapsync-android`). It
+reads its adapter choice from the adapters file as the iOS app host does (`adapters.choose`/`clear` write it, and the
+app exits), with two differences that both come from Android not having every real adapter yet (today it has the
+screen, the lifecycle, the clock, the storage, attestation, the backend, links, the photo library, the system UI, the
+wakes, the background-time holds, the upload session, the downloads, push, the process info, the network, the device
+conditions and the crash reporter). **No file is not all real**: it is every system mocked but the screen and its
+foreground life, fresh in memory at every start — what every launch without a file composes. And **a choice may leave
+real only the systems Android has an adapter for** (`AndroidRig.kt`'s list; naming another `real`, or omitting it,
+refuses the launch, which then composes nothing). A file-chosen launch saves its mocks' state beside the file, as on
+iOS, because a real store then outlives the process. It refuses `host.relaunch`, `host.reinstall` and the
+`extension-host` service (Android has no upload extension), and is contract host `ANDROID_EMU` in `GET /device` — the
+host the device tests run on too. The `journeys (android)` CI job drives it over every real adapter Android has
+(`journeys run --platform android`, `:test:journeys`). A build without the property composes every real adapter and
+starts; its crash reporter starts only on a distributed build, which carries a DSN.
 
 The Android adapters' contract bindings (`:adapter:android`'s `src/androidDeviceTest`) are device tests, never host
 tests (that is the JVM again), at the app's own minSdk (30 — D8 writes a backtick name's spaces only from DEX 040). An
-ASCII apostrophe or a comma in a backtick name is never representable in DEX: write `’`, and `—` for the comma. `./gradlew androidPlatformTest` runs
-them on a Gradle-managed Pixel 6 / API 36 emulator it boots and tears down itself (`snapsync.android`,
-`android.testoptions.manageddevices.emulator.gpu=swangle_indirect`); `./gradlew connectedAndroidDeviceTest` on an
-emulator you booted. Either way the build serves `scripts/transfer-fixture.py` on the host for the run and passes the
-address an emulator reaches it at (`http://10.0.2.2:<port>`) as the `fixture` instrumentation argument the upload
-contract needs. The port is a free one each build chooses, never a fixed one: every checkout on a host shares its
-loopback, and a fixed port let one build's device tests exchange with another build's fixture until that build ended.
+ASCII apostrophe or a comma in a backtick name is never representable in DEX: write `’`, and `—` for the comma.
+`./gradlew androidPlatformTest` runs them on a Gradle-managed Pixel 6 / API 36 emulator it boots and tears down itself
+(`snapsync.android`, `android.testoptions.manageddevices.emulator.gpu=swangle_indirect`);
+`./gradlew connectedAndroidDeviceTest` on an emulator you booted. Either way the build serves
+`scripts/transfer-fixture.py` on the host for the run and passes the address an emulator reaches it at
+(`http://10.0.2.2:<port>`) as the `fixture` instrumentation argument the upload contract needs. The port is a free one
+each build chooses, never a fixed one: every checkout on a host shares its loopback, and a fixed port let one build's
+device tests exchange with another build's fixture until that build ended.
 
 **A force-stop is checked from outside the process** (`ForceStopJourney`, the last journey `journeys (android)` runs
 on every push): a contract clause runs inside the app, and a force-stop kills the process that would observe it. Over
 every real adapter and the local backend, with A joined, it reads JobScheduler's own record (`dumpsys jobscheduler`):
 the heartbeat pending, gone after `am force-stop`; then a photo is taken while the app is stopped (pushed into
 `DCIM/Camera` and published by a synchronous MediaStore scan), and once the app is opened the photo is shared — the
-screen's count, then the event's union — and the heartbeat is pending again. The iOS force-quit has no such check: only a person's swipe records one, so it rests on Apple's
-documented behaviour. Decision record: `changes/timely-background-receiving` (D8).
+screen's count, then the event's union — and the heartbeat is pending again. The iOS force-quit has no such check:
+only a person's swipe records one, so it rests on Apple's documented behaviour. Decision record:
+`changes/timely-background-receiving` (D8).
 
 **A swipe from the recent apps is checked from outside the process too** (`SwipeAwayJourney`, run just before the
 force-stop journey): with A joined, it goes home and removes A's task with `am stack remove` — the system's own removal,
@@ -1265,12 +1267,14 @@ every app — until MediaStore scans it, and then the app reads it like its own 
 2026-09-29 reading that a shell-owned photo stays hidden was of an unscanned one): `content call --uri content://media
 --method scan_file --arg <path>` scans it synchronously, as the force-stop journey does for the photo it takes while
 the app is stopped. The grant is the
-test process's own and revoking one kills it, so `NO_GRANT` clauses stay the iOS test executable's; the album writes
-are iOS's too (Android files no photo into an album — `GRANTED_SEEDED_ALBUMS_WRITABLE`). The mocks'
-SQLite reaches the platform through a context their AAR's `MockAndroidContext` provider takes at process start.
+test process's own and revoking one kills it, so `NO_GRANT` clauses stay the iOS test executable's; the clauses of an
+album a photo is added to are iOS's too (`GRANTED_SEEDED_COLLECTION_ALBUMS`; an Android album is a folder, held by
+`FolderAlbumContract`). The mocks' SQLite reaches the platform through a context their AAR's `MockAndroidContext`
+provider takes at process start.
 
-The client compiles against the domain and presentation, never `ports/`, `entrypoints/` or the composition. **That compile boundary is the read-model rule.** Decision record:
-`changes/archive/2026-09-23-add-rig-jvm-host`.
+The client compiles against the typed services (`:test:levers`) alone, and `:test:control` also against the domain and
+the screen's vocabulary (`:ui:state`), never `ports/`, `entrypoints/` or the composition. **That compile boundary is
+the read-model rule.** Decision record: `changes/archive/2026-09-23-add-rig-jvm-host`.
 
 ---
 
@@ -1302,18 +1306,16 @@ fun a_held_details_load_keeps_the_join_gate_loading_until_released() = behaviour
 `behaviour { … }` (`:test:control`, `app.snapsync.control.behaviour`) starts a **fresh in-process JVM host over the
 backend mock on mocked time**, subscribes to its event stream from the start, and closes it. `given` runs shared named
 steps (`Steps.kt`), each acting and awaiting its own outcome; then an ordered chain of `whenever`/`then` pairs, each
-`then` judged against the events from its own act on. A test cannot name a mock, a port, an entry point or the composition:
-the module does not compile against them. Test classes run in up to four JVMs at once, each test on its own host and
-port.
+`then` judged against the events from its own act on. A test cannot name a mock, a port, an entry point or the
+composition: the module does not compile against them. Test classes run in up to four JVMs at once, each test on its
+own host and port.
 
-No test polls. The suite's older harness — `rigTest { … }` (`Rig.kt`), which read the state on real time until a
-condition held (`awaitState`, `eventually`, `neverWithin`) — is gone, converted face batch by face batch and deleted in
-phase 3g-b; `TestsWaitOnEventsTest` holds the suite to events with no exceptions, and `DeletionLedgerTest` keeps the
-harness dead. A test that pinned only the app's private state (which databases a wake opens, what was staged at a
-release) went with it: nothing outside the app records those, and their stores' own tests pin what they open. The
-marketing screenshots' scenarios (`Shots.kt`), which a device host also plays, wait on the host's stream through
-`RigClient.awaitScreen` and `awaitEvent`: `ShotsTest` runs them on a JVM host started to serve its events from the latest
-act, as a device host does (`JvmRigHost.start(serving = …)`).
+No test polls: `TestsWaitOnEventsTest` holds the suite to events with no exceptions, and `DeletionLedgerTest` fails on
+a harness that reads the state until a condition holds. No test pins the app's private state (which databases a wake
+opens, what was staged at a release): nothing outside the app records it, and the stores' own tests pin what they
+open. The marketing screenshots' scenarios (`Shots.kt`), which a device host also plays, wait on the host's stream
+through `RigClient.awaitScreen` and `awaitEvent`: `ShotsTest` runs them on a JVM host started to serve its events from
+the latest act, as a device host does (`JvmRigHost.start(serving = …)`).
 
 Tests use **mocks only**, with no per-test real system. The port contracts are what justify trusting the
 mocks, and the journeys exercise the real systems.
@@ -1329,36 +1331,35 @@ backend's request, or the extension's `process()` on the operating system's own 
 until it answers.
 
 The host's event stream (the `world` service over kRPC, `WorldLevers`) carries, in order: each act a caller made
-(`Acted`), what the app's runtime tells of each entry point's work — `Delivered`, `Answered`, `Done` (`docs/patterns.md`,
-"Entry events") — each state the app showed (`UiChanged`), what the outside systems recorded (the backend's
-`BackendReceived` — each request with its address, headers and body as the service received it, an OS transfer's
-upload included — `BackendHeld`, `DeviceRegistered` and `PushSent`, and `UnionChanged` — a photo that became, or
-stopped being, what the event offers its members — and what it STORED — one event per stored change, each naming
-exactly what changed: `EventCreated`, `MemberJoined`, `MemberLeft`, `ManifestPublished` (every applied publish, with
-its version, the asset ids it `added` and `withdrew`, and whether it is `final`; a republish of the same set tells
-both empty), `BytesStored` (with the object stored, as anyone with access to the storage reads it: an app session's
-upload sends its staged file as it was when the transfer was created), `ReceivedReported`, `EventRenamed` and
-`EventDeleted`; the transfers' `UploadJobCreated`,
-`SessionTransferCreated` and `DownloadStarted`, and each one's end with its outcome — delivered, failed or cancelled —
-told as the transfer leaves the operating system's hold and before the app hears of it: `UploadJobEnded` when the app
-acknowledges the job (a failed job it retries has not ended), `SessionTransferEnded` when a transfer lands or the app
-cancels it, `DownloadEnded` when the session finishes a download or the app cancels it;
-the photo library's: a walk, an add or an import parked on an operator's hold — `LibraryEnumerationHeld`,
-`LibraryAddHeld`, `LibraryImportParked` — a photo an import created (`LibraryAssetCreated`), an album the app made
-(`LibraryAlbumCreated`) and a photo that joined one, once per photo as a person would see it arrive
-(`LibraryJoinedAlbum`), the access dialog raised (`LibraryAccessAsked`) and the picker presented under a partial grant
-(`LibraryPickerShown`); the system UI's `Shared`, `UrlOpened` and `SettingsOpened`; the crash reporter's
-`DumpReceived` and `EventReceived`; the databases' `DatabaseFaulted`; the operating system's `WorldEvent.Os`; each face batch adds its face's), each
-`Settled(now, nextTimer, state)`, and each lane rule broken (`LaneViolation`). A settle's `state` (`SettledState`) is what
-systems outside the app record at that moment — `appStorageBytes`, the storage the app's files take, its diagnostics
-left out; the library's photos (`libraryPhotos`) and the app's albums as the library holds them
+(`Acted`), what the app's runtime tells of each entry point's work — `Delivered`, `Answered`, `Done`
+(`docs/patterns.md`, "Entry events") — each state the app showed (`UiChanged`), what the outside systems recorded (the
+backend's `BackendReceived` — each request with its address, headers and body as the service received it, an OS
+transfer's upload included — `BackendHeld`, `DeviceRegistered` and `PushSent`, and `UnionChanged` — a photo that
+became, or stopped being, what the event offers its members — and what it STORED — one event per stored change, each
+naming exactly what changed: `EventCreated`, `MemberJoined`, `MemberLeft`, `ManifestPublished` (every applied publish,
+with its version, the asset ids it `added` and `withdrew`, and whether it is `final`; a republish of the same set
+tells both empty), `BytesStored` (with the object stored, as anyone with access to the storage reads it: an app
+session's upload sends its staged file as it was when the transfer was created), `ReceivedReported`, `EventRenamed`
+and `EventDeleted`; the transfers' `UploadJobCreated`, `SessionTransferCreated` and `DownloadStarted`, and each one's
+end with its outcome — delivered, failed or cancelled — told as the transfer leaves the operating system's hold and
+before the app hears of it: `UploadJobEnded` when the app acknowledges the job (a failed job it retries has not
+ended), `SessionTransferEnded` when a transfer lands or the app cancels it, `DownloadEnded` when the session finishes
+a download or the app cancels it; the photo library's: a walk, an add or an import parked on an operator's hold —
+`LibraryEnumerationHeld`, `LibraryAddHeld`, `LibraryImportParked` — a photo an import created (`LibraryAssetCreated`),
+an album the app made (`LibraryAlbumCreated`) and a photo that joined one, once per photo as a person would see it
+arrive (`LibraryJoinedAlbum`), the access dialog raised (`LibraryAccessAsked`) and the picker presented under a
+partial grant (`LibraryPickerShown`); the system UI's `Shared`, `UrlOpened` and `SettingsOpened`; the crash reporter's
+`DumpReceived` and `EventReceived`; the databases' `DatabaseFaulted`; the operating system's `WorldEvent.Os`), each
+`Settled(now, nextTimer, state)`, and each lane rule broken (`LaneViolation`). A settle's `state` (`SettledState`) is
+what systems outside the app record at that moment — `appStorageBytes`, the storage the app's files take, its
+diagnostics left out; the library's photos (`libraryPhotos`) and the app's albums as the library holds them
 (`albums`); the transfers the operating system still holds (`inFlight`: jobs, session transfers, downloads, each by
 what names it); and what the backend derives of each event from its clock and its members' reports (`backendEvents`:
 `finished`, `closedForOldBuilds`), which no event can carry because the clock passing a date tells nothing — read at
-exactly that settle, so `settled { … }` judges it and hands it on (`given` hands a later
-`then` the world as it left it). A field joins only if a system outside the app records it, it is cheap to read at
-every settle, and some test asserts it at a settle. Every request a caller makes runs as a task of the loop — an act announced first, a read
-not — so everything after an act's announcement is the act's or later.
+exactly that settle, so `settled { … }` judges it and hands it on (`given` hands a later `then` the world as it left
+it). A field joins only if a system outside the app records it, it is cheap to read at every settle, and some test
+asserts it at a settle. Every request a caller makes runs as a task of the loop — an act announced first, a read not —
+so everything after an act's announcement is the act's or later.
 
 **An act lands when the app is quiet.** The host queues an act only once no task is running or runnable at the loop's
 now and no work outside the app is in flight (`LaneLoop.awaitActable`) — never wherever the test thread's timing
@@ -1373,13 +1374,14 @@ hold therefore lands after what the last one started, never inside it: a claim a
 tap while the first still runs) belongs to the layer that can hold that moment open, the presentation's tests.
 
 **An act's own work ends at its `done`.** A delivery made while a tagged act runs carries the act's tag, and so do its
-`Answered` and its `Done` — the entry points a tap's commands are (`OnCreateTapped`, the join's, the leave's), the `os` service's deliveries, and a mock's own (a landed transfer's
-`OnUploadFinished`). `Done` comes once the delivery's run and everything it started have ended, so `event<Done> { it.tag
-== … }` is "the app finished what my act caused" on every host — a device too, where nothing settles. `Answered` is
-only the operating system's answer: several entries answer and then work on. `Acted` stays the act's own record: an
-act that delivers nothing still has one, and a delivery the act caused only indirectly — a session's
-`OnUploadFinished` after `OnUploadSessionEvents` — carries no tag. On a device the upload extension's events stay in
-its own process (its log), so a test that needs its work waits on what that work caused.
+`Answered` and its `Done` — the entry points a tap's commands are (`OnCreateTapped`, the join's, the leave's), the
+`os` service's deliveries, and a mock's own (a landed transfer's `OnUploadFinished`). `Done` comes once the delivery's
+run and everything it started have ended, so `event<Done> { it.tag == … }` is "the app finished what my act caused" on
+every host — a device too, where nothing settles. `Answered` is only the operating system's answer: several entries
+answer and then work on. `Acted` stays the act's own record: an act that delivers nothing still has one, and a
+delivery the act caused only indirectly — a session's `OnUploadFinished` after `OnUploadSessionEvents` — carries no
+tag. On a device the upload extension's events stay in its own process (its log), so a test that needs its work waits
+on what that work caused.
 
 Under mocked time the clock moves only when a test moves it: `advance(d)` — or `advanceTo(instant)`, which may also move
 it back and then fires nothing — fires each timer due on the way at its own instant, settling between them, and reports
@@ -1401,7 +1403,7 @@ the app — then a gate, then review.
 |---|---|
 | **Wait on events, never poll.** A test awaits the event it cares about; it never settles and then reads | the DSL (no read, no poll); `TestsWaitOnEventsTest` (no `delay`, `Thread.sleep`, `withTimeout`, system clock or dispatcher in integration sources; no `rigTest`, `awaitState`, `neverWithin` or `eventually` anywhere); `DeletionLedgerTest` (the polling waits stay deleted) |
 | **A positive expectation fails the moment the app settles without it**; a negative (`never`, `neverScreen`) holds only once it has. `Settled` exists only to prove a negative; "never, even later" is `settled { it.nextTimer == null }` | the DSL's judge |
-| **Time only from the clock mock**, in a fixed zone; a timer fires by `advance`, never by waiting | `TestsWaitOnEventsTest`; the app side is the law "the lanes are the app's only timers" (`docs/architecture.md`, "Concurrency and failure") |
+| **Time only from the clock mock**, in a fixed zone; a timer fires by `advance`, never by waiting | `TestsWaitOnEventsTest`; the app side is the law "the lanes are the app's only timers" (`docs/architecture.md`, "Steps and scheduling") |
 | **A transient is observed only by holding what it waits for**: every external wait needs a hold lever | review |
 | **Typed matchers, not equality**: `screen<L> { … }`, `event<E> { … }`, `never<E>`, `neverScreen<L>`. Unordered by default; `inOrder { … }` only where the order is the contract, `times(n) { … }` only where a count is the behaviour | the DSL; review |
 | **Observe what a person sees and what the outside world records**: the screen, the backend, the photo library, the push service, the crash reporter's receipts, and of the operating system's record only what the OS knows (handlers handed over and released, wakes and their timing, background-time holds, push registrations, sessions) — never an app-side label such as the trigger a hold began under | the stream carries nothing else |
@@ -1412,14 +1414,14 @@ the app — then a gate, then review.
 | **Every test claims the requirement it verifies** (`@Verifies`, below) | `TestsWaitOnEventsTest` |
 | **One behaviour per test; setup through shared named steps**, never copied code | review |
 | **No timeout inside a test.** One 30-second guard per behaviour catches a hung harness and reports why the app is not settled — what runs, what is queued, what it waits on outside. Host start-up does not count against it, and the real `api/` keeps its own start-up bound (`LiveEdge`'s 180 s) | the DSL |
-| **A behaviour ends quiet.** Once its last `then` holds, the host waits for the loop to go quiet before it closes, so a teardown never cuts a pass the act left running — which made what a run covers a matter of thread timing (3g-b measured `SingleFlight`'s withdrawals moving between runs) | the DSL (`JvmRigHost.awaitQuiet`) |
+| **A behaviour ends quiet.** Once its last `then` holds, the host waits for the loop to go quiet before it closes, so a teardown never cuts a pass the act left running — which would make what a run covers a matter of thread timing (measured: `SingleFlight`'s withdrawals moved between runs) | the DSL (`JvmRigHost.awaitQuiet`) |
 
-**Never assert** ledger or download-store content (the protocol no longer carries the ledger), in-memory feature
-state, or call counts on a mock whose real system records nothing
-a person could read. If the only possible assertion is internal, the test belongs elsewhere, as a unit test
-in its zone or a contract clause — which sequence a trigger runs is its entry point's (`entrypoints/`, read in one file), what a ledger row holds is
-`OwnUploadRowsTest`'s and `UploadUseCasesTest`'s (`:test:data`), the extension's per-invocation credential re-read is `ExtensionEntryTest`'s (`:test:data`,
-over the composition). A seam with no presentation effect is fully covered by its outside outcomes: a
+**Never assert** ledger or download-store content (the protocol carries neither), the app's in-memory state, or call
+counts on a mock whose real system records nothing a person could read. If the only possible assertion is internal,
+the test belongs elsewhere, as a unit test in its module or a contract clause — which sequence a trigger runs is its
+entry point's (`entrypoints/`, read in one file), what a ledger row holds is `OwnUploadRowsTest`'s and
+`UploadUseCasesTest`'s (`:test:data`), the extension's per-invocation credential re-read is `ExtensionEntryTest`'s
+(`:test:data`, over the composition). A seam with no presentation effect is fully covered by its outside outcomes: a
 selection-policy exclusion is proved by missing bytes and a missing manifest entry.
 
 **Each test claims the requirements it verifies.** A test that verifies a requirement of `openspec/specs/`
@@ -1433,24 +1435,25 @@ never reaches past the protocol.
 
 **What it covers, and what judges it.** The suite is instrumented, and plays two parts, both in each module's own
 `coverage { }`, and judged against the goal in its own build file (`docs/architecture.md`, "Coverage"):
-- It also covers the unit measurement of the WIRING — `:core:compose`, `:core:host`, `:app:jvm` — and of
+- It also covers the unit measurement of the WIRING — the three `:core:composition:*` modules and `:app:jvm` — and of
   `:core:entrypoints`, whose blocks name it in `alsoCoveredBy`. The wiring graph is not unit-tested by law and is
-  smoke-tested here, so this suite is the test written for it. Everything else it runs — model, feature, services,
-  presentation — reaches zero through its own unit tests, never through a scenario that happens to pass through it.
+  smoke-tested here, so this suite is the test written for it. Everything else it runs — the other core layers —
+  reaches zero through its own unit tests, never through a scenario that happens to pass through it.
 - What it covers of each core module ON ITS OWN is judged by that module's `integration(…)` target, against a goal of
   95 % instructions and 85 % branches: `integrationCoverage` runs right after the suite and fails when a module falls
-  below its target. It judges the suite, and counts toward no module. Its table: `build/reports/integration-coverage/summary.md`.
+  below its target. It judges the suite, and counts toward no module. Its table:
+  `build/reports/integration-coverage/summary.md`.
 
 ### Journeys: the contracts' safety net
 
-A few end-to-end runs with **everything real**: the rig build on **one** simulator or emulator, `api/` served
-locally, and the real photo library — the same journeys on iOS and Android. They cover creating and joining an event, the app's own photos reaching the
-backend and the union, the app receiving another member's photos into its library, and photos that **move**
-(capability `receiving-photos`, "Received photos arrive in full fidelity"; `delivery`, "Only the original is uploaded,
-complete"): another member's iPhone Live Photo and real Android motion photos each arrive moving, in the phone's own
-form, and the app's own Live Photo or motion photo is shared whole. That other member is
-played by the journey itself (`Member`), over the backend's **public HTTP surface only**, with real camera bytes,
-so the app's download ends in a real photo-library import.
+A few end-to-end runs with **everything real**: the rig build on **one** simulator or emulator, `api/` served locally,
+and the real photo library — the same journeys on iOS and Android. They cover creating and joining an event, the app's
+own photos reaching the backend and the union, the app receiving another member's photos into its library, and photos
+that **move** (capability `receiving-photos`, "Received photos arrive in full fidelity"; `delivery`, "Only the
+original is uploaded, complete"): another member's iPhone Live Photo and real Android motion photos each arrive
+moving, in the phone's own form, and the app's own Live Photo or motion photo is shared whole. That other member is
+played by the journey itself (`Member`), over the backend's **public HTTP surface only**, with real camera bytes, so
+the app's download ends in a real photo-library import.
 
 The moving photos are **real camera files**, because a synthesized one is only as real as our idea of the format
 (the motion photo whose sound hung every iPhone import passed a two-frame, soundless fixture): an iPhone SE2's own Live
@@ -1497,12 +1500,11 @@ state is reviewed without a device. It mounts the real `:ui:screens` `StatusScre
 `PhoneFrame`, through `ScreenPane`). The control pane is raw Material 3, never `App*`, holds no logic, and carries no
 tests.
 
-**No UI state is forged.** The forge — a harness and an iOS binary that fed the status screen canned inputs — was
-deleted in 12: it could show a frame the app never reached. Every state is reached here through the mocks' levers,
-including the screens the app shows only while it waits. The mocks answer at once, so those exist for a moment no
-reviewer can catch; the inspector's **Hold** switches keep the backend's event-details load, create, join, leave or
-manifest publish — or the library's enumeration — unanswered until released (the same levers are the typed `backend.hold` and
-`library.holdEnumeration` over the rig, `HeldScreenIntegrationTest`).
+**No UI state is forged:** a screen fed canned inputs can show a frame the app never reaches. Every state is reached
+here through the mocks' levers, including the screens the app shows only while it waits. The mocks answer at once, so
+those exist for a moment no reviewer can catch; the inspector's **Hold** switches keep the backend's event-details
+load, create, join, leave or manifest publish — or the library's enumeration — unanswered until released (the same
+levers are the typed `backend.hold` and `library.holdEnumeration` over the rig, `HeldScreenIntegrationTest`).
 
 **World.** The app is the one the JVM root composes (section 5) over a fresh set of mocks. The phone pane
 (`ScreenPane`) renders exactly what the app showed on its `Ui` port and hands every tap back as its `UiIntent`: the
@@ -1611,11 +1613,11 @@ Behaviour that only hardware shows is **not** asserted by unit tests. Such a tes
 fixture. Instead:
 - **What a host can reach is stated by the contracts' bindings** (their literal reachable-state sets), not
   by smoke tests that call the platform without asserting anything.
-- **Reachable on the simulator app, so asserted live there:** PhotoKit under a full grant (and, relaunched,
-  a partial selection, a refusal and an undecided grant: the reads, and the requests iOS answers without
-  asking), asset and album creation, imports (including Photos accepting a received motion photo, taken apart, as ONE Live Photo:
-  `LivePhotoImportContract`), and both app-process `URLSession` transports over the default session
-  (everything except the background session's lifecycle).
+- **Reachable on the simulator app, so asserted live there:** PhotoKit under a full grant (and, relaunched, a partial
+  selection, a refusal and an undecided grant: the reads, and the requests iOS answers without asking), asset and
+  album creation, imports (including Photos accepting a received motion photo, taken apart, as ONE Live Photo:
+  `LivePhotoImportContract`), and both app-process `URLSession` transports over the default session (everything except
+  the background session's lifecycle).
 - **Device-only, reached through recordings replayed on every build:** the upload-job subsystem (recorded
   *inside the extension*, where production calls it), extension registration including its refusal under
   a partial grant, `BGTaskScheduler`, the Keychain and App Attest.
