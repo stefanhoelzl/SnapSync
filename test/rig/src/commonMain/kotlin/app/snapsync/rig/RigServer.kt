@@ -209,15 +209,7 @@ class RigServer(
         }
     }
 
-    /**
-     * Every request writes a `[rig]` enter/exit pair through the log, exactly as every `@PlatformEntry`
-     * member does.
-     *
-     * Two payoffs. Attribution: a rig-driven trigger is otherwise indistinguishable in `debug.log` from an
-     * OS-driven one — which is the point of driving the real entry point, and also the ambiguity the
-     * entry-point guard exists to remove on the OS side. And a **log cursor**: "what happened since the
-     * trigger" is everything after the marker, so no caller needs rig-side offset state to read `host.logs()`.
-     */
+    /** A plain request, with an enter and an exit line in the log, and answered `500` with the reason when it fails. */
     private suspend fun ApplicationCall.traced(block: suspend () -> Unit) {
         log.unlabelled.i("→ <request.uri>", "request.uri" of request.uri)
         val mark = TimeSource.Monotonic.markNow()
