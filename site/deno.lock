@@ -38,12 +38,12 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
-        "npm:@astrojs/check@~0.9.10",
-        "npm:astro@^7.3.6",
-        "npm:fflate@~0.8.3",
-        "npm:prettier-plugin-astro@^1.1.0",
-        "npm:prettier@^3.9.9",
-        "npm:sharp@~0.35.5",
+        "npm:@astrojs/check@~0.9.12",
+        "npm:astro@^7.5.8",
+        "npm:fflate@~0.8.4",
+        "npm:prettier-plugin-astro@^1.1.2",
+        "npm:prettier@^3.10.3",
+        "npm:sharp@~0.35.6",
         "npm:typescript@^6.0.3"
       ]
     }

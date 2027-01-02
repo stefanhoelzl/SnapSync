@@ -4,7 +4,7 @@
   "private": true,
   "comment": "Builds under Node, NOT Deno: astro:assets/rolldown fail to resolve Astro's export conditions under Deno's npm-compat (verified 2026-07-22). The api/ backend stays Deno-only; this separate module owns its Node toolchain.",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",
@@ -19,14 +19,14 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "astro": "^7.3.6",
-    "fflate": "^0.8.3",
-    "sharp": "^0.35.5"
+    "astro": "^7.5.8",
+    "fflate": "^0.8.4",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
-    "prettier": "^3.9.9",
-    "prettier-plugin-astro": "^1.1.0",
+    "@astrojs/check": "^0.9.12",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
     "typescript": "^6.0.3"
   }
 }
