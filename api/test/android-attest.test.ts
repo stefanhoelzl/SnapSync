@@ -236,6 +236,18 @@ Deno.test("android: a chain whose certificates are not signed by each other is r
   await refused(verify(hardware(RKP_TEE), RKP_TEE, { chain: spliced }), "issuer");
 });
 
+Deno.test("android: bytes after a certificate's end are refused, anywhere in the chain", async () => {
+  // Unsigned bytes inside the proof: the chain's signatures do not cover them, so nothing else would refuse them.
+  for (const sample of [FACTORY_TEE_LOCKED, RKP_TEE]) {
+    for (let i = 0; i < sample.chain.length; i++) {
+      const chain = sample.chain.map((b64, k) =>
+        k === i ? encodeBase64(new Uint8Array([...decodeBase64(b64), 0])) : b64
+      );
+      await refused(verify(hardware(sample), sample, { chain }), "after the ASN.1 structure");
+    }
+  }
+});
+
 // ── Revocation ──────────────────────────────────────────────────────────────────────────────────────
 
 Deno.test("android: a REVOKED or SUSPENDED certificate anywhere in the chain is refused", async () => {

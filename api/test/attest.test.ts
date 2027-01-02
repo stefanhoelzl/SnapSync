@@ -1,6 +1,7 @@
 import { emptyStore, enrolDevice } from "./support/db.ts";
 import { type Db, insertEvent } from "../src/db.ts";
 import { assert, assertEquals, assertRejects } from "@std/assert";
+import { type CBORType, decodeCBOR, encodeCBOR } from "@levischuck/tiny-cbor";
 import { createApp, type FetchLike } from "../src/app.ts";
 import {
   b64ToBytes,
@@ -177,6 +178,35 @@ Deno.test("attestation: a CBOR envelope cut short, or followed by more bytes, is
   await rejects("a trailing byte", (o) => {
     o.attestation = new Uint8Array([...whole, 0]);
   });
+});
+
+/** The real attestation with `extra` appended to certificate `index` of its chain, leaf first. */
+function withTrailing(index: number, extra: number[]): Uint8Array {
+  const envelope = decodeCBOR(b64ToBytes(SAMPLE.attestationBase64)) as Map<string, CBORType>;
+  const x5c = (envelope.get("attStmt") as Map<string, CBORType>).get("x5c") as Uint8Array[];
+  x5c[index] = new Uint8Array([...x5c[index], ...extra]);
+  return encodeCBOR(envelope);
+}
+
+Deno.test("attestation: bytes after a certificate's end are rejected, in the leaf or above it", async () => {
+  // Unsigned bytes inside the proof: the chain's signatures do not cover them, so nothing else would refuse them.
+  const opts = {
+    challenge: SAMPLE_CHALLENGE,
+    keyId: b64ToBytes(SAMPLE.keyIdBase64),
+    at: SAMPLE_AT,
+  };
+  // The re-encoded envelope itself is sound: with nothing appended it still verifies.
+  await verifyAttestation(SAMPLE_CONFIG, { ...opts, attestation: withTrailing(0, []) });
+  for (const index of [0, 1]) {
+    for (const extra of [[0], [0x30, 0x00]]) {
+      await assertRejects(
+        () =>
+          verifyAttestation(SAMPLE_CONFIG, { ...opts, attestation: withTrailing(index, extra) }),
+        Error,
+        "after the ASN.1 structure",
+      );
+    }
+  }
 });
 
 // ── The assertion a renewal carries ───────────────────────────────────────────────────────────────

@@ -61,7 +61,7 @@
     "@std/path": "jsr:@std/path@^1.1.6",
     "@std/yaml": "jsr:@std/yaml@^1.0.10",
     "@levischuck/tiny-cbor": "jsr:@levischuck/tiny-cbor@^0.4.2",
-    "@peculiar/x509": "npm:@peculiar/x509@^2.1.0",
+    "@peculiar/x509": "npm:@peculiar/x509@^3.1.1",
     "reflect-metadata": "npm:reflect-metadata@^0.2.2"
   },
   "fmt": {
