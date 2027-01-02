@@ -18,7 +18,7 @@ import platform.Photos.PHAssetResourceTypeVideo
  *
  * **Why it lives here.** This is a table over another system's ABI. Written over bare integers it would be invisible
  * to every gate: an ABI decoder in primitives is indistinguishable from arithmetic. Naming the constants here makes
- * the table check itself against the SDK (`docs/architecture.md`).
+ * the table check itself against the SDK (`docs/architecture.md`, "Platform, runtime identity and containment").
  */
 fun photoKitResourceKind(resourceType: PHAssetResourceType): ResourceKind? = when (resourceType) {
     PHAssetResourceTypePhoto -> ResourceKind.PHOTO

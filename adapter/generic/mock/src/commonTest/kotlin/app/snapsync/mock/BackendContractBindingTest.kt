@@ -21,9 +21,9 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
 /**
- * The backend mock held to the `Backend` contract the real `api/` satisfies (`docs/testing.md`): the production
- * gateway ([BackendClient]) over the mock's HTTP face, as over a socket to the real one. Each clause gets a fresh
- * backend at its defaults, entered through that same face ([EdgeSetup]) — the one public surface it has.
+ * The backend mock held to the `Backend` contract the real `api/` satisfies (`docs/contracts.md`, "Port contracts"):
+ * the production gateway ([BackendClient]) over the mock's HTTP face, as over a socket to the real one. Each clause
+ * gets a fresh backend at its defaults, entered through that same face ([EdgeSetup]) — the one public surface it has.
  *
  * [BackendState.VERSION_REFUSED] is entered as the backend it is: one that refuses this build — seeded while it
  * serves, then armed with a minimum.

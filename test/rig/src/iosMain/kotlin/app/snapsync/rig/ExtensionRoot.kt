@@ -39,9 +39,9 @@ import kotlin.coroutines.CoroutineContext
  * The lane the extension root is invoked on: **its own single thread, never main.**
  *
  * `process()` is synchronous by the OS's contract and runs under `runBlocking` on the OS-invoked thread,
- * and the extension process has no main lane at all (`docs/architecture.md`, the dispatcher-lane law).
- * Running that `runBlocking` on the live app's main thread would freeze the UI for the whole cycle and can
- * deadlock on anything the cycle needs from main. Single-threaded rather than a pool, because the core
+ * and the extension process has no main lane at all (`docs/architecture.md`, "Steps and scheduling", the
+ * dispatcher-lane law). Running that `runBlocking` on the live app's main thread would freeze the UI for the whole
+ * cycle and can deadlock on anything the cycle needs from main. Single-threaded rather than a pool, because the core
  * relies on serial execution for mutual exclusion — the same reason the composition lane is one thread.
  */
 @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)

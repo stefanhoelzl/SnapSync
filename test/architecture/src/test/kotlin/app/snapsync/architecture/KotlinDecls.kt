@@ -1,8 +1,8 @@
 package app.snapsync.architecture
 
 /**
- * **Just enough declaration parsing for the seam-shape gates** (`docs/architecture.md`): constructor
- * parameter lists, property declarations, whether a declared type is a function type — and the one bracket
+ * **Just enough declaration parsing for the seam-shape gates** (`docs/architecture.md`, "Composition and shells"):
+ * constructor parameter lists, property declarations, whether a declared type is a function type — and the one bracket
  * matcher every gate that reads a block or an argument list uses ([closing]).
  *
  * Text, not a resolved model, for [SourceScan]'s reasons — it must reach `iosMain`, which has no JVM bytecode.

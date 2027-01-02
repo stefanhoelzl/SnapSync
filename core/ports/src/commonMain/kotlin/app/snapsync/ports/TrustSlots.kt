@@ -2,7 +2,8 @@ package app.snapsync.ports
 
 /**
  * The items trust keeps in the `SecureStore` — runtime identity: the installed base holds them under exactly these
- * addresses, and a re-valued one silently addresses a different real item (`docs/architecture.md`).
+ * addresses, and a re-valued one silently addresses a different real item (`docs/architecture.md`, "Platform, runtime
+ * identity and containment").
  */
 object TrustSlots {
     /** The device id, in the shared group both processes read. */

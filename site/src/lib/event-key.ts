@@ -1,4 +1,4 @@
-// An encrypted event's key on the event page (the encrypted file format, `docs/architecture.md`): the invite's `#k=`,
+// An encrypted event's key on the event page (`docs/storage.md`, "The encrypted file format"): the invite's `#k=`,
 // which no request ever carries, checked against the key id the event names before a single photo is fetched. The
 // format itself is `api/src/encrypted-file.ts` — the edge's own module, so the page opens exactly what the edge and
 // the apps seal.

@@ -5,7 +5,7 @@
 // must pass WITHOUT being edited; NEW tests may be added for additions 0.4 ignores (a new route, a new
 // optional response field). A change that needs an existing test edited is breaking: it goes to
 // `/api/v3`, or ships with a deliberate `MIN_APP_VERSION` bump (`src/config.ts`) that sends 0.4 to the
-// update notice. See `docs/architecture.md`.
+// update notice. See `docs/backend.md`, "Backend (`api/`)".
 //
 // Fixtures here are deliberately LITERAL and local rather than shared with another version's tests, even
 // where two versions would spell them identically. A frozen contract that imported a fixture builder a
@@ -550,7 +550,8 @@ Deno.test("manifest → does not reactivate a departed membership", async () => 
   db.close();
 });
 
-// ── The manifest version orders publishes (`docs/architecture.md`) ─────────────────────────────
+// ── The manifest version orders publishes (`docs/storage.md`, "The device manifest (wire format)")
+// ─────────────────────────────
 
 /** A manifest body carrying a manifest version; `version: undefined` leaves the field out. */
 const versioned = (

@@ -28,9 +28,9 @@ enum class PhotoAccessState {
 class PhotoAccess(val gallery: Gallery)
 
 /**
- * What the app's gallery promises about the grant it reports (`docs/architecture.md` — this list IS the specification
- * of the port's obligations): [Gallery.grant] reads what the platform says, and never an older answer than [Gallery.access]
- * gave — every access read publishes there.
+ * What the app's gallery promises about the grant it reports (`docs/contracts.md`, "Port contracts" — this list IS the
+ * specification of the port's obligations): [Gallery.grant] reads what the platform says, and never an older answer
+ * than [Gallery.access] gave — every access read publishes there.
  *
  * Only the reading is contracted: `SystemUi.openSettings` hands the user to another surface, and what the user
  * chooses there is read back only afterwards — no outcome a run can reach

@@ -118,7 +118,7 @@ fun interface FixtureObjects {
 
 /**
  * Polls [condition] in REAL time until it holds, and ends the clause as [Outcome.NotWithin] when [within] expires
- * (`docs/architecture.md`: a bounded wait on an operating-system callback that expires is `NotWithin`, never
+ * (`docs/contracts.md`, "Outcomes": a bounded wait on an operating-system callback that expires is `NotWithin`, never
  * `Failed` and never `Passed`). A clause body runs under `runTest`, whose `delay` is virtual — so the wait is moved
  * onto a real dispatcher, where a transfer can actually complete.
  */

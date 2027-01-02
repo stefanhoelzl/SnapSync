@@ -37,7 +37,8 @@ import kotlin.time.TimeSource
 /**
  * The Android push service's entry points and the process read, on the emulator. What FCM itself does — issue a
  * token, deliver a high-priority message to a dozing phone — needs a Firebase project and Google Play services, and is
- * measured in the closed test (`docs/testing.md`); here the adapter is driven at its own entries, as FCM calls them.
+ * measured in the closed test (`docs/testing.md`, "Measured on hardware, not asserted"); here the adapter is driven at
+ * its own entries, as FCM calls them.
  */
 class AndroidPushTest {
 

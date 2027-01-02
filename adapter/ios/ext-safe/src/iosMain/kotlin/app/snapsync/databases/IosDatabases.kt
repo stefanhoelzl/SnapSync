@@ -59,7 +59,10 @@ import kotlin.concurrent.Volatile
 @OptIn(ExperimentalForeignApi::class)
 class IosDatabases(private val basePath: String?) : Databases {
 
-    /** Production: the shared App-Group container (a secondary constructor, not a default — `docs/architecture.md`). */
+    /**
+     * Production: the shared App-Group container (a secondary constructor, not a default — `docs/architecture.md`,
+     * "Composition and shells").
+     */
     constructor() : this(
         NSFileManager.defaultManager.containerURLForSecurityApplicationGroupIdentifier(APP_GROUP)?.path,
     )

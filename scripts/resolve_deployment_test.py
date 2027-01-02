@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the deployment resolver (`docs/deployment.md`).
+"""Tests for the deployment resolver (`docs/deployment.md`, "What a deployment is").
 
 Stdlib `unittest` only, for the same reason the resolver is stdlib-only: it must run on every runner and
 every dev machine with no install step. Run: `python3 scripts/resolve_deployment_test.py`.
@@ -481,7 +481,7 @@ class RenderingTest(unittest.TestCase):
 
 
 class MaintenanceKeyTest(unittest.TestCase):
-    """The maintenance flag (`docs/deployment.md`): default off, JSON only, one key apart."""
+    """The maintenance flag (`docs/deployment.md`, "What a deployment is"): default off, JSON only, one key apart."""
 
     def test_a_deployment_that_does_not_set_it_serves_normally(self):
         # The default is what makes every local resolve and every non-migrating deploy safe: a rendering

@@ -31,7 +31,8 @@ enum class DeviceIntegrityState {
 }
 
 /**
- * What the device's integrity service promises (`docs/testing.md` — this list IS the port's specification).
+ * What the device's integrity service promises (`docs/contracts.md`, "Port contracts" — this list IS the port's
+ * specification).
  *
  * The point of the refusal clauses is that a refusal is a **value**, never a hang, never a throw and never an invented
  * proof: `AttestationIssuer` reduces any [ProofRefused] to "no fresh token", and it cannot reduce a coroutine that

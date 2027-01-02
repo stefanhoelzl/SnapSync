@@ -16,11 +16,12 @@
 #   * marketing-version  — empty = the Config.xcconfig floor; ci.yml's ios-build passes the computed max(floor, latest
 #     tag + minor 1) for a Release build.
 #   * There is deliberately NO aps-environment / apns-env / sentry-dsn input: those are DERIVED into the generated
-#     Deployment.xcconfig from one `channel` value (`docs/deployment.md`), so the three environments cannot disagree
-#     and the DSN cannot be armed on an undistributed build. An override here would beat the fragment and reopen both.
+#     Deployment.xcconfig from one `channel` value (`docs/deployment.md`, "iOS: the baked values"), so the three
+#     environments cannot disagree and the DSN cannot be armed on an undistributed build. An override here would beat
+#     the fragment and reopen both.
 #   * There is deliberately NO upload-host input: every CI archive bakes the resolved deployment's host
-#     (`docs/deployment.md`). Pointing a DEV build at another backend is done on the interactive dev build loop, where
-#     the IPA is actually delivered to a device — CI produces no installable dev IPA.
+#     (`docs/deployment.md`, "iOS: the baked values"). Pointing a DEV build at another backend is done on the
+#     interactive dev build loop, where the IPA is actually delivered to a device — CI produces no installable dev IPA.
 name: iOS archive (signed)
 description: Import signing certs and produce a signed device xcarchive.
 
@@ -247,7 +248,7 @@ runs:
         path: build/ios/SourcePackages
         key: swiftpm-${{ runner.os }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.pbxproj') }}
 
-    # Build the DEBUG cache family, which main otherwise never produces (`docs/deployment.md`).
+    # Build the DEBUG cache family, which main otherwise never produces (`docs/deployment.md`, "CI").
     #
     # The branch gate archives Debug; main archives Release. Only main's ~/.konan entry is restorable
     # by a branch, so without this step the `ios_arm64-gSTATIC-*` family the gate needs is never in it and every

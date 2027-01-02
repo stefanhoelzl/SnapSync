@@ -1,4 +1,4 @@
-// `:adapter:generic:sentry` (`docs/architecture.md`): the crash-reporting seat of BOTH platforms — the
+// `:adapter:generic:sentry` (`docs/architecture.md`, "Adapters"): the crash-reporting seat of BOTH platforms — the
 // `CrashReporter` port over the Sentry KMP SDK. One module rather than a copy per
 // platform, because the translation is where "nothing unshaped leaves" is enforced and two copies would drift. It
 // reads no platform API: every fact of the build arrives in `CrashOptions`.

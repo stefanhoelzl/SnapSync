@@ -56,8 +56,8 @@ import kotlin.concurrent.atomics.decrementAndFetch
 import kotlin.concurrent.atomics.incrementAndFetch
 
 /*
- * The hand-off ports' contract bindings on iOS (`docs/architecture.md`): `LinkOpenerContract` recorded on a
- * device and replayed on every CI build, both hand-off contracts run live in the simulator app.
+ * The hand-off ports' contract bindings on iOS (`docs/contracts.md`, "Port contracts"): `LinkOpenerContract` recorded
+ * on a device and replayed on every CI build, both hand-off contracts run live in the simulator app.
  *
  * Compiled into this module's `iosMain` only under `-Psnapsync.rig=true`, and into `iosTest` otherwise — one
  * file, so the recorder and the replayer cannot spell a call differently.

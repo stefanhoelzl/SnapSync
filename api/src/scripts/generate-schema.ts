@@ -1,5 +1,5 @@
 // deno-lint-ignore-file no-console -- a command-line tool, never part of the edge script; its console is its interface.
-// GENERATE THE SCHEMA SNAPSHOT (`docs/architecture.md`): replay every migration into an empty store, dump
+// GENERATE THE SCHEMA SNAPSHOT (`docs/backend.md`, "Database"): replay every migration into an empty store, dump
 // what SQLite says the schema is, and write it to `api/schema.sql`.
 //
 // WHY GENERATED RATHER THAN WRITTEN. Two hand-written forms of one shape can disagree; deriving one from the
@@ -9,7 +9,8 @@
 // WHAT THE SNAPSHOT IS FOR. Two readers:
 //   1. a HUMAN, reviewing a migration — the diff shows what the migration did to the schema, including
 //      the things a migration file does not mention (an index that went away with a rebuilt table);
-//   2. the DEPLOY, which asserts the live store matches it (`docs/deployment.md`).
+//   2. the DEPLOY, which asserts the live store matches it (`docs/deployment.md`, "Schema migrations and their safety
+//      rules").
 //
 // ⚠️ FRESHNESS IS NOT CORRECTNESS. `--check` proves the committed file is what replaying produces. It
 // does NOT prove the migrations were right: an author who drops an index, regenerates and commits gets a
@@ -27,7 +28,7 @@ export const SCHEMA_PATH: string = fromFileUrl(new URL("../../schema.sql", impor
 
 const HEADER =
   `-- ═══════════════════════════════════════════════════════════════════════════════════════════════════
--- THE SCHEMA, AS THE MIGRATIONS BUILD IT (\`docs/architecture.md\`) — GENERATED, DO NOT EDIT.
+-- THE SCHEMA, AS THE MIGRATIONS BUILD IT (\`docs/backend.md\`, "Database") — GENERATED, DO NOT EDIT.
 --
 -- Regenerate with:  deno task schema
 -- CI fails when this file is not what replaying \`api/migrations/*.sql\` produces.

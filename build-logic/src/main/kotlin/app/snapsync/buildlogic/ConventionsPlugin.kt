@@ -41,7 +41,8 @@ class ConventionsPlugin : Plugin<Project> {
     }
 
     /**
-     * `./gradlew buildHealth` — declared-but-unused module dependencies (`docs/architecture.md`).
+     * `./gradlew buildHealth` — declared-but-unused module dependencies (`docs/architecture.md`, "How a gate is
+     * written").
      *
      * Gradle prevents *using* a dependency that is not declared; nothing prevents *declaring* one that is not used,
      * and a core module that declares another it imports nothing from contradicts the documented dependency graph

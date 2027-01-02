@@ -15,7 +15,7 @@ import javax.crypto.spec.SecretKeySpec
 import kotlin.io.encoding.Base64
 
 // What someone holding an encrypted event's stored objects can do with them, given a key or not: open them as a
-// member's app does (the encrypted file format, `docs/architecture.md`), over the JDK's own primitives — independent of
+// member's app does (`docs/storage.md`, "The encrypted file format"), over the JDK's own primitives — independent of
 // the app's crypto adapters, and of the mock that stores the bytes.
 
 private val urlSafe = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)

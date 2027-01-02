@@ -23,8 +23,8 @@ import org.gradle.api.tasks.TaskAction
  * The ports are READ from `:core:ports`, never guessed: an interface declared there that extends the `Port` marker,
  * directly or through another port (`EventPort` is the marker of the ports that deliver events). An implementation is
  * a production class or object, in any module, naming the port as a supertype; the mocks (`:adapter:generic:mock`)
- * have their own column. Which contract clauses prove each port is the port grid's (`docs/testing.md`), not this
- * table's.
+ * have their own column. Which contract clauses prove each port is the port grid's (`docs/contracts.md`, "The port
+ * grid"), not this table's.
  */
 object PortsDiagram {
     /** The marker every port extends, and the marker of the ports that deliver events: kinds, not ports. */
@@ -111,8 +111,8 @@ object PortsDiagram {
         |`Port` (directly or through another port), and every production class or object, by module, that implements
         |it — naming it, imported from `:core:ports`, as a supertype, or implementing a port that extends it. The
         |mocks (`:adapter:generic:mock`) have their own column. Which contract clauses prove a port is the port
-        |grid's (`docs/testing.md`). Do not edit: the build rewrites this file, and CI fails while the committed copy
-        |differs.
+        |grid's (`docs/contracts.md`, "The port grid"). Do not edit: the build rewrites this file, and CI fails while the
+        |committed copy differs.
         |
         |
     """.trimMargin()

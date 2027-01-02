@@ -16,10 +16,10 @@ import app.snapsync.ports.BackgroundTime
 import kotlin.test.Test
 
 /**
- * The device's background time running out, REPLAYED (`docs/architecture.md`): the CURRENT [IosBackgroundTime] runs
- * against what iOS answered — and the expiry it delivered — when `BackgroundTime@IOS_DEVICE_APP.rec` was recorded on the
- * SE2 sent to the home screen, and the current clauses judge. A `Diverged` means the adapter now asks iOS something else:
- * re-record (the `rig-channel` runbook).
+ * The device's background time running out, REPLAYED (`docs/contracts.md`, "Record and replay"): the CURRENT
+ * [IosBackgroundTime] runs against what iOS answered — and the expiry it delivered — when
+ * `BackgroundTime@IOS_DEVICE_APP.rec` was recorded on the SE2 sent to the home screen, and the current clauses judge. A
+ * `Diverged` means the adapter now asks iOS something else: re-record (the `rig-channel` runbook).
  */
 class BackgroundTimeReplayContractTest {
 

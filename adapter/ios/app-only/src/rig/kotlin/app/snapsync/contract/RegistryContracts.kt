@@ -19,7 +19,7 @@ import app.snapsync.ports.ExtensionRegistry
 import app.snapsync.ports.LibraryGrant
 
 /*
- * `ExtensionRegistryContract`'s iOS bindings (`docs/architecture.md`): the real
+ * `ExtensionRegistryContract`'s iOS bindings (`docs/contracts.md`, "Port contracts"): the real
  * `PhotoKitExtensionRegistry` recorded in the app on a device — once under a full grant, once under a partial
  * one, and once on an OS below 26.1, which carries no mechanism — and replayed on every CI build.
  *

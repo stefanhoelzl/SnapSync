@@ -44,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
  * optional prominent [heading] beneath it (the joined event's name), the vertical centering of the
  * body content (the screen is a glanceable status display), and a docked footer of actions beneath it, set
  * off by a line along its top edge. Screens supply the footer's actions; this container stacks them centred
- * with consistent spacing, so the screen never hardcodes anchor geometry (spec: docs/architecture.md).
+ * with consistent spacing, so the screen never hardcodes anchor geometry (spec: docs/ui.md, "UI design-system rules").
  *
  * [onMenu] opens the app menu from a button at the start of the title row; `null` draws no
  * button — the screens that withhold the menu — while the row keeps its height, so the label never moves between

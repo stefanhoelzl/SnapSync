@@ -24,8 +24,8 @@ enum class NetworkState {
 }
 
 /**
- * What the network watch promises (`docs/architecture.md` — this list IS the port's specification): a collection's
- * first value is the access at that moment, told apart by cause.
+ * What the network watch promises (`docs/contracts.md`, "Port contracts" — this list IS the port's specification): a
+ * collection's first value is the access at that moment, told apart by cause.
  *
  * Each clause reads only the FIRST value, because that is the promise a caller decides on: an adapter that opens with a
  * guess and corrects it a moment later would flash the wrong state at a user, and fails here.

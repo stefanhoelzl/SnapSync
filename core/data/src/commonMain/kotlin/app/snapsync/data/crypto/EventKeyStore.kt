@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * **The joined event's key, on this device** (the encrypted file format, `docs/architecture.md`): kept in the secure
+ * **The joined event's key, on this device** (`docs/storage.md`, "The encrypted file format"): kept in the secure
  * store's shared slot ([EncryptionSlots.EVENT_KEY]) — never in a row, a log, or a request; the backend holds only its
  * id. One slot: single active membership is the current contract, so a join keeps the joined event's key over whatever
  * was there, and a leave, a sweep of a failed leave's leftovers or the rig's reset forgets it — each with the evidence

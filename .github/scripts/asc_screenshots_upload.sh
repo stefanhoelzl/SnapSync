@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Upload the composited listing images to App Store Connect — called by promote.yml only (`docs/deployment.md`). The
-# committed raws + headline file are the source of truth; `--replace` makes the live set exactly what they compose to,
-# so a screenshot added by hand in the console is removed.
+# Upload the composited listing images to App Store Connect — called by promote.yml only (`docs/release.md`,
+# "Screenshots"). The committed raws + headline file are the source of truth; `--replace` makes the live set exactly
+# what they compose to, so a screenshot added by hand in the console is removed.
 #
 # `upload`, NOT `apply`: `asc screenshots apply` is [experimental] and is the tail of a human review flow
 # (`review-generate` -> `review-open`, which opens a browser -> `review-approve`), which is useless

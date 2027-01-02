@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * **How a downloaded resource is opened** (the encrypted file format, `docs/architecture.md`): not at all in a plain
+ * **How a downloaded resource is opened** (`docs/storage.md`, "The encrypted file format"): not at all in a plain
  * event; in an encrypted one, opened with the joined event's key, expecting it bound to the resource the union named —
  * the event, the device that shared it, its asset and its role. A file that does not open (damaged, cut short, or moved
  * from elsewhere) is never staged: it is discarded and downloaded again, like any download that failed, for as long as

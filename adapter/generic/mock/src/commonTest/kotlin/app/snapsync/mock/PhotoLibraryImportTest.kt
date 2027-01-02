@@ -48,7 +48,7 @@ class PhotoLibraryImportTest {
     /**
      * The marker writes are the registered handlers, so every gallery here is listened to first — an import before
      * `inbound` has nowhere to record its marker, and the mock refuses it rather than look like a working one while
-     * every pass creates another asset (`docs/testing.md`).
+     * every pass creates another asset (`docs/testing.md`, "Mocks").
      */
     private fun importer(library: PhotoLibraryMock = PhotoLibraryMock()) = library.port().apply {
         inbound(GalleryHandlers(onImportPlaceholder = inboundOf {}, onImportSettled = inboundOf {}))

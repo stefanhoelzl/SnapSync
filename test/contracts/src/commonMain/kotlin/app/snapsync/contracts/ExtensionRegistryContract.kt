@@ -39,9 +39,9 @@ enum class ExtensionRegistryState {
 }
 
 /**
- * What every [ExtensionRegistry] promises (`docs/architecture.md` — this list IS the specification of the port's
- * obligations): a write reports what the platform did — judged here as the core's `RegistrationVerdict` classifies it — and a
- * successful write is what the OS then reads back.
+ * What every [ExtensionRegistry] promises (`docs/contracts.md`, "Port contracts" — this list IS the specification of
+ * the port's obligations): a write reports what the platform did — judged here as the core's `RegistrationVerdict`
+ * classifies it — and a successful write is what the OS then reads back.
  *
  * The expected answers are the measured ones `RegistrationVerdict` documents — a disable with no record is `3201`, and
  * a partial grant refuses both directions with `3311` (SE2, iOS 26.6). This contract makes them evidence rather than

@@ -48,9 +48,9 @@ import platform.Photos.PHAssetResource
 import platform.Photos.PHFetchOptions
 
 /*
- * `OsUploadQueueContract`'s PhotoKit bindings (`docs/architecture.md`): the real `IosPhotoKitUploadPlatform` recorded INSIDE
- * the upload extension on a device — the process production calls the job API from — and replayed on every CI build on
- * the simulator's test executable.
+ * `OsUploadQueueContract`'s PhotoKit bindings (`docs/contracts.md`, "Record and replay"): the real
+ * `IosPhotoKitUploadPlatform` recorded INSIDE the upload extension on a device — the process production calls the job
+ * API from — and replayed on every CI build on the simulator's test executable.
  *
  * A job the extension creates is uploaded only after its `process()` call returns (measured, SE2, iOS 26.6: the
  * receiver saw every PUT only after the call ended). So a presented state is PREPARED across calls — create in one,

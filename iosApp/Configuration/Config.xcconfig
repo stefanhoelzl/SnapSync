@@ -1,7 +1,7 @@
 // Shared build configuration consumed by iosApp.xcodeproj.
 //
 // EVERY VALUE THAT VARIES lives in the GENERATED fragment included below, rendered from the resolved deployment by
-// `scripts/resolve-deployment.py` (`docs/deployment.md`):
+// `scripts/resolve-deployment.py` (`docs/deployment.md`, "iOS: the baked values"):
 //
 //   APP_NAME  BUNDLE_ID  TEAM_ID          — Apple identity
 //   ASSOCIATED_DOMAIN                      — the device-facing domain, one value shared with the app's

@@ -1,4 +1,4 @@
-// `:adapter:ios:app-only` (`docs/architecture.md`): iOS adapters only the MAIN APP process
+// `:adapter:ios:app-only` (`docs/architecture.md`, "Adapters"): iOS adapters only the MAIN APP process
 // links — placed by linkage. Some reference app-only OS surfaces outright (`BGTaskScheduler`, `UIApplication`); the
 // others are app-process-bound by identity or need: `IosUrlSessionUploadPlatform` and `IosDownload` own
 // background-`URLSession` ids the OS reattaches to the app process across relaunch (a second, extension-side claimant
@@ -15,7 +15,7 @@ plugins {
     id("snapsync.ios-rig-sources")
 }
 
-// ---- Port contracts (`docs/architecture.md`) ---------------------------------------------------
+// ---- Port contracts (`docs/contracts.md`, "Port contracts") ---------------------------------------------------
 //
 // `src/rig/kotlin` holds the simulator app's live bindings of the photo-library contracts: every PhotoKit adapter
 // of both iOS adapter modules, run under the full grant only an app bundle can hold. They live here rather than
@@ -57,8 +57,8 @@ kotlin {
             implementation(kotlin("test"))
             // `@Verifies`: a scenario this adapter decides is claimed by the test that shows it.
             implementation(project(":test:verifies"))
-            // The contract bindings of this module's adapters (`docs/architecture.md`): the photo-library
-            // contracts over the grant-aware composition production calls.
+            // The contract bindings of this module's adapters (`docs/contracts.md`, "Port contracts"): the
+            // photo-library contracts over the grant-aware composition production calls.
             implementation(project(":test:contracts"))
             implementation(project(":core:composition:app"))
         }

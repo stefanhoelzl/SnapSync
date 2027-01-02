@@ -6,10 +6,10 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * **Every adapter is covered** (`docs/testing.md`): [ClauseCoversTest] holds every grid cell to some real host; this
- * holds every ADAPTER to its own — a port's second adapter cannot lean on the first one's proof. There is no
- * exception: an owed cell is proven by a real binding of the code that answers it, or claimed in a `@NeverAnswers`
- * the compiled code is checked to support, or the adapter or the port changes so the cell is not owed.
+ * **Every adapter is covered** (`docs/contracts.md`, "Every adapter is covered"): [ClauseCoversTest] holds every grid
+ * cell to some real host; this holds every ADAPTER to its own — a port's second adapter cannot lean on the first one's
+ * proof. There is no exception: an owed cell is proven by a real binding of the code that answers it, or claimed in a
+ * `@NeverAnswers` the compiled code is checked to support, or the adapter or the port changes so the cell is not owed.
  *
  * Writes the per-adapter reading to `build/reports/port-grid/adapters.txt` — output only: nothing reads it back.
  */

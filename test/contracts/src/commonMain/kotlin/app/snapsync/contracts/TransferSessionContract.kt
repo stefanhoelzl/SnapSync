@@ -61,9 +61,9 @@ enum class TransferSessionState {
 class Ended(val tag: String, val failure: TransferFailure?)
 
 /**
- * The session as a clause receives it (`docs/architecture.md`). [session] is the port; [usable] builds a source the
- * session CAN send for a key — a library resource or a file of the photo's bytes, whichever it takes — and [unusable]
- * one it cannot; [ended] is every end the session told the binding, which listened.
+ * The session as a clause receives it (`docs/contracts.md`, "Port contracts"). [session] is the port; [usable] builds a
+ * source the session CAN send for a key — a library resource or a file of the photo's bytes, whichever it takes — and
+ * [unusable] one it cannot; [ended] is every end the session told the binding, which listened.
  */
 class SessionUnderTest(
     val session: TransferSession,
@@ -102,11 +102,11 @@ class Relaunch(
 )
 
 /**
- * What every [TransferSession] owes the data layer (`docs/architecture.md` — this list IS the specification). What an
- * end MEANS for the ledger is the data layer's (`SessionEnds`, tested over the mocks); what is contracted here is
- * that the session starts what it is asked and refuses what it cannot, tells each end once, as it happens, under the
- * tag the transfer was made with, stops a live transfer when asked, and hands a relaunch's events over and then
- * drains.
+ * What every [TransferSession] owes the data layer (`docs/contracts.md`, "Port contracts" — this list IS the
+ * specification). What an end MEANS for the ledger is the data layer's (`SessionEnds`, tested over the mocks); what is
+ * contracted here is that the session starts what it is asked and refuses what it cannot, tells each end once, as it
+ * happens, under the tag the transfer was made with, stops a live transfer when asked, and hands a relaunch's events
+ * over and then drains.
  */
 object TransferSessionContract : Contract<TransferSessionState, SessionUnderTest>("TransferSession") {
 

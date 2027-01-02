@@ -1,9 +1,10 @@
-# Dispatch-driven store release (`docs/deployment.md`). This PROMOTES ONE build number to the selected stores — the
-# App Store and/or Google Play — and BUILDS NOTHING: `ios-deliver` already uploaded build N to App Store Connect and
-# `android-deliver` the bundle whose `versionCode` is N to Play. `gh workflow run promote.yml -f build_number=N`
-# DERIVES the store version from the build's own marketing version, prepares each selected store, PREFLIGHTS each,
-# SUBMITS each, and — last — creates the `vX.Y` tag. There is no submit flag: a promote always submits, and the
-# preflights are the gate. `-f dry_run=true` stops after the preflights (no Play commit, no submit, no tag).
+# Dispatch-driven store release (`docs/release.md`, "Promote a build you already tested"). This PROMOTES ONE build
+# number to the selected stores — the App Store and/or Google Play — and BUILDS NOTHING: `ios-deliver` already uploaded
+# build N to App Store Connect and `android-deliver` the bundle whose `versionCode` is N to Play.
+# `gh workflow run promote.yml -f build_number=N` DERIVES the store version from the build's own marketing version,
+# prepares each selected store, PREFLIGHTS each, SUBMITS each, and — last — creates the `vX.Y` tag. There is no submit
+# flag: a promote always submits, and the preflights are the gate. `-f dry_run=true` stops after the preflights (no Play
+# commit, no submit, no tag).
 #
 # STORES ARE CHECKBOXES: `ios` and `android`, both default on, so a plain dispatch releases one version to both
 # stores. Neither selected is refused. A store left out NEVER gets
@@ -247,10 +248,10 @@ jobs:
         run: uv run .github/scripts/play_release.py has "$PLAY_PACKAGE" "$BUILD_NUMBER"
 
       # DERIVE the version's release notes from the labelled PRs merged since the previous release
-      # (`docs/deployment.md`) — both forms: the App Store's, and the compact one Play's 500-character limit takes
-      # (plain bullets, the lines that do not fit dropped whole and counted). Nothing writes them by hand: they are
-      # the one part of the listing whose content differs per release, and a hand-written field is a step no gate
-      # names — a missing `en-US: whatsNew` is what refused the 0.2 submission (run 30632785849).
+      # (`docs/release.md`, "Changelog labels") — both forms: the App Store's, and the compact one Play's 500-character
+      # limit takes (plain bullets, the lines that do not fit dropped whole and counted). Nothing writes them by hand:
+      # they are the one part of the listing whose content differs per release, and a hand-written field is a step no
+      # gate names — a missing `en-US: whatsNew` is what refused the 0.2 submission (run 30632785849).
       #
       # HERE, with the guards, BEFORE the first store mutation: an unresolvable range or a result over
       # Apple's 4000-character limit then costs a red run and nothing else.
@@ -300,7 +301,7 @@ jobs:
         if: ${{ inputs.ios && steps.resolve.outputs.submitted != 'true' }}
         run: uv run .github/scripts/appstore_release.py release "$ASC_APP_ID" "$BUILD_NUMBER"
 
-      # The listing SCREENSHOTS for the version we just prepared (`docs/deployment.md`). This
+      # The listing SCREENSHOTS for the version we just prepared (`docs/release.md`, "Screenshots"). This
       # is the ONLY automated writer of the App Store screenshot set.
       #
       # WHY IT LIVES HERE, AND NOT ON A PUSH TRIGGER: the upload can only ever write to a version in

@@ -29,8 +29,8 @@ import kotlin.test.Test
 
 /**
  * The app-only photo-permission adapter, live, in the simulator's Kotlin/Native test executable
- * (`docs/architecture.md`). That process has no bundle identifier, so no photo grant can reach it, and the only state
- * it presents is `NO_GRANT`. Every granted state runs in the simulator app instead.
+ * (`docs/contracts.md`, "Hosts"). That process has no bundle identifier, so no photo grant can reach it, and the only
+ * state it presents is `NO_GRANT`. Every granted state runs in the simulator app instead.
  */
 class PhotoKitNoGrantContractTest {
 

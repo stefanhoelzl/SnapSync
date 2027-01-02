@@ -100,7 +100,7 @@ import platform.Photos.PHAssetResourceTypePhoto
 import platform.Photos.PHPhotoLibrary
 
 /**
- * The simulator app's live bindings of the photo-library contracts (`docs/architecture.md`), and the
+ * The simulator app's live bindings of the photo-library contracts (`docs/contracts.md`, "Hosts"), and the
  * registry the `journeys (ios)` job runs on every push — which also runs the hand-off contracts, whose bindings
  * live in `HandoffContracts.kt` and need no photo grant.
  *

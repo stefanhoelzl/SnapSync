@@ -11,7 +11,7 @@
     // `src/scripts/generate-wire.ts`) — neither is committed, so each `config*` task writes both.
     "config": "python3 ../scripts/resolve-deployment.py prod --quiet && deno task gen",
     "config:local": "python3 ../scripts/resolve-deployment.py local --quiet && deno task gen",
-    // The MAINTENANCE deployment (`docs/deployment.md`): identical to `prod` in every value
+    // The MAINTENANCE deployment (`docs/deployment.md`, "What a deployment is"): identical to `prod` in every value
     // but the window flag, because both extend the same component. deploy.yml's `api` job publishes this
     // bundle, migrates, then republishes the `prod` one.
     "config:maintenance": "python3 ../scripts/resolve-deployment.py maintenance --quiet && deno task gen",
@@ -28,7 +28,7 @@
     // beyond the package fetch.
     "lint:openapi": "deno run --allow-read --allow-env --allow-sys --allow-net=registry.npmjs.org npm:@redocly/cli@2.60.0 lint openapi.yaml",
     "check": "deno task config && deno check src/*.ts src/routes/*.ts src/dev/*.ts src/scripts/*.ts src/lint/*.ts",
-    // The GENERATED schema snapshot (`docs/architecture.md`). `schema` rewrites `api/schema.sql` by
+    // The GENERATED schema snapshot (`docs/backend.md`, "Database"). `schema` rewrites `api/schema.sql` by
     // replaying `api/migrations/*.sql`; `schema:check` is the CI half and fails when the committed file
     // is not what replaying produces. Deliberately NOT chained to `deno task config`: the generator
     // reads migrations and SQLite and touches no configuration, so it works on a fresh clone.
@@ -73,10 +73,10 @@
   // the failing command with `--frozen=false`.
   "lock": { "frozen": true },
   // The project's own lint rules, declared here rather than on a workflow command line so that CI
-  // and a developer's local `deno lint` run the SAME rule set (`docs/deployment.md`).
-  // `complexity.ts` carries this backend's cyclomatic ceiling — the TypeScript half of the complexity ceilings
-  // (`docs/build.md`, "Complexity ceilings (fall only)"). It needs no new CI step: ci.yml's `api-test` already
-  // gates on `deno lint`.
+  // and a developer's local `deno lint` run the SAME rule set (`docs/deployment.md`,
+  // "Gates (pre-merge) and the deploy workflow (post-merge)"). `complexity.ts` carries this backend's cyclomatic
+  // ceiling — the TypeScript half of the complexity ceilings (`docs/build.md`,
+  // "Complexity ceilings (fall only)"). It needs no new CI step: ci.yml's `api-test` already gates on `deno lint`.
   //
   // `no-console` holds the edge script to ONE write — the request log's line (`src/request-log.ts`, its one
   // `deno-lint-ignore`). The command-line tools under `src/scripts/` and `src/dev/` print by design and opt

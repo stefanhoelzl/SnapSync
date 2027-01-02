@@ -71,7 +71,8 @@ class QualityPlugin : Plugin<Project> {
     private fun registerAppShell(root: Project) {
         root.tasks.register("detektAppShell", Detekt::class.java) {
             val task = this
-            task.description = "Counts decisions in the app shells (`docs/architecture.md`)."
+            task.description = "Counts decisions in the app shells " +
+                "(`docs/architecture.md`, \"Composition and shells\")."
             task.group = "verification"
             task.setSource(root.files(*APP_SHELL_SOURCES.toTypedArray()))
             // Production only. A test may branch as much as it likes — the rule is about wiring, not about Kotlin.
@@ -152,7 +153,8 @@ class QualityPlugin : Plugin<Project> {
     ) {
         tasks.register(name, Detekt::class.java) {
             val task = this
-            task.description = "Complexity ceiling for the `$tier` scope (`docs/architecture.md`)."
+            task.description = "Complexity ceiling for the `$tier` scope " +
+                "(`docs/build.md`, \"Complexity ceilings (fall only)\")."
             task.group = "verification"
             task.setSource(files(sources))
             task.exclude("**/build/**")

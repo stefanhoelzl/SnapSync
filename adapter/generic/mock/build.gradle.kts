@@ -1,5 +1,5 @@
-// `:adapter:generic:mock` (`docs/architecture.md`, `docs/testing.md` "Mocks"): ONE mock per `:core` port — what
-// the JVM root (`:app:jvm`), the world, `:test:data` and every integration test stand on. An adapter named for
+// `:adapter:generic:mock` (`docs/architecture.md`, "Adapters", `docs/testing.md` "Mocks"): ONE mock per `:core` port —
+// what the JVM root (`:app:jvm`), the world, `:test:data` and every integration test stand on. An adapter named for
 // its technology (in-memory, platform-free — hence the `generic` platform-axis prefix), placed by linkage: it links
 // only into test equipment, never a shipped binary — which is what the `mock` SHIPPABILITY leaf records (vs sibling
 // `:adapter:generic:app`, which ships in both processes).
@@ -77,8 +77,8 @@ kotlin {
             implementation(project(":test:ids"))
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
-            // The mocks' own contract bindings (`docs/architecture.md`): only this module's test source set can
-            // construct an `internal` mock in a chosen state.
+            // The mocks' own contract bindings (`docs/contracts.md`, "Port contracts"): only this module's test source
+            // set can construct an `internal` mock in a chosen state.
             implementation(project(":test:contracts"))
         }
     }

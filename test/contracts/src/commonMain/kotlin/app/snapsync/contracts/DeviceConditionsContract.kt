@@ -23,7 +23,8 @@ enum class DeviceConditionsState {
 }
 
 /**
- * What the device-condition read promises (`docs/architecture.md` — this list IS the port's specification).
+ * What the device-condition read promises (`docs/contracts.md`, "Port contracts" — this list IS the port's
+ * specification).
  *
  * The battery is held only to its range, never to being known: a simulator has no battery and answers it failed, and a
  * clause that demanded it would make the one CI host for iOS unable to run the contract at all.

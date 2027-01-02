@@ -158,8 +158,8 @@ fun osExtensionEnabled(registry: () -> ExtensionRegistry): () -> Boolean? = {
 
 /**
  * The precondition a contract run that rewrites the extension registration needs: **no membership**
- * (`docs/architecture.md`). Re-registering wipes every in-flight upload job, and an automatic leave would
- * destroy a real membership on a shared phone, so the run is refused while the screen shows one, naming the
+ * (`docs/contracts.md`, "Record and replay"). Re-registering wipes every in-flight upload job, and an automatic leave
+ * would destroy a real membership on a shared phone, so the run is refused while the screen shows one, naming the
  * reset the operator runs deliberately. `null` means proceed.
  */
 fun noMembershipRefusal(launch: RigLaunch): () -> String? = {

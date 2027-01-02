@@ -66,8 +66,8 @@ val ACCESSIBLE_AFTER_FIRST_UNLOCK: String =
 
 /**
  * The one and only Keychain implementation in the repo — the iOS binding of the platform-free
- * [SecureStore] port (`docs/architecture.md` forbids `SecItem*` outside this module, so
- * that "every Keychain item is background-readable" is provable rather than merely intended).
+ * [SecureStore] port (`docs/architecture.md`, "Platform, runtime identity and containment", forbids `SecItem*` outside
+ * this module, so that "every Keychain item is background-readable" is provable rather than merely intended).
  *
  * **This class owns both platform encodings the port refuses to carry.** An `OSStatus` becomes an
  * opaque diagnostic string, and `kSecAttrAccessible`'s value stays here: every write sets
@@ -100,7 +100,10 @@ class IosSecureStore internal constructor(
     private val keychain: KeychainApi,
 ) : SecureStore {
 
-    /** Production: the real Keychain (a secondary constructor, not a default — `docs/architecture.md`). */
+    /**
+     * Production: the real Keychain (a secondary constructor, not a default — `docs/architecture.md`, "Composition and
+     * shells").
+     */
     constructor() : this(SystemKeychainApi)
 
     /**
@@ -188,7 +191,8 @@ internal class KeychainItem(
      * (`errSecNotAvailable`, -25291).
      *
      * That makes this the *only* mechanical proof that every item is written background-readable — the
-     * half of `docs/architecture.md`'s two-part argument that containment alone cannot supply.
+     * half of the two-part argument in `docs/architecture.md`, "Platform, runtime identity and containment", that
+     * containment alone cannot supply.
      */
     internal fun writtenAttributes(): Map<String, String> =
         mapOf(KEY_ACCESSIBLE to ACCESSIBLE_AFTER_FIRST_UNLOCK)
@@ -205,7 +209,7 @@ internal class KeychainItem(
      *
      * `null` under `"agrp"` is meaningful and is not the same as a missing entry: it is the unscoped
      * search — "wherever this process is entitled to look" — which is a legitimate but *inventoried*
-     * choice (`docs/architecture.md`).
+     * choice (`docs/architecture.md`, "Platform, runtime identity and containment").
      */
     internal fun itemAddress(): Map<String, String?> = mapOf(
         KEY_SERVICE to service,

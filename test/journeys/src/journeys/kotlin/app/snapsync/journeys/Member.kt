@@ -153,9 +153,9 @@ class Member(private val http: HttpClient, backend: String) {
     }
 
     /**
-     * [part]'s bytes in the encrypted file format (`docs/architecture.md`), as a member's device seals it: the
-     * format's own derivations from `:core:format`, over the JDK's HMAC-SHA256 and AES-256-GCM — the primitives the
-     * JVM's `Crypto` binds.
+     * [part]'s bytes in the encrypted file format (`docs/storage.md`, "The encrypted file format"), as a member's
+     * device seals it: the format's own derivations from `:core:format`, over the JDK's HMAC-SHA256 and AES-256-GCM —
+     * the primitives the JVM's `Crypto` binds.
      */
     private fun sealed(key: ByteArray, eventId: String, assetId: AssetId, part: Part): ByteArray {
         val plain = part.bytes

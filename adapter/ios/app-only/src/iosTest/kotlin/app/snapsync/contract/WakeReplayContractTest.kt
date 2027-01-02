@@ -15,7 +15,7 @@ import app.snapsync.contracts.verify
 import kotlin.test.Test
 
 /**
- * The entitled device's `BGTaskScheduler`, REPLAYED (`docs/architecture.md`): the CURRENT
+ * The entitled device's `BGTaskScheduler`, REPLAYED (`docs/contracts.md`, "Record and replay"): the CURRENT
  * [app.snapsync.background.IosWake] runs against what iOS answered when
  * `test/contracts/recordings/BackgroundScheduler@IOS_DEVICE_APP.rec` was recorded, and the current clauses judge.
  *

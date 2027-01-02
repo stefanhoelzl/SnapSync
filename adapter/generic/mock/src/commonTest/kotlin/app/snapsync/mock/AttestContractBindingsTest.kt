@@ -32,8 +32,8 @@ import kotlin.test.Test
 
 /**
  * The integrity double, the process doubles (its facts and its log label), the network double and the device-conditions double, held to the contracts their real implementations
- * satisfy (`docs/architecture.md`). Each double is built at its DEFAULTS for the state, never with a knob
- * turned to make a clause pass: a double the contract catches lying is fixed in the double.
+ * satisfy (`docs/contracts.md`, "Port contracts"). Each double is built at its DEFAULTS for the state, never with a
+ * knob turned to make a clause pass: a double the contract catches lying is fixed in the double.
  */
 class AttestContractBindingsTest {
 

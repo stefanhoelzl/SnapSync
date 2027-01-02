@@ -1,4 +1,4 @@
-// The v2 ONLY device API (`docs/architecture.md`): the byte upload by identity, the identity-terms
+// The v2 ONLY device API (`docs/backend.md`, "HTTP API (v2, current)"): the byte upload by identity, the identity-terms
 // listing, the join, and the manifest sub-resource whose publish carries the fan-out.
 
 import {
@@ -55,7 +55,10 @@ import {
 /** What storing one resource did beyond storing it: what it completed, whom it woke, what failed on the way. */
 type StoreOutcome = { completed: number; woken: NotifyOutcome[]; errors: Fault[] };
 
-/** A byte upload's delivery-fact headers and the field each is recorded as (`docs/architecture.md`). */
+/**
+ * A byte upload's delivery-fact headers and the field each is recorded as (`docs/request-log.md`, "The delivery record:
+ * the fields are a contract").
+ */
 const UPLOAD_FACTS = [
   ["taken", "x-snapsync-taken"],
   ["discovered", "x-snapsync-discovered"],

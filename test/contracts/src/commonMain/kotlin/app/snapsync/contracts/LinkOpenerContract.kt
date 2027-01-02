@@ -23,7 +23,7 @@ enum class LinkOpenerState {
 }
 
 /**
- * What [SystemUi.openUrl] promises (`docs/architecture.md` — this list IS the specification of the
+ * What [SystemUi.openUrl] promises (`docs/contracts.md`, "Port contracts" — this list IS the specification of the
  * port's obligations): it answers what the platform did with the URL, and never claims a hand-off that
  * did not happen. Named for the port it was recorded against (`LinkOpener@IOS_DEVICE_APP.rec`), so the
  * recording replays unedited.

@@ -17,9 +17,9 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * App Attest on an entitled device, REPLAYED (`docs/architecture.md`): the CURRENT [IosDeviceIntegrity] runs against
- * what iOS answered when `test/contracts/recordings/DeviceIntegrity@IOS_DEVICE_APP.rec` was recorded, and the current
- * clauses judge.
+ * App Attest on an entitled device, REPLAYED (`docs/contracts.md`, "Record and replay"): the CURRENT
+ * [IosDeviceIntegrity] runs against what iOS answered when
+ * `test/contracts/recordings/DeviceIntegrity@IOS_DEVICE_APP.rec` was recorded, and the current clauses judge.
  *
  * What the App Attest replay proves is the adapter's half: the calls it makes, in order, and the
  * `clientDataHash` it computes from each challenge — the value the edge's verifier recomputes. The recorded

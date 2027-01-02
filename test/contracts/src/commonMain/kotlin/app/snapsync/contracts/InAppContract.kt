@@ -3,7 +3,7 @@ package app.snapsync.contracts
 import app.snapsync.ports.LibraryGrant
 
 /**
- * A contract an app build can run in-app, on the [host] it is registered for (`docs/architecture.md`). The
+ * A contract an app build can run in-app, on the [host] it is registered for (`docs/contracts.md`, "Hosts"). The
  * rig serves every registered entry at `contract.run(<name>)`, and lists the current host's at `contract.list()`,
  * which is what the `journeys (ios)` job runs. [run] answers the body the rig returns: a recording, an outcome
  * table, or a [CONTRACT_REFUSED] refusal. [run] receives `contract.run`'s `params` — the values only the run can

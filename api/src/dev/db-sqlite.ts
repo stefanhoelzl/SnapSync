@@ -1,5 +1,5 @@
 // The `Db` port over Deno's built-in `node:sqlite` — the implementation the TESTS and the local rig run
-// against (`docs/architecture.md`). Dev infrastructure: `main.ts` never imports `src/dev/`, and
+// against (`docs/backend.md`, "Database"). Dev infrastructure: `main.ts` never imports `src/dev/`, and
 // `deno bundle` roots the deployed bundle at `main.ts`, so none of this can ship.
 //
 // WHY A REAL SQLITE RATHER THAN A FAKE. Every invariant the database holds — the two-level cascade, the

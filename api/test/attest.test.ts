@@ -280,7 +280,7 @@ Deno.test("gate: the maintenance window is answered BEFORE this gate", async () 
   // Ordering, pinned where the closed list lives — because this gate's contract is "every route needs a
   // token except these", and a 503 that pre-empts it is a second thing that answers before a handler.
   // It is not an addition to the ungated set: `/api/*` stays gated, it simply stops earlier while a
-  // deploy window is open (`docs/deployment.md`).
+  // deploy window is open (`docs/backend.md`, "The request pipeline").
   const { calls, fetchImpl } = recorder();
   const open = createApp({
     config: { ...CONFIG, maintenance: true },
@@ -314,7 +314,7 @@ Deno.test("gate: the maintenance window is answered BEFORE this gate", async () 
 
 Deno.test("gate: /health is served WITHOUT a token, and only at the root", async () => {
   // The ungated set is a CLOSED LIST, so its members are pinned in BOTH directions. `/health` is the
-  // deploy probe's target (`docs/deployment.md`): a probe cannot hold a device token, and
+  // deploy probe's target (`docs/deployment.md`, "Boot probe and `/health`"): a probe cannot hold a device token, and
   // requiring one would make the probe prove attestation rather than boot.
   const { app: a } = app();
   const res = await a.request("/health");
@@ -495,7 +495,7 @@ Deno.test("gate: a gated GET is never cacheable (the pull zone does not vary on 
   assertEquals(res.headers.get("Cache-Control"), "no-store, no-cache, max-age=0");
 });
 
-// ── The versioned prefix (`docs/deployment.md`) ──────────────────────────────────────────
+// ── The versioned prefix (`docs/backend.md`, "HTTP API (v2, current)") ──────────────────────────────────────────
 //
 // Device-API routes are served under `/api/v2` — the shape every gate test above already exercises. The
 // gate normalizes the `/api/vN` prefix before its closed-list checks, so the one ungated set that IS a

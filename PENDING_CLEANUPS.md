@@ -76,7 +76,7 @@ What 0.4 still needs. It unlocks with the floor raise above.
   - Require the token on both reads: drop the `{}` from both operations' `security` in `api/openapi.yaml`, and
     `optionalReader`.
   - Update `BackendMock`, the Backend contract, `api/test/attest.test.ts` and `api/test/v2.test.ts`
-    (the anonymous-read cases), `docs/architecture.md`, and `privacy-security`'s closed list.
+    (the anonymous-read cases), `docs/backend.md`, "The request pipeline", and `privacy-security`'s closed list.
   - Decide how the join preview fails when attestation fails (design D7, last bullet).
 - **Record:** `openspec/changes/archive/2026-10-07-separate-event-page-from-device-api` (design D6/D7,
   proposal).
@@ -107,8 +107,8 @@ What 0.4 still needs. It unlocks with the floor raise above.
 - **Remove:**
   - Delete both routes.
   - Fix the `db.ts` header.
-  - Update `docs/architecture.md`, and the api tests that use the old path (`v2`, `app`, `completion`,
-    `encrypted-upload`, `union-log`, …).
+  - Update `docs/backend.md`, "HTTP API (v2, current)", and the api tests that use the old path (`v2`, `app`,
+    `completion`, `encrypted-upload`, `union-log`, …).
   - In the app:
     - `BackendMock`'s and `BackendRouter`'s event-less routes.
     - `OlderInstalls.kt`'s `startedByZeroFour`, the 0.4 upload in flight the update test's ledger.db v12 case lands
@@ -163,7 +163,7 @@ such membership is live.
       `core/application/.../receiving/Staging.kt` (a legacy folder names no event to open with)
     - `core/domain/.../event/SealVerdicts.kt` (`OpenVerdict.of`'s `fetchedFor: null`: the event joined then is the
       one joined now)
-    - the `download-staging/` row of `docs/architecture.md`
+    - the `download-staging/` row of `docs/storage.md`, "On-device layout (iOS)"
   - **Covered only in part:** the update test stages a 0.4 transfer with no event (`StagingFolder.Legacy`'s root),
     but seeds no row planned with no event: 0.4 tagged every row it planned
     (`v0.4:domain/services/src/commonMain/sqldelight/download/app/snapsync/services/downloads/db/DownloadStore.sq:49`),
@@ -360,7 +360,8 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
 - **Remove:** a migration dropping `events.capacity` (one migration per deploy; `docs/deployment.md`, "Schema
   migrations and their safety rules"). Remove `capacity` and `CAPACITY_PLACEHOLDER` from `db.ts`, `config.ts` and
   `shared.ts`. Drop `capacity` from the test fixtures that stamp it (`api/test/support/harness.ts` `EVENT`, and every
-  `INSERT INTO events` naming it). Regenerate `schema.sql`. Update `docs/architecture.md`'s events table.
+  `INSERT INTO events` naming it). Regenerate `schema.sql`. Update `docs/backend.md`, "Where state lives": the events
+  table.
 
 ## Once no Android install predates the library-change job (0.7)
 

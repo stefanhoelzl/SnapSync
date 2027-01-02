@@ -1,6 +1,6 @@
 buildscript {
-    // REQUIRED for `buildHealth` (`docs/architecture.md`). dependency-analysis pins `kotlin-metadata-jvm` at a
-    // version whose reader rejects Kotlin 2.4 metadata outright:
+    // REQUIRED for `buildHealth` (`docs/architecture.md`, "How a gate is written"). dependency-analysis pins
+    // `kotlin-metadata-jvm` at a version whose reader rejects Kotlin 2.4 metadata outright:
     //
     //     Provided Metadata instance has version 2.4.0, while maximum supported version is 2.3.0.
     //

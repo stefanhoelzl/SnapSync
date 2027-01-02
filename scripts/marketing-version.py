@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the marketing version a delivered build carries, in BOTH stores (`docs/deployment.md`).
+"""Print the marketing version a delivered build carries, in BOTH stores (`docs/release.md`, "TestFlight and Play internal delivery").
 
     MARKETING_VERSION = max(floor, latest vX.Y tag with its minor + 1)
 

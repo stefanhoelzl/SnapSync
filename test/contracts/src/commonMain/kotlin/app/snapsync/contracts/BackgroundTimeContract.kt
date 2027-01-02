@@ -22,8 +22,8 @@ enum class BackgroundTimeState {
 }
 
 /**
- * What the app's background time promises the core (`docs/architecture.md` — this list IS the specification;
- * `docs/architecture.md`, "Ports").
+ * What the app's background time promises the core (`docs/contracts.md`, "Port contracts" — this list IS the
+ * specification; `docs/architecture.md`, "Ports").
  *
  * **What is contracted, and what cannot be.** Every clause here runs on the one state a real host presents to a
  * binding: a running app whose time is not up (the simulator app, in the foreground the rig drives). There, the

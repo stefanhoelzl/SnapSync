@@ -123,9 +123,9 @@ class ClauseDownloadHandlers(private val readTemp: (String) -> ByteArray?) {
 }
 
 /**
- * What every [Download] promises its owner (`docs/architecture.md` — this list IS the specification). Whether a body
- * may be staged, and where, are the owner's; what is contracted is that the port reports the facts truthfully, hands
- * over the body it received, completes every transfer it started, and cancels what it holds.
+ * What every [Download] promises its owner (`docs/contracts.md`, "Port contracts" — this list IS the specification).
+ * Whether a body may be staged, and where, are the owner's; what is contracted is that the port reports the facts
+ * truthfully, hands over the body it received, completes every transfer it started, and cancels what it holds.
  */
 object DownloadContract : Contract<DownloadState, DownloadUnderTest>("Download") {
 

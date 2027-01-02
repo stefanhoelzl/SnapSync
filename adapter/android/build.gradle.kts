@@ -1,7 +1,7 @@
-// `:adapter:android` (`docs/architecture.md`): every Android adapter of the `:core` ports — ONE module, not the
-// iOS ext-safe / app-only / ui split. iOS splits because its upload extension is a second process with linkage limits
-// of its own; on Android the workers, the push service and the activity all run in the app's one process, so there is
-// no second binary for a linkage line to protect.
+// `:adapter:android` (`docs/architecture.md`, "Adapters"): every Android adapter of the `:core` ports — ONE module, not
+// the iOS ext-safe / app-only / ui split. iOS splits because its upload extension is a second process with linkage
+// limits of its own; on Android the workers, the push service and the activity all run in the app's one process, so
+// there is no second binary for a linkage line to protect.
 //
 // Its contract bindings are device tests (`src/androidDeviceTest`): they need ART and the platform's SQLite and
 // Keystore, so they run on the emulator (`androidPlatformTest`).

@@ -4,7 +4,7 @@ name: nightly-cleanup
 # event (past its derived delete-by, or emptied) and every STALE asset (a byte or device record no
 # surviving event still needs).
 #
-# It MARKS FROM THE DATABASE and DELETES FROM STORAGE (`docs/architecture.md`): only the photo bytes and
+# It MARKS FROM THE DATABASE and DELETES FROM STORAGE (`docs/backend.md`, "Where state lives"): only the photo bytes and
 # the attestation records still live in the zone, so everything the sweep reasons about — which events
 # exist, who is a member, which keys are referenced, each device's floor — is a query.
 #
@@ -13,7 +13,7 @@ name: nightly-cleanup
 # storage calls, so it cannot run in the edge at all. This job runs the SAME `api/src/scripts/sweep.ts`
 # program on an Ubuntu runner with no such caps, talking to bunny storage directly. It imports the Edge
 # Script's own `storage`/`lifecycle` modules, so the layout and lifecycle rules cannot drift between the
-# two (docs/deployment.md).
+# two (docs/deployment.md, "Scheduled jobs: the nightly sweep").
 #
 # It is DEV/OPS INFRASTRUCTURE, non-gating: it posts no required status check and blocks no merge. A failed run is red and visible but stops nothing.
 #
@@ -21,8 +21,8 @@ name: nightly-cleanup
 # `AccessKey` (read and delete objects) and the relational store's URL + token (read the state it marks
 # from, and delete the rows it collects). It makes no request to the Edge Script, so it holds no credential
 # authorizing one, and it announces no deletion. It does NOT hold the bunny ACCOUNT key (which owns config + DNS) —
-# that prohibition (docs/deployment.md) is unchanged, and the edge-only secrets (APNs, token signing) are never given
-# to this job either.
+# that prohibition (docs/deployment.md, "Credentials the deploy path holds") is unchanged, and the edge-only secrets
+# (APNs, token signing) are never given to this job either.
 #
 # The scheduled run is a REAL delete. Validate first with the manual dry-run:
 #   gh workflow run nightly-cleanup.yml -f dry_run=true
@@ -63,8 +63,8 @@ jobs:
 
       # `--allow-net` (bunny storage + the relational store) and `--allow-env` (readSweepConfig reads the
       # secrets) — no file access: the run keeps no summary (what it completed and deleted is in the request
-      # log, `docs/deployment.md`). A systemic failure (auth, or an unreachable storage LIST) exits non-zero
-      # and fails the job; per-object errors are logged, and the next night retries them.
+      # log, `docs/request-log.md`, "Reading the api's log"). A systemic failure (auth, or an unreachable storage LIST)
+      # exits non-zero and fails the job; per-object errors are logged, and the next night retries them.
       # The sweep resolves the SAME deployment the Edge Script ships, so it can never enumerate a
       # different zone than the api reads. Renderings are generated, never committed.
       #

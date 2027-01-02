@@ -4,8 +4,8 @@ plugins {
     alias(libs.plugins.compose)
 }
 
-// The iOS app's user interface and foreground life (`docs/architecture.md`): the `Ui` adapter — the Compose scene
-// SwiftUI hosts, and the scene rule that decides when one exists — and the `Lifecycle` adapter, which share one
+// The iOS app's user interface and foreground life (`docs/architecture.md`, "Adapters"): the `Ui` adapter — the Compose
+// scene SwiftUI hosts, and the scene rule that decides when one exists — and the `Lifecycle` adapter, which share one
 // `SceneRecord`. App-only: the extension has no screen and no foreground, so nothing it links may reach this module.
 kotlin {
     iosArm64()
@@ -29,7 +29,7 @@ kotlin {
             implementation(kotlin("test"))
             // `@Verifies`: a scenario this adapter decides is claimed by the test that shows it.
             implementation(project(":test:verifies"))
-            // The Lifecycle adapter's contract binding (`docs/architecture.md`).
+            // The Lifecycle adapter's contract binding (`docs/contracts.md`, "Port contracts").
             implementation(project(":test:contracts"))
             // The Ui adapter's binding: the status screen's tour (`test/ui-tour`), over a real status container and the
             // platform's own date formatting, tapped through a Compose UI test.

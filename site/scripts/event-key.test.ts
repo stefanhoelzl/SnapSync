@@ -1,4 +1,4 @@
-// The event page's half of an encrypted event (the encrypted file format, `docs/architecture.md`): the invite's key is
+// The event page's half of an encrypted event (`docs/storage.md`, "The encrypted file format"): the invite's key is
 // read from the fragment alone and checked against the event's key id before any photo is fetched.
 import { assert, assertEquals } from "jsr:@std/assert@^1";
 import {

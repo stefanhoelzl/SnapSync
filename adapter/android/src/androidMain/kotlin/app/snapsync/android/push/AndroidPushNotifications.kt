@@ -26,9 +26,9 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The Firebase project a build's pushes come from — the resolved deployment's public Firebase values
- * (`docs/deployment.md`). Rendered into the build rather than read from a `google-services.json`, as every other
- * deployment value is. [isConfigured] is `false` on a build whose deployment names no project yet: that build gets no
- * push at all, exactly as a phone without Google Play services does.
+ * (`docs/deployment.md`, "What a deployment is"). Rendered into the build rather than read from a
+ * `google-services.json`, as every other deployment value is. [isConfigured] is `false` on a build whose deployment
+ * names no project yet: that build gets no push at all, exactly as a phone without Google Play services does.
  */
 class FirebaseConfig(
     val projectId: String,

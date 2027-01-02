@@ -2,8 +2,8 @@
 # it posts no status check and never blocks a merge. It changes no product behavior. Its
 # rationale (why it exists at all, and every knob below) lives here so there is no separate capability.
 # The one product-facing PROPERTY — that a committed raw depicts the real screen in a state the real
-# reduction reached — is stated in `docs/deployment.md`, beside the rule making those raws the source of truth for the
-# listing.
+# reduction reached — is stated in `docs/release.md`, "Screenshots", beside the rule making those raws the source of
+# truth for the listing.
 #
 # WHAT IT DOES: builds the RIG build of the real app for the iOS simulator, boots a 6.9" iPhone, and runs
 # `:test:integration`'s screenshot capture (`CaptureShots`): it sets the app's launch adapters — every system
@@ -74,9 +74,9 @@ jobs:
           family: device
 
       # Render the deployment BEFORE xcodebuild reads it. `Config.xcconfig` hard-`#include`s the
-      # GENERATED, gitignored `Deployment.xcconfig` (`docs/deployment.md`), so a build without this step fails
-      # at CONFIGURATION time — "could not find included file". This workflow once failed there for a month
-      # unnoticed, because it is dispatch-only and NON-GATING; keep this step ahead of any xcodebuild.
+      # GENERATED, gitignored `Deployment.xcconfig` (`docs/deployment.md`, "iOS: the baked values"), so a build without
+      # this step fails at CONFIGURATION time — "could not find included file". This workflow once failed there for a
+      # month unnoticed, because it is dispatch-only and NON-GATING; keep this step ahead of any xcodebuild.
       #
       # `prod`, and through GRADLE_OPTS so the Gradle that Xcode's build phase launches renders the same one. The one
       # thing the deployment puts on screen is the invite link's ORIGIN, which `in_sync`'s QR encodes — a `local` build

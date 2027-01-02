@@ -27,8 +27,9 @@ class TransportUnderTest(val transport: HttpTransport, val base: String)
  * status, headers and body — a `4xx` as much as a `2xx`; a sent body and its media type arrive; and no answer at all —
  * nothing listening, a body cut short — is [HttpResult.Unreachable], never a throw.
  *
- * Bound for every engine the app ships (`docs/testing.md`): CIO and OkHttp on the JVM, OkHttp on the Android emulator,
- * Darwin on the iOS simulator — each against the loopback transfer fixture (`scripts/transfer-fixture.py`).
+ * Bound for every engine the app ships (`docs/contracts.md`, "Port contracts"): CIO and OkHttp on the JVM, OkHttp on
+ * the Android emulator, Darwin on the iOS simulator — each against the loopback transfer fixture
+ * (`scripts/transfer-fixture.py`).
  */
 object HttpTransportContract : Contract<HttpTransportState, TransportUnderTest>("HttpTransport") {
 

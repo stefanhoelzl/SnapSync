@@ -7,7 +7,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /**
  * The port-contract arrangement both iOS adapter modules share (`docs/architecture.md`, "Platform, runtime identity and
- * containment"; `docs/testing.md`, the recorded hosts):
+ * containment"; `docs/contracts.md`, "Record and replay", the recorded hosts):
  *
  *  - `src/rig/kotlin` compiles into `iosMain` under `-Psnapsync.rig=true` ([RigPlugin], applied here) and into
  *    `iosTest` otherwise, so a production build contains none of it and every build still compile-checks it;

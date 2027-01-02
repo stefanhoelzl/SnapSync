@@ -3,7 +3,7 @@
 # Play's from `screenshots/android/`, both with the same per-locale headlines. The raws are English for every locale
 # (capability `localization`); the headlines and the opening graphic are the locale's own.
 #
-# The raws are the SINGLE SOURCE OF TRUTH (`docs/deployment.md`); this script is the App
+# The raws are the SINGLE SOURCE OF TRUTH (`docs/release.md`, "Screenshots"); this script is the App
 # Store's rendering of them, and the site's build makes the landing page's. Compositing here — rather than baking
 # frames in the capture workflow — is what lets a headline change re-render on ubuntu in seconds instead of costing a
 # 10-20 minute macOS run.

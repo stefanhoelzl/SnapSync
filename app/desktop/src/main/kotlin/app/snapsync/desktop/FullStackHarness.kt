@@ -30,8 +30,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.newSingleThreadContext
 
 /**
- * The **full-stack world harness** (`:app:desktop:run`, `docs/testing.md`): the real
- * `StatusScreen` in a phone frame on the left — rendering exactly what the app the JVM root composed showed on its
+ * The **full-stack world harness** (`:app:desktop:run`, `docs/testing.md`, "The desktop harness (`:app:desktop`)"): the
+ * real `StatusScreen` in a phone frame on the left — rendering exactly what the app the JVM root composed showed on its
  * screen, never forged — and a **world inspector** on the right that plays the device's mocks through a single
  * [WorldInspectorController]. The operator plays the OS: **Invoke extension** runs one `process()`-shaped cycle by
  * hand, and the app's own uploader — which runs as on a phone — waits for the operator to land its transfers.

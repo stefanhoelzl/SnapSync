@@ -51,8 +51,8 @@ enum class FilesState {
 }
 
 /**
- * What `Files` promises (`docs/architecture.md`; the port's KDoc carries why). The obligation a false leave
- * would turn on is the first: **only a missing file is not found** — a present file that cannot be read is
+ * What `Files` promises (`docs/contracts.md`, "Port contracts"; the port's KDoc carries why). The obligation a false
+ * leave would turn on is the first: **only a missing file is not found** — a present file that cannot be read is
  * denied, never absent, and an unreachable area is neither.
  *
  * Paths derive from the clause id and are nested, so a write proves it creates its parent directories.

@@ -39,7 +39,7 @@ class Clause<K : Enum<K>, T>(
 }
 
 /**
- * A port's contract: an explicit list of [Clause]s (`docs/architecture.md`). The list IS the
+ * A port's contract: an explicit list of [Clause]s (`docs/contracts.md`, "Port contracts"). The list IS the
  * specification of the port's obligations — no spec restates it — and the same list feeds every runner.
  *
  * [K] is the port's hand-written state vocabulary, which lives beside the contract and never in
@@ -135,7 +135,7 @@ sealed interface Entered<out T> {
  * Runs a binding's entry into — or exit from — a state whose setup SUSPENDS: filling a transfer tier's in-flight cap,
  * cancelling what a clause left open. [Binding.create] and [Entered.Ready.dispose] are not coroutines, and the runner
  * enters the state before the clause's own `runTest`, so the entry gets a `runTest` of its own, on the calling thread,
- * exactly as a clause body runs (`docs/architecture.md`). Not a general-purpose bridge: it exists so a binding
+ * exactly as a clause body runs (`docs/contracts.md`, "Hosts"). Not a general-purpose bridge: it exists so a binding
  * never reaches for `runBlocking`, which production lanes may not use.
  */
 fun runEntry(block: suspend () -> Unit) {

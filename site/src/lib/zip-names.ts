@@ -22,7 +22,7 @@ export interface UnionAsset {
 
 /**
  * One file of the zip: where to fetch it, the name it is saved under, and the resource it is — what an encrypted
- * event's file is bound to, so it opens only as that resource (the encrypted file format, `docs/architecture.md`).
+ * event's file is bound to, so it opens only as that resource (`docs/storage.md`, "The encrypted file format").
  */
 export interface ZipEntry {
   url: string;

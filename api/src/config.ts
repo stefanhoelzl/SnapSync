@@ -1,4 +1,4 @@
-// Runtime configuration, resolved from the DEPLOYMENT (`docs/deployment.md`) and shipped
+// Runtime configuration, resolved from the DEPLOYMENT (`docs/deployment.md`, "What a deployment is") and shipped
 // in the same artifact as the code that reads it. Only genuine SECRETS come from the Edge Script
 // environment, and the deployment names the variable — never the value.
 //
@@ -17,7 +17,7 @@
 // DEPLOYMENT WINS: the environment is never consulted for a non-secret.
 //
 // Do NOT "fix" this by giving CI the account API key. That trades a config bug for a blast radius over
-// every user's photos and our DNS. See docs/deployment.md.
+// every user's photos and our DNS. See docs/deployment.md, "Why config lives in the bundle, not in platform env vars".
 //
 // The per-value rationale lives in the resolver's KEY INVENTORY (`scripts/resolve-deployment.py`), because
 // these values are read by four toolchains and a comment in this file is invisible to the other three.
@@ -79,7 +79,7 @@ export type Config = {
    */
   attestTokenKey: string;
   /**
-   * libSQL/HTTP URL of this deployment's relational store (`docs/architecture.md`). A SECRET in the same
+   * libSQL/HTTP URL of this deployment's relational store (`docs/deployment.md`, "Secrets"). A SECRET in the same
    * sense the storage `AccessKey` is: it addresses a live store holding real events, and EACH DEPLOYMENT
    * ADDRESSES ITS OWN — a dev run that wrote or deleted rows in the production store would corrupt live
    * events, and unlike the storage zone there is no per-object blast radius to fall back on.
@@ -127,7 +127,7 @@ export type Config = {
   eventStorageMaxSeconds: number;
   /**
    * Whether this bundle serves a MAINTENANCE WINDOW: every route under `/api/` and `/web/` answers `503`
-   * while the other root routes keep serving (`docs/deployment.md`).
+   * while the other root routes keep serving (`docs/backend.md`, "The request pipeline").
    *
    * Deployment-resolved and therefore BAKED, like every other non-secret — and here that is forced
    * rather than merely consistent. CI holds only the script-scoped deploy key and cannot write the Edge
@@ -161,7 +161,7 @@ export type Config = {
  * ⚠️ **Raising it disables shipped installs.** 0.4 is the first App Store build and speaks v2, so a bump
  * refuses every installed 0.4 at once, sending it to the update notice. That is the ONE sanctioned way to
  * break v2's wire (the other is a `/api/v3`): v2 is frozen for compatible changes only
- * (`docs/architecture.md`). Builds below 0.4 spoke v1, which is no longer served.
+ * (`docs/backend.md`, "Backend (`api/`)"). Builds below 0.4 spoke v1, which is no longer served.
  *
  * ⚠️ **It must stay at or below `MARKETING_VERSION` in `iosApp/Configuration/Config.xcconfig`.** That
  * floor is what every DEV and SIDELOAD build carries — such builds have no release tag to compute a
@@ -346,7 +346,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
   const apnsPrivateKey = secret(d.apnsPrivateKey, env, missing, false);
   const attestTokenKey = secret(d.attestTokenKey, env, missing);
   // Validated with every other secret, so a deployment that cannot reach its store fails to BOOT rather
-  // than serving requests whose relational writes silently go nowhere (`docs/deployment.md`).
+  // than serving requests whose relational writes silently go nowhere (`docs/deployment.md`, "Secrets").
   const databaseUrl = secret(d.databaseUrl, env, missing);
   const databaseToken = secret(d.databaseToken, env, missing);
   // OPTIONAL: an absent FCM key must not stop the backend booting (Android members then get no wake), so it is
@@ -392,7 +392,8 @@ export function readSweepConfig(env: Record<string, string | undefined>): Config
     attestTokenKey: "", // unused by the sweep (the edge holds the real token-signing key)
     fcmServiceAccountKey: "", // unused by the sweep (the edge holds the real FCM key)
     // The sweep DOES hold these: it marks from the database and deletes from storage, and its deletion
-    // decision runs against the primary inside an interactive transaction (`docs/architecture.md`).
+    // decision runs against the primary inside an interactive transaction (`docs/deployment.md`, "Scheduled jobs: the
+    // nightly sweep").
     databaseUrl,
     databaseToken,
   };

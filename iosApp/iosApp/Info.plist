@@ -37,7 +37,7 @@
 	     comment anywhere on an xcconfig line. The "//" lands here, where it is data. CI's ios-build asserts what this
 	     composes to equals this bundle's Deployment.plist `uploadBase`.
 
-	          EVERY OTHER deployment value stays out of this file (`docs/deployment.md`). The APNs environment and the
+	          EVERY OTHER deployment value stays out of this file (`docs/deployment.md`, "iOS: the baked values"). The APNs environment and the
 	     crash-reporting pair live in the GENERATED Deployment.plist, bundled as a resource into this target and the
 	     extension's. An xcconfig build setting is the wrong carrier for a value containing "//": it silently
 	     truncates a crash-reporting DSN to "https:", and the build reports nothing. Their rationale is on the

@@ -60,8 +60,8 @@ class GalleryChange(
 )
 
 /**
- * What the app's [Gallery] promises beyond its [app.snapsync.ports.GalleryReader] (`docs/architecture.md` — this
- * list IS the specification of the port's obligations).
+ * What the app's [Gallery] promises beyond its [app.snapsync.ports.GalleryReader] (`docs/contracts.md`, "Port
+ * contracts" — this list IS the specification of the port's obligations).
  *
  * The walk memo serves a stored walk as a **deletion authority** whenever two tokens
  * compare equal, so the safety clause is that a change moves the token; the liveness clause is that an unchanged

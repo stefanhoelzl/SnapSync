@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * **The platform-vocabulary pin** (`docs/architecture.md`).
+ * **The platform-vocabulary pin** (`docs/architecture.md`, "Platform, runtime identity and containment").
  *
  * For every Apple enumeration an adapter decodes with a **fallback arm**, this pins the complete set of
  * constants that enumeration declares, with their values, and fails on any delta.

@@ -34,7 +34,7 @@ import platform.Foundation.NSURL
 class IosPhotoKitUploadPlatform internal constructor(
     private val log: Log,
     // Every operating-system effect goes through this seam, so the upload extension's contract run can record it and
-    // CI can replay it (`docs/architecture.md`). Production never passes one.
+    // CI can replay it (`docs/contracts.md`, "Record and replay"). Production never passes one.
     private val api: UploadJobApi,
 ) : OsUploadQueue {
 

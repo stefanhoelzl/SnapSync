@@ -20,8 +20,9 @@ import platform.Security.SecItemDelete
  * device's real answers, and a change in what the adapter asks iOS shows up as a divergence rather than
  * as a stale green.
  *
- * `internal`: nothing outside this module may reach the Keychain (`docs/architecture.md`), and
- * the recording and replaying implementations live in this module's rig-gated source set and its tests.
+ * `internal`: nothing outside this module may reach the Keychain (`docs/architecture.md`, "Platform, runtime identity
+ * and containment"), and the recording and replaying implementations live in this module's rig-gated source set and its
+ * tests.
  */
 internal interface KeychainApi {
     fun add(attributes: CFDictionaryRef?): Int

@@ -1,5 +1,6 @@
-// What a byte route stores for an upload, given the event's key id (the encrypted file format,
-// `docs/architecture.md`). One decision, made before a single byte is stored, for every byte route:
+// What a byte route stores for an upload, given the event's key id (
+// `docs/storage.md`, "The encrypted file format"). One decision, made before a single byte is stored, for every byte
+// route:
 //
 //   plain event      the body as it came — and a file-key header is refused, since a device that sent one
 //                    believes the event is encrypted and must not be told its bytes were taken as plaintext;

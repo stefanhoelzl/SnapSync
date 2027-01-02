@@ -112,7 +112,7 @@ export function sharedHandlers(
     return reader ?? refuse(401, "unattested");
   };
   return {
-    // Create an event (`docs/architecture.md`). GATED by the device token (`app.ts`)
+    // Create an event (`docs/backend.md`, "HTTP API (v2, current)"). GATED by the device token (`app.ts`)
     // (an ungated create let a stranger mint unbounded events). Beyond that gate it stays a possession-is-capability
     // model. The body arrives validated (`EventCreate`): a trimmed name, a canonical `startsAt`, and an `endsAt`
     // strictly after it and within the window maximum — each refused with its own text before this runs. Mints a
@@ -121,9 +121,10 @@ export function sharedHandlers(
     //
     // `endsAt` is CREATOR-SUPPLIED and bounds ONLY which captures may be uploaded — it is not a lifetime. ABSENT, it
     // falls back to `startsAt + windowMax`, so old clients that send only `startsAt` keep working. `lifetimeSeconds`
-    // stays server-resolved, and `capacity` is the placeholder (`CAPACITY_PLACEHOLDER`) whatever a client sends. An ENCRYPTED event names its key's id (the encrypted file format,
-    // `docs/architecture.md`); the key itself never reaches this backend. The host's `zone` is only the event
-    // page's: one this runtime cannot use arrives absent and is stored null.
+    // stays server-resolved, and `capacity` is the placeholder (`CAPACITY_PLACEHOLDER`) whatever a client sends. An
+    // ENCRYPTED event names its key's id ( `docs/storage.md`, "The encrypted file format"); the key itself never
+    // reaches this backend. The host's `zone` is only the event page's: one this runtime cannot use arrives absent and
+    // is stored null.
     //
     // `openUntil` is until when the event stays open — the date every lifecycle rule counts from (decision record
     // `changes/back-dated-events`, D1). ABSENT it is `endsAt`, which is what every build that predates it gets. Its
@@ -171,7 +172,7 @@ export function sharedHandlers(
       return c.json(publicEvent(event, config.eventStorageMaxSeconds), 201);
     },
 
-    // Event metadata / existence (`docs/architecture.md`). Returns the event — always carrying
+    // Event metadata / existence (`docs/backend.md`, "HTTP API (v2, current)"). Returns the event — always carrying
     // `startsAt`, `endsAt`, the `capacity` placeholder, and the derived `deletesAt`, because those are `NOT NULL` columns
     // — or 404 when the event was never created or the sweep deleted it; a read failure → 502. This is the
     // canonical existence check the device-manifest write gate relies on. There is no third answer (see
@@ -284,14 +285,14 @@ export function sharedHandlers(
       return c.body(null, 200);
     },
 
-    // Event-wide UNION read (`docs/architecture.md`). UNGATED by the token — app builds before 0.5 send none,
-    // and eventId-possession IS the read capability (`PENDING_CLEANUPS.md`, "Anonymous event reads") — but
+    // Event-wide UNION read (`docs/backend.md`, "HTTP API (v2, current)"). UNGATED by the token — app builds before 0.5
+    // send none, and eventId-possession IS the read capability (`PENDING_CLEANUPS.md`, "Anonymous event reads") — but
     // still gated on event EXISTENCE: absent → 404, read failure → 502.
     //
     // ONE QUERY, no fan-out: the event's assets joined to their resources across every membership, present or
     // gone, so a member who has left keeps contributing what it already shared. An asset naming a resource
-    // with no recorded upload is dropped — the PRIMARY completeness mechanism (`docs/architecture.md`), since
-    // a manifest DECLARES what its device will provide rather than what it has already uploaded. Each kept
+    // with no recorded upload is dropped — the PRIMARY completeness mechanism (`docs/backend.md`, "Where state lives"),
+    // since a manifest DECLARES what its device will provide rather than what it has already uploaded. Each kept
     // asset is flattened into one array, tagged with its owning deviceId (the endpoint is identity-blind —
     // own-vs-foreign skip is the client's concern). The published manifest is already the event's
     // date-filtered projection, so its asset list is trusted as-is (no re-filtering). Faithful: any read
@@ -315,8 +316,8 @@ export function sharedHandlers(
       const said = c.req.header(TRIGGER_HEADER) ?? "";
       const trigger = (UNION_TRIGGERS as readonly string[]).includes(said) ? said : null;
 
-      // Gate on the event row (`docs/architecture.md`): absent → 404; a store failure → 502. An event past
-      // its window still serves its union — the window closes nothing.
+      // Gate on the event row (`docs/backend.md`, "Where state lives"): absent → 404; a store failure → 502. An event
+      // past its window still serves its union — the window closes nothing.
       await gateEvent(db, eventId, "union");
 
       const version = splitVersion(new URL(c.req.url).pathname).version;
@@ -412,9 +413,9 @@ export function sharedHandlers(
       });
     },
 
-    // Write a device's config document (`docs/architecture.md`). Gated by the device token, which must be
-    // this device's (`ownDevice`); no event is involved. The document is recorded against the device
-    // (`docs/architecture.md`); last-write-wins, and it is not a resource, so it never appears in the
+    // Write a device's config document (`docs/backend.md`, "HTTP API (v2, current)"). Gated by the device token, which
+    // must be this device's (`ownDevice`); no event is involved. The document is recorded against the device
+    // (`docs/backend.md`, "Where state lives"); last-write-wins, and it is not a resource, so it never appears in the
     // per-device listing or the union. The body arrives validated (`DeviceConfig`): a registration, or `null`
     // — an explicit absence, the device telling us it has none, which is a legitimate thing to record.
     async putDevice(c, { params, body }) {

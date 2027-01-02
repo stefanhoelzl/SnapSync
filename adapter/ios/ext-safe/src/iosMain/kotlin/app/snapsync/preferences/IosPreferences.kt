@@ -28,7 +28,10 @@ import platform.Foundation.NSUserDefaults
 )
 class IosPreferences(suiteName: String) : Preferences {
 
-    /** Production: the App Group's suite (a secondary constructor, not a default — `docs/architecture.md`). */
+    /**
+     * Production: the App Group's suite (a secondary constructor, not a default — `docs/architecture.md`, "Composition
+     * and shells").
+     */
     constructor() : this(APP_GROUP)
 
     private val defaults = NSUserDefaults(suiteName = suiteName)

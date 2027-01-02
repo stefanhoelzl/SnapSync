@@ -84,12 +84,12 @@ enum class BackendState {
 }
 
 /**
- * What the backend promises the app (`docs/testing.md`; the backend boundary: `docs/architecture.md`): each operation's
- * outcomes, as `api/openapi.yaml` names them and the app's generated replies read them, through the production
- * gateway. An outcome is part of the promise wherever a service above the gateway decides on it — `EventNotFound`
- * "gone", `Full`, `Unauthorized` "rejected credential", `AppTooOld` "refused build", `InvalidName` "refused input".
- * Each outcome a clause sees is a grid cell (`Backend.<operationId> → <Outcome>`, or `Backend.* → <Outcome>` for one
- * shared by several operations), recorded by the [BackendClient].
+ * What the backend promises the app (`docs/contracts.md`, "Port contracts"; the backend boundary: `docs/backend.md`,
+ * "The backend boundary"): each operation's outcomes, as `api/openapi.yaml` names them and the app's generated replies
+ * read them, through the production gateway. An outcome is part of the promise wherever a service above the gateway
+ * decides on it — `EventNotFound` "gone", `Full`, `Unauthorized` "rejected credential", `AppTooOld` "refused build",
+ * `InvalidName` "refused input". Each outcome a clause sees is a grid cell (`Backend.<operationId> → <Outcome>`, or
+ * `Backend.* → <Outcome>` for one shared by several operations), recorded by the [BackendClient].
  *
  * The clauses are split by area for size only (the parts beside this file); every binding runs all of them.
  */

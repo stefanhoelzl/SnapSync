@@ -2,7 +2,7 @@ name: deploy
 
 # EVERYTHING A MERGE TO `main` SHIPS, EXCEPT THE iOS BUILD — one workflow, `main` only. Every CHECK lives in the one
 # unfiltered gate workflow, ci.yml, whose jobs are the required checks; this file holds only the deployers those gates
-# have already cleared. Engineering: `docs/deployment.md`; capability web-site. Decision record: the
+# have already cleared. Engineering: `docs/deployment.md`, "Backend deploy"; capability web-site. Decision record: the
 # `unify-main-deploy-workflow` change under `openspec/changes/archive/`.
 #
 #   * changes                  — decides whether the backend changed since the commit that is LIVE
@@ -90,7 +90,7 @@ jobs:
         run: python3 scripts/resolve-deployment.py prod
 
       # The api path set: everything that decides what ships inside the bundle. `deployments/**` and the
-      # resolver decide the bundle's configuration (`docs/deployment.md`), and this file
+      # resolver decide the bundle's configuration (`docs/deployment.md`, "What a deployment is"), and this file
       # decides how it ships. NOT here: `screenshots/**` and `site/**` (the `site` job ships them), and
       # `scripts/resolve_deployment_test.py` (a test cannot alter the bundle; ci.yml's `metadata`
       # gate runs it).
@@ -122,7 +122,7 @@ jobs:
   # Deploys the api upload endpoint to bunny Edge Scripting — the ONE runtime. The device-facing host
   # is the custom domain `snapsync.stho.net` (we own it via Bunny DNS), CNAME'd to the pull zone fronting
   # the Edge Script. Runs only when `changes` finds the api changed since the live commit.
-  # Engineering: `docs/deployment.md`.
+  # Engineering: `docs/deployment.md`, "The `api` job".
   #
   # THE CHECK SET IS NOT HERE, AND ITS ABSENCE IS THE POINT. ci.yml's `api-test` job, a REQUIRED check on
   # `main`'s branch ruleset, runs fmt/lint/type-check/tests on every ref,
@@ -179,7 +179,7 @@ jobs:
   # cannot write the Edge Script's environment, so which code is published is the only lever it has. The
   # maintenance and real bundles are the same commit resolved from two deployments that differ in one key,
   # which is why `/health` reports the window state and both probes assert it — the sha cannot tell them
-  # apart. `docs/deployment.md`; decision record
+  # apart. `docs/deployment.md`, "Boot probe and `/health`"; decision record
   # `openspec/changes/archive/2026-08-27-add-deploy-maintenance-mode/design.md`.
   #
   # ── THE STORE'S SHAPE IS ASSERTED, ON BOTH BRANCHES ──────────────────────────────────────────────────
@@ -251,7 +251,7 @@ jobs:
 
       # ── The runner that applies them ─────────────────────────────────────────────────────────────
       #
-      # The migration runner is the platform's (`docs/architecture.md`). It authenticates with `--url` and
+      # The migration runner is the platform's (`docs/backend.md`, "Database"). It authenticates with `--url` and
       # `--token` — the two database secrets this job already holds — so adopting it needs NO bunny
       # account key and does not widen what a compromised deploy path can reach.
       #
@@ -294,8 +294,8 @@ jobs:
 
       # ── The store already matches, or this deploy stops here ─────────────────────────────────────
       #
-      # THE FREE HALF of the shape assertion (`docs/deployment.md`). With nothing pending the
-      # deployed store is ALREADY expected to equal what the migrations build, so asserting it costs
+      # THE FREE HALF of the shape assertion (`docs/deployment.md`, "Schema migrations and their safety rules"). With
+      # nothing pending the deployed store is ALREADY expected to equal what the migrations build, so asserting it costs
       # nothing and fails before anything is published and before any window can open.
       #
       # This is where a hand-edited store is caught. `bunny db shell` can write, and such an edit happens
@@ -391,8 +391,8 @@ jobs:
       #
       # ⚠️ ONE OBSERVATION, ~119 POINTS OF PRESENCE. This polls one hostname, which resolves to one PoP,
       # and no propagation contract is published. Green here means "very likely every PoP is serving the
-      # maintenance bundle", never "certainly" — the residual is stated in `docs/deployment.md` rather
-      # than papered over with a settle wait that would read as a guarantee it is not.
+      # maintenance bundle", never "certainly" — the residual is stated in `docs/deployment.md`, "Boot probe and
+      # `/health`", rather than papered over with a settle wait that would read as a guarantee it is not.
       - name: Probe that the window is open
         if: steps.live.outputs.sha != ''
         run: |
@@ -410,10 +410,11 @@ jobs:
       # ⚠️ ATOMIC PER MIGRATION, NOT PER RUN. A run applying several migrations in which a later one fails
       # leaves the store at an intermediate version that NO bundle is written against — including the one
       # the rollback restores. That is roll-forward only, repaired by hand, and stated rather than implied
-      # (`docs/deployment.md`). The bound that keeps it rare: ship one migration per deploy.
+      # (`docs/deployment.md`, "Schema migrations and their safety rules"). The bound that keeps it rare: ship one
+      # migration per deploy.
       #
-      # WHY CI HOLDS THESE AND NOT THE STORAGE KEY. `docs/deployment.md` requires that
-      # BUNNY_STORAGE_ACCESS_KEY be an Edge Script environment value and NOT a deploy-workflow secret,
+      # WHY CI HOLDS THESE AND NOT THE STORAGE KEY. `docs/deployment.md`, "Credentials the deploy path holds", requires
+      # that BUNNY_STORAGE_ACCESS_KEY be an Edge Script environment value and NOT a deploy-workflow secret,
       # because bunny issues no scoped keys and that one also owns the zone holding every user's photos.
       # The database credentials are a third category, admitted deliberately: CI — not the endpoint — is
       # what applies migrations. This widens a compromised deploy path's reach to the relational store

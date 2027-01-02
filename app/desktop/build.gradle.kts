@@ -10,8 +10,9 @@ kotlin {
 
 // The ONE desktop module: the full-stack world harness — `:app:desktop:run`
 // (`app.snapsync.desktop.FullStackHarnessKt`): the app the JVM root (`:app:jvm`) composes over the mocks, its screen
-// in a `PhoneFrame`, driven by a right-pane world inspector (`docs/testing.md`). It is also where every UI state is
-// reviewed without a device: each one is reachable through the inspector's levers, none is forged.
+// in a `PhoneFrame`, driven by a right-pane world inspector (`docs/testing.md`, "The desktop harness
+// (`:app:desktop`)"). It is also where every UI state is reviewed without a device: each one is reachable through the
+// inspector's levers, none is forged.
 dependencies {
     implementation(libs.ktor.client.core)
     api(project(":core:domain"))

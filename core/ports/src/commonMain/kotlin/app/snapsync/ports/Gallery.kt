@@ -6,8 +6,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Instant
 
 /**
- * What either process uses of the device's photo library (`docs/architecture.md`): read its assets, their
- * resources and its albums, and file assets into an album. **Thin**: it answers what the platform shows and
+ * What either process uses of the device's photo library (`docs/ports.md`, "The ports and the state"): read its assets,
+ * their resources and its albums, and file assets into an album. **Thin**: it answers what the platform shows and
  * decides nothing. Whether a read is authoritative, which grant may answer a presence question, which albums
  * are denylisted and what a partial grant's selection means are all decided above it, in the domain.
  *
@@ -97,8 +97,8 @@ interface GalleryReader : Port {
 }
 
 /**
- * What the app's gallery tells the core (`docs/architecture.md`, the handler table). Each runs on the gallery's
- * delivering thread and must return promptly.
+ * What the app's gallery tells the core (`docs/ports.md`, "The entry table", the handler table). Each runs on the
+ * gallery's delivering thread and must return promptly.
  */
 class GalleryHandlers @CompositionOnly constructor(
     /**

@@ -76,8 +76,8 @@ internal fun ClauseList<BackendState, EdgeSubject<BackendClient>>.eventClauses()
             backend(Routes.GetEvent.ID, GetEventReply.Found::class)
         },
     ) { s ->
-        // The encrypted file format (`docs/architecture.md`): the backend keeps the key's id, never the key — and an
-        // encrypted event's name only sealed (decision record `changes/seal-event-name`, D4).
+        // The encrypted file format (`docs/storage.md`, "The encrypted file format"): the backend keeps the key's id,
+        // never the key — and an encrypted event's name only sealed (decision record `changes/seal-event-name`, D4).
         val keyId = "de30249b854310c8"
         val encrypted = assertAnswer<CreateEventReply.Created>(
             s.create(null, keyId = keyId, sealedMeta = SEALED_RECORD),

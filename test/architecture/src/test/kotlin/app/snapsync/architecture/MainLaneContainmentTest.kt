@@ -4,8 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue as assertTrueKt
 
 /**
- * **The main lane is contained to platform UI** (`docs/architecture.md`; law:
- * `docs/architecture.md`, "Steps and scheduling").
+ * **The main lane is contained to platform UI** (`docs/architecture.md`, "Steps and scheduling").
  *
  * Whether a blocking platform call lands on the main thread depends on *who called it*, so it cannot be decided where
  * the call is written. The composition scope decides it: it runs on a dedicated non-UI lane. This gate is what stops

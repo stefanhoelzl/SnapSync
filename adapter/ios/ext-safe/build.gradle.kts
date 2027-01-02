@@ -1,10 +1,10 @@
-// `:adapter:ios:ext-safe` (`docs/architecture.md`): every iOS adapter the background-upload
+// `:adapter:ios:ext-safe` (`docs/architecture.md`, "Adapters"): every iOS adapter the background-upload
 // EXTENSION process links — placed by linkage, so the extension binary's contents are decided by
 // this module boundary rather than by luck. The extension-safety text gate
 // (`:test:architecture` ExtensionSafetyTest) forbids `platform.UIKit`/`platform.BackgroundTasks`
 // anywhere under this module, because Kotlin/Native does not model `NS_EXTENSION_UNAVAILABLE`.
 // This is also the Keychain containment module — the ONLY module that may touch `SecItem*`
-// (`docs/architecture.md`; KeychainContainmentTest).
+// (`docs/architecture.md`, "Platform, runtime identity and containment"; KeychainContainmentTest).
 
 import app.snapsync.buildlogic.rigEnabled
 
@@ -24,7 +24,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimu
     environment("SIMCTL_CHILD_CFLOG_FORCE_STDERR", "YES")
 }
 
-// ---- Port contracts (`docs/architecture.md`) ---------------------------------------------------
+// ---- Port contracts (`docs/contracts.md`, "Port contracts") ---------------------------------------------------
 //
 // `src/rig/kotlin` holds the Keychain's recording/replaying seams and the entitled-device binding. Under
 // `-Psnapsync.rig=true` it compiles into `iosMain` — the device app records through it — together with
@@ -80,15 +80,15 @@ kotlin {
             implementation(kotlin("test"))
             // `@Verifies`: a scenario this adapter decides is claimed by the test that shows it.
             implementation(project(":test:verifies"))
-            // The Keychain and App-Group store bindings of `SecureStoreContract` (`docs/architecture.md`). Bound here
-            // because the seam and `AppGroupFileSecureStore` are `internal`.
+            // The Keychain and App-Group store bindings of `SecureStoreContract` (`docs/contracts.md`, "Port
+            // contracts"). Bound here because the seam and `AppGroupFileSecureStore` are `internal`.
             implementation(project(":test:contracts"))
             // The photo-library contracts bind the grant-aware composition production calls over the
             // PhotoKit adapters (`docs/contracts.md`, "Hosts").
             implementation(project(":core:composition:app"))
             // The data layer's SQLite behaviour on this target, measured over the real `IosDatabases`
-            // (`docs/architecture.md`): a `:core:*` build file names no module, so those tests live here. The device
-            // identity's never-mint invariant, end to end through the real adapters.
+            // (`docs/contracts.md`, "Port contracts"): a `:core:*` build file names no module, so those tests live
+            // here. The device identity's never-mint invariant, end to end through the real adapters.
             implementation(project(":core:data"))
         }
     }

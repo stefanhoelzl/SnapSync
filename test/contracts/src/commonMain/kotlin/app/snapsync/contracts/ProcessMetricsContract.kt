@@ -26,10 +26,10 @@ enum class ProcessMetricsState {
 }
 
 /**
- * What the process's metric reports promise (`docs/architecture.md`): listening is safe at any time, a process
- * with no provider never reports — its handler is never called with an invented report — and a provider's report
- * reaches the handler as a tree the reader walks. A provider's delivery is the platform's to time (MetricKit, about daily), so it
- * is recorded on a device.
+ * What the process's metric reports promise (`docs/contracts.md`, "Port contracts"): listening is safe at any time, a
+ * process with no provider never reports — its handler is never called with an invented report — and a provider's
+ * report reaches the handler as a tree the reader walks. A provider's delivery is the platform's to time (MetricKit,
+ * about daily), so it is recorded on a device.
  */
 object ProcessMetricsContract : Contract<ProcessMetricsState, ProcessMetrics>("ProcessMetrics") {
 

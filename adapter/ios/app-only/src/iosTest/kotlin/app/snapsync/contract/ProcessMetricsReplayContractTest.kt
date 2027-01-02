@@ -15,10 +15,10 @@ import app.snapsync.ports.ProcessMetrics
 import kotlin.test.Test
 
 /**
- * MetricKit's delivery on the device, REPLAYED (`docs/architecture.md`): the CURRENT [MetricKitProcessMetrics] runs
- * against the subscription's answer and the payloads MetricKit handed over when `ProcessMetrics@IOS_DEVICE_APP.rec` was
- * recorded on the SE2, and the current clauses judge. A `Diverged` means the adapter now asks MetricKit something else:
- * re-record (the `rig-channel` runbook).
+ * MetricKit's delivery on the device, REPLAYED (`docs/contracts.md`, "Record and replay"): the CURRENT
+ * [MetricKitProcessMetrics] runs against the subscription's answer and the payloads MetricKit handed over when
+ * `ProcessMetrics@IOS_DEVICE_APP.rec` was recorded on the SE2, and the current clauses judge. A `Diverged` means the
+ * adapter now asks MetricKit something else: re-record (the `rig-channel` runbook).
  */
 class ProcessMetricsReplayContractTest {
 

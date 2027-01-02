@@ -133,8 +133,9 @@ The upload host is **compile-time** (PhotoKit forces it), so this needs a rebuil
 `Deployment.plist` is copied into **both** bundles, so one re-resolve covers the app and the extension.
 
 🚫 **`BACKGROUND_UPLOAD_URL_BASE=` on the xcodebuild line does nothing.** The device-facing values live in that bundled
-resource (`docs/deployment.md`), and an `xcodebuild` build setting cannot substitute into a resource file. The
-override is **accepted and ignored**, and the build silently bakes the *production* host instead. Do not reach for it.
+resource (`docs/deployment.md`, "iOS: the baked values"), and an `xcodebuild` build setting cannot substitute into a
+resource file. The override is **accepted and ignored**, and the build silently bakes the *production* host instead. Do
+not reach for it.
 
 Retarget by **selecting the deployment**: write the rig's host into `deployments/local.json`, sync, and
 name `local` in the runner's `~/.gradle` — once. The `.ios-device.yml` build line picks it up for both
@@ -179,7 +180,7 @@ in place) in **both** directions or nothing uploads, silently — load `local-ba
 `ci.yml` carries a `workflow_dispatch`: it runs every gate, archives Release and delivers the branch to internal
 TestFlight, which is the route to a phone with no cable. It does not replace this loop — it produces no
 IPA you can sideload, and a TestFlight build carries no control channel — but it is the way to get a
-DSN-carrying build onto a device (`docs/deployment.md`).
+DSN-carrying build onto a device (`docs/release.md`, "TestFlight and Play internal delivery").
 
 ## Provisioning profiles
 

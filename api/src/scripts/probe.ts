@@ -1,5 +1,5 @@
 // deno-lint-ignore-file no-console -- a command-line tool, never part of the edge script; its console is its interface.
-// The post-deploy BOOT PROBE (`docs/deployment.md`). Runs OUT of the Edge Script — a Deno
+// The post-deploy BOOT PROBE (`docs/deployment.md`, "Boot probe and `/health`"). Runs OUT of the Edge Script — a Deno
 // program deploy.yml's `api` job invokes after `POST /publish`, exactly as `nightly-cleanup.yml` invokes the
 // sweep beside it.
 //
@@ -19,7 +19,8 @@
 // WHAT IT CANNOT SEE AT ALL: the other ~118 points of presence. This polls ONE hostname, which resolves to
 // ONE PoP, and no propagation contract is published (the vendor's own statements range from seconds to
 // minutes). So a green probe before a migration means "very likely every PoP is serving the maintenance
-// bundle", never "certainly". That residual is stated in `docs/deployment.md` rather than implied here.
+// bundle", never "certainly". That residual is stated in `docs/deployment.md`, "Boot probe and `/health`", rather than
+// implied here.
 //
 // WHY A ROLLBACK REPUBLISHES OUR OWN ARCHIVED BUNDLE. Bunny does support re-publishing a previous release —
 // but MEASURED (run 32748912239), the script-scoped deploy key returns 401 on both `GET
@@ -111,7 +112,7 @@ export function classify(
   if (sha === UNSTAMPED) return "unstamped";
 
   // This IS the commit we deployed — but a migrating deploy publishes that commit TWICE, so identity is
-  // no longer enough. Ask which of the two is answering (`docs/deployment.md`).
+  // no longer enough. Ask which of the two is answering (`docs/deployment.md`, "Boot probe and `/health`").
   //
   // The store and the zone need no cell here: the health route reaches both itself and answers a non-success
   // status when either is unreachable, which lands in `server-error` above and is retryable.

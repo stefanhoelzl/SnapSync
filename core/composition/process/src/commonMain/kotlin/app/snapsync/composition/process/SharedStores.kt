@@ -47,7 +47,7 @@ class SharedStores(
      */
     val credentials: CachedCredentialStore = CachedCredentialStore(SecureCredentialStore(secureStore))
 
-    /** An event key's id, and a fresh key (the encrypted file format, `docs/architecture.md`). */
+    /** An event key's id, and a fresh key (`docs/storage.md`, "The encrypted file format"). */
     val eventKeyIds: EventKeyIds = EventKeyIds(process.crypto)
 
     /** The joined event's key, when it is encrypted. */

@@ -215,7 +215,8 @@ class ObjCBoundaryGateTest {
         val found = files.flatMap { f -> offenders(f.text, isHelper = f.path == helperFile).map { "  ${f.path}:$it" } }
         assertTrue(
             found.isEmpty(),
-            "these Kotlin/ObjC crossings are unguarded (`docs/architecture.md`). A body ObjC " +
+            "these Kotlin/ObjC crossings are unguarded (`docs/architecture.md`, \"Errors and containment\"). " +
+                "A body ObjC " +
                 "calls starts with `objcBoundary(log, name) { … }`, because a throw that unwinds into ObjC kills " +
                 "the process; a call reporting failure through `Boolean`/`NSError**` goes through " +
                 "`checkedObjC`/`checkedObjCValue`, and its failure is handled or visibly dropped.\n" +

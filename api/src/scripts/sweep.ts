@@ -7,7 +7,7 @@
 //
 // IT MARKS FROM THE DATABASE AND DELETES FROM STORAGE. Only the bytes live in storage; everything the
 // sweep reasons about — which events exist, who is a member, which events still live — is a query
-// (`docs/architecture.md`).
+// (`docs/deployment.md`, "Scheduled jobs: the nightly sweep").
 //
 // Two ordered phases, and the order matters: the byte phase deletes the folders of the events the event
 // phase leaves NOT living, and the event phase deletes their rows (by cascade) first — row before byte.
@@ -108,7 +108,7 @@ export type SweepDeps = {
   fetch: FetchLike;
   /** Validated config (storage host/zone/accessKey). */
   config: Config;
-  /** The relational store this sweep marks from (`docs/architecture.md`). */
+  /** The relational store this sweep marks from (`docs/backend.md`, "Database"). */
   db: Db;
   /** Wall clock, epoch ms. Injected so tests pin it. */
   now: () => number;

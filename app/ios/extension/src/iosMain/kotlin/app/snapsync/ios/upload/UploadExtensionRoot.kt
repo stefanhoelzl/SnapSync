@@ -76,7 +76,7 @@ object UploadExtensionRoot {
         crashReporter = lazy { SentryCrashReporter() },
         files = lazy { IosFiles() },
         // This process's SQLite databases, in the App-Group container. The stores open them on first use, never at
-        // construction: building the composition opens no database (`docs/architecture.md`).
+        // construction: building the composition opens no database (`docs/architecture.md`, "Types and evidence").
         databases = lazy { IosDatabases() },
         preferences = lazy { IosPreferences() },
         // This process's protected small-value store, every item addressed by its slot (chosen by compilation target).

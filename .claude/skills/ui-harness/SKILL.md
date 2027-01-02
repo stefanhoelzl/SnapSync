@@ -12,12 +12,12 @@ description: >-
 
 # ui-harness — driving the desktop harness headlessly
 
-The **full-stack world harness** (`./gradlew :app:desktop:run`, `docs/testing.md`) — the real `:ui:screens`
-status screen in a phone-sized frame, showing exactly what the app the JVM root (`:app:jvm`) composes over the
-mocks showed on its screen; taps go back to that app as intents. Plus a right-pane **world inspector** playing the
-mocks' operator faces: presets, **Invoke extension** (the extension's cycle, then the silent push that reconciles
-downloads), **Heartbeat**, the gallery/backend, the upload-job queue and downloads, failure levers, **Hold**
-switches, an engine-console footer. The operator plays the OS — nothing auto-runs.
+The **full-stack world harness** (`./gradlew :app:desktop:run`, `docs/testing.md`, "The desktop harness
+(`:app:desktop`)") — the real `:ui:screens` status screen in a phone-sized frame, showing exactly what the app the JVM
+root (`:app:jvm`) composes over the mocks showed on its screen; taps go back to that app as intents. Plus a right-pane
+**world inspector** playing the mocks' operator faces: presets, **Invoke extension** (the extension's cycle, then the
+silent push that reconciles downloads), **Heartbeat**, the gallery/backend, the upload-job queue and downloads, failure
+levers, **Hold** switches, an engine-console footer. The operator plays the OS — nothing auto-runs.
 
 **It is where every UI state is reviewed.** No state is forged: each is reached through a lever. The screens the app
 shows only while it waits (the join gate loading or committing, a create in flight, the status screen before anything

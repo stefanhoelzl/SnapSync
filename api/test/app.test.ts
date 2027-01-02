@@ -108,7 +108,7 @@ Deno.test("deleteByMs → NaN when neither anchor parses", () => {
   );
 });
 
-// ── The maintenance window (`docs/deployment.md`) ───────────────────────────────────────
+// ── The maintenance window (`docs/backend.md`, "The request pipeline") ───────────────────────────────────────
 
 /** The same app, built from a bundle that carries the maintenance flag. */
 function windowOpen(deps: Omit<Deps, "config">) {
@@ -304,7 +304,7 @@ Deno.test("health → a mutating method is not served by this route", async () =
   db.close();
 });
 
-// ── The devices table's two writers (`docs/architecture.md`) ────────────────────────────────────────
+// ── The devices table's two writers (`docs/backend.md`, "Where state lives") ────────────────────────────────────────
 //
 // One row, two independently-written column groups. The property under test is that neither writer can
 // disturb the other's fact — which no route test can show, because each route exercises only its own half.

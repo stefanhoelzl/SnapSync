@@ -6,7 +6,7 @@ plugins {
     id("snapsync.android")
 }
 
-// PORT CONTRACTS (`docs/architecture.md`): the contract mechanism and every port contract, as clause
+// PORT CONTRACTS (`docs/contracts.md`, "Port contracts"): the contract mechanism and every port contract, as clause
 // VALUES — one explicit list per port that every binding runs, on CI through a thin `@Test` and in-app on
 // a device through the rig. A list rather than `@Test` methods because Kotlin/Native has no reflection:
 // an in-app runner cannot discover test methods, and `kotlin.test` cannot skip one dynamically.
@@ -60,7 +60,7 @@ val generateSchemaStatements = tasks.register<SchemaStatementsTask>("generateSch
 }
 
 // `iosArm64` because the device app links it; `jvm` + `iosSimulatorArm64` because every binding's test
-// source set does. NOT INSTRUMENTED for coverage (`docs/architecture.md`): this is test equipment.
+// source set does. NOT INSTRUMENTED for coverage (`docs/build.md`, "Coverage"): this is test equipment.
 kotlin {
     jvmToolchain(libs.versions.jdk.get().toInt())
     jvm()

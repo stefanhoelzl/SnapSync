@@ -11,7 +11,8 @@ package app.snapsync.ports
  * The challenge crosses as a **string**; the implementation hashes it itself, which keeps `commonMain` free of
  * crypto (iOS hashes with CommonCrypto).
  *
- * Its promises are the port contract `DeviceIntegrityContract`, recorded on a device (`docs/testing.md`).
+ * Its promises are the port contract `DeviceIntegrityContract`, recorded on a device (`docs/contracts.md`, "Record and
+ * replay").
  */
 interface DeviceIntegrity : Port {
 

@@ -609,7 +609,7 @@ class DownloadSessionMock(
     internal val held: (TransferNetwork) -> Boolean,
     /**
      * What the member who uploaded a transfer's bytes would have stored, given what the transfer brought: sealed under
-     * an encrypted event's key, as every member's upload is (the encrypted file format, `docs/architecture.md`), or
+     * an encrypted event's key, as every member's upload is (`docs/storage.md`, "The encrypted file format"), or
      * `null` for the bytes unchanged. The device's world answers it ([EventKeyLedger]), never the app.
      */
     private val stored: (description: String, bytes: ByteArray) -> ByteArray?,

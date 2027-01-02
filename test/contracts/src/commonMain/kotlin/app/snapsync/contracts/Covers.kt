@@ -29,7 +29,8 @@ class CellsBuilder internal constructor() {
     /**
      * A group of answers of which ONE run sees at least one — a clause that accepts either honestly (a grant that reads
      * `NOT_DETERMINED` or `DENIED`, a `start` that may or may not begin). The runner requires one of them to occur; a
-     * cell claimed only through groups is a WEAK claim, which does not count it as covered (`docs/testing.md`).
+     * cell claimed only through groups is a WEAK claim, which does not count it as covered (`docs/contracts.md`, "Every
+     * cell is covered").
      */
     fun oneOf(declare: CellsBuilder.() -> Unit) {
         val group = CellsBuilder().apply(declare)

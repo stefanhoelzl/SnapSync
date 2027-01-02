@@ -74,8 +74,8 @@ class ScreenQueries(
 )
 
 /**
- * What the screen reads of the joined event's key, when the event is ENCRYPTED (the encrypted file format,
- * `docs/architecture.md`) — read from the secure store, never from the membership.
+ * What the screen reads of the joined event's key, when the event is ENCRYPTED (
+ * `docs/storage.md`, "The encrypted file format") — read from the secure store, never from the membership.
  */
 class EventKeyView(
     /**

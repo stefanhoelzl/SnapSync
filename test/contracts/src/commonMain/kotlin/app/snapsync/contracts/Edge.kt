@@ -39,7 +39,8 @@ import kotlin.reflect.KClass
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
-// ---- The Backend contract's shared vocabulary (`docs/testing.md`) ------------------------------------
+// ---- The Backend contract's shared vocabulary (`docs/contracts.md`, "Port contracts")
+// ------------------------------------
 //
 // The contract is about the backend, seen through the gateway the app ships (`docs/backend.md`, "The backend
 // boundary"): the real [BackendGateway] — routes, replies, the version header, the token — over a transport to the real
