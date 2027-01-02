@@ -543,9 +543,8 @@ object SnapSyncRoot {
  *
  * **Why its own thread rather than a slice of [Dispatchers.Default].** Orbit's event loop reduces
  * presentation state on `Default`. A blocked platform call parked in that pool would stall the UI's
- * own updates — an OS kill traded for a frozen screen. `Dispatchers.IO` would be the obvious home and
- * is **`internal`** on Kotlin/Native (coroutines 1.10.2): it is in the klib but not callable, measured
- * by compile, not read off a symbol table. Expiry trigger: a coroutines release that publishes it.
+ * own updates — an OS kill traded for a frozen screen. `Dispatchers.IO` keeps such calls off that pool, but it is a
+ * pool too: it gives neither the one thread nor the pinned class this lane needs.
  *
  * **Why pinned at `QOS_CLASS_USER_INITIATED`.** Its blocking platform calls are XPC round-trips (PhotoKit
  * commits and fetches, the Keychain, SQLite on the App Group) and the calling thread's QoS propagates over

@@ -2,11 +2,11 @@
 // DEV-ONLY ENTRY POINT for the local backend rig. `deno task dev:local` / `deno task dev:tunnel`.
 //
 // This is a SECOND top-level alongside `src/main.ts`, not a mode of it. `main.ts` is the Edge Scripting
-// entry: it reads the four secrets from the environment and serves `createApp` bound to the global
-// `fetch` (i.e. the real bunny zone). This one composes the SAME `createApp` with a filesystem `fetch`
-// and a `Config` built from the same source constants. Because `deno bundle src/main.ts` roots the
-// deployed bundle at `main.ts`, and `main.ts` reaches nothing under `src/dev/`, none of this can ship —
-// structurally, with no flag and no build-time exclusion to get wrong.
+// entry: it reads the secrets from the environment and serves `createApp` bound to the global `fetch` (i.e.
+// the real bunny zone). This one composes the SAME `createApp` with a filesystem `fetch` and a `Config` built
+// from the resolved filesystem deployment. Because `deno bundle src/main.ts` roots the deployed bundle at
+// `main.ts`, and `main.ts` reaches nothing under `src/dev/`, none of this can ship — structurally, with no
+// flag and no build-time exclusion to get wrong.
 //
 // It wraps the app with one behavior, so the rig is usable without changing a line of `app.ts`:
 //
@@ -43,9 +43,9 @@ function parseOptions(args: string[]): Options {
     else throw new Error(`unknown argument: ${arg}`);
   }
   if (options.ephemeral) {
-    // EPHEMERAL MODE is the rig as a TEST launches it (the backend port contracts' live binding, capability
-    // `docs/architecture.md`): the port defaults to `0` so parallel test JVMs never collide, and the tunnel is
-    // refused because a test must never be reachable from outside loopback.
+    // EPHEMERAL MODE is the rig as a TEST launches it (the backend port contracts' live binding,
+    // `docs/architecture.md`): the port defaults to `0` so parallel test JVMs never collide, and the tunnel
+    // is refused because a test must never be reachable from outside loopback.
     //
     // Its launcher grants exactly `--allow-net=127.0.0.1 --allow-read=<api/>,<store> --allow-write=<store>`
     // and nothing else (measured sufficient, 2026-09-23, deno 2.9). The net grant is the zone guarantee:
@@ -165,8 +165,7 @@ console.log(`
 
   every gated request needs a token, as deployed: curl without one is refused (401); attest
   with a software Android key, which this deployment's "any" trust accepts.
-  a push registration from an un-attested caller (curl, or a SIMULATOR — App Attest does not exist
-  there) is enrolled by the rig rather than refused.
+
 `);
 
 // A quick tunnel outlives the process it was spawned from unless it is explicitly killed.

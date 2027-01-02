@@ -5,12 +5,11 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * **Every port-contract clause runs against a real implementation on some host** (capability
- * `docs/testing.md`, "Coverage: every clause runs against something real"; the rule itself: `docs/testing.md`,
- * "Coverage: every clause runs against something real").
+ * **Every port-contract clause runs against a real implementation on some host** (`docs/testing.md`, "Coverage: every
+ * clause runs against something real").
  *
- * A clause only the honest fake ever runs looks verified while nothing has compared it with reality. So this fails any
- * clause that is not REAL by [ContractCoverage]'s reading — no `Live` binding on a host CI runs declares its state
+ * A clause only a mock ever runs looks verified while nothing has compared it with reality. So this fails any clause
+ * that is not REAL by [ContractCoverage]'s reading — no `Live` binding on a host CI runs declares its state
  * reachable, and no `Replay` binding's recording holds its id. That also closes the escape hatch: declaring a failing
  * clause's state unreachable on its only real host leaves the clause uncovered, and this fails. The contracts and
  * their clauses are [ContractCatalog]'s, loaded as values.
@@ -30,9 +29,9 @@ class ContractCoverageTest {
         }
         if (uncovered.isNotEmpty()) {
             fail(
-                "these clauses run against no real implementation on any host — only a fake would ever run them. " +
+                "these clauses run against no real implementation on any host — only a mock would ever run them. " +
                     "Bind a host that reaches the state, record it on a device, or move the claim out of the " +
-                    "contract (a platform fact belongs in the adapter's docs; our own logic in a fake-backed test):\n  " +
+                    "contract (a platform fact belongs in the adapter's docs; our own logic in a mock-backed test):\n  " +
                     uncovered.joinToString("\n  "),
             )
         }
@@ -76,8 +75,8 @@ class ContractCoverageTest {
                 )
             }?.removePrefix("Host.")
         }.toSet()
-        // A shared binding (`override val host = currentHost`, the fakes' in `commonTest`) names every host a
-        // `currentHost` actual answers, though CI runs those fakes on the JVM only.
+        // A shared binding (`override val host = currentHost`, the mocks' in `commonTest`) names every host a
+        // `currentHost` actual answers, though CI runs the mocks on the JVM only.
         val shared = if (bindings.any { it.host == "currentHost" }) currentHostActuals() else emptySet()
         val unused = declared - literal - shared
         assertTrue(unused.isEmpty(), "Host values no binding names — the enum holds only bound hosts: $unused")
