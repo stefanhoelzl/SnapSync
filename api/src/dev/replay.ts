@@ -1,4 +1,4 @@
-// THE IN-REPOSITORY MIGRATION RUNNER (`docs/architecture.md`): applies `api/migrations/*.sql` to a local
+// THE IN-REPOSITORY MIGRATION RUNNER (`docs/backend.md`, "Database"): applies `api/migrations/*.sql` to a local
 // SQLite store — the dev rig, every test fixture, and the schema generator.
 //
 // WHY THIS EXISTS ALONGSIDE THE PLATFORM RUNNER. `bunny db migrations apply` is what migrates the
@@ -90,10 +90,10 @@ async function appliedFiles(db: Handle): Promise<Map<string, string>> {
 /**
  * Apply every migration this store has not seen, in order. Returns the file names applied.
  *
- * ⚠️ FOREIGN KEYS ARE DISABLED AROUND EACH FILE, AND THAT IS LOAD-BEARING (`docs/architecture.md`).
- * SQLite performs an implicit `DELETE FROM` when a table is dropped, which FIRES `ON DELETE CASCADE` —
- * so rebuilding a table that others reference deletes their rows while reporting success. Measured on
- * this exact schema shape: with enforcement on, rebuilding `memberships` left `event_assets` empty.
+ * ⚠️ FOREIGN KEYS ARE DISABLED AROUND EACH FILE, AND THAT IS LOAD-BEARING (`docs/deployment.md`, "Schema migrations and
+ * their safety rules"). SQLite performs an implicit `DELETE FROM` when a table is dropped, which FIRES
+ * `ON DELETE CASCADE` — so rebuilding a table that others reference deletes their rows while reporting success.
+ * Measured on this exact schema shape: with enforcement on, rebuilding `memberships` left `event_assets` empty.
  *
  * ⚠️ AND IT MUST BE `foreign_keys=off`, NEVER `defer_foreign_keys`. Deferral postpones the CHECK, not the
  * cascading ACTION: the same measurement with `defer_foreign_keys=ON` also emptied the child table. This

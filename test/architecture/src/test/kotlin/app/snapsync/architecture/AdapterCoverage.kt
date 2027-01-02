@@ -6,8 +6,8 @@ import kotlin.reflect.full.memberFunctions
 import kotlin.reflect.full.memberProperties
 
 /**
- * **Every adapter is covered** (`docs/testing.md`): the per-adapter reading of the port grid that [AdapterCoverageTest]
- * holds the build to.
+ * **Every adapter is covered** (`docs/contracts.md`, "Every adapter is covered"): the per-adapter reading of the port
+ * grid that [AdapterCoverageTest] holds the build to.
  *
  * - **The adapters** are derived from the compiled production code of every target ([CodeBase]): each class that
  *   implements a grid port. A class linked by several targets is one adapter.

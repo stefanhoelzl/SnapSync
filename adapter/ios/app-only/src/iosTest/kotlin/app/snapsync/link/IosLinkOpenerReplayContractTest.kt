@@ -18,8 +18,8 @@ import app.snapsync.systemui.IosSystemUi
 import kotlin.test.Test
 
 /**
- * The device's `UIApplication.openURL`, REPLAYED (`docs/architecture.md`): the CURRENT [IosSystemUi] runs
- * against what iOS answered when `test/contracts/recordings/LinkOpener@IOS_DEVICE_APP.rec` (browser allowed) and
+ * The device's `UIApplication.openURL`, REPLAYED (`docs/contracts.md`, "Record and replay"): the CURRENT [IosSystemUi]
+ * runs against what iOS answered when `test/contracts/recordings/LinkOpener@IOS_DEVICE_APP.rec` (browser allowed) and
  * `….BROWSER_RESTRICTED.rec` (Safari withheld by Screen Time) were recorded, and the current clauses judge. One binding
  * per recording, because the restriction is a precondition a person sets between the two runs.
  *

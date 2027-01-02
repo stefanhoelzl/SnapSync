@@ -13,7 +13,7 @@ import app.snapsync.ports.DeviceIntegrity
 import kotlin.test.Test
 
 /**
- * App Attest, LIVE in the simulator's Kotlin/Native test executable (`docs/architecture.md`), built with its
+ * App Attest, LIVE in the simulator's Kotlin/Native test executable (`docs/contracts.md`, "Hosts"), built with its
  * production defaults.
  *
  * This host presents exactly one state: `DCAppAttestService.isSupported` is false on a simulator, so every call is

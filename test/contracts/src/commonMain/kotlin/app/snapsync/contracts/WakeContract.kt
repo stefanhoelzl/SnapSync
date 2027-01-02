@@ -55,9 +55,9 @@ class WakeOs(
 
 /**
  * The port as a clause receives it: [wake], which declares no reads, and [pendingWakes] — an observation handle over
- * the system's own queue (`docs/architecture.md`): how many heartbeat wake requests the operating system holds for
- * this app, over **every** task kind an adapter carries the heartbeat on. The state reached, never a record of which
- * call reached it.
+ * the system's own queue (`docs/contracts.md`, "Port contracts"): how many heartbeat wake requests the operating system
+ * holds for this app, over **every** task kind an adapter carries the heartbeat on. The state reached, never a record
+ * of which call reached it.
  */
 class ScheduledWakes(
     val wake: Wake,
@@ -94,9 +94,9 @@ private class WakeRecorder {
 }
 
 /**
- * What every [Wake] promises the heartbeat (`docs/architecture.md` — this list IS the specification). The heartbeat
- * is re-armed at the end of every wake while the device is joined; a port that stacked a request per call would flood
- * the system's queue, and one that cancelled nothing would keep waking a device that left its event.
+ * What every [Wake] promises the heartbeat (`docs/contracts.md`, "Port contracts" — this list IS the specification).
+ * The heartbeat is re-armed at the end of every wake while the device is joined; a port that stacked a request per call
+ * would flood the system's queue, and one that cancelled nothing would keep waking a device that left its event.
  *
  * Its name is `BackgroundScheduler`, not the port's: a contract's name is the one its device recording is filed
  * under. A platform's answer for a wake it does not have ([ScheduleResult.Unsupported]) makes no operating-system

@@ -4,7 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **The Swift shell keeps the event link's delivery seam** (`docs/architecture.md`).
+ * **The Swift shell keeps the event link's delivery seam** (`docs/architecture.md`, "Platform, runtime identity and
+ * containment").
  *
  * It exists because of what happened without it. On 2026-07-16 the app shipped receiving event links via SwiftUI's
  * `.onOpenURL` **as its only hook**, and that hook was measured not to fire in that configuration — so every invite

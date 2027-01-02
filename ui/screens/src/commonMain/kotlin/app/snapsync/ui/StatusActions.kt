@@ -17,9 +17,9 @@ import app.snapsync.ui.state.ScreenMessage
  * switch confirmation — so a reader finds a callback by asking which surface owns it.
  *
  * NO FIELD IS DEFAULTED, at either level (law "Function-typed parameters have no defaults in production",
- * `docs/architecture.md`). A field with an inert default is one a host can leave unwired with nothing failing. Every
- * host builds this through the ONE factory, [statusActions] (`HostStatusActions.kt`), over its container, so a new
- * action is wired once and a forgotten one does not compile.
+ * `docs/architecture.md`, "Composition and shells"). A field with an inert default is one a host can leave unwired with
+ * nothing failing. Every host builds this through the ONE factory, [statusActions] (`HostStatusActions.kt`), over its
+ * container, so a new action is wired once and a forgotten one does not compile.
  *
  * [MenuActions.onSendDiagnostics] is wired on every build: a build with no reporting channel keeps the report on the
  * device, and the sheet says so (`UiState.reportDestination`).

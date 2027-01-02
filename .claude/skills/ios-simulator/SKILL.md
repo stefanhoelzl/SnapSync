@@ -250,16 +250,16 @@ checks, then every entry of `contract list` under the full grant. It fails on an
 `NotWithin(…)`, a refusal, or an empty registry. The contracts **seed photos and never delete them**, because deleting
 raises a confirmation that needs a finger. See `rig-channel` for the verb.
 
-Then the **all-real journeys** (`docs/testing.md`) on the SAME simulator, in the program's own JVM: A creates and
-joins, A's photos reach the event union, then the journey itself plays a second member over the backend's public HTTP
-surface (joining through the id in A's invite link, uploading real JPEGs) and A receives them — each step waiting on
-the screen's events, then reading the real system once. Last, one launch per grant short of full (limited, refused,
-never asked), the contracts registered for it, and those that run in the background behind Settings. It uses **one**
-simulator on purpose: a second fresh one's first-boot work swamped the hosted runner and made the job slow and flaky
-(`changes/archive/2026-09-25-one-simulator-journeys`). A fresh simulator's photo library is not writable at boot
-(`assetsd` migrates it, and its Syndication library, in the background), so the app's first write, one `BULK` seed
-through the rig, is its own `photo library: ready` stage before the contracts; and the system library's BACKGROUND
-migration, a system task that holds every write while it runs (96–184 s measured), is awaited as
+Then the **all-real journeys** (`docs/testing.md`, "Journeys: the contracts' safety net") on the SAME simulator, in the
+program's own JVM: A creates and joins, A's photos reach the event union, then the journey itself plays a second member
+over the backend's public HTTP surface (joining through the id in A's invite link, uploading real JPEGs) and A receives
+them — each step waiting on the screen's events, then reading the real system once. Last, one launch per grant short of
+full (limited, refused, never asked), the contracts registered for it, and those that run in the background behind
+Settings. It uses **one** simulator on purpose: a second fresh one's first-boot work swamped the hosted runner and made
+the job slow and flaky (`changes/archive/2026-09-25-one-simulator-journeys`). A fresh simulator's photo library is not
+writable at boot (`assetsd` migrates it, and its Syndication library, in the background), so the app's first write, one
+`BULK` seed through the rig, is its own `photo library: ready` stage before the contracts; and the system library's
+BACKGROUND migration, a system task that holds every write while it runs (96–184 s measured), is awaited as
 `photo library: migrated` on its completion event in `assetsd`'s or the scheduler's log (`PhotoMigrations`; the events
 land in `photo-migration.log`). Everything lands in `build/ios-journeys/`: `stages`, `commands.log` (every `simctl`
 call, its duration and exit), `resources.log` (load and memory every 10 s, and the program's own JVM), the backend's

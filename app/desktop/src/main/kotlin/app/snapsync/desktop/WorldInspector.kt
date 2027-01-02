@@ -43,8 +43,8 @@ private val JOB_FAILURES = listOf(
 )
 
 /**
- * The world-inspector control panel (`docs/testing.md`): raw Material 3, **never** App*
- * (test equipment). Every control routes through the single
+ * The world-inspector control panel (`docs/testing.md`, "The desktop harness (`:app:desktop`)"): raw Material 3,
+ * **never** App* (test equipment). Every control routes through the single
  * [WorldInspectorController]; no composable mutates the app or its mocks inline. Two-column paired sections fill
  * the width and cut scroll. The panel reads the controller's recomputed [InspectorSnapshot].
  */
@@ -315,8 +315,8 @@ private fun LifeLevers(controller: WorldInspectorController, joinedEventId: Stri
 }
 
 /**
- * Event windows for the inspector's Create controls and presets (`docs/testing.md`), as the create form takes them:
- * local date-times.
+ * Event windows for the inspector's Create controls and presets (`docs/testing.md`, "The desktop harness
+ * (`:app:desktop`)"), as the create form takes them: local date-times.
  *
  * [PAST_START]..[PAST_END] is a 30-day window around `LibraryAssets.DEFAULT_DATE`, so a default-dated photo is in scope
  * and uploads. [FUTURE_START] is far enough out that it stays in the future for the life of the project — the event

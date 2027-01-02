@@ -17,10 +17,10 @@ import app.snapsync.contracts.verify
 import kotlin.test.Test
 
 /**
- * The device's trip to this app's Settings page, REPLAYED (`docs/architecture.md`): the CURRENT [IosSystemUi] runs
- * against what iOS answered when `test/contracts/recordings/AppSettings@IOS_DEVICE_APP.rec` was recorded — the
- * `openURL` call and the screen the binding read — and the current clause judges. An adapter that stops asking iOS
- * through `openURL:options:completionHandler:` reads `Diverged`.
+ * The device's trip to this app's Settings page, REPLAYED (`docs/contracts.md`, "Record and replay"): the CURRENT
+ * [IosSystemUi] runs against what iOS answered when `test/contracts/recordings/AppSettings@IOS_DEVICE_APP.rec` was
+ * recorded — the `openURL` call and the screen the binding read — and the current clause judges. An adapter that stops
+ * asking iOS through `openURL:options:completionHandler:` reads `Diverged`.
  */
 class IosAppSettingsReplayContractTest {
 

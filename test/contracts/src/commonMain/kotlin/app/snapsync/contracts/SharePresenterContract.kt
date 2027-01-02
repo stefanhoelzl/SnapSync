@@ -22,7 +22,7 @@ enum class SharePresenterState {
 }
 
 /**
- * What [SystemUi.share] promises (`docs/architecture.md` — this list IS the specification of
+ * What [SystemUi.share] promises (`docs/contracts.md`, "Port contracts" — this list IS the specification of
  * the port's obligations).
  *
  * Presented with a window to present from, refused without one — a state no CI host enters while the rig drives a

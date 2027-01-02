@@ -31,8 +31,8 @@ import kotlin.test.Test
 
 /**
  * The simulator target's upload-job substitute held to the clauses the upload extension's recording is
- * (`docs/architecture.md`): the queue every simulator scenario creates jobs through is licensed by the contract its real
- * implementation passes inside the extension on a device.
+ * (`docs/contracts.md`, "Port contracts"): the queue every simulator scenario creates jobs through is licensed by the
+ * contract its real implementation passes inside the extension on a device.
  *
  * The substitute expects someone to play the OS; here [PlayedOs] does, in memory and as the device was measured to
  * (SE2, iOS 26.6): a job ends the moment it is created, as its fixture route answers — a success in the acknowledge

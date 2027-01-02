@@ -514,7 +514,7 @@ class StatusScreenTest {
         onNodeWithText(str(ComponentRes.string.status_sync_pending)).assertDoesNotExist()
     }
 
-    // ---- reduce motion (`docs/architecture.md`) ----
+    // ---- reduce motion (`docs/ui.md`, "UI design-system rules") ----
 
     /**
      * The requirement is an **absence** — "SHALL respect reduced-motion preferences" — so the test asserts

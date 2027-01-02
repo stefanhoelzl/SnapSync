@@ -56,14 +56,14 @@ on:
     # BRANCHES only. A `vX.Y` tag is a release RECEIPT created by promote.yml; it triggers nothing.
     # Not `/ship`'s gate branches: the gate calls this workflow itself.
     branches: ["**", "!ship-gate/**"]
-  # A DELIBERATE BRANCH DELIVERY (`docs/deployment.md`): dispatch this workflow on any ref and it runs every gate,
-  # archives RELEASE and DELIVERS to internal TestFlight, exactly as a push to main does — the one route to a tester's
-  # phone reachable only through the stores. On Play it goes out as an INTERNAL APP SHARING link in the run's summary,
-  # never to the internal track: that track serves only its latest release, so a branch build there would replace
-  # main's for every internal tester until the next merge. It must be marked distributed (`SNAPSYNC_CHANNEL:
-  # release`): the xcconfig renderer emits the crash-reporting DSN only for a distributed build, and without it the
-  # in-app bug-report dialog does not open at all (capability `privacy-security`); a TestFlight build must carry
-  # production APNs anyway.
+  # A DELIBERATE BRANCH DELIVERY (`docs/release.md`, "TestFlight and Play internal delivery"): dispatch this workflow on
+  # any ref and it runs every gate, archives RELEASE and DELIVERS to internal TestFlight, exactly as a push to main does
+  # — the one route to a tester's phone reachable only through the stores. On Play it goes out as an INTERNAL APP
+  # SHARING link in the run's summary, never to the internal track: that track serves only its latest release, so a
+  # branch build there would replace main's for every internal tester until the next merge. It must be marked
+  # distributed (`SNAPSYNC_CHANNEL: release`): the xcconfig renderer emits the crash-reporting DSN only for a
+  # distributed build, and without it the in-app bug-report dialog does not open at all (capability `privacy-security`);
+  # a TestFlight build must carry production APNs anyway.
   workflow_dispatch:
     inputs:
       what_to_test:
@@ -171,16 +171,16 @@ jobs:
           npx --yes @fission-ai/openspec@1.13.2 list --json | jq -e '
             if (.changes | length) == 0 then true
             else error("un-archived OpenSpec changes: " + ([.changes[].name] | join(", "))) end' > /dev/null
-      # The deployment resolver's own suite (`docs/deployment.md`), and the only place it runs. A suite that runs only
-      # on main fails only after the merge, with production left on the previous bundle.
+      # The deployment resolver's own suite (`docs/deployment.md`, "What a deployment is"), and the only place it runs.
+      # A suite that runs only on main fails only after the merge, with production left on the previous bundle.
       - name: Test the deployment resolver
         run: python3 scripts/resolve_deployment_test.py
       # The use-case graphic (metadata/graphic/): its renders are committed, not built here, so this catches a tagline
       # changed (or a locale added) in metadata/screenshots/<locale>.json without re-running metadata/graphic/render.py.
       - name: Check the graphic renders carry the current tagline
         run: python3 metadata/graphic/check.py
-      # The App Store listing (`docs/deployment.md`), validated OFFLINE: schema, character limits, URL format. It
-      # validates what will be APPLIED — the files the resolver renders from the one listing source
+      # The App Store listing (`docs/release.md`, "Listing metadata"), validated OFFLINE: schema, character limits, URL
+      # format. It validates what will be APPLIED — the files the resolver renders from the one listing source
       # (metadata/listing/), placeholders filled — not the committed source. The apply half is promote.yml's "Apply the listing text". `asc` is a pinned,
       # checksum-verified binary (asc_fetch.sh).
       - name: Resolve the deployment
@@ -194,9 +194,10 @@ jobs:
       - name: Validate the Google Play listing
         run: python3 scripts/validate_play_listing.py build/metadata/play
 
-  # The backend's check set (`docs/deployment.md`). The deploy (deploy.yml's `api` job) deliberately does not repeat
-  # it: no commit reaches main without this having passed. It once lived in the deploy only, where a PR that broke the
-  # backend merged, and the deploy then failed on main with production silently serving the previous bundle.
+  # The backend's check set (`docs/deployment.md`, "Gates (pre-merge) and the deploy workflow (post-merge)"). The deploy
+  # (deploy.yml's `api` job) deliberately does not repeat it: no commit reaches main without this having passed. It once
+  # lived in the deploy only, where a PR that broke the backend merged, and the deploy then failed on main with
+  # production silently serving the previous bundle.
   api-test:
     runs-on: ubuntu-26.04
     steps:
@@ -557,9 +558,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           cache-read-only: true
-      # The version and build number BOTH stores receive for this run (`docs/deployment.md`): the build number is
-      # ios-build's `CFBundleVersion`, and `scripts/marketing-version.py` is the rule ios-build runs. Off a delivering
-      # run the version stays the Config.xcconfig floor, as on iOS.
+      # The version and build number BOTH stores receive for this run (`docs/release.md`, "TestFlight and Play internal
+      # delivery"): the build number is ios-build's `CFBundleVersion`, and `scripts/marketing-version.py` is the rule
+      # ios-build runs. Off a delivering run the version stays the Config.xcconfig floor, as on iOS.
       - name: Compute the version and build number
         env:
           DELIVERING: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
@@ -576,10 +577,10 @@ jobs:
           fi
       # The store build: R8 BUILDS over it here; that R8 output RUNS is the journeys' (they run the rig release). A
       # delivering run also builds the BUNDLE Play receives — from this same R8 run, so the mapping kept for it is the
-      # bundle's — marked distributed so the resolver bakes the crash-reporting DSN (`docs/deployment.md`). The channel
-      # and the DSN are this STEP's only, so the platform tests below resolve the ordinary dev channel.
-      # Delivering runs only: on a PR this is the same `:app:android:assembleRelease` (dev channel, version floor, R8,
-      # lint) that `build` runs, so it would gate nothing `build` does not.
+      # bundle's — marked distributed so the resolver bakes the crash-reporting DSN (`docs/release.md`, "Crash-reporting
+      # DSN and dSYMs"). The channel and the DSN are this STEP's only, so the platform tests below resolve the ordinary
+      # dev channel. Delivering runs only: on a PR this is the same `:app:android:assembleRelease` (dev channel, version
+      # floor, R8, lint) that `build` runs, so it would gate nothing `build` does not.
       - name: Build the store release
         if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' }}
         env:
@@ -1038,7 +1039,8 @@ jobs:
       # A DISPATCH: no edit, no track, no listing — the bundle goes through internal app sharing, and the install link
       # goes to the run's summary. The script refuses a build Play signed with a certificate android.json does not
       # accept, since prod would refuse that app's attestation. Installing needs the Play Store's "Internal app sharing"
-      # toggle on the phone and an address on the Console's tester list (`docs/deployment.md`).
+      # toggle on the phone and an address on the Console's tester list (`docs/release.md`, "TestFlight and Play
+      # internal delivery").
       - name: Share the bundle through Play internal app sharing
         id: share
         if: github.event_name == 'workflow_dispatch'

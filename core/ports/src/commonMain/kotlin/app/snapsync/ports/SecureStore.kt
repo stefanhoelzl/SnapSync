@@ -6,7 +6,8 @@ package app.snapsync.ports
  * (the device identity, the credential and the event key's store, in `:core:data`).
  *
  * It keeps a value confidential at rest, **outlives the app install**, and stays readable while the device is
- * locked after its first unlock. On iOS it is the only module permitted to touch `SecItem*` (`docs/architecture.md`).
+ * locked after its first unlock. On iOS it is the only module permitted to touch `SecItem*` (`docs/architecture.md`,
+ * "Platform, runtime identity and containment").
  *
  * Synchronous: the Keychain is, and so is every platform this port is meant for.
  *

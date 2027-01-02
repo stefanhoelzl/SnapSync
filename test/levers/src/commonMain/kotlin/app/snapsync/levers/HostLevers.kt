@@ -133,8 +133,8 @@ interface AdaptersLevers {
 }
 
 /**
- * **The port contracts this build runs in-app** (`docs/architecture.md`): what a simulator app runs live on every push
- * and a phone records for the build to replay.
+ * **The port contracts this build runs in-app** (`docs/contracts.md`, "Hosts"): what a simulator app runs live on every
+ * push and a phone records for the build to replay.
  */
 @Rpc
 interface ContractLevers {

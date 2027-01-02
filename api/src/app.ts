@@ -1,12 +1,12 @@
-// Hono app for the backend: the whole device API, composed here (`docs/architecture.md` for the route shapes,
-// `db.ts` for what each one reads and writes, `docs/deployment.md` for how it ships).
+// Hono app for the backend: the whole device API, composed here (`docs/backend.md`, "HTTP API (v2, current)", for the
+// route shapes, `db.ts` for what each one reads and writes, `docs/deployment.md`, "The `api` job", for how it ships).
 //
 // THIS FILE holds the three gates (maintenance, version, token) and the composition; the routes live in
 // `routes/*.ts` as factories over one set of dependencies — `site.ts` (the root routes), `attest.ts` (the
 // token issuers), `shared.ts` and `v2.ts` (the device API), `web.ts` (the event page's read), and
 // `support.ts` (the device binding, the refusals and the event gate every route shares).
 //
-// VERSIONED PREFIX (`docs/deployment.md`): every device-API route below is served under the
+// VERSIONED PREFIX (`docs/backend.md`, "HTTP API (v2, current)"): every device-API route below is served under the
 // prefix `/api/v2` — the paths are written that way here, and that is the one shape they answer at. No other
 // version is served. The web/link routes (`/`, `/join`, the AASA, the event page's read) stay at the ROOT
 // only, never under `/api/vN`. The routing is version-parametric: a future `/api/v3` is one more mount in
@@ -17,7 +17,7 @@
 // THE DATABASE HOLDS THE FACTS; STORAGE HOLDS THE BYTES. An event exists iff its `events` row exists; a
 // membership is a row with a state, not a pair of objects whose timestamps are compared; the union is one
 // join. This module therefore reaches storage for exactly one thing — the photo bytes — and everything
-// else is a statement in `db.ts` (`docs/architecture.md`).
+// else is a statement in `db.ts` (`docs/backend.md`, "Where state lives").
 //
 // A `devices` ROW EXISTS IFF THAT DEVICE HAS ATTESTED. That is forced by the gate rather than chosen:
 // every route but `/attest/*` needs a token, and a token needs an attestation, so no device can reach any
@@ -89,7 +89,7 @@
 //   PUT /api/v2/events/:eventId/devices/:deviceId · PUT …/manifest · the byte PUTs · the device listings
 //     → `routes/v2.ts`: enrolment (any device, until the event is completed), the ordered manifest publish, the
 //       byte uploads and the per-device listings — each explained where it is defined, and tabled in
-//       `docs/architecture.md`.
+//       `docs/backend.md`, "HTTP API (v2, current)".
 //   DELETE /api/v2/events/:eventId/devices/:deviceId
 //     → LEAVE: the membership becomes `done` or `left` (`?received=true`
 //       is the device's word that it holds every photo of the others). GATED on the event row (404/502),
@@ -105,7 +105,7 @@
 //       (GET/HEAD only). Identity-blind: own-vs-foreign skip is the client's concern.
 //       `Cache-Control: no-store, no-cache, max-age=0`.
 //   GET /health
-//     → the post-deploy boot probe (`docs/deployment.md`): this bundle's stamped SHA
+//     → the post-deploy boot probe (`docs/deployment.md`, "Boot probe and `/health`"): this bundle's stamped SHA
 //       and whether it serves a maintenance window; `503` when the store or the storage zone does not answer.
 //
 // ── EVENT LIFECYCLE ───────────────────────────────────────────────────
@@ -172,7 +172,7 @@ export type Deps = {
   /** Validated storage config (built at startup via readConfig). */
   config: Config;
   /**
-   * The relational store (`docs/architecture.md`). Injected like {@link fetch}: production passes the
+   * The relational store (`docs/backend.md`, "Where state lives"). Injected like {@link fetch}: production passes the
    * libSQL driver built in `main.ts`, tests pass an in-process `node:sqlite` one. The port is narrow
    * enough that both are the same few methods, and neither can be mistaken for the other at a call site.
    */
@@ -184,7 +184,7 @@ export type Deps = {
   now?: () => number;
   /**
    * The commit this bundle was built from, served by `GET /health` so the post-deploy probe can tell THIS
-   * bundle from the previous one still being served (`docs/deployment.md`).
+   * bundle from the previous one still being served (`docs/deployment.md`, "Boot probe and `/health`").
    *
    * A DEPENDENCY, not configuration — which is why it sits here beside {@link now} rather than on
    * `Config`: it varies per build, not per deployment, and a test must be able to pin it. Reading it as a
@@ -206,7 +206,7 @@ export type Deps = {
   reportError?: ReportError;
 };
 
-// What a maintenance `503` suggests waiting (`docs/deployment.md`). HTTP pairs `Retry-After`
+// What a maintenance `503` suggests waiting (`docs/backend.md`, "The request pipeline"). HTTP pairs `Retry-After`
 // with `503`, which is the status it defines for scheduled maintenance (RFC 9110 §15.6.4).
 //
 // IT IS A POLL INTERVAL, NOT AN ESTIMATE OF THE WINDOW, and that distinction is what makes the number
@@ -245,7 +245,7 @@ export function createApp(
     reportError,
   }: Deps,
 ): Hono {
-  // The S3 signer used ONLY to presign download URLs (`docs/architecture.md`). Access Key ID =
+  // The S3 signer used ONLY to presign download URLs (`docs/backend.md`, "HTTP API (v2, current)"). Access Key ID =
   // the zone name, secret = the storage-zone `AccessKey`; pure Web-Crypto, no network. Uploads/reads/
   // listings stay on the native API and are not signed with this.
   const aws = new AwsClient({
@@ -271,7 +271,7 @@ export function createApp(
 
   app.onError(errorHandler(reportError));
 
-  // ── THE MAINTENANCE GATE (`docs/deployment.md`) ──────────────────────────────────────
+  // ── THE MAINTENANCE GATE (`docs/backend.md`, "The request pipeline") ──────────────────────────────────────
   //
   // While this bundle carries the maintenance flag, every route under `/api/` and `/web/` answers `503` and
   // touches neither storage nor the database. It exists to close the one interval the deploy pipeline could
@@ -319,8 +319,8 @@ export function createApp(
   }
   // ── THE VERSION GATE ─────────────────────────────────────────────
   //
-  // Registered BEFORE the token gate, and that ordering is deliberate — it inverts `docs/architecture.md`'
-  // "on a gated route the token check comes first" for three reasons:
+  // Registered BEFORE the token gate, and that ordering is deliberate — it inverts
+  // "on a gated route the token check comes first" (`docs/backend.md`, "The request pipeline") for three reasons:
   //
   //   * it reads NOTHING upstream — no storage, no database, no Apple call — so it cannot grow the bill
   //     or reach user data, which is the same property that makes an unmatched path's 404 safe ahead of
@@ -377,7 +377,7 @@ export function createApp(
   //     fallback the iOS uploader depends on.
   app.use("*", async (c, next) => {
     const method = c.req.method;
-    // Device-API routes are served under a versioned prefix (`/api/v2`, `docs/deployment.md`),
+    // Device-API routes are served under a versioned prefix (`/api/v2`, `docs/backend.md`, "HTTP API (v2, current)"),
     // and Hono does NOT strip the mount prefix from the path accessors — so normalize a leading `/api/vN`
     // away HERE, once, before the closed-list checks below, which are written in un-prefixed terms. This is
     // deliberately version-agnostic: a further `/api/vN` mount is gated identically with no change here.
@@ -398,8 +398,8 @@ export function createApp(
     // bill-/photo-protected user data this gate guards, so serving them unauthenticated is safe. GET/HEAD
     // only. `/health` is the third reason a path is ungated, and a different one from the two above: it is
     // OPERATIONAL. It exists so the deploy workflow can tell a booted script serving THIS bundle from a
-    // corpse or a previous deployment (`docs/deployment.md`), before any credential exists. Serving it
-    // unauthenticated discloses only the commit of a PUBLIC repository and whether the store and the zone
+    // corpse or a previous deployment (`docs/deployment.md`, "Boot probe and `/health`"), before any credential exists.
+    // Serving it unauthenticated discloses only the commit of a PUBLIC repository and whether the store and the zone
     // answer. `/join/<eventId>` is the event's own page: the same audience as `/join`, and it reads only what
     // the two public event reads below already serve to anyone holding the identifier. One segment exactly,
     // so it is never a prefix into anything else. `/web/events/<id>/photos` is the event page's own read
@@ -454,7 +454,7 @@ export function createApp(
   // The event page's read (`routes/web.ts`): root-level, versionless, never under `/api/vN`.
   app.route("/", webRoutes(deps));
 
-  // ── THE DEVICE API (`docs/deployment.md`) ────────────────────────────────────────────
+  // ── THE DEVICE API (`docs/backend.md`, "HTTP API (v2, current)") ────────────────────────────────────────────
   //
   // Every device-API operation is GENERATED from `openapi.yaml` (`registerRoutes`, `src/gen/wire.ts`): mounted at
   // the description's own method and path, its input validated against the description before its handler runs,

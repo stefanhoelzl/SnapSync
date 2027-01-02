@@ -246,9 +246,9 @@ import PlayStoreButton from "../components/PlayStoreButton.astro";
       // photo list, read from the page's own route (decision record `changes/separate-event-page-from-device-api`).
       let name = $("title").textContent?.trim() || undefined;
       // An ENCRYPTED event's photos open only with the key its whole invite carries in `#k=` (the encrypted file
-      // format, `docs/architecture.md`) — read here, never sent anywhere, checked against the key id the server
-      // rendered into the page before a single photo is fetched. A value the server could not have written is
-      // never read as "plain": the page would zip ciphertext as photos.
+      // format, `docs/storage.md`, "The encrypted file format") — read here, never sent anywhere, checked against the
+      // key id the server rendered into the page before a single photo is fetched. A value the server could not have
+      // written is never read as "plain": the page would zip ciphertext as photos.
       const encryption = encryptionOf($("join").dataset.keyId);
       if (encryption.kind === "unknown") {
         setStatus("Couldn't load this event. Check your connection and reload.");

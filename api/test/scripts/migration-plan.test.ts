@@ -1,4 +1,5 @@
-// THE WINDOW DECISION (`docs/architecture.md`, `docs/deployment.md`).
+// THE WINDOW DECISION (`docs/backend.md`, "Database", `docs/deployment.md`, "Schema migrations and their safety
+// rules").
 //
 // What deploy.yml's `api` job branches a production outage on. Wrong in either direction is expensive: a false
 // "none" publishes new code onto an un-migrated store, and a false "pending" imposes a 503 window on a

@@ -1,4 +1,5 @@
-// Storage primitives and on-wire shapes for the one bunny Storage zone (`docs/deployment.md`).
+// Storage primitives and on-wire shapes for the one bunny Storage zone (`docs/storage.md`, "Byte store (bunny Storage
+// zone)").
 //
 // A module of its own so BOTH the Edge Script (app.ts) AND the out-of-edge nightly sweep (which runs from
 // GitHub Actions and cannot use the 50-subrequest-capped edge) import the SAME key builders and storage calls
@@ -92,7 +93,7 @@ export async function listDir(
 /**
  * Can this deployment reach its storage zone at all? `true` only on a `2xx`; `false` on any other status,
  * any network error, and any abort. Used by the health route so the deploy probe witnesses the zone
- * (`docs/deployment.md`).
+ * (`docs/deployment.md`, "Boot probe and `/health`").
  *
  * IT DELIBERATELY DOES NOT REUSE {@link listDir}, and the reason is the whole point of this function.
  * `listDir` maps `404` to `[]` — tolerance, so an absent partition reads as "no bytes" — and a zone name

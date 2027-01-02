@@ -146,7 +146,9 @@ export function lineSink(lines: string[]): LogSink {
   return (record) => void lines.push(formatLine(record));
 }
 
-/** Give a device the attestation row every device-scoped write now requires (`docs/architecture.md`). */
+/**
+ * Give a device the attestation row every device-scoped write now requires (`docs/backend.md`, "Where state lives").
+ */
 export { enrolDevice } from "./db.ts";
 
 export async function rows(db: Db, sql: string, args: unknown[] = []) {

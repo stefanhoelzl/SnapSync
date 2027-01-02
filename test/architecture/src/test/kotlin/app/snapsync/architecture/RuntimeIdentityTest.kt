@@ -62,8 +62,8 @@ private const val WAKE_ADAPTER = "adapter/ios/app-only/src/iosMain/kotlin/app/sn
 private const val APP_PLIST = "iosApp/iosApp/Info.plist"
 
 /**
- * **Runtime identity is pinned** (`docs/architecture.md`; decision record:
- * `pin-runtime-identity-and-zone-gates`).
+ * **Runtime identity is pinned** (`docs/architecture.md`, "Platform, runtime identity and containment"; decision
+ * record: `pin-runtime-identity-and-zone-gates`).
  *
  * Every literal here is a string the OS or the installed base holds on its side — App-Group
  * container id, Keychain (service, account) pairs, `NSUserDefaults` keys, DB filenames, the
@@ -304,8 +304,9 @@ class RuntimeIdentityTest {
      */
     @Test
     fun `the shared Keychain access group agrees across Kotlin, TEAM_ID and both entitlements`() {
-        // TEAM_ID is in the GENERATED Deployment.xcconfig (`docs/deployment.md`): it is Apple identity, resolved from
-        // the deployment alongside the bundle id, so the backend's copy and this one cannot disagree.
+        // TEAM_ID is in the GENERATED Deployment.xcconfig (`docs/deployment.md`, "iOS: the baked values"): it is Apple
+        // identity, resolved from the deployment alongside the bundle id, so the backend's copy and this one cannot
+        // disagree.
         val xcconfig = SourceScan.file("iosApp/Configuration/Deployment.xcconfig")
         assertTrue(
             xcconfig.isFile,

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Write the derived release notes to EVERY localization of the version (`docs/deployment.md`). Runs on EVERY release, not just when submitting, so a promote-only run
-# leaves the version submit-ready — Apple blocks a submission whose `whatsNew` is missing, which is
-# exactly what refused version 0.2 (run 30632785849).
+# Write the derived release notes to EVERY localization of the version (`docs/release.md`, "Changelog labels"). Runs on
+# EVERY release, not just when submitting, so a promote-only run leaves the version submit-ready — Apple blocks a
+# submission whose `whatsNew` is missing, which is exactly what refused version 0.2 (run 30632785849).
 #
 # The notes are DERIVED, never committed: they are the one part of the listing whose content differs
 # per release. `.github/scripts/release_notes.py` renders them from the labelled PRs in the range
-# (`docs/deployment.md`) BEFORE any App Store Connect mutation; this script only publishes
+# (`docs/release.md`, "Changelog labels") BEFORE any App Store Connect mutation; this script only publishes
 # the file it produced. The committed per-locale listing deliberately carries no `whatsNew` key, and
-# the listing-text apply never deletes an absent field (`docs/deployment.md`), so
+# the listing-text apply never deletes an absent field (`docs/release.md`, "Listing metadata"), so
 # it cannot clear what this wrote.
 #
 # WHY `localizations update` AND NOT `metadata push`: `whatsNew` is inside the metadata tool's

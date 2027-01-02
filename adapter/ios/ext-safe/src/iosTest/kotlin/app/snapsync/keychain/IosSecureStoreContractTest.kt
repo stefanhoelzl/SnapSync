@@ -13,10 +13,10 @@ import app.snapsync.ports.SecureStore
 import kotlin.test.Test
 
 /**
- * The real [IosSecureStore], live, in the simulator's Kotlin/Native test executable (`docs/architecture.md`). That
- * host is unentitled: `securityd` refuses it every `SecItem*` call with `-25291` (`errSecNotAvailable`), so the only
- * state it can present is [SecureStoreState.INACCESSIBLE] — which is also the state the build-297 crash lived in, run
- * here against the real API on every build.
+ * The real [IosSecureStore], live, in the simulator's Kotlin/Native test executable (`docs/contracts.md`, "Hosts").
+ * That host is unentitled: `securityd` refuses it every `SecItem*` call with `-25291` (`errSecNotAvailable`), so the
+ * only state it can present is [SecureStoreState.INACCESSIBLE] — which is also the state the build-297 crash lived in,
+ * run here against the real API on every build.
  *
  * Every other state is reached on the entitled device, recorded there and replayed in CI
  * (`IosSecureStoreReplayContractTest`).

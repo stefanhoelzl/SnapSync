@@ -1,5 +1,6 @@
 pluginManagement {
-    // The convention plugins (`snapsync.targets`: the allowed targets, `docs/architecture.md`).
+    // The convention plugins (`snapsync.targets`: the allowed targets, `docs/architecture.md`, "The core and its
+    // layers").
     includeBuild("build-logic")
     repositories {
         gradlePluginPortal()

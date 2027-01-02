@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * **The capture-date bounds are compared in exactly one place** (`docs/architecture.md`; law:
+ * **The capture-date bounds are compared in exactly one place** (`docs/architecture.md`, "Types and evidence"; law:
  * `photo-sharing`).
  *
  * This guard exists because of a shipped bug, and it is aimed precisely at how that bug happened rather

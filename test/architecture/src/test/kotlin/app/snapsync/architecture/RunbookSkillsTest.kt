@@ -5,15 +5,15 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * **The runbook pointers resolve, and production Kotlin reads no launch trigger** (`docs/architecture.md`; decision
- * record: `move-runbooks-behind-skills`).
+ * **The runbook pointers resolve, and production Kotlin reads no launch trigger** (`docs/architecture.md`, "Platform,
+ * runtime identity and containment"; decision record: `move-runbooks-behind-skills`).
  *
  * The operator runbooks live in `.claude/skills/`, with one imperative pointer line per skill in the root agent file
  * (`AGENTS.md`). That saves ~15k tokens in every session and has two ways to rot, both of which this guard closes.
  *
  * 1. **A pointer that reaches nothing.** An agent reads "load the `snapsync-device` skill", finds no such
  *    skill, and proceeds **without** it — executing the very procedure the skill exists to make
- *    safe. Nothing raises. That is the "absence is never silent" law (`docs/architecture.md`)
+ *    safe. Nothing raises. That is the "absence is never silent" law (`docs/architecture.md`, "Errors and containment")
  *    applied to the seam between the always-loaded file and the on-demand ones.
  *
  * 2. **A launch trigger returning to production Kotlin.** Dev/test control of a device is the control

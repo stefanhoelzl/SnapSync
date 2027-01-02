@@ -16,8 +16,8 @@ import app.snapsync.ports.LibraryGrant
 import kotlin.test.Test
 
 /**
- * The real PhotoKit gallery, live, in the simulator's Kotlin/Native test executable (`docs/architecture.md`). That
- * process has no bundle identifier, so no photo grant can reach it, and the only state it presents is `NO_GRANT`.
+ * The real PhotoKit gallery, live, in the simulator's Kotlin/Native test executable (`docs/contracts.md`, "Hosts").
+ * That process has no bundle identifier, so no photo grant can reach it, and the only state it presents is `NO_GRANT`.
  * Every granted state runs in the simulator app instead.
  *
  * A grant here is not assumed. The binding reads the process's real grant, and a process that turned out to hold

@@ -1,4 +1,4 @@
-// The backend's RELATIONAL STORE (`docs/architecture.md`): the schema, the one narrow port every caller
+// The backend's RELATIONAL STORE (`docs/backend.md`, "Where state lives"): the schema, the one narrow port every caller
 // speaks, and the statements that express this backend's invariants.
 //
 // WHY A DATABASE AT ALL. Storage has no referential integrity, no atomic multi-key write and no
@@ -108,7 +108,7 @@ export type EventRow = {
    */
   zone?: string | null;
   /**
-   * The event key's id (migration 0011; the encrypted file format, `docs/architecture.md`): 16 lowercase hex
+   * The event key's id (migration 0011; `docs/storage.md`, "The encrypted file format"): 16 lowercase hex
    * characters, set exactly when the event is ENCRYPTED. The key itself never reaches the backend. Write-once.
    */
   keyId?: string | null;
@@ -319,9 +319,9 @@ export type ManifestAssetEntry = {
  * if the stored version is absent or not newer — so its count is the verdict: `1` won, `0` refused. Every
  * later statement is then gated on the stored version now being exactly this one, which is true iff the
  * first statement matched: a refused publish applies none of itself, however many statements (chunks) it
- * spans, and all of it is one transaction (`docs/architecture.md`). Equal is admitted — two publishes with
- * one version carry one snapshot, so re-applying it is harmless. Every publish carries a version (the route
- * refuses one without); the stored one is absent only after a (re)join, so the next publish always wins.
+ * spans, and all of it is one transaction (`docs/storage.md`, "The device manifest (wire format)"). Equal is admitted —
+ * two publishes with one version carry one snapshot, so re-applying it is harmless. Every publish carries a version
+ * (the route refuses one without); the stored one is absent only after a (re)join, so the next publish always wins.
  *
  * ONE STATEMENT PER ASSET AND PER RESOURCE, never one multi-row insert. The deployed store refuses a
  * statement past 32 766 bound parameters — measured: 32 766 accepted, 40 000 refused with "too many SQL
@@ -1133,8 +1133,8 @@ export type DevicePushToken = { kind: string; token: string; env: string };
  *
  * An UPDATE, never an upsert. A row exists only where a device has attested, and this route cannot attest
  * on the device's behalf — so `rowsAffected === 0` means the backend holds no attestation for this device,
- * which the caller answers with `401` (`docs/architecture.md`). Inserting a row here would fabricate
- * an enrolment, and the `NOT NULL` attestation columns make it impossible anyway.
+ * which the caller answers with `401` (`docs/backend.md`, "HTTP API (v2, current)"). Inserting a row here would
+ * fabricate an enrolment, and the `NOT NULL` attestation columns make it impossible anyway.
  */
 export async function putDeviceRecord(
   db: Db,
@@ -1278,8 +1278,8 @@ export async function deleteDevice(db: Db, deviceId: string): Promise<void> {
 export type DeviceResourceRow = { assetId: string; role: string; filename: string };
 
 /**
- * Everything this device has had recorded as arrived IN ONE EVENT (`docs/architecture.md`, the v2 listing).
- * Never another event's: a client marks every listed resource uploaded, and one stored for another event
+ * Everything this device has had recorded as arrived IN ONE EVENT (`docs/backend.md`, "HTTP API (v2, current)", the v2
+ * listing). Never another event's: a client marks every listed resource uploaded, and one stored for another event
  * would then never reach this one.
  *
  * Answers in IDENTITY terms rather than by object name, because that is the question v2 asks: "what do

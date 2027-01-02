@@ -39,12 +39,12 @@ private const val POSIX_EACCES: Long = 13L
  * `LegacyRecordsTest` then holds that only `NotFound` reads as not joined. The locked-since-boot read itself — 257
  * over `EPERM`, per Apple's data-protection contract — is reachable by no host a test can run on (the simulator
  * implements no data protection, and the rig drives only an unlocked app), so it is not a contract clause: this
- * paragraph is where that belief lives, with its evidence (`docs/architecture.md`).
+ * paragraph is where that belief lives, with its evidence (`docs/contracts.md`, "Ports and contracts").
  *
  * **Why it lives in an adapter.** Its inputs are an `NSError` domain and code — a platform encoding, not a
- * platform-independent fact — so translating them is an adapter's job (`docs/architecture.md`). A JVM run could only
- * assert integer literals against themselves; here the test can name `NSFileReadNoSuchFileError` and fail if Apple
- * ever moves it.
+ * platform-independent fact — so translating them is an adapter's job (`docs/architecture.md`, "Ports"). A JVM run
+ * could only assert integer literals against themselves; here the test can name `NSFileReadNoSuchFileError` and fail if
+ * Apple ever moves it.
  *
  * The neutral fact this reports into is `FileResult.NotFound`, and the rule that turns it into a leave stays in
  * the membership's legacy copy (`LegacyRecords`).

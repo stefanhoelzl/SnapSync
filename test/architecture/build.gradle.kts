@@ -21,7 +21,7 @@ kover {
     }
 }
 
-// Test-only ARCHITECTURE GUARDS (`docs/architecture.md`): structural invariants the compiler
+// Test-only ARCHITECTURE GUARDS (`docs/architecture.md`, "The gates themselves"): structural invariants the compiler
 // cannot express, enforced as ordinary tests so they run under `./gradlew build` — the canonical check.
 //
 // JVM-only on purpose. The guards read the repository's SOURCE TEXT, which reaches `iosMain` — Kotlin/Native

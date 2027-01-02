@@ -26,12 +26,12 @@ import app.snapsync.systemui.IosSystemUi
 import kotlin.test.Test
 
 /**
- * What a phone the operating system relaunched in the background delivered, REPLAYED (`docs/architecture.md`): the
- * CURRENT [IosUrlSessionUploadPlatform] against the session's calls and events when `TransferSession@IOS_DEVICE_APP.rec` was
- * recorded across the relaunch, the CURRENT [app.snapsync.download.IosDownload] against `Download@IOS_DEVICE_APP.rec`'s
- * relaunch, and the CURRENT [IosSystemUi] against the share sheet's answer in that same windowless
- * launch (`SharePresenter@IOS_DEVICE_APP.rec`). A `Diverged` means the adapter now asks iOS something else, or in
- * another order: re-record (the `rig-channel` runbook).
+ * What a phone the operating system relaunched in the background delivered, REPLAYED (`docs/contracts.md`, "Record and
+ * replay"): the CURRENT [IosUrlSessionUploadPlatform] against the session's calls and events when
+ * `TransferSession@IOS_DEVICE_APP.rec` was recorded across the relaunch, the CURRENT
+ * [app.snapsync.download.IosDownload] against `Download@IOS_DEVICE_APP.rec`'s relaunch, and the CURRENT [IosSystemUi]
+ * against the share sheet's answer in that same windowless launch (`SharePresenter@IOS_DEVICE_APP.rec`). A `Diverged`
+ * means the adapter now asks iOS something else, or in another order: re-record (the `rig-channel` runbook).
  */
 class RelaunchReplayContractTest {
 

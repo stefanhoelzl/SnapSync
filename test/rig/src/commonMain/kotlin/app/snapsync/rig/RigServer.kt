@@ -201,10 +201,10 @@ class RigServer(
             // "The control channel (`:test:rig`, `:test:control`)").
             get("/device") { call.traced { call.respondAdvertisement() } }
 
-            // The upload receiver the upload-job contract's jobs are pointed at (`docs/architecture.md`): the OS's
-            // upload daemon PUTs each job's bytes here, over the rig build's loopback upload base, in the fixture route
-            // grammar `scripts/transfer-fixture.py` serves the simulator app (`TransferFixture`). The answer is a
-            // STIMULUS — it puts the OS's job queue into the clause's state — and no clause asserts it.
+            // The upload receiver the upload-job contract's jobs are pointed at (`docs/contracts.md`, "Record and
+            // replay"): the OS's upload daemon PUTs each job's bytes here, over the rig build's loopback upload base,
+            // in the fixture route grammar `scripts/transfer-fixture.py` serves the simulator app (`TransferFixture`).
+            // The answer is a STIMULUS — it puts the OS's job queue into the clause's state — and no clause asserts it.
             route("$UPLOAD_BASE_PATH/{route...}") { handle { call.respondUpload() } }
         }
     }

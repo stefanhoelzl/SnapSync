@@ -16,10 +16,10 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import javax.inject.Inject
 
 /**
- * `snapsync.deployment`: the deployment's values a module compiles in (`docs/deployment.md`). `snapsync.deployment`
- * (the Gradle property) names WHICH deployment; `scripts/resolve-deployment.py` resolves it and renders its files —
- * `build/deployment.properties` among them, which this reads — so the app, the backend, the iOS project and the site
- * all derive from one declared value rather than each holding a copy.
+ * `snapsync.deployment`: the deployment's values a module compiles in (`docs/deployment.md`, "What a deployment is").
+ * `snapsync.deployment` (the Gradle property) names WHICH deployment; `scripts/resolve-deployment.py` resolves it and
+ * renders its files — `build/deployment.properties` among them, which this reads — so the app, the backend, the iOS
+ * project and the site all derive from one declared value rather than each holding a copy.
  *
  * The resolver runs at CONFIGURATION time, because what it yields is generated into a source set, and ONCE per build
  * however many modules apply this ([DeploymentResolution]). Its renderings are side effects other consumers read

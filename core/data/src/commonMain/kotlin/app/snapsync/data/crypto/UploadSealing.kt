@@ -13,7 +13,7 @@ import app.snapsync.domain.upload.Contributor
 import app.snapsync.ports.FileArea
 
 /**
- * **How one upload is sealed** (the encrypted file format, `docs/architecture.md`): not at all for a plain event;
+ * **How one upload is sealed** (`docs/storage.md`, "The encrypted file format"): not at all for a plain event;
  * for an encrypted one, under the event's key and bound to the resource it is — the event, this device, the asset and
  * its role, exactly as the edge names the stored object. Never plaintext into an encrypted event, and never for another
  * event than the one the bytes go to ([SealVerdict]).

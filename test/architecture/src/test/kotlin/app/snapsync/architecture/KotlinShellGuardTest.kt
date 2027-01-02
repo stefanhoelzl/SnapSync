@@ -98,7 +98,7 @@ class KotlinShellGuardTest {
      * So the expected set is derived from a THIRD place neither list controls — the build's own include
      * set. Every `:app:ios*` module, `:app:jvm` and `:app:android` SHALL have its source root scanned. `:app:desktop`
      * is excluded deliberately and by name: it is test equipment hosting two harness applications, measured as
-     * harness under `docs/architecture.md`, and has never been in this gate's scope.
+     * harness under `docs/build.md`, "Complexity ceilings (fall only)", and has never been in this gate's scope.
      */
     @Test
     fun `every iOS shell module is scanned by the shell gate`() {

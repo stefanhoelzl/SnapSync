@@ -69,9 +69,9 @@ there beside a `top-up planned` line with `needing=0`, while the library holds p
 updated in place rather than installed fresh.
 
 ⚠️ **The rig's relational state lives in `api/.localstore/api.db`** — a real SQLite file beside the
-objects (`docs/architecture.md`), which is where events, memberships, assets and the record of uploaded resources
-live. `rm -rf api/.localstore` clears both halves; clearing one and not the other leaves a rig whose events exist but
-whose photos do not, which looks like "downloads are inert" with no error anywhere.
+objects (`docs/backend.md`, "Where state lives"), which is where events, memberships, assets and the record of uploaded
+resources live. `rm -rf api/.localstore` clears both halves; clearing one and not the other leaves a rig whose events
+exist but whose photos do not, which looks like "downloads are inert" with no error anywhere.
 
 ⚠️ **The rig migrates on start.** It applies the ordered files of `api/migrations/`, so a `.localstore` from an older
 rig is migrated forward rather than needing a wipe.

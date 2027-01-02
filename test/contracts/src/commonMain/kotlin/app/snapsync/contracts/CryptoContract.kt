@@ -22,10 +22,10 @@ enum class CryptoState {
 }
 
 /**
- * What `Crypto` promises (`docs/architecture.md`; the port's KDoc carries why). Every answer is a published
- * known-answer vector — HMAC-SHA256 from RFC 4231, AES-256-GCM from the GCM specification's test cases 13–15 — so a
- * platform that passes computes exactly what every other one does, and what the encrypted file format's reference
- * vectors were made with.
+ * What `Crypto` promises (`docs/contracts.md`, "Port contracts"; the port's KDoc carries why). Every answer is a
+ * published known-answer vector — HMAC-SHA256 from RFC 4231, AES-256-GCM from the GCM specification's test cases 13–15
+ * — so a platform that passes computes exactly what every other one does, and what the encrypted file format's
+ * reference vectors were made with.
  */
 object CryptoContract : Contract<CryptoState, Crypto>("Crypto") {
 

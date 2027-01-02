@@ -42,7 +42,7 @@ import platform.Foundation.writeToFile
 
 /**
  * The real [app.snapsync.keychain.IosSecureStore] in the entitled app, recording every `SecItem*` call and
- * iOS's answer (`docs/architecture.md`). Recorded on a device, over the rig; replayed on every CI
+ * iOS's answer (`docs/contracts.md`, "Record and replay"). Recorded on a device, over the rig; replayed on every CI
  * build by `IosSecureStoreReplayContractTest`, which reuses [keychainInState] so both make the same calls.
  */
 internal class DeviceKeychainBinding(private val recorder: Recorder) : Binding<SecureStoreState, SecureStore> {

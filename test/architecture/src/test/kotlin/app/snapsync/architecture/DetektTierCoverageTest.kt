@@ -5,8 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **Coverage is derived, never remembered** (`docs/architecture.md`). Every subproject in the
- * build resolves to exactly one complexity tier, so a module added to `settings.gradle.kts` is
+ * **Coverage is derived, never remembered** (`docs/build.md`, "Complexity ceilings (fall only)"). Every subproject in
+ * the build resolves to exactly one complexity tier, so a module added to `settings.gradle.kts` is
  * measured without anyone remembering to add it — or fails HERE, by name, until a tier is chosen.
  *
  * A hand-kept list of modules goes wrong without a word: one shell was once missing from `detektAppShell`'s roots,
@@ -15,8 +15,8 @@ import kotlin.test.assertTrue
  * which is the mapping itself.
  *
  * It does NOT check that a ceiling only ever falls. Nothing does: that is a ratchet carried by the
- * contract at the head of each tier config and by review, and `docs/architecture.md` says so rather than implying a
- * guarantee it does not deliver. What is mechanical is coverage.
+ * contract at the head of each tier config and by review, and `docs/build.md`, "Complexity ceilings (fall only)", says
+ * so rather than implying a guarantee it does not deliver. What is mechanical is coverage.
  *
  * THE SUBPROJECT ASSERTION IS LOAD-BEARING FOR A REASON THAT IS EASY TO MISS. A tier's own config file
  * is optional, and its absence MEANS the scope sits at the shared baseline (`config/detekt/_base.yml`).
@@ -32,7 +32,7 @@ class DetektTierCoverageTest {
 
     /**
      * Not a tier's config. `_base.yml` is the shared baseline every tier layers beneath its own file;
-     * `app-shell.yml` belongs to the shell PROOF (`docs/architecture.md`), which is a
+     * `app-shell.yml` belongs to the shell PROOF (`docs/architecture.md`, "Composition and shells"), which is a
      * different kind of gate and deliberately absent from the tier map.
      */
     private val nonTierConfigs = setOf("_base", "app-shell")
@@ -108,7 +108,7 @@ class DetektTierCoverageTest {
     /**
      * The assertion runs ONE WAY ONLY: every config file must belong to a tier. The reverse does not hold, by design:
      * a scope that deviates from the baseline on nothing has nothing to write down, and its missing file is the
-     * record of that (`docs/architecture.md`).
+     * record of that (`docs/build.md`, "Complexity ceilings (fall only)").
      *
      * What remains worth catching is a file that governs nothing. It measures no scope while sitting
      * in the directory looking like it does, so a reader counting files to see which scopes carry debt

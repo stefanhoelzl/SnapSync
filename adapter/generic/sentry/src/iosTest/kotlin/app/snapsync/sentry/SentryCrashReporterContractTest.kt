@@ -25,8 +25,8 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The Sentry seat of `CrashReporter`, live on the simulator test executable (`docs/architecture.md`), over the REAL
- * SDK.
+ * The Sentry seat of `CrashReporter`, live on the simulator test executable (`docs/contracts.md`, "Port contracts"),
+ * over the REAL SDK.
  *
  * Every state starts the channel against a [LoopbackIngest] in this process, and reads what left the process there.
  * The ingest decides nothing a clause asserts, so this binding is `Live`. Nothing is ever sent to the operator's

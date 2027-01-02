@@ -39,8 +39,8 @@ import kotlin.time.Instant
  * reduced into `UiState`, and the one command it offers.
  *
  * Its own file rather than more cases on `StatusContainerHostTest`, which is at its size ceiling
- * (`docs/architecture.md`) — and the split is by capability rather than to make a number pass: these
- * exercise one read-model, one layer and one command, and share none of that class's join/create
+ * (`docs/build.md`, "Complexity ceilings (fall only)") — and the split is by capability rather than to make a number
+ * pass: these exercise one read-model, one layer and one command, and share none of that class's join/create
  * fixtures.
  *
  * What each layer proves is asserted where it lives — `BackendGatewayTest` for the `426` branch,

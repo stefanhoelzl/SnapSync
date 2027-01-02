@@ -20,8 +20,9 @@ plugins {
     id("snapsync.rig")
 }
 
-// The resolved deployment the app talks to (`docs/deployment.md`): `:core:format` runs the resolver at configuration
-// time (it generates LINK_ORIGIN from the same resolution), so this project reads what that run rendered.
+// The resolved deployment the app talks to (`docs/deployment.md`, "What a deployment is"): `:core:format` runs the
+// resolver at configuration time (it generates LINK_ORIGIN from the same resolution), so this project reads what that
+// run rendered.
 evaluationDependsOn(":core:format")
 
 val deployment: Map<String, String> = rootProject.layout.projectDirectory.file("build/deployment.properties").asFile
@@ -29,10 +30,10 @@ val deployment: Map<String, String> = rootProject.layout.projectDirectory.file("
     .filterNot { it.isBlank() || it.startsWith("#") }
     .associate { line -> line.substringBefore('=') to line.substringAfter('=') }
 
-// The values of the resolved deployment NOBODY REVIEWED (`docs/deployment.md`): the crash-reporting destination and
-// its environment. The resolver renders them to JSON — a grammar that escapes — and never to `deployment.properties`,
-// whose values are interpolated raw; the DSN once reached a raw grammar and shipped mute builds. The DSN is present
-// only for a distributed channel: absence is the off-switch.
+// The values of the resolved deployment NOBODY REVIEWED (`docs/release.md`, "Crash-reporting DSN and dSYMs"): the
+// crash-reporting destination and its environment. The resolver renders them to JSON — a grammar that escapes — and
+// never to `deployment.properties`, whose values are interpolated raw; the DSN once reached a raw grammar and shipped
+// mute builds. The DSN is present only for a distributed channel: absence is the off-switch.
 val unreviewed: Map<String, String> = rootProject.layout.projectDirectory.file("build/deployment.json").asFile
     .let { groovy.json.JsonSlurper().parse(it) as Map<*, *> }
     .entries.associate { (key, value) -> key.toString() to value.toString() }
@@ -65,8 +66,8 @@ android {
         val uploadBase = requireNotNull(deployment["uploadBase"]) { "the resolved deployment rendered no uploadBase" }
         buildConfigField("String", "UPLOAD_BASE", "\"$uploadBase\"")
         buildConfigField("String", "APP_VERSION", "\"$marketingVersion\"")
-        // The Firebase project the push service starts from (`docs/deployment.md`) — rendered, never a
-        // google-services.json. An empty id starts no Firebase, and the app gets no push.
+        // The Firebase project the push service starts from (`docs/deployment.md`, "What a deployment is") — rendered,
+        // never a google-services.json. An empty id starts no Firebase, and the app gets no push.
         listOf(
             "FIREBASE_PROJECT_ID" to "firebaseProjectId",
             "FIREBASE_APPLICATION_ID" to "firebaseApplicationId",

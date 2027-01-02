@@ -53,8 +53,8 @@ class AppPorts(
     /** The platform's own stable device id, where it has one — what a first mint adopts. */
     val platformDeviceId: PlatformDeviceId,
     /**
-     * The device's photo library (`docs/architecture.md`): every read the status total, the join preview, the
-     * download guard and the event album make, the album writes, and the `requestAccess` / `choosePhotos`
+     * The device's photo library (`docs/ports.md`, "The ports and the state"): every read the status total, the join
+     * preview, the download guard and the event album make, the album writes, and the `requestAccess` / `choosePhotos`
      * user taps. The decisions over it — which grant may answer, what is denylisted — are the services this
      * graph builds over it, never the gallery's.
      */

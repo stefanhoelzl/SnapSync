@@ -2,7 +2,8 @@ package app.snapsync.ports
 
 /**
  * The item encryption keeps in the `SecureStore` — runtime identity: the installed base holds the joined event's key
- * under exactly this address, and a re-valued one silently addresses a different real item (`docs/architecture.md`).
+ * under exactly this address, and a re-valued one silently addresses a different real item (`docs/architecture.md`,
+ * "Platform, runtime identity and containment").
  */
 object EncryptionSlots {
     /**

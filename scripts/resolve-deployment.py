@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resolve a deployment and emit every rendering (`docs/deployment.md`).
+"""Resolve a deployment and emit every rendering (`docs/deployment.md`, "What a deployment is").
 
 WHY THIS EXISTS. A deployment fact — the device-facing domain, the storage zone, the Apple team and
 bundle ids — is read by FOUR toolchains: Deno (`api/`), Gradle (`core/`), Xcode (`iosApp/`) and
@@ -61,7 +61,7 @@ METADATA = "metadata"  # build/metadata/** — both stores' listings (App Store 
 SITE = "site"  # site/src/deployment.json
 
 DEVICE_API_PREFIX = "/api/v2"
-"""The version prefix every device request is addressed under (`docs/architecture.md`).
+"""The version prefix every device request is addressed under (`docs/backend.md`, "HTTP API (v2, current)").
 
 Named because it appears in TWO places that must agree and cannot check each other: the `uploadBase`
 this script renders into `Deployment.plist`, and the `BackgroundUploadURLBase` literal authored into
@@ -312,7 +312,7 @@ INVENTORY = [
         someone looks (two weeks, once).
     """),
     Key("databaseUrl", [JSON], required="kind==bunny", env_ref=True, doc="""
-        libSQL/HTTP URL of this deployment's relational store (`docs/architecture.md`). An environment
+        libSQL/HTTP URL of this deployment's relational store (`docs/deployment.md`, "Secrets"). An environment
         reference, like every credential: it addresses a live store holding real events. EACH DEPLOYMENT
         ADDRESSES ITS OWN — a dev run that wrote or deleted rows in the production store would corrupt
         live events, and unlike the storage zone there is no per-object blast radius to fall back on.
@@ -333,7 +333,7 @@ INVENTORY = [
         Whether this bundle serves a MAINTENANCE WINDOW: every route under `/api/` answers 503, while the
         root routes (the site, the AASA, the health route) keep serving. Set for exactly one publish in a
         migrating deploy, so no request meets a bundle whose schema assumptions do not match the store it
-        reaches (`docs/deployment.md`).
+        reaches (`docs/deployment.md`, "Schema migrations and their safety rules").
 
         BUILD scope, like `sha`, and for the same forced reason: CI holds only the script-scoped deploy
         key and CANNOT write the Edge Script's environment (writing one needs the full-access account key,
@@ -379,7 +379,7 @@ INVENTORY = [
 
         Read by the `CrashReporting` adapter in BOTH processes, each from its own bundle, alongside
         `sentryEnvironment`. Absent in every dev/sideload build; only a CI Release archive resolves it
-        (`docs/deployment.md`). It cannot be injected on an `xcodebuild` line —
+        (`docs/release.md`, "Crash-reporting DSN and dSYMs"). It cannot be injected on an `xcodebuild` line —
         a build-setting override cannot substitute into a generated resource — so an on-device build
         that reports is a `workflow_dispatch` of `ci.yml`, not a sideload.
     """),
@@ -683,7 +683,7 @@ def render_xcconfig(flat: dict) -> str:
 
 
 def render_plist(flat: dict) -> str:
-    """The values BOTH iOS processes read from their own bundle (`docs/deployment.md`).
+    """The values BOTH iOS processes read from their own bundle (`docs/deployment.md`, "iOS: the baked values").
 
     Keyed by the inventory's own names, so this artifact is a direct projection of the inventory as the
     JSON and site renderings are.

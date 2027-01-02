@@ -1,4 +1,4 @@
-// `:adapter:generic:app` (`docs/architecture.md`): platform-free technology implementations of the
+// `:adapter:generic:app` (`docs/architecture.md`, "Adapters"): platform-free technology implementations of the
 // `:core` ports — the Ktor HTTP transport, the clock and time zone, and what every platform's adapters share
 // (`HandlerSlot`, `PlatformCalls`, the annotations, the log stamp). Named for the technology, placed by linkage:
 // generic code links everywhere (JVM harness, app, extension); its one platform source set, `jvmMain`, holds what the
@@ -45,9 +45,9 @@ kotlin {
             // `@Verifies`: a scenario a shipped build's own answer decides is claimed by the test that shows it.
             implementation(project(":test:verifies"))
         }
-        // The contract bindings (`docs/architecture.md`). The contracts live in `:test:contracts`' commonMain.
-        // `:core:data` is here, test-only, for the encrypted file format: its cipher (`FileCipher`) is held to
-        // Tink's reference implementation, which only this JVM test source set links.
+        // The contract bindings (`docs/contracts.md`, "Port contracts"). The contracts live in `:test:contracts`'
+        // commonMain. `:core:data` is here, test-only, for the encrypted file format: its cipher (`FileCipher`) is held
+        // to Tink's reference implementation, which only this JVM test source set links.
         named("jvmTest") {
             dependencies {
                 implementation(project(":test:contracts"))
@@ -61,7 +61,8 @@ kotlin {
                 // The backend contracts' live bindings talk to the real `api/` over a socket, through the one
                 // process lifecycle `:test:edge` holds for every JVM consumer of the real backend.
                 implementation(project(":test:edge"))
-                // The encrypted file format's reference implementation (`docs/architecture.md`).
+                // The encrypted file format's reference implementation (`docs/storage.md`, "The encrypted file
+                // format").
                 implementation(libs.tink)
                 // The wire fixture's client: the engine the live edge is reached with (`LiveEdge`) — and, with OkHttp
                 // (Android's engine, a JVM library), what the `HttpTransport` contract binds on the JVM.
@@ -72,7 +73,8 @@ kotlin {
     }
 }
 
-// ---- The live edge (`docs/architecture.md`; the backend contracts' `Live` bindings) --------------
+// ---- The live edge (`docs/contracts.md`, "How each host is run"; the backend contracts' `Live` bindings)
+// --------------
 //
 // `jvmTest` launches the REAL backend (`api/src/dev/serve.ts --ephemeral`) through `LiveEdge`, so `deno` on
 // PATH is a prerequisite of `./gradlew build` (`docs/testing.md`, "The checks"). `snapsync.live-edge` keeps that

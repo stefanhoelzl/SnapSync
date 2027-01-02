@@ -22,9 +22,9 @@ enum class PreferencesState {
 }
 
 /**
- * What `Preferences` promises (`docs/architecture.md`; the port's KDoc carries why): a written value reads back,
- * a missing key reads as absent — never as an empty string — and removing is idempotent. Keys derive from the
- * clause id, so clauses sharing one real suite never see each other's values.
+ * What `Preferences` promises (`docs/contracts.md`, "Port contracts"; the port's KDoc carries why): a written value
+ * reads back, a missing key reads as absent — never as an empty string — and removing is idempotent. Keys derive from
+ * the clause id, so clauses sharing one real suite never see each other's values.
  */
 object PreferencesContract : Contract<PreferencesState, Preferences>("Preferences") {
 

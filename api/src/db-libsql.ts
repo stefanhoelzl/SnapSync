@@ -1,4 +1,4 @@
-// The DEPLOYED store's driver (`docs/architecture.md`): the `Db` port over bunny Database's libSQL HTTP
+// The DEPLOYED store's driver (`docs/backend.md`, "Database"): the `Db` port over bunny Database's libSQL HTTP
 // API. Imported ONLY by `main.ts`, so it is the sole module that speaks to a remote database.
 //
 // The `/web` entry point is deliberate: it is the fetch-based build, with no Node filesystem or socket
@@ -14,7 +14,8 @@ import type { Db, Row, Statement } from "./db.ts";
 
 /**
  * Build the deployed `Db`. Constructing the client performs no I/O, so a bad URL surfaces on the first
- * statement — which the boot probe issues before the deploy is called green (`docs/deployment.md`).
+ * statement — which the boot probe issues before the deploy is called green (`docs/deployment.md`, "Boot probe and
+ * `/health`").
  */
 export function libsqlDb(url: string, authToken: string): Db {
   // No `PRAGMA foreign_keys = ON` here, unlike `dev/db-sqlite.ts`: measured on the deployed

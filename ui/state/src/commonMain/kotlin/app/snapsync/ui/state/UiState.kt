@@ -462,7 +462,7 @@ sealed interface JoinPhase {
 
     /**
      * The invite link does not open this event: the event is encrypted and the link carried no key, or another one
-     * (the encrypted file format, `docs/architecture.md`) — a link cut short in sharing. Only Cancel: the remedy is
+     * (`docs/storage.md`, "The encrypted file format") — a link cut short in sharing. Only Cancel: the remedy is
      * opening the whole invite again, which no Retry of this one can do.
      */
     @Serializable

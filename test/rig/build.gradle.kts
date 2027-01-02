@@ -62,8 +62,8 @@ kotlin {
             // The rig is written against `:core` types only (AppGraph, the read-model StateFlows) plus
             // the presentation read-model it serializes. Platform-bound verbs arrive as injected lambdas the host
             // shell builds, so `commonMain` names no platform API and each host is a source set of its own, not a
-            // rewrite. The port contracts it can run in-app on a device (`docs/architecture.md`), and the marker of a
-            // run the `contract` service refuses. Both modules are contained the same way: linked only under
+            // rewrite. The port contracts it can run in-app on a device (`docs/contracts.md`, "Hosts"), and the marker
+            // of a run the `contract` service refuses. Both modules are contained the same way: linked only under
             // `-Psnapsync.rig=true`.
             //
             // All `implementation` but the screen's vocabulary (`:ui:state`): the protocol's JVM client
@@ -105,7 +105,8 @@ kotlin {
             implementation(libs.coroutines.core)
         }
 
-        // The launch-time adapters both app hosts' launches read (`LaunchHost.kt`, `docs/testing.md`).
+        // The launch-time adapters both app hosts' launches read (`LaunchHost.kt`, `docs/control-channel.md`,
+        // "Launch-time adapters").
         named("launchHostMain").dependencies {
             implementation(project(":test:launch-adapters"))
         }

@@ -17,8 +17,8 @@ import app.snapsync.ports.SecureStore
 import kotlin.test.Test
 
 /**
- * The entitled device's Keychain, REPLAYED (`docs/architecture.md`): the CURRENT [IosSecureStore] runs
- * against what iOS answered when `test/contracts/recordings/SecureStore@IOS_DEVICE_APP.rec` was recorded,
+ * The entitled device's Keychain, REPLAYED (`docs/contracts.md`, "Record and replay"): the CURRENT [IosSecureStore]
+ * runs against what iOS answered when `test/contracts/recordings/SecureStore@IOS_DEVICE_APP.rec` was recorded,
  * and the current clauses judge.
  *
  * A change to the adapter that leaves its `SecItem*` calls identical replays green. One that asks iOS

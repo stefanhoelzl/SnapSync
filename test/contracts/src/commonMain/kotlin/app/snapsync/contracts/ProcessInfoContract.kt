@@ -17,7 +17,7 @@ enum class ProcessInfoState {
     MEMORY_NOT_ACCOUNTED,
 }
 
-/** What the process read promises (`docs/architecture.md` — this list IS the port's specification). */
+/** What the process read promises (`docs/contracts.md`, "Port contracts" — this list IS the port's specification). */
 object ProcessInfoContract : Contract<ProcessInfoState, ProcessInfo>("ProcessInfo") {
 
     override val clauses = clauses {

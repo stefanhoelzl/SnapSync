@@ -59,11 +59,11 @@ class QueueUnderTest(
 )
 
 /**
- * What every [OsUploadQueue] owes the data layer (`docs/architecture.md` — this list IS the specification). What a
- * job MEANS for the ledger is the data layer's (`OsQueueTier`, tested over the mocks); what is contracted here is
- * that the queue makes what it is asked and refuses what it cannot, defers at its limit, presents each settled job
- * under the destination and type it was made with until acknowledged, offers a first refusal for its one free retry,
- * and answers only for the jobs it presented.
+ * What every [OsUploadQueue] owes the data layer (`docs/contracts.md`, "Port contracts" — this list IS the
+ * specification). What a job MEANS for the ledger is the data layer's (`OsQueueTier`, tested over the mocks); what is
+ * contracted here is that the queue makes what it is asked and refuses what it cannot, defers at its limit, presents
+ * each settled job under the destination and type it was made with until acknowledged, offers a first refusal for its
+ * one free retry, and answers only for the jobs it presented.
  *
  * A job the queue makes is uploaded by the OS, on its own schedule — inside the upload extension, only after the call
  * that made it returns — so no clause makes a job and waits for it: what becomes of a made job is the PRESENTED states'.

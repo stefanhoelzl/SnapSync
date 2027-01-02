@@ -10,9 +10,9 @@ plugins {
 // formats and nothing else, so a layer that needs one gains no other reach: a dependency on it hands over no DTO, no
 // port and no store. It depends on the domain only, for the values it spells.
 
-// The invite link's origin, generated from the RESOLVED DEPLOYMENT (`docs/deployment.md`) by `snapsync.deployment`, so
-// the app, the backend, the iOS project and the site all derive it from one declared value rather than each holding a
-// copy.
+// The invite link's origin, generated from the RESOLVED DEPLOYMENT (`docs/deployment.md`, "What a deployment is") by
+// `snapsync.deployment`, so the app, the backend, the iOS project and the site all derive it from one declared value
+// rather than each holding a copy.
 deployment {
     generateLinkOrigin(packageName = "app.snapsync.format")
 }

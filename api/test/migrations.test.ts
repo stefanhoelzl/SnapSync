@@ -1,4 +1,4 @@
-// THE SCHEMA GATES (`docs/architecture.md`).
+// THE SCHEMA GATES (`docs/deployment.md`, "Schema migrations and their safety rules").
 //
 // Two things live here. First, THE VERIFY PROPERTY: the committed `api/schema.sql` is exactly what
 // replaying `api/migrations/*.sql` produces. The snapshot is generated from the migrations, so the two can

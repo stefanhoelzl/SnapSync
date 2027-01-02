@@ -24,9 +24,9 @@ import app.snapsync.ports.OsUploadQueue
  *
  * `iosSimulatorArm64` is not a guess about the host: it is a compilation target whose output only ever
  * runs on a simulator, so a device binary contains **no route** to the substitute — *"contained by
- * compilation, not by a runtime check"* (`docs/architecture.md`). Because a simulator refuses every
- * provisionable entitlement, ad-hoc signing with the App Group alone is the only buildable configuration
- * for that target, so the measurement is co-extensive with the target rather than with one signing form.
+ * compilation, not by a runtime check"* (`docs/architecture.md`, "Platform, runtime identity and containment"). Because
+ * a simulator refuses every provisionable entitlement, ad-hoc signing with the App Group alone is the only buildable
+ * configuration for that target, so the measurement is co-extensive with the target rather than with one signing form.
  *
  * ⏰ **Expiry:** re-measure at the next iOS major, alongside the other PhotoKit platform facts.
  *

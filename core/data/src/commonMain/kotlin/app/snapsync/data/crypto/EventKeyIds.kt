@@ -12,7 +12,7 @@ import app.snapsync.format.Hmac
 import app.snapsync.ports.Crypto
 
 /**
- * An event key's id, derived from the key (the encrypted file format, `docs/architecture.md`) — what the event row and
+ * An event key's id, derived from the key (`docs/storage.md`, "The encrypted file format") — what the event row and
  * the backend hold of it, telling a wrong key from a damaged file without revealing the key — and a fresh key.
  */
 @OptIn(KeyMaterial::class, MakesEventKey::class, MintsIdentifiedKey::class)

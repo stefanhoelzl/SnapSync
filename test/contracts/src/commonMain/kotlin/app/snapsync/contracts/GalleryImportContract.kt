@@ -72,7 +72,7 @@ class ImportDeliveries {
 }
 
 /**
- * What a clause observes of the library an importer writes into (`docs/architecture.md`: a port that
+ * What a clause observes of the library an importer writes into (`docs/contracts.md`, "Port contracts": a port that
  * declares no reads of its own is observed through a handle each binding implements over the system it built).
  * Outcomes only.
  */
@@ -110,7 +110,7 @@ class StagedImport(
 class ImportAlbum(val id: PlatformAlbumId, val holds: suspend (PlatformAssetId) -> Boolean)
 
 /**
- * What every [GalleryImport] promises (`docs/architecture.md` — this list IS the specification of
+ * What every [GalleryImport] promises (`docs/contracts.md`, "Port contracts" — this list IS the specification of
  * the port's obligations).
  *
  * The import is where a foreign photo enters this device's library, and every failure shape matters: a

@@ -162,8 +162,9 @@ internal fun adapterVerbs(launch: RigLaunch): AdapterVerbs =
     )
 
 /**
- * The app host's refusals of the shared vocabulary for this launch (`docs/testing.md`): every typed service over a system
- * its adapter choice leaves real. Its own services refuse theirs themselves (`rigServices`).
+ * The app host's refusals of the shared vocabulary for this launch (`docs/control-channel.md`, "Launch-time adapters"):
+ * every typed service over a system its adapter choice leaves real. Its own services refuse theirs themselves
+ * (`rigServices`).
  */
 fun iosRefusals(launch: RigLaunch, host: HostServices): Map<String, String> = launch.world.serviceRefusals(host)
 

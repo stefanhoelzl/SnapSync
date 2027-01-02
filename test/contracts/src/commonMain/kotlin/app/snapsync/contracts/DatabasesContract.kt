@@ -73,7 +73,7 @@ data class DatabasesSubject(
 )
 
 /**
- * What a `Databases` promises (`docs/architecture.md`; the port's KDoc carries why).
+ * What a `Databases` promises (`docs/contracts.md`, "Port contracts"; the port's KDoc carries why).
  *
  * The obligations a lost or echoed photo would turn on: a read-write open creates what is missing and migrates
  * what is old **keeping its rows**; a read-only open creates nothing and migrates nothing, answering `Missing` and

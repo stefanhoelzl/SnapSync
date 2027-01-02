@@ -1,5 +1,5 @@
 // The API version prefix, and the minimum app version a versioned request must declare
-// (`docs/deployment.md`).
+// (`docs/backend.md`, "HTTP API (v2, current)").
 //
 // Both middlewares need to know which version a request is for, and Hono does NOT strip a mount's prefix
 // from its path accessors — so the resolution lives here, once. A copy in each gate would drift silently,

@@ -5,7 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **A dev/test control channel binds the loopback address only** (`docs/architecture.md`).
+ * **A dev/test control channel binds the loopback address only** (`docs/architecture.md`, "Platform, runtime identity
+ * and containment").
  *
  * The control channel forces operating-system entry points and exposes event state on its app host, and pulls
  * the mocks' failure levers on its JVM host. Widening its bind is a one-token edit that reads as fixing a

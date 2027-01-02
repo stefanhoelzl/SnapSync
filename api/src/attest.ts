@@ -170,7 +170,7 @@ export async function mintToken(config: Config, deviceId: string, nowMs: number)
  * This proves the token is OURS and UNEXPIRED, and names the device it was minted for. The token gate
  * keeps that id so every route naming a device refuses any other (`actsFor` in `routes/support.ts`). What it
  * does NOT prove is that the minting was the device's rightful owner: `/attest/token` mints for whichever id
- * its body names, so a genuine install can still attest AS a known id (`docs/architecture.md`).
+ * its body names, so a genuine install can still attest AS a known id (`docs/backend.md`, "The request pipeline").
  */
 export async function verifyToken(
   config: Config,

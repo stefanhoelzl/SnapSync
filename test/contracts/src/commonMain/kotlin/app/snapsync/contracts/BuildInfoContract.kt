@@ -36,9 +36,10 @@ enum class BuildInfoState {
 }
 
 /**
- * What the running build says of itself (`docs/architecture.md`): its version and backend, where it reports and is
- * listed — or `null`, never an empty value, where it does neither — the platform, OS and device it runs on. Each
- * answer is a constant of the running build, read from what the build was given or from the platform as it states it.
+ * What the running build says of itself (`docs/contracts.md`, "Port contracts"): its version and backend, where it
+ * reports and is listed — or `null`, never an empty value, where it does neither — the platform, OS and device it runs
+ * on. Each answer is a constant of the running build, read from what the build was given or from the platform as it
+ * states it.
  */
 object BuildInfoContract : Contract<BuildInfoState, BuildInfo>("BuildInfo") {
 

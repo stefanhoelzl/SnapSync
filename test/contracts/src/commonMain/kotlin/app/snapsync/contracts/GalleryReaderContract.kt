@@ -65,8 +65,8 @@ enum class GalleryReaderState {
 }
 
 /**
- * What every [GalleryReader] promises (`docs/architecture.md` — this list IS the specification of the port's
- * obligations). The port is thin: these clauses say what the platform shows, never what the core makes of it —
+ * What every [GalleryReader] promises (`docs/contracts.md`, "Port contracts" — this list IS the specification of the
+ * port's obligations). The port is thin: these clauses say what the platform shows, never what the core makes of it —
  * whether a walk is authoritative, which grant may answer a presence question and which albums are denied are the
  * data layer's (`LibraryPresence`, `AlbumFiling`, `AlbumCreation`), tested over the mock.
  *

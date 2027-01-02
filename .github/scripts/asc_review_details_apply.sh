@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Apply the committed App Review details to a version's appStoreReviewDetail (`docs/deployment.md`). Declarative: the
-# committed notes win, overwriting a console hand-edit. Runs on EVERY release, not just when submitting, so a
-# build-only run leaves the version submit-ready.
+# Apply the committed App Review details to a version's appStoreReviewDetail (`docs/release.md`, "Promote a build you
+# already tested"). Declarative: the committed notes win, overwriting a console hand-edit. Runs on EVERY release, not
+# just when submitting, so a build-only run leaves the version submit-ready.
 #
 # The notes live in metadata/review/notes.md — OUTSIDE the metadata tool's canonical schema on purpose.
 # `asc metadata validate` decodes only version/<v>/<locale>.json and app-info/<locale>.json, strictly; an

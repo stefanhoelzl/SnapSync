@@ -8,7 +8,7 @@ import app.snapsync.ports.SecureStore
 import app.snapsync.ports.SecureStoreRead
 
 // The thin storage ports' mocks: port-typed factories over `internal` classes, as every mock here
-// (`docs/testing.md`).
+// (`docs/testing.md`, "Mocks").
 
 /**
  * The storage mocks' state is the caller's own cells: [shared] and [private] are the two areas' files (`null`

@@ -21,7 +21,7 @@ import kotlin.concurrent.Volatile
 /**
  * The in-memory [Databases]: a REAL SQLite database per name, held in memory for this instance's lifetime — so the
  * data layer's stores run their own SQL over it rather than being replaced by a double of their own
- * (`docs/testing.md`).
+ * (`docs/testing.md`, "Mocks").
  *
  * It keeps the port's open semantics by `user_version`, as the file-backed adapters do: a read-write open creates a
  * database at the schema's version or migrates an older one; a read-only open never creates or migrates — no

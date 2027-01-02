@@ -87,7 +87,7 @@ class CreatedUploadJob(
  * (measured on an SE2, iOS 26.6: acknowledging a failed-once job removes it from the retry set too).
  *
  * The process-wide [SimulatorUploadJobs] is the one the app composes and the rig's caller plays the OS through; a
- * contract binding constructs a fresh one per clause (`docs/architecture.md`).
+ * contract binding constructs a fresh one per clause (`docs/contracts.md`, "Clauses, states, bindings").
  *
  * ## Every accessor is guarded, and that is not defensive
  *

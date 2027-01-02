@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.update
 import kotlin.time.Instant
 
 /**
- * The honest in-memory [Gallery] (`docs/architecture.md`) — one process's face of a [LibraryState], held to the
+ * The honest in-memory [Gallery] (`docs/testing.md`, "Mocks") — one process's face of a [LibraryState], held to the
  * gallery contracts exactly as the PhotoKit adapters are. The library, its grant, its albums and the import script
  * are the state's; what this face holds is only what a process holds: the handlers it registered and whether its
  * selection observer is open.

@@ -62,7 +62,7 @@ Deno.test("readConfig: the secrets → Config, with every non-secret from the re
     eventLifetimeSeconds: D.eventLifetimeSeconds,
     eventStorageMaxSeconds: D.eventStorageMaxSeconds,
     // Deployment-resolved like every other non-secret, and OFF unless a deploy deliberately
-    // publishes the maintenance bundle (`docs/deployment.md`).
+    // publishes the maintenance bundle (`docs/deployment.md`, "Schema migrations and their safety rules").
     maintenance: false,
     minAppVersion: "0.4",
   });
@@ -84,7 +84,7 @@ Deno.test("readConfig: missing token signing key → throws naming it (the gate 
 Deno.test("readConfig: a retired admin key in the environment is simply unread", () => {
   // Removing a required secret is safe in either deploy order — a value no longer read cannot fail
   // validation — so an Edge Script still carrying ADMIN_NOTIFY_KEY boots and serves, authorizing nothing
-  // with it (`docs/deployment.md`).
+  // with it (`docs/deployment.md`, "Secrets").
   const c = readConfig({ ...SECRETS, ADMIN_NOTIFY_KEY: "left-over" });
   assertEquals(Object.hasOwn(c, "adminKey"), false);
 });
@@ -93,7 +93,7 @@ Deno.test("readSweepConfig: the storage key AND the store's credentials, and not
   // The nightly sweep (capability `event-lifetime`) makes no request to the Edge Script, so it holds
   // no credential authorizing one. It DOES hold the relational store's: it marks from the database and
   // deletes from storage, and its deletion decision runs against the primary inside an interactive
-  // transaction (`docs/architecture.md`).
+  // transaction (`docs/deployment.md`, "Scheduled jobs: the nightly sweep").
   const c = readSweepConfig({
     BUNNY_STORAGE_ACCESS_KEY: "k",
     BUNNY_DATABASE_URL: "libsql://example.invalid",

@@ -27,9 +27,10 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
- * The `Backend` contract against the REAL backend (`docs/testing.md`): the production gateway (inside
- * [BackendClient]) over [KtorHttpTransport] and a socket to `api/`, served locally by [LiveEdge]. This is the binding
- * that makes every backend clause covered; the backend mock's in `:adapter:generic:mock` is the `Fake` held to it.
+ * The `Backend` contract against the REAL backend (`docs/contracts.md`, "Port contracts"): the production gateway
+ * (inside [BackendClient]) over [KtorHttpTransport] and a socket to `api/`, served locally by [LiveEdge]. This is the
+ * binding that makes every backend clause covered; the backend mock's in `:adapter:generic:mock` is the `Fake` held to
+ * it.
  *
  * JVM only, and the coverage that forgoes is stated here (`docs/testing.md`, "Where each test runs"): a Kotlin/Native
  * test executable under `simctl` cannot launch the backend as a process. Nothing is lost by it: the gateway and the

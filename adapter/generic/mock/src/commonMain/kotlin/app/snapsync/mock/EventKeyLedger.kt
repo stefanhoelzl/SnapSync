@@ -23,12 +23,12 @@ import kotlin.concurrent.Volatile
 
 /**
  * **The keys of the encrypted events this device created** — what the world playing the other members needs and a
- * phone never gives away: an event's key leaves the creating device only inside its invite (the encrypted file format,
- * `docs/architecture.md`), and a test asks for an event by id. Every key the process's [recording] crypto draws and
- * every event id the backend answers a keyed create with are recorded here, so an event's key is the drawn key whose id
- * its create carried. What the members seal and open with those keys is the world's (`:test:rig`'s `PlayedMembers`);
- * here only a played download's bytes are laid out in the format. Durable like the rest of a mocked device: a relaunch
- * or a reinstall forgets nothing of it.
+ * phone never gives away: an event's key leaves the creating device only inside its invite (
+ * `docs/storage.md`, "The encrypted file format"), and a test asks for an event by id. Every key the process's
+ * [recording] crypto draws and every event id the backend answers a keyed create with are recorded here, so an event's
+ * key is the drawn key whose id its create carried. What the members seal and open with those keys is the world's
+ * (`:test:rig`'s `PlayedMembers`); here only a played download's bytes are laid out in the format. Durable like the
+ * rest of a mocked device: a relaunch or a reinstall forgets nothing of it.
  */
 class EventKeyLedger {
     private val lock = mockLock()

@@ -1,4 +1,4 @@
-// What the byte routes store for an ENCRYPTED event (the encrypted file format, `docs/architecture.md`):
+// What the byte routes store for an ENCRYPTED event (`docs/storage.md`, "The encrypted file format"):
 // an event created with a key id takes only files encrypted under that key — sealed on the device, or sealed
 // HERE from the iOS extension's one-file key — and never plaintext, whichever route the bytes arrive on.
 // A plain event behaves exactly as before. What lands in storage is read back and opened with the event key,

@@ -1,6 +1,6 @@
 package app.snapsync.domain.event
 
-// An encrypted event's key (the encrypted file format, `docs/architecture.md`): a secret type (`docs/patterns.md`,
+// An encrypted event's key (`docs/storage.md`, "The encrypted file format"): a secret type (`docs/patterns.md`,
 // "Secret types and rendering"). Who may read its bytes or make one from bytes is a compile-checked list — each
 // marker's opt-ins are pinned (`OptInPinsTest`).
 

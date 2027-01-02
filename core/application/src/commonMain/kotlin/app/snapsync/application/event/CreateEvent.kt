@@ -14,9 +14,10 @@ private val log = Log("CreateEvent")
 
 /**
  * **Create an event**: its key minted here, on the creating device, when the event is encrypted — only the key's id is
- * sent (`docs/architecture.md`, the encrypted file format) — and the event minted. The minted event's id and key are
- * the answer: the creator joins through the same gate as every guest, with the key its own invite carries. One at a
- * time is the screen's to hold: a second create minted while the first is out is a second event.
+ * sent (`docs/storage.md`, "The encrypted file format", the encrypted file format) — and the event minted. The minted
+ * event's id and key are the answer: the creator joins through the same gate as every guest, with the key its own
+ * invite carries. One at a time is the screen's to hold: a second create minted while the first is out is a second
+ * event.
  */
 class CreateEvent(private val creation: EventCreation, private val keys: NewEventKeys) {
     @EntryPointCall

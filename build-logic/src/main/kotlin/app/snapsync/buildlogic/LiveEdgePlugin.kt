@@ -7,8 +7,9 @@ import org.gradle.api.tasks.TaskProvider
 import org.gradle.process.JavaForkOptions
 
 /**
- * `:test:edge`'s CONSUMER CONTRACT, written once (`test/edge/build.gradle.kts`; `docs/testing.md`): a task whose JVM
- * starts `LiveEdge` — the real `api/` as a local Deno process — gets it through `liveEdge.consumedBy(task)`.
+ * `:test:edge`'s CONSUMER CONTRACT, written once (`test/edge/build.gradle.kts`; `docs/contracts.md`, "How each host is
+ * run"): a task whose JVM starts `LiveEdge` — the real `api/` as a local Deno process — gets it through
+ * `liveEdge.consumedBy(task)`.
  */
 class LiveEdgePlugin : Plugin<Project> {
     override fun apply(project: Project) {

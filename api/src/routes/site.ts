@@ -146,11 +146,11 @@ async function serveEventPage(
 }
 
 /**
- * What the event page may load and talk to (the encrypted file format,
- * `docs/architecture.md`): an encrypted event's page holds the event key, read from its own address's `#k=`, so no
- * script but the site's own runs there and nothing it fetches may leave this origin — except the photo bytes the
- * download route redirects to, at the storage host. Inline STYLES stay allowed: the page sets custom properties in
- * `style` attributes, and a style cannot read the address the key is in.
+ * What the event page may load and talk to (
+ * `docs/storage.md`, "The encrypted file format"): an encrypted event's page holds the event key, read from its own
+ * address's `#k=`, so no script but the site's own runs there and nothing it fetches may leave this origin — except the
+ * photo bytes the download route redirects to, at the storage host. Inline STYLES stay allowed: the page sets custom
+ * properties in `style` attributes, and a style cannot read the address the key is in.
  */
 export function eventPagePolicy(config: Config): string {
   return [
@@ -305,7 +305,7 @@ export function siteRoutes({ fetchImpl, config, db, now }: RouteDeps, buildSha: 
     );
   });
 
-  // The BOOT PROBE's target (`docs/deployment.md`). Answers with the commit this bundle was
+  // The BOOT PROBE's target (`docs/deployment.md`, "Boot probe and `/health`"). Answers with the commit this bundle was
   // built from, so deploy.yml's `api` job can tell the deploy it just made from the one that was already live —
   // `POST /code` + `POST /publish` succeed whether or not the bundle can boot, and a bare `200` cannot
   // distinguish a new deployment from an old corpse still being served.

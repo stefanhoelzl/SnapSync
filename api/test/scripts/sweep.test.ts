@@ -600,7 +600,8 @@ Deno.test("an empty store with an EMPTY zone sweeps normally", async () => {
 
 Deno.test("site/ prefix is never touched by the sweep", async () => {
   // The storage zone is a co-tenant: the public `site/` prefix lives beside private user data
-  // (`docs/deployment.md`). The sweep enumerates `files/` and deletes only event folders.
+  // (`docs/storage.md`, "Byte store (bunny Storage zone)"). The sweep enumerates `files/` and deletes only event
+  // folders.
   const d = await db();
   const NO_ROW = "dddddddd-0000-4000-8000-000000000004";
   const store = fake(

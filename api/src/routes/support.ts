@@ -1,5 +1,5 @@
-// What every route of the device API shares (`docs/architecture.md`): the device binding, the path and body
-// readers, the faithful-outcome refusals, the event gate, the streaming byte PUT and the presigned download
+// What every route of the device API shares (`docs/backend.md`, "The request pipeline"): the device binding, the path
+// and body readers, the faithful-outcome refusals, the event gate, the streaming byte PUT and the presigned download
 // URL. A route's wire answer is its contract, so a change to a helper's status or body text changes every
 // route that uses it.
 //
@@ -205,8 +205,8 @@ export async function streamPut(
 
 /**
  * Mint an AWS SigV4 **presigned S3 GET URL** for a stored object (the download-URL authority for
- * `docs/architecture.md`): `<s3Scheme>://<s3Host>/<zone>/<key>?X-Amz-…&X-Amz-Signature=…` — `https` in
- * every deployed configuration; only the local dev rig moves it, so it can serve loopback HTTP that a
+ * `docs/backend.md`, "HTTP API (v2, current)"): `<s3Scheme>://<s3Host>/<zone>/<key>?X-Amz-…&X-Amz-Signature=…` —
+ * `https` in every deployed configuration; only the local dev rig moves it, so it can serve loopback HTTP that a
  * device can actually fetch. Path-style, each
  * key segment percent-encoded (deviceId is a UUID → identity), `X-Amz-Expires` 7 days unless
  * [expirySeconds] says otherwise. The zone name is
@@ -267,7 +267,7 @@ export function downloadPath(
 // delete-by.
 
 /**
- * Resolve an event for a route: ONE row read (`docs/architecture.md`). An event exists exactly when its
+ * Resolve an event for a route: ONE row read (`docs/backend.md`, "Where state lives"). An event exists exactly when its
  * row does, so `absent` means precisely "never created, or the sweep deleted it".
  *
  * Returns the row; refused `404 event not found` when absent, and on a store failure `502` (recorded as
@@ -284,7 +284,7 @@ export async function gateEvent(db: Db, eventId: string, route: string): Promise
 }
 
 /**
- * The WIRE shape of an event (`docs/architecture.md`): the row's public
+ * The WIRE shape of an event (`docs/backend.md`, "HTTP API (v2, current)"): the row's public
  * fields with the stamped `lifetimeSeconds` replaced by the DERIVED `deletesAt`, in the canonical
  * cutoff shape.
  *

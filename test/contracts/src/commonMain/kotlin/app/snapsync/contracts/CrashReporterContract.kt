@@ -162,8 +162,8 @@ class CrashReporterSubject(
 )
 
 /**
- * What the crash-reporting channel promises (`docs/architecture.md` — this list IS the specification of the port's
- * obligations).
+ * What the crash-reporting channel promises (`docs/contracts.md`, "Port contracts" — this list IS the specification of
+ * the port's obligations).
  *
  * - Nothing runs until `start`: before it, every member changes nothing, and a dump answers `NotSent`.
  * - `start` is idempotent: a second start that re-initialised the channel would lose its scope.

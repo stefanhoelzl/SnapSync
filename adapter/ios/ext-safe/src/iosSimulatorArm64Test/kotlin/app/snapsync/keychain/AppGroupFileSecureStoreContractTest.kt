@@ -16,7 +16,7 @@ import app.snapsync.testsupport.writeTextFile
 import kotlin.test.Test
 
 /**
- * The simulator target's file-backed [SecureStore], live (`docs/architecture.md`), addressed at the contract's
+ * The simulator target's file-backed [SecureStore], live (`docs/contracts.md`, "Hosts"), addressed at the contract's
  * slot. The directory is injected, so a clause gets a fresh one: present for the readable states, absent — the
  * unavailable container — for [SecureStoreState.INACCESSIBLE].
  *

@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
  * a legacy item; only the entitled app on a device can. That path is covered elsewhere: the app runs
  * `SecureStoreContract` on a device over the rig, recording every `SecItem*` call and iOS's answer, and
  * `IosSecureStoreReplayContractTest` replays the recording against this adapter on every build
- * (`docs/architecture.md`).
+ * (`docs/contracts.md`, "Record and replay").
  *
  * What remains is not nothing. It is, in fact, **the bug itself**: an inaccessible Keychain is exactly
  * what a locked device presents, and the build-297 crash *was* the adapter mistaking that condition for
@@ -44,9 +44,9 @@ class IosSecureStoreTest {
     private val slot = SecureSlot(service = "app.snapsync.test", account = "testitem", shared = false)
 
     /**
-     * The half of `docs/architecture.md`'s argument that containment cannot supply: Konsist
-     * proves all Keychain code lives in this module; this proves this module always writes items a
-     * locked device can read. [KeychainItem.writtenAttributes] is the single source `write` builds its
+     * The half of the argument in `docs/architecture.md`, "Platform, runtime identity and containment", that
+     * containment cannot supply: Konsist proves all Keychain code lives in this module; this proves this module always
+     * writes items a locked device can read. [KeychainItem.writtenAttributes] is the single source `write` builds its
      * dictionary from, so it cannot drift from what is applied.
      */
     @Test
