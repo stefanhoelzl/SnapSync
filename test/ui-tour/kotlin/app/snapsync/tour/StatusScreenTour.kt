@@ -559,13 +559,7 @@ abstract class StatusScreenTour {
         awaitShown { it.create?.form?.picker?.let { p -> p.from.date == JULY_2 && p.endPending } == true }
         onNode(dateDescribed("Thursday", "2", "July", "2026")).performClick()
         awaitShown { it.create?.form?.picker?.let { p -> p.endDay == JULY_2 && !p.endPending } == true }
-        onNodeWithContentDescription(str(ComponentRes.string.wheel_end_minute), useUnmergedTree = true)
-            .performScrollTo()
-            .performTouchInput {
-                down(center)
-                moveBy(Offset(0f, -height / 2f))
-                up()
-            }
+        dragEndMinutes()
         awaitShown { it.create?.form?.picker?.untilMinute != null }
         wheelRow(ComponentRes.string.wheel_end_hour, "13")
         awaitShown { it.create?.form?.canCreate == true }
@@ -600,13 +594,7 @@ abstract class StatusScreenTour {
         awaitShown { it.create?.form?.picker?.endDay == JULY_11 }
         onNode(dateDescribed("Wednesday", "8", "July", "2026")).performClick()
         awaitShown { it.create?.form?.picker?.let { p -> p.from.date == JULY_8 && p.endDay == JULY_8 } == true }
-        onNodeWithContentDescription(str(ComponentRes.string.wheel_end_minute), useUnmergedTree = true)
-            .performScrollTo()
-            .performTouchInput {
-                down(center)
-                moveBy(Offset(0f, -height / 2f))
-                up()
-            }
+        dragEndMinutes()
         awaitShown { it.create?.form?.picker?.untilMinute != null }
         wheelRow(ComponentRes.string.wheel_end_hour, "13")
         awaitShown { it.create?.form?.picker?.untilHour == END_HOUR }
@@ -614,6 +602,21 @@ abstract class StatusScreenTour {
         awaitShown { it.create?.form?.picker?.from?.hour == START_HOUR }
         wheelRow(ComponentRes.string.wheel_start_minute, "01")
         awaitShown { it.create?.form?.canCreate == true }
+    }
+
+    /**
+     * Drag the end's minutes half a wheel on and hold them there before letting go: a finger lifted while it still moves
+     * flings the wheel, and on a slow emulator a fling outlasts the wait for its rest.
+     */
+    private fun ComposeUiTest.dragEndMinutes() {
+        onNodeWithContentDescription(str(ComponentRes.string.wheel_end_minute), useUnmergedTree = true)
+            .performScrollTo()
+            .performTouchInput {
+                down(center)
+                moveBy(Offset(0f, -height / 2f))
+                advanceEventTime(HOLD_MS)
+                up()
+            }
     }
 
     /** Tap the [row] of the wheel [wheel] names. */
@@ -643,6 +646,7 @@ abstract class StatusScreenTour {
         const val END_HOUR = 13
         const val START_HOUR = 11
         const val PAST_LONG_PRESS_MS = 100L
+        const val HOLD_MS = 200L
     }
 
     /** A calendar day, whatever order the device's locale writes its date in. */

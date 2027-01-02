@@ -40,7 +40,7 @@ dependencies {
     // The panels are deliberately raw Material 3, never App* (`docs/testing.md`, "The desktop harness
     // (`:app:desktop`)"); the applications need the desktop window/runtime.
     implementation(libs.compose.material3)
-    implementation(compose.desktop.currentOs)
+    implementation(libs.compose.ui)
 }
 
 // Compose Desktop's run task does NOT inherit kotlin { jvmToolchain(...) }; without an explicit

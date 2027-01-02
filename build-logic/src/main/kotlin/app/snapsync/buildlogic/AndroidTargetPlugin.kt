@@ -38,7 +38,11 @@ class AndroidTargetPlugin : Plugin<Project> {
             val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)
             kotlin.extensions.configure(KotlinMultiplatformAndroidLibraryTarget::class.java) {
                 namespace = namespaceOf(project.path)
-                compileSdk = version("android-compileSdk").toInt()
+                compileSdk {
+                    version = release(version("android-compileSdk").toInt()) {
+                        minorApiLevel = version("android-compileSdkMinor").toInt()
+                    }
+                }
                 minSdk = version("android-minSdk").toInt()
                 compilerOptions.jvmTarget.set(JvmTarget.fromTarget(version("android-jvmTarget")))
                 // A module with strings (`docs/ui.md`, "Localization") must package them: the KMP

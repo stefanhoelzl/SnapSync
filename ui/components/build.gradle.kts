@@ -49,7 +49,6 @@ kotlin {
             // a date reads is the platform's, behind the `DateFormatting` port — never this module's.
             implementation(project(":adapter:generic:app"))
             implementation(libs.compose.ui.test.junit4)
-            implementation(compose.desktop.currentOs)
             // `@Verifies`: a requirement only a drawn component shows is claimed by the test that draws it.
             implementation(project(":test:verifies"))
         }

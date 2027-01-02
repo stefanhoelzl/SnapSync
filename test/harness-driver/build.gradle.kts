@@ -28,5 +28,5 @@ dependencies {
     // the driver is a `main()`, not a test. The offscreen Compose scene it renders into is a CPU raster
     // Skia surface, which is exactly what the ui-test artifact provides and nothing else does.
     implementation(libs.compose.ui.test.junit4)
-    implementation(compose.desktop.currentOs)
+    implementation(libs.compose.ui)
 }

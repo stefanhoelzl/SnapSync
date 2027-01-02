@@ -2,6 +2,7 @@
 
 package app.snapsync.scene
 
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import app.snapsync.contracts.Binding
@@ -61,13 +62,14 @@ class IosUiContractTest : StatusScreenTour() {
     }
 
     @Test
-    fun `the status screen satisfies the Ui contract`() = runComposeUiTest(testTimeout = TOUR_TIMEOUT) {
-        screenTest = this
-        try {
-            verify(UiContract, binding)
-        } finally {
-            screenTest = null
-            retire()
+    fun `the status screen satisfies the Ui contract`() =
+        runComposeUiTest(ComposeUiTestConfig(testTimeout = TOUR_TIMEOUT)) {
+            screenTest = this
+            try {
+                verify(UiContract, binding)
+            } finally {
+                screenTest = null
+                retire()
+            }
         }
-    }
 }

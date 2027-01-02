@@ -117,7 +117,7 @@ grep android.home ~/.gradle/gradle.properties   # systemProp.android.home=<same 
 ```
 
 From scratch: unzip `commandlinetools-linux-*_latest.zip` into `$ANDROID_HOME/cmdline-tools/latest`, accept the
-licenses (`yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses`), install `platform-tools`, `platforms;android-37`
+licenses (`yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses`), install `platform-tools`, `platforms;android-37.1`
 (compileSdk), `emulator` and `system-images;android-36;google_apis;x86_64`, then `avdmanager create avd -n
 snapsync-api36 -k "system-images;android-36;google_apis;x86_64" -d pixel_6`. Gradle fetches the build-tools it wants
 itself.

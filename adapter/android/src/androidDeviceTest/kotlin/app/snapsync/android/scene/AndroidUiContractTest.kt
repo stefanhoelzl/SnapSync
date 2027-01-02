@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import app.snapsync.android.dates.AndroidDateFormatting
@@ -70,7 +71,7 @@ class AndroidUiContractTest : StatusScreenTour() {
     @Test
     fun `the status screen satisfies the Ui contract`() =
         // The activity is launched before the clause runs, so the clause's own minute is spent on the tour alone.
-        runAndroidComposeUiTest<ComponentActivity>(testTimeout = TOUR_TIMEOUT) {
+        runAndroidComposeUiTest<ComponentActivity>(ComposeUiTestConfig(testTimeout = TOUR_TIMEOUT)) {
             screenTest = this
             try {
                 verify(UiContract, binding)

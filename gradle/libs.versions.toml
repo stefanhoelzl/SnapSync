@@ -1,11 +1,11 @@
 [versions]
 kotlin = "2.4.20"
-compose = "1.12.1"
+compose = "1.13.0"
 # Compose Multiplatform versions Material 3 separately from the rest of the framework; this is the
-# newest stable release (checked against compose 1.12.1; its line past 1.9 is alpha-only).
-compose-material3 = "1.9.0"
+# newest stable release, the one compose 1.13.0 is released with (androidx Material 3 1.5.0).
+compose-material3 = "1.13.0"
 # Versioned separately from compose too: the last release of the icons artifact (still 1.7.3 under
-# compose 1.12.1).
+# compose 1.13.0).
 compose-material-icons = "1.7.3"
 foojay = "1.0.0"
 jdk = "25"
@@ -54,9 +54,11 @@ agp = "9.4.1"
 # the backtick test names' spaces only from DEX 040 (API 30), so the tests run at the level the app ships at. Android
 # 10 was 4.6% of German Android traffic (StatCounter, Aug 2026; ≥30 reaches 85.6%), mostly 2018–19 phones past their
 # security updates. targetSdk tracks Play's current requirement; compileSdk follows it unless a dependency needs more
-# (37: compose 1.12's androidx artifacts require compiling against it — only the API surface, not the behaviour).
+# (37.1: compose 1.13 requires compiling against it — only the API surface, not the behaviour). Android's minor SDK
+# releases are a number of their own, so the level is two entries.
 android-minSdk = "30"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-targetSdk = "36"
 # The bytecode the Android compilations emit: D8/R8 dexes it (the toolchain stays `jdk`; only the target is lowered).
 android-jvmTarget = "17"
@@ -74,7 +76,7 @@ androidx-test-runner = "1.7.0"
 # The open helper SQLDelight's Android driver runs on — the version its own POM resolves.
 androidx-sqlite = "2.7.1"
 # The Jetpack Compose release `compose` resolves to on Android — for the one androidx artifact named directly.
-androidx-compose = "1.12.1"
+androidx-compose = "1.13.0"
 
 [libraries]
 asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }
