@@ -40,8 +40,6 @@ internal class UploadJobFacts(
     val state: UploadJobState,
     /** The job's resource, or `null` when the OS answered none. */
     val resource: GalleryResourceHandle?,
-    /** The resource's uniform type identifier, where a resource was answered. */
-    val resourceType: String?,
 )
 
 /** What the OS answered a change request: whether it took, and if not, which code and why. */
@@ -82,7 +80,6 @@ internal class SystemUploadJobApi(private val log: Log) : UploadJobApi {
                 contentTypeHeader = destination.contentTypeHeader(),
                 state = photoKitJobState(job.state),
                 resource = resource?.let(::PhotoKitResource),
-                resourceType = resource?.uniformTypeIdentifier,
             )
         }
         return out
