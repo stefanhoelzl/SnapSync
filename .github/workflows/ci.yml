@@ -153,6 +153,9 @@ jobs:
   # The small checks with no Gradle: each runs in seconds, so one runner carries all three.
   metadata:
     runs-on: ubuntu-26.04
+    env:
+      # `asc` sends usage telemetry by default; this opts out, as promote.yml does.
+      DO_NOT_TRACK: "1"
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7

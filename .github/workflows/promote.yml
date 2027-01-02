@@ -195,7 +195,7 @@ jobs:
         run: |
           echo "STORE_VERSION=${{ steps.resolve.outputs.version }}" >> "$GITHUB_ENV"
           echo "RELEASE_TAG=v${{ steps.resolve.outputs.version }}" >> "$GITHUB_ENV"
-          # asc ≥2.8 `review submit` requires the ASC build id (not the build NUMBER); resolve emits it.
+          # `asc review submit --build-id` takes the ASC build id (not the build NUMBER); resolve emits it.
           echo "BUILD_ID=${{ steps.resolve.outputs.build_id }}" >> "$GITHUB_ENV"
           echo "PLAY_PACKAGE=$(jq -r .androidPackageName deployments/components/android.json)" >> "$GITHUB_ENV"
 
@@ -323,8 +323,9 @@ jobs:
       # Fixing an already-promoted version (a bad headline, or a rejection) is a MANUAL console upload, by
       # decision. Do not re-add a push-triggered uploader for it.
       #
-      # NB `--replace` is destructive. Harmless: the target is an editable version, which is NOT on the public
-      # storefront, so an interrupted run can only leave an UNPUBLISHED set partial, and the next run restores it.
+      # NB `--replace` deletes what the composed set does not hold. Harmless: the target is an editable version, which is
+      # NOT on the public storefront, so an interrupted run can only leave an UNPUBLISHED set mixed, and the next run
+      # restores it.
       - name: Upload the listing screenshots to that version
         if: ${{ inputs.ios && steps.resolve.outputs.submitted != 'true' }}
         env:
@@ -425,7 +426,7 @@ jobs:
         env:
           ASC: ${{ runner.temp }}/asc
         run: |
-          "$ASC" review submit --app "$ASC_APP_ID" --version "$STORE_VERSION" --build "$BUILD_ID" --confirm
+          "$ASC" review submit --app "$ASC_APP_ID" --version "$STORE_VERSION" --build-id "$BUILD_ID" --confirm
           echo "::notice::version $STORE_VERSION submitted for App Store Review"
 
       # LAST, deliberately. The tag records what SHIPPED — the build's origin commit — and is written only once every

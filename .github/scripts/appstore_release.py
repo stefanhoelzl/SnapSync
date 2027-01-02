@@ -218,7 +218,7 @@ def _validate_store_version(version: str) -> str:
 
 def resolve(app_id: str, build_number: str) -> None:
     """Emit the DERIVED store version and the ASC build id (no mutation), so the workflow can guard
-    before attaching AND pass the id to `asc review submit --build` (asc ≥2.8 requires it)."""
+    before attaching AND pass the id to `asc review submit --build-id` (asc requires it)."""
     s = _session()
     build_id, version = _resolve_build(s, app_id, build_number, wait=False)
     _validate_store_version(version)

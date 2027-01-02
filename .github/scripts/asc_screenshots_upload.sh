@@ -7,8 +7,9 @@
 # (`review-generate` -> `review-open`, which opens a browser -> `review-approve`), which is useless
 # headless. `upload` is the stable App Store command.
 #
-# `--replace` and `--skip-existing` are MUTUALLY EXCLUSIVE by construction: replace empties the set, so
-# nothing survives for a checksum to dedupe against. Declarative wins; it runs once per promote, never on a merge.
+# `--replace` (the tool refuses it together with `--skip-existing`) keeps the remote screenshots whose checksum
+# matches a composed file, uploads the missing ones, and only then deletes the rest. The deletions need `--confirm`;
+# the dry run does not. It runs once per promote, never on a merge.
 #
 # The state gate is OURS, not the tool's — exactly as `asc_metadata_apply.sh` argues: `asc` takes an
 # explicit --version and its behaviour on an in-review version is undefined (upstream epic #587). That
@@ -48,4 +49,4 @@ echo "=== dry run ==="
 
 echo "=== apply ==="
 "$ASC" screenshots upload --app "$APP" --version "$version" --platform IOS \
-  --path "$OUT_DIR" --device-type "$DEVICE_TYPE" --replace
+  --path "$OUT_DIR" --device-type "$DEVICE_TYPE" --replace --confirm

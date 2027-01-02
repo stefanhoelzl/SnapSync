@@ -289,7 +289,8 @@ a photograph of the real product.
   retry gets "already exists" (2.8.2 does not fall back to an update), and the version reaches `asc review doctor`
   with an empty locale. At promote the apply runs after the screenshot upload has created every missing locale, so it
   only ever updates, and a retried update cannot collide.
-- The `asc` CLI is pinned and SHA-256 verified (`.github/scripts/asc_fetch.sh`). No fastlane, no Ruby.
+- The `asc` CLI is pinned and SHA-256 verified (`.github/scripts/asc_fetch.sh`). It sends usage telemetry by default,
+  so every job that runs it sets `DO_NOT_TRACK: "1"`. No fastlane, no Ruby.
   App previews (video) are manual.
 
 ### Google Play listing delivery

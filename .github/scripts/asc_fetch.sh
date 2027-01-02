@@ -9,8 +9,8 @@
 # Usage: asc_fetch.sh <dest-path>   (e.g. asc_fetch.sh "$RUNNER_TEMP/asc")
 set -euo pipefail
 
-ASC_VERSION="2.8.2"
-ASC_SHA256="b6be35bf7d8694d312b933aa4873723d5ea15c97733309542b7a1c531431808b"  # asc_2.8.2_linux_amd64
+ASC_VERSION="7.27.0"
+ASC_SHA256="829b0a42fcdfe522a0be3485132ab87e6765f8d221972e4513a6db229302ebaa"  # asc_7.27.0_linux_amd64
 ASC_REPO="rudrankriyam/App-Store-Connect-CLI"
 
 dest="${1:?usage: asc_fetch.sh <dest-path>}"
