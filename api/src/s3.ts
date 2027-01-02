@@ -1,5 +1,5 @@
 // bunny's S3-compatible MULTIPART upload, the subset the resumable byte route and the sweep use
-// (`docs/architecture.md`, "Resumable uploads"). Every call is SIGNED with the zone's S3 credential and SENT
+// (`docs/storage.md`, "Resumable uploads"). Every call is SIGNED with the zone's S3 credential and SENT
 // through the injected `fetch`, so tests and the local rig answer it exactly as they answer the native
 // Storage API — nothing here reaches the network on its own.
 //

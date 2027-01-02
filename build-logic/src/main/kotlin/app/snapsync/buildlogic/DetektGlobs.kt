@@ -4,7 +4,7 @@ import java.io.File
 import java.nio.file.FileSystems
 
 /**
- * **Every detekt rule's path glob matches a file** (`docs/architecture.md`, "Complexity ceilings (fall only)"). A rule
+ * **Every detekt rule's path glob matches a file** (`docs/build.md`, "Complexity ceilings (fall only)"). A rule
  * reads only the files its `includes` names, so a glob there that matches nothing switches the rule off without a word
  * — the failure mode of a moved or renamed module. One in `excludes` that matches nothing excuses a file that is
  * gone, and the next file at that path unseen. Checked by the `detektGlobsMatch` task on every `check`.

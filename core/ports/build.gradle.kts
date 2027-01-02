@@ -29,7 +29,7 @@ kotlin {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage"). Declarations only: what it can count is the event ports' handler
+// Coverage (`docs/build.md`, "Coverage"). Declarations only: what it can count is the event ports' handler
 // bundles, measured by the entry mocks' dispatch tests (`EntryDispatchTest`). A member with a default body is logic in
 // a declaration layer and moves out.
 coverage {

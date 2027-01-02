@@ -6,8 +6,8 @@ import kotlinx.rpc.internal.utils.ExperimentalRpcApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// The operating system's background transfers, as an operator plays them (`docs/testing.md`, "Typed services"): the
-// upload-job queue the OS-driven extension creates jobs on, the app uploader's transfer session, and the download
+// The operating system's background transfers, as an operator plays them (`docs/control-channel.md`, "Typed services"):
+// the upload-job queue the OS-driven extension creates jobs on, the app uploader's transfer session, and the download
 // session. Nothing lands until the operator lands it, so each is a hold a test releases.
 
 /**

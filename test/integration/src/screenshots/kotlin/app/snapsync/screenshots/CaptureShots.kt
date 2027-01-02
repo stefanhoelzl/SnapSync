@@ -15,7 +15,7 @@ import kotlin.time.Instant
 import kotlin.time.TimeSource
 
 /**
- * The marketing screenshots, captured from the REAL app (`docs/deployment.md`, "Screenshots"): the rig build on a booted
+ * The marketing screenshots, captured from the REAL app (`docs/release.md`, "Screenshots"): the rig build on a booted
  * iOS simulator or Android emulator, over launch adapters that mock every system but the screen and the app's foreground
  * life, driven to each [Shot] by the same scenario `ShotsTest` runs on the JVM host, and captured light and dark.
  *

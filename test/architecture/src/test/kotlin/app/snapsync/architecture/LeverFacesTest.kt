@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * **Every operator face a test can move is a typed service** (`docs/testing.md`, "Typed services").
+ * **Every operator face a test can move is a typed service** (`docs/control-channel.md`, "Typed services").
  *
  * A face is the `operator` of one of [MockDevice]'s mocks — derived here, never listed. A face implements a declared
  * service's interface (`LEVER_SERVICES`), and then every public member it has is either a method of that interface —

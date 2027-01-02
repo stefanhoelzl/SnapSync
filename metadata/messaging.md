@@ -11,7 +11,7 @@ the site reads in English), one per language the app speaks (capability `localiz
 
 **Every language changes in the same PR.** English is the source. A change to `en-US.json` changes each translation
 too, using the glossary's column for that language. Nothing checks this mechanically: the build only checks that
-every language has the same keys (`docs/architecture.md`, "Localization").
+every language has the same keys (`docs/ui.md`, "Localization").
 
 ## Positioning and pillars
 

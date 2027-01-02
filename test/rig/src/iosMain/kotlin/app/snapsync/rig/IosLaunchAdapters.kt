@@ -37,9 +37,9 @@ import platform.Foundation.NSProcessInfo
 private val log = Log("rig")
 
 /**
- * **A rig build's launch, in the app process** (`docs/testing.md`, "Launch-time adapters"): the adapter choice read once at
- * the process's start, the ports the app composes over, the control channel's own adapters, and the [world] its
- * operator levers move. Built by the app hook while `SnapSyncRoot` initializes, before anything logs.
+ * **A rig build's launch, in the app process** (`docs/control-channel.md`, "Launch-time adapters"): the adapter choice
+ * read once at the process's start, the ports the app composes over, the control channel's own adapters, and the
+ * [world] its operator levers move. Built by the app hook while `SnapSyncRoot` initializes, before anything logs.
  *
  * Every decision the hook may not hold is here: what a refused adapter choice composes (nothing), and which real system
  * must be quieted because its mock replaced it.

@@ -1,4 +1,4 @@
-# The shared baseline every complexity tier layers beneath its own config (`docs/architecture.md`, "Complexity
+# The shared baseline every complexity tier layers beneath its own config (`docs/build.md`, "Complexity
 # ceilings (fall only)"). Loaded first; a tier's own file overrides it.
 #
 # THIS FILE CARRIES READINGS, NEVER CEILINGS. The two look alike in YAML and are not the same thing:
@@ -86,7 +86,7 @@ complexity:
     excludes: []
 
 # The project's own rules (build-logic's `:detekt-rules`). A rule's SCOPE is a reading, not a ceiling: words are words in
-# every tier, so where they may not be written is said once, here (`docs/architecture.md`, "Localization").
+# every tier, so where they may not be written is said once, here (`docs/ui.md`, "Localization").
 snapsync:
   HardCodedUiText:
     # Every string a person reads comes from strings.xml. The screens and the design system render all of them; what they

@@ -5,7 +5,7 @@ package app.snapsync.cli
 // method does is read in `:test:levers`, where the help points.
 
 internal fun topHelp(): String = buildString {
-    appendLine("rig — the control channel's typed services, over kRPC (docs/testing.md, \"Typed services\")")
+    appendLine("rig — the control channel's typed services, over kRPC (docs/control-channel.md, \"Typed services\")")
     appendLine()
     appendLine("usage: rig --url <base> [--json] <service> <method> [--<parameter> <value>]…")
     appendLine("       rig --url <base> [--json] run <file>     one command per line ('-': stdin), one connection")

@@ -59,7 +59,7 @@ enum class BackendState {
     /**
      * A server that answers every route with success and bytes no backend version this build speaks would send — a
      * wire fixture, standing in for a backend of another version; what is judged is only what the client's decoding
-     * makes of the bytes (`docs/testing.md`, "Hosts").
+     * makes of the bytes (`docs/contracts.md`, "Hosts").
      */
     UNREADABLE_SUCCESS,
 

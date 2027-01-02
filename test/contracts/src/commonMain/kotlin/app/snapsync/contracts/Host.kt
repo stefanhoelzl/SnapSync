@@ -2,7 +2,7 @@ package app.snapsync.contracts
 
 /**
  * Where a binding runs, as far as it changes which states an implementation can reach
- * (`docs/testing.md`, "Hosts").
+ * (`docs/contracts.md`, "Hosts").
  *
  * Identity is platform x process kind x entitlements — the attributes known statically, so the
  * contract-coverage gate can read them from source. Operating-system version, device model, toolchain
@@ -10,7 +10,7 @@ package app.snapsync.contracts
  * change on the same host, with history, never a new host without any.
  *
  * Only hosts some binding names are listed; the gate fails an unused value. What each one can reach is in
- * `docs/testing.md`, "Hosts".
+ * `docs/contracts.md`, "Hosts".
  */
 enum class Host {
     /** A JVM test task. No Keychain at all. */
@@ -27,7 +27,7 @@ enum class Host {
      * The rig build of the app bundle on a simulator, ad-hoc signed with the App Group only. Its bundle
      * identifier is what lets `applesimutils` grant it photo access, which no test executable can hold, so it
      * is where PhotoKit runs under a real full grant. It is run live on every push by the `journeys (ios)`
-     * job (`docs/testing.md`, "How each host is run"). Its Keychain
+     * job (`docs/contracts.md`, "How each host is run"). Its Keychain
      * answers `-34018` to an explicit-group query, so it reaches none of `IOS_DEVICE_APP`'s Keychain states.
      */
     IOS_SIM_APP,

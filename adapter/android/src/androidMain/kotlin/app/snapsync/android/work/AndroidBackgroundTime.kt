@@ -124,7 +124,7 @@ class HoldWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
         val manager = applicationContext.getSystemService(NotificationManager::class.java)
-        // The words are generated from the screens' strings (`docs/architecture.md`, "Localization").
+        // The words are generated from the screens' strings (`docs/ui.md`, "Localization").
         val channelName = applicationContext.getString(R.string.notification_channel_sharing)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, channelName, NotificationManager.IMPORTANCE_MIN))
         val notification = Notification.Builder(applicationContext, CHANNEL)

@@ -39,7 +39,7 @@ ktor = "3.6.0"
 # test-link provisioning (`snapsync.sentry-cocoa`) must carry the SAME cocoa version.
 sentry-kmp = "0.27.0"
 sentry-cocoa = "8.58.2"
-# The REFERENCE the encrypted file format is held to on the JVM (`docs/architecture.md`, "The encrypted file
+# The REFERENCE the encrypted file format is held to on the JVM (`docs/storage.md`, "The encrypted file
 # format"): test-only, never shipped. Google Tink's AesGcmHkdfStreaming decrypts what FileCipher writes and the reverse.
 tink = "1.23.0"
 # AES-GCM on iOS, where CommonCrypto has no public GCM: cryptography-kotlin's CryptoKit provider bridges Apple's
@@ -92,7 +92,7 @@ androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-mani
 compose-ui-test-junit4 = { module = "org.jetbrains.compose.ui:ui-test-junit4", version.ref = "compose" }
 compose-material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "compose-material-icons" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-material3" }
-# The UI's strings (`docs/architecture.md`, "Localization"): `composeResources/values*/strings.xml` and the generated `Res`.
+# The UI's strings (`docs/ui.md`, "Localization"): `composeResources/values*/strings.xml` and the generated `Res`.
 compose-components-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "compose" }
 # The custom rules the detekt tiers load (build-logic's `:detekt-rules`): written against the version the plugin runs.
 detekt-api = { module = "io.gitlab.arturbosch.detekt:detekt-api", version.ref = "detekt" }

@@ -1,7 +1,7 @@
 package app.snapsync.ports
 
 /**
- * The platform's date formatting (`docs/architecture.md`, "Localization"): its CLDR data turning a skeleton into the
+ * The platform's date formatting (`docs/ui.md`, "Localization"): its CLDR data turning a skeleton into the
  * words, the order and the hour cycle a person reads — `java.time` on the JVM, ICU on Android, `NSDateFormatter` on
  * iOS. Only the app renders dates, so only the app's bundle carries it; the upload extension has none.
  *

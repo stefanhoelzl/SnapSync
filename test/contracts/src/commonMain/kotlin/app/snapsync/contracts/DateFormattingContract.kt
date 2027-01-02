@@ -14,7 +14,7 @@ enum class DateFormattingState {
 }
 
 /**
- * What `DateFormatting` promises (`docs/architecture.md`, "Localization"): a skeleton names fields, never an order, a
+ * What `DateFormatting` promises (`docs/ui.md`, "Localization"): a skeleton names fields, never an order, a
  * month name or an hour cycle, and each locale writes them its own way — so the design system spells out none of them.
  * A language in a region is that locale whatever the device's; a language with no region speaks that language; the
  * device's own locale is the device's, which the platform states. Which locale a screen formats in is the core's.

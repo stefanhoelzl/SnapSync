@@ -14,7 +14,7 @@ import platform.Foundation.fileHandleForReadingAtPath
 import platform.Foundation.fileHandleForWritingAtPath
 
 /**
- * The rest of a file, from a byte on, as a file of its own — what a resumed upload sends (`docs/architecture.md`,
+ * The rest of a file, from a byte on, as a file of its own — what a resumed upload sends (`docs/storage.md`,
  * "Resumable uploads"). A background `URLSession` uploads only a WHOLE file (`uploadTask(with:fromFile:)`; a streamed
  * body is refused in a background session), so the bytes from the resume point are copied out once. Copying 500 MB
  * takes about a second on the SE2's storage.

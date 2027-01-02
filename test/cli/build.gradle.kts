@@ -5,9 +5,9 @@ plugins {
     id("snapsync.live-edge")
 }
 
-// `:test:cli` — `rig`, the control channel's typed services from a shell (`docs/testing.md`, "Typed services"). Its
-// commands are DERIVED from the services `:test:levers` declares — each one's kotlinx-rpc descriptor names its methods,
-// their parameters and types — so a service or method added there is a command here with no edit.
+// `:test:cli` — `rig`, the control channel's typed services from a shell (`docs/control-channel.md`, "Typed services").
+// Its commands are DERIVED from the services `:test:levers` declares — each one's kotlinx-rpc descriptor names its
+// methods, their parameters and types — so a service or method added there is a command here with no edit.
 //
 // Support group (`docs/architecture.md`, "The module set: three groups"): it links into no
 // shipped-format binary. On `:test:client`, not `:test:control`, so a call starts on the levers and kRPC's client alone

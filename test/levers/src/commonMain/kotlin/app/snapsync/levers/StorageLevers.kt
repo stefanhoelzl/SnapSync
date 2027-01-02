@@ -6,11 +6,11 @@ import kotlinx.rpc.internal.utils.ExperimentalRpcApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// The device's stores as typed services (`docs/testing.md`, "Typed services"): what a test may do to the disk, the
-// databases, the Keychain and the preferences the app keeps its state in, and to the device that protects them. Never
-// what they hold — the app's private files and databases are not observable (`docs/testing.md`, "The rules") — but
-// what the device itself sees of them: which databases a process opened, how many files sit in the staging directory,
-// and the storage the app takes (`WorldEvent.Settled.state` carries the last too).
+// The device's stores as typed services (`docs/control-channel.md`, "Typed services"): what a test may do to the disk,
+// the databases, the Keychain and the preferences the app keeps its state in, and to the device that protects them.
+// Never what they hold — the app's private files and databases are not observable (`docs/testing.md`, "The rules") —
+// but what the device itself sees of them: which databases a process opened, how many files sit in the staging
+// directory, and the storage the app takes (`WorldEvent.Settled.state` carries the last too).
 
 /**
  * **The device's SQLite databases' face** — the faults a real SQLite answers, which the app must survive. The databases
@@ -294,7 +294,7 @@ interface DeviceLevers {
 /**
  * **An install upgraded from an older build** — the state an older build left on the device that no path in the
  * current app produces, written over the device's own databases, disk and Preferences, each in the format the build that
- * kept it wrote (`docs/testing.md`, "Typed services").
+ * kept it wrote (`docs/control-channel.md`, "Typed services").
  */
 @Rpc
 interface OlderInstallLevers {

@@ -56,16 +56,17 @@ import platform.Foundation.writeToFile
 
 /**
  * A rig build's **adapter set** — the control channel's entire footprint inside `:app:ios`, and it lives in
- * `:test:rig`'s tree, not the shell's (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)").
+ * `:test:rig`'s tree, not the shell's (`docs/control-channel.md`, "The control channel (`:test:rig`,
+ * `:test:control`)").
  *
  * `app/ios/build.gradle.kts` compiles this directory into `:app:ios`'s `iosMain` — in place of `src/prod`, which
  * answers the same [platformAdapters] with the production set — and adds the `:test:rig` dependency, ONLY under
  * `-Psnapsync.rig=true`. A production build contains none of it: not a stub, not an inert branch, not a flag.
  *
- * The set differs from production in the launch-time adapters (`docs/testing.md`, "Launch-time adapters"): the ports
- * the app composes over are [real] with every system the adapters file mocks swapped for its mock ([rigLaunch], which
- * reads it), and an adapter choice the process refuses composes nothing. Besides, the UI and the process metrics are
- * decorated ([RigUi] — the channel's `screen.tap` reaches the core as the intent a tap produces, through the same
+ * The set differs from production in the launch-time adapters (`docs/control-channel.md`, "Launch-time adapters"): the
+ * ports the app composes over are [real] with every system the adapters file mocks swapped for its mock ([rigLaunch],
+ * which reads it), and an adapter choice the process refuses composes nothing. Besides, the UI and the process metrics
+ * are decorated ([RigUi] — the channel's `screen.tap` reaches the core as the intent a tap produces, through the same
  * handlers) and how the build creates events is the launch's choice. The `os` service delivers through the platform's
  * own adapters ([IosEntryDriver]) — or a mocked system's operator face.
  *

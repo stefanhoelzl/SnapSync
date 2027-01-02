@@ -4,7 +4,7 @@ plugins {
     kotlin("jvm")
 }
 
-// The project's own detekt rules (`docs/architecture.md`, "Localization"), loaded by every detekt task
+// The project's own detekt rules (`docs/ui.md`, "Localization"), loaded by every detekt task
 // `snapsync.quality` registers, by these coordinates (the root build substitutes them to this project). detekt runs
 // them inside its own Kotlin runtime, so they are compiled against `detekt-api` only, keep to the plain stdlib, and
 // target the JVM detekt runs on.

@@ -18,7 +18,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
 /**
- * `snapsync.coverage`, applied once, by the root through `snapsync.conventions` (`docs/architecture.md`, "Coverage"):
+ * `snapsync.coverage`, applied once, by the root through `snapsync.conventions` (`docs/build.md`, "Coverage"):
  * every module's `coverage { }` ([ModuleCoverage]), declared in the module's OWN build file, and everything it
  * describes. Once a module's build file has run, its measurements are set up on it:
  *
@@ -47,7 +47,7 @@ class CoveragePlugin : Plugin<Project> {
             val goal = suite.extensions.getByType(IntegrationGoal::class.java).goal
                 ?: throw GradleException(
                     "${suite.buildFile.relativeTo(root.rootDir)} sets no `integrationCoverage { goal(…) }` " +
-                        "(`docs/architecture.md`, \"Coverage\")",
+                        "(`docs/build.md`, \"Coverage\")",
                 )
             registerIntegrationCoverage(root, root.subprojects.map(::coverageOf).filter { it.declared }, goal)
         }
@@ -86,7 +86,7 @@ class CoveragePlugin : Plugin<Project> {
 }
 
 /**
- * The ZERO gate on [project] (`docs/architecture.md`, "Coverage"): its Kover report may miss no instruction and no
+ * The ZERO gate on [project] (`docs/build.md`, "Coverage"): its Kover report may miss no instruction and no
  * branch, outside compiler-generated glue recognised by its shape ([CoverageZero] decides). [skipped] packages leave
  * the report.
  */
@@ -137,7 +137,7 @@ abstract class CoverageEntriesTask : DefaultTask() {
         val problems = undeclared + unmeasured
         if (problems.isNotEmpty()) {
             throw GradleException(
-                "Every module's `coverage { }` (`docs/architecture.md`, \"Coverage\"):\n" + problems.joinToString("\n"),
+                "Every module's `coverage { }` (`docs/build.md`, \"Coverage\"):\n" + problems.joinToString("\n"),
             )
         }
     }
@@ -196,7 +196,7 @@ abstract class CoverageZeroTask : DefaultTask() {
         verdict.get().asFile.writeText((listOf(summary) + sites + detail).joinToString("\n", postfix = "\n"))
         if (!v.passes) {
             throw GradleException(
-                "$summary — the zero gate allows none (`docs/architecture.md`, \"Coverage\"):\n" +
+                "$summary — the zero gate allows none (`docs/build.md`, \"Coverage\"):\n" +
                     detail.joinToString("\n"),
             )
         }

@@ -77,7 +77,7 @@ class RigHooks(
     /**
      * The shared vocabulary entries ([RigVocabulary]) this host REFUSES, each with its reason. Everything this
      * host wires is honoured; everything it refuses is listed here; `GET /device` answers both, and names any
-     * entry that is neither (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)").
+     * entry that is neither (`docs/control-channel.md`, "The control channel (`:test:rig`, `:test:control`)").
      */
     val refusals: Map<String, String> = emptyMap(),
     /**
@@ -95,8 +95,8 @@ class RigHooks(
      */
     val recordLanded: (route: String, contentType: String?) -> Unit = { _, _ -> },
     /**
-     * This launch's adapter choice, in one line — `/health` reports it (`docs/testing.md`, "Launch-time adapters"): `all real`
-     * for an ordinary rig build, the mocked systems otherwise.
+     * This launch's adapter choice, in one line — `/health` reports it (`docs/control-channel.md`, "Launch-time
+     * adapters"): `all real` for an ordinary rig build, the mocked systems otherwise.
      */
     private val adapters: String = "all real",
     /**

@@ -9,8 +9,8 @@ context: |
   its alternatives and trade-offs — lives in its decision record,
   openspec/changes/archive/<id>/design.md. Engineering knowledge and its
   rationale (architecture, patterns, testing, deployment — app and api) live
-  in docs/architecture.md, docs/patterns.md, docs/testing.md and
-  docs/deployment.md, beside each rule, which are explanation, not contract;
+  in docs/, one file per task (AGENTS.md says which to read for what), beside
+  each rule, which are explanation, not contract;
   the gates in the build are the authority for engineering rules. Project rules
   live in AGENTS.md. Read them rather than restating them here.
 
@@ -76,8 +76,9 @@ context: |
   - Measured platform facts (what iOS actually does)  → port-contract clauses, so a
     fact that stops being true fails a test.
   - Architecture laws, testing placement, deployment and release
-    (app and api)            → docs/architecture.md · docs/testing.md · docs/deployment.md.
-  - The HTTP API, the device manifest, storage layout → docs/architecture.md. They are
+    (app and api)            → docs/architecture.md · docs/testing.md · docs/deployment.md ·
+                               docs/release.md.
+  - The HTTP API, the device manifest, storage layout → docs/backend.md · docs/storage.md. They are
     not user contracts: min-app-version bounds the API, and the manifest is re-derived.
   - Why an outcome is the way it is, what was rejected, what was measured, what changed
     before                                            → the change's design.md, archived.

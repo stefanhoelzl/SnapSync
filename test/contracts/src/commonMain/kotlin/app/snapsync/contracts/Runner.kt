@@ -54,9 +54,9 @@ private fun <K : Enum<K>, T> runOne(clause: Clause<K, T>, binding: Binding<K, T>
 }
 
 /**
- * Whether what the clause DECLARES it covers occurred (`docs/testing.md`, "A declared cell must occur"): every cell it
- * claims outright, and at least one cell of each of its one-of groups. A cell that occurred undeclared is ignored — a
- * setup call inside a read clause is not a claim.
+ * Whether what the clause DECLARES it covers occurred (`docs/contracts.md`, "A declared cell must occur"): every cell
+ * it claims outright, and at least one cell of each of its one-of groups. A cell that occurred undeclared is ignored —
+ * a setup call inside a read clause is not a claim.
  */
 private fun occurred(clause: Clause<*, *>, cells: Set<String>): Outcome {
     val missing = clause.covers.filterNot { it in cells }
@@ -118,7 +118,7 @@ const val CONTRACT_TIMEOUT: String = "timeout: "
 
 /**
  * The CI entry point: runs the whole contract and fails ONCE, with the full outcome table, if any clause is
- * [Outcome.Failed], [Outcome.Diverged] or [Outcome.NotWithin], whatever the binding's kind (`docs/testing.md`,
+ * [Outcome.Failed], [Outcome.Diverged] or [Outcome.NotWithin], whatever the binding's kind (`docs/contracts.md`,
  * "Outcomes"). An expired wait established nothing: on a `Live` binding the clause ran nothing, on a `Replay` a
  * recorded answer was never delivered, and on a `Fake` the double did not deliver what the clause requires.
  * `NotRunHere` never fails a run by itself — whether it is admissible is the contract-coverage gate's question.

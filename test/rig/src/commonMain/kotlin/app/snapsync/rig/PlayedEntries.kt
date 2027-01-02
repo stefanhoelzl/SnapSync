@@ -10,7 +10,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.time.TimeSource
 
 /**
- * The `os` service ([OsLevers]) over a host's [driver] (`docs/testing.md`, "Typed services"): each delivery one
+ * The `os` service ([OsLevers]) over a host's [driver] (`docs/control-channel.md`, "Typed services"): each delivery one
  * [EntryDriver] delivery, on [lane] — the lane the platform delivers on, as Swift calls the app root's entry points on
  * main.
  *

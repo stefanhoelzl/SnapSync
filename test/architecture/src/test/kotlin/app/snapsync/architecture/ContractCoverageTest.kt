@@ -5,7 +5,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * **Every port-contract clause runs against a real implementation on some host** (`docs/testing.md`, "Coverage: every
+ * **Every port-contract clause runs against a real implementation on some host** (`docs/contracts.md`, "Coverage: every
  * clause runs against something real").
  *
  * A clause only a mock ever runs looks verified while nothing has compared it with reality. So this fails any clause

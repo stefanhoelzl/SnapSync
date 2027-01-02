@@ -106,8 +106,8 @@ import platform.Photos.PHPhotoLibrary
  *
  * This is where PhotoKit runs under a real full grant: the app bundle is the only simulator process
  * `applesimutils` can grant photo access to. Every binding here declares the `GRANTED` states only, and every entry
- * refuses its whole run in any other process or grant (`docs/testing.md`, "Hosts"); the job's later launches under the
- * other grants run [otherGrantContracts]. The no-grant states run on the simulator's test executable
+ * refuses its whole run in any other process or grant (`docs/contracts.md`, "Hosts"); the job's later launches under
+ * the other grants run [otherGrantContracts]. The no-grant states run on the simulator's test executable
  * instead.
  *
  * **Seeding never deletes.** Each clause seeds into its own capture-date window ([PhotoLibrary.window]) through

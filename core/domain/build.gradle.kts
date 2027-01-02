@@ -23,7 +23,7 @@ kotlin {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage").
+// Coverage (`docs/build.md`, "Coverage").
 coverage {
     unit()
     integration()

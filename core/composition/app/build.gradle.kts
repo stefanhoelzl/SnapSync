@@ -27,7 +27,7 @@ kotlin {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage"). The composition layer: wiring, not unit-tested by law ("The
+// Coverage (`docs/build.md`, "Coverage"). The composition layer: wiring, not unit-tested by law ("The
 // composition layer") — smoke-tested by the integration surface, which composes the app over the JVM root.
 coverage {
     unit(alsoCoveredBy = listOf(":test:integration"))

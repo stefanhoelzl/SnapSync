@@ -3,7 +3,7 @@ package app.snapsync.architecture
 import java.io.File
 
 /**
- * **What our compiled production code does, per target** (`docs/testing.md`, "Every adapter is covered"): the classes
+ * **What our compiled production code does, per target** (`docs/contracts.md`, "Every adapter is covered"): the classes
  * one target links, each function reduced to the facts the per-adapter gate needs — which of our classes it builds,
  * which enum entries it reads, what it calls, which values reach it from code it cannot see, and what it returns.
  *

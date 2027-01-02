@@ -155,8 +155,8 @@ private fun mocked(system: MockedSystem, vararg then: MockedSystem, why: String)
     Rule(system, whenMocked = true, then = then.toList(), thenMocked = true, why = why)
 
 /**
- * The coherence rules (`docs/testing.md`, "Launch-time adapters"). Each names the one fact that forces it; a pair
- * this list does not name may be chosen freely.
+ * The coherence rules (`docs/control-channel.md`, "Launch-time adapters"). Each names the one fact that forces it; a
+ * pair this list does not name may be chosen freely.
  */
 private val RULES: List<Rule> = listOf(
     mocked(

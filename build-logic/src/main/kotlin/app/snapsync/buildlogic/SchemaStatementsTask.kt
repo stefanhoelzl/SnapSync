@@ -17,7 +17,7 @@ import java.io.File
 /**
  * Generates, for every SQLDelight `*Queries` class under [generatedCode]'s roots, one call per statement with a typed
  * fixture for each argument — the statement list `DatabasesContract`'s schema clauses run on every platform's
- * SQLite (`docs/testing.md`, "Port contracts").
+ * SQLite (`docs/contracts.md`, "Port contracts").
  *
  * The list is READ from SQLDelight's own output, never written by hand, so a query added to a `.sq` file joins the
  * clauses with nothing to remember. Nothing is skipped silently either: an argument type with no fixture in

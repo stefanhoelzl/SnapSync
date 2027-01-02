@@ -196,8 +196,8 @@ object SnapSyncRoot {
     /**
      * This process's ports onto the device's systems, as its REAL adapters (`AppDevicePorts`): each built on first use.
      * What the graph composes over is what the build's adapter set hands back ([adapters]) — these on a production
-     * build, and on a rig build the launch-time adapters', where a mocked system's are its mock's (`docs/testing.md`,
-     * "Launch-time adapters").
+     * build, and on a rig build the launch-time adapters', where a mocked system's are its mock's
+     * (`docs/control-channel.md`, "Launch-time adapters").
      */
     private val real: AppDevicePorts = AppDevicePorts(
         clock = lazyOf(SystemClock),
@@ -240,7 +240,7 @@ object SnapSyncRoot {
         links = lazy { links },
         pushNotifications = lazy { pushNotifications },
         ui = lazy { ui },
-        // Foundation's CLDR data: how a date reads on the screen (`docs/architecture.md`, "Localization").
+        // Foundation's CLDR data: how a date reads on the screen (`docs/ui.md`, "Localization").
         dateFormatting = lazy { IosDateFormatting() },
     )
 

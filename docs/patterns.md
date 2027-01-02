@@ -332,7 +332,7 @@ it does not name, and the world read inside a call, are review's.
 ## The data layer
 
 `:core:data` holds the **repositories over the ports and the backend's protocol over the transport** — what the
-backend's routes say and how a store keeps a value. Its largest concepts are trust (`docs/architecture.md`, "Trust"):
+backend's routes say and how a store keeps a value. Its largest concepts are trust (`docs/concepts.md`, "Trust"):
 the gateway, the credential stores, the device identity, the attestation handshake, the version gate — and the
 membership: the `ledger.db` store, the membership row's repository, the leaves owed, the check times, the event's read
 and rename, the enrolment and the leave told to the backend; and the selection: `OwnPhotos`, where a member's
@@ -554,7 +554,7 @@ return AssetId.parse(encoded.toString()) ?: throw InvalidProgramState("the encod
   dies and delivers it on the next start, through the same scrub and bounds as every event. `CrashReporterContract`'s
   `AFTER_A_PROCESS_DEATH` clauses prove it on the simulator and the emulator.
 - **No test can reach it**, so the coverage zero gate excuses exactly its throw and the one arm that alone leads there,
-  read from the bytecode (`docs/architecture.md`, "Coverage"); the rest of its line is judged as ever.
+  read from the bytecode (`docs/build.md`, "Coverage"); the rest of its line is judged as ever.
 - **The layers throw nothing else** (detekt `OnlyInvalidProgramStateThrows`, over `domain`, `format`, `data`,
   `application`, `query`, `entrypoints`, `scheduling` and `inbound`): no other `throw` than a rethrow, no `require`,
   `check`, `error`, `requireNotNull`, `checkNotNull`, `TODO` or `!!`, and none of the standard library's reads that
@@ -596,7 +596,8 @@ The composition layer (`:core:composition:process`, `:core:composition:extension
 
 ## The rules, one by one
 
-Each: the rule, why, and a short good and bad. What holds it stands in `docs/architecture.md`, under the theme named.
+Each: the rule, why, and a short good and bad. What holds it stands in `docs/architecture.md`, "The laws", under the
+theme named.
 
 **Business rules are types.** *Parse, don't validate*: a value that exists obeys its rule, and its only way in is the
 type's own (`EventId.parse`, `CaptureRange.of`). A fact only a check can establish is **evidence** ("Evidence types"),

@@ -6,7 +6,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.reflect.KClass
 
 /**
- * The port-grid cells that actually occurred while one clause ran (`docs/testing.md`, "A declared cell must occur").
+ * The port-grid cells that actually occurred while one clause ran (`docs/contracts.md`, "A declared cell must occur").
  *
  * The runner makes one per clause and hands it to [Binding.create]; the binding wraps its adapter in the port's
  * recording proxy ([app.snapsync.contracts.proxy]) over it, and every answer, handler call and callback the proxy sees

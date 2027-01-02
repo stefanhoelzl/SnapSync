@@ -1,8 +1,8 @@
 package app.snapsync.mock
 
 /**
- * One system a launch-time adapters may hand its mock (`docs/testing.md`, "Launch-time adapters") — one per mock of
- * [MockDevice], named by [key] in the adapters file. Every port a system's mock has a face for is REAL or
+ * One system a launch-time adapters may hand its mock (`docs/control-channel.md`, "Launch-time adapters") — one per
+ * mock of [MockDevice], named by [key] in the adapters file. Every port a system's mock has a face for is REAL or
  * MOCK together: a mocked photo library is both the gallery and the grant.
  *
  * Not systems of the choice: the upload extension's entry port (the channel already plays the operating system's

@@ -40,8 +40,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /**
- * **What a mocked system keeps, as text** (`docs/testing.md`, "Launch-time adapters") — the durable state each mock
- * of a [MockDevice] holds, encoded one system at a time so a process restores only the systems its adapter choice
+ * **What a mocked system keeps, as text** (`docs/control-channel.md`, "Launch-time adapters") — the durable state each
+ * mock of a [MockDevice] holds, encoded one system at a time so a process restores only the systems its adapter choice
  * mocks.
  *
  * Durable means what the real system keeps across the app's process — the backend's events, the library's photos, the

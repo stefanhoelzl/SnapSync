@@ -89,7 +89,7 @@ tasks.named<Test>("jvmTest") {
     systemProperty("snapsync.vectorsDir", vectors.asFile.absolutePath)
 }
 
-// Coverage (`docs/architecture.md`, "Coverage").
+// Coverage (`docs/build.md`, "Coverage").
 coverage {
     unit()
     integration { skipped("an adapter: the suite runs over mocks, and the port contracts prove adapters") }

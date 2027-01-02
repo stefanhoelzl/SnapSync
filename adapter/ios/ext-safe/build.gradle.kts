@@ -84,7 +84,7 @@ kotlin {
             // because the seam and `AppGroupFileSecureStore` are `internal`.
             implementation(project(":test:contracts"))
             // The photo-library contracts bind the grant-aware composition production calls over the
-            // PhotoKit adapters (`docs/testing.md`, "Hosts").
+            // PhotoKit adapters (`docs/contracts.md`, "Hosts").
             implementation(project(":core:composition:app"))
             // The data layer's SQLite behaviour on this target, measured over the real `IosDatabases`
             // (`docs/architecture.md`): a `:core:*` build file names no module, so those tests live here. The device

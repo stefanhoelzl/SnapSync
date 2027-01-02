@@ -23,7 +23,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * **The delivery context** (decision record `changes/delivery-record`, D8; `docs/architecture.md`, "The delivery
+ * **The delivery context** (decision record `changes/delivery-record`, D8; `docs/request-log.md`, "The delivery
  * record: the fields are a contract"): the device a request comes from, its platform and its conditions, which every
  * request carries in ONE header for the service's request log — `x-snapsync-context:
  * device=<id>;os=ios;os_version=18.6;…`, in the words [DeliveryFacts] gives each fact. The service reads nothing else

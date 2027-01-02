@@ -5,8 +5,9 @@ import kotlinx.rpc.descriptor.serviceDescriptorOf
 import kotlinx.rpc.internal.utils.ExperimentalRpcApi
 
 // The control channel's verbs whose subject is the HOST — its process, its launch, its platform's own library, the
-// contracts it runs — rather than a mocked system (`docs/testing.md`, "Typed services"). Each is a host's own service
-// ([LeverNeed.HOST]): every host serves it and says, method by method, what it honours and why it refuses the rest.
+// contracts it runs — rather than a mocked system (`docs/control-channel.md`, "Typed services"). Each is a host's own
+// service ([LeverNeed.HOST]): every host serves it and says, method by method, what it honours and why it refuses the
+// rest.
 
 /** **The host's process and what it knows**: the app's state as the screen shows it, its logs, its life and death. */
 @Rpc
@@ -100,9 +101,9 @@ interface GalleryLevers {
 }
 
 /**
- * **The launch-time adapters** (`docs/testing.md`, "Launch-time adapters"): which systems this launch runs over as
- * mocks, and the choice its next start reads. An app host's alone: the JVM root's caller chooses real or mock per port
- * as it composes.
+ * **The launch-time adapters** (`docs/control-channel.md`, "Launch-time adapters"): which systems this launch runs over
+ * as mocks, and the choice its next start reads. An app host's alone: the JVM root's caller chooses real or mock per
+ * port as it composes.
  */
 @Rpc
 interface AdaptersLevers {

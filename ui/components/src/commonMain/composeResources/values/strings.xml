@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The design system's own words (`docs/architecture.md`, "Localization"). This file is the BASE language;
+  The design system's own words (`docs/ui.md`, "Localization"). This file is the BASE language;
   a translation is values-<lang>/strings.xml with the same names. A screen's words live in :ui:screens.
 -->
 <resources>

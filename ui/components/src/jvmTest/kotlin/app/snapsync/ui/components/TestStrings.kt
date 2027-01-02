@@ -7,7 +7,7 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
 /*
- * The words a test looks for, read from the same resources the screen renders (`docs/architecture.md`,
+ * The words a test looks for, read from the same resources the screen renders (`docs/ui.md`,
  * "Localization"): a test finds the node a string names, and says nothing about the copy itself.
  */
 

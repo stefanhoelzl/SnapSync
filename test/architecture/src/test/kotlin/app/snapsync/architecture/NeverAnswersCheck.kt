@@ -1,7 +1,7 @@
 package app.snapsync.architecture
 
 /**
- * **Whether an adapter's `@NeverAnswers` claim holds in its compiled code** (`docs/testing.md`, "Every adapter is
+ * **Whether an adapter's `@NeverAnswers` claim holds in its compiled code** (`docs/contracts.md`, "Every adapter is
  * covered"). One target's [CodeBase] at a time; a class linked by several targets must hold its claim on each.
  *
  * The check may only err towards REFUSING a true claim, never towards accepting a false one:

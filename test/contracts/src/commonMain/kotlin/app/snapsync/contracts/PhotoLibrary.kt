@@ -6,7 +6,7 @@ import kotlin.time.Instant
 
 /**
  * What the photo-library contracts share: the fixture a binding seeds, and where each clause seeds it
- * (`docs/testing.md`, "How each host is run").
+ * (`docs/contracts.md`, "How each host is run").
  *
  * A real photo library is **shared by every clause of every contract** in a run, and a clause cannot empty it:
  * deleting an asset raises a system confirmation someone has to tap. So a clause owns an address instead,

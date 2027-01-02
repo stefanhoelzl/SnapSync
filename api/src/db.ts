@@ -224,7 +224,7 @@ function landed(alias: string): string {
  *
  * A (re)join puts the membership back to `sharing` and CLEARS `manifest_version`. `sharing` because a rejoined
  * device has settled nothing yet for its new membership. `manifest_version` — the one column the join writes
- * that the manifest publish owns, and the named exception to one writer per table (`docs/architecture.md`,
+ * that the manifest publish owns, and the named exception to one writer per table (`docs/backend.md`,
  * "Database"). A join starts a new sequence of manifests: the device's version counter lives in its local
  * ledger database while its identity (a Keychain item) outlives that database, so a re-joined device whose
  * counter restarted would otherwise have every publish refused as older, forever. The write is a lifecycle
@@ -314,7 +314,7 @@ export type ManifestAssetEntry = {
  * from "one of its two resources has not arrived": `resources` holds only what arrived, and one row
  * proves nothing about whether a second is still owed.
  *
- * ORDERED (`docs/architecture.md`, "The device manifest (wire format)"). The
+ * ORDERED (`docs/storage.md`, "The device manifest (wire format)"). The
  * FIRST statement records the publish's manifest version, and when the publish carries one it matches only
  * if the stored version is absent or not newer — so its count is the verdict: `1` won, `0` refused. Every
  * later statement is then gated on the stored version now being exactly this one, which is true iff the
@@ -552,7 +552,7 @@ export function recordResourceStatement(r: ResourceRecord): Statement {
   };
 }
 
-// ── The resumable upload's state (migration 0015, `docs/architecture.md` "Resumable uploads") ─────────
+// ── The resumable upload's state (migration 0015, `docs/storage.md` "Resumable uploads") ─────────
 
 /** Which resource a byte route writes: its row's key. */
 export type ResourceKey = { eventId: string; deviceId: string; assetId: string; role: string };

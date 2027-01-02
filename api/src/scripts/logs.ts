@@ -1,5 +1,5 @@
 // deno-lint-ignore-file no-console -- a command-line tool, never part of the edge script; its console is its interface.
-// The api's request log, read (`docs/deployment.md`, "Reading the api's log"; dev infra, non-gating).
+// The api's request log, read (`docs/request-log.md`, "Reading the api's log"; dev infra, non-gating).
 //
 //   secrets-env -- deno task logs                          the last 24 h, oldest first, as console lines
 //   secrets-env -- deno task logs --status 5xx --since 7d  filtered (all filters combine with AND)

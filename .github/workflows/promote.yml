@@ -154,13 +154,13 @@ jobs:
           if command -v magick >/dev/null 2>&1; then magick --version; else convert --version; fi
           fc-list | grep -qiE "liberation|dejavu" || { echo "::error::no bold sans font installed"; exit 1; }
 
-      # BOTH stores' listing text, rendered from metadata/listing/ into build/metadata/ (`docs/deployment.md`, "Listing
+      # BOTH stores' listing text, rendered from metadata/listing/ into build/metadata/ (`docs/release.md`, "Listing
       # metadata"): the App Store's half is applied by "Apply the listing text" below, Play's is staged next. Before any
       # store mutation, so a broken render costs a red run and nothing else.
       - name: Render the store listings
         run: python3 scripts/resolve-deployment.py prod --quiet
 
-      # PLAY'S STORE LISTING (`docs/deployment.md`, "Google Play listing delivery"), staged for the Play preflight and
+      # PLAY'S STORE LISTING (`docs/release.md`, "Google Play listing delivery"), staged for the Play preflight and
       # release below, which compare each part with what Play holds and write only a difference. The text rendered
       # above is checked against Play's limits (as the `metadata` gate did), the icon and each
       # language's feature graphic are the committed ones, and the phone screenshots are composited from

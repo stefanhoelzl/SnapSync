@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
- * Where the design system's dates come from (`docs/architecture.md`, "Localization"): [AppTheme] asks the platform
+ * Where the design system's dates come from (`docs/ui.md`, "Localization"): [AppTheme] asks the platform
  * it is handed, and asks again when that changes; outside a theme nothing answers, and reading a date says so.
  */
 class AppThemeDatesTest {

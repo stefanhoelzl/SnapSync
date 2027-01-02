@@ -17,11 +17,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
- * **What a person does on the screen** (`docs/testing.md`, "Typed services"): every finger's act is one [UiIntent], handed
- * to the host's screen ([ScreenLevers.tap]) — the host knows no other verb. The forms a person fills in several taps
- * are named here, on the caller's side, as the taps they are ([Taps]); only [reconfigure] waits between taps, for the
- * settings to be on screen, as a person waits — through [awaitScreen], which each caller answers from the world's
- * events: `behaviour { … }` from the events it has read, [RigClient.person] from the host's stream.
+ * **What a person does on the screen** (`docs/control-channel.md`, "Typed services"): every finger's act is one
+ * [UiIntent], handed to the host's screen ([ScreenLevers.tap]) — the host knows no other verb. The forms a person fills
+ * in several taps are named here, on the caller's side, as the taps they are ([Taps]); only [reconfigure] waits between
+ * taps, for the settings to be on screen, as a person waits — through [awaitScreen], which each caller answers from the
+ * world's events: `behaviour { … }` from the events it has read, [RigClient.person] from the host's stream.
  */
 interface Person {
     /** The host's screen. */

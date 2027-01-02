@@ -51,7 +51,7 @@ class ExtensionPorts(
 /**
  * **The upload extension's ports onto the device's systems** — the app's `AppDevicePorts`' twin for the extension
  * process, each built on first use: these are a root's REAL adapters, and on a rig build the launch-time adapters'
- * (`docs/testing.md`, "Launch-time adapters").
+ * (`docs/control-channel.md`, "Launch-time adapters").
  */
 class ExtensionDevicePorts(
     val clock: Lazy<Clock>,

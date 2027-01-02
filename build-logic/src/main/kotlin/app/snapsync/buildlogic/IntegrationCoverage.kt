@@ -78,7 +78,7 @@ abstract class IntegrationModule {
 }
 
 /**
- * The INTEGRATION measurement (`docs/architecture.md`, "Coverage"): per module, what `:test:integration` alone
+ * The INTEGRATION measurement (`docs/build.md`, "Coverage"): per module, what `:test:integration` alone
  * covers, through Kover's own report library over the suite's binary report and the module's JVM classes, less what
  * the serialization plugin wrote into them ([SerializationGlue.generated]). Writes one
  * Kover XML per module and `summary.md`, the table the coverage phases read, and fails on every target missed and every
@@ -141,7 +141,7 @@ abstract class IntegrationCoverageTask : DefaultTask() {
         val problems = mismatches + IntegrationVerdict.problems(measured, goal)
         if (problems.isNotEmpty()) {
             throw GradleException(
-                "Coverage of the integration suite alone (each module's `coverage { }`, `docs/architecture.md`, " +
+                "Coverage of the integration suite alone (each module's `coverage { }`, `docs/build.md`, " +
                     "\"Coverage\"):\n" + problems.joinToString("\n") { "  $it" } +
                     "\nA drop is fixed by a test, never by lowering a number. " +
                     "Every module: ${dir.resolve("summary.md")}",

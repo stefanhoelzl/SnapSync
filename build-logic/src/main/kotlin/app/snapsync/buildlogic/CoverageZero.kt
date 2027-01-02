@@ -4,7 +4,7 @@ import org.w3c.dom.Element
 import java.io.File
 
 /**
- * The ZERO coverage gate's judgement (`docs/architecture.md`, "Coverage"), pure so it is tested without Gradle: given
+ * The ZERO coverage gate's judgement (`docs/build.md`, "Coverage"), pure so it is tested without Gradle: given
  * a module's Kover `report.xml` and its main sources, every INSTRUCTION and BRANCH the report counts as missed fails
  * the module — except COMPILER-GENERATED GLUE, recognised by its shape, and the one thing a person writes that no input
  * may reach: a throw of `InvalidProgramState`. Each glue shape is code a compiler emits that no input can reach;
@@ -100,7 +100,7 @@ object CoverageZero {
      * The misses in [report] that [glue] shows no input can reach, line by line exactly as [judge] excuses them — for a
      * measurement that judges totals rather than lines. The integration measurement (`IntegrationCoverage`) takes
      * them out of its totals, so a throw of `InvalidProgramState` is "a state that cannot happen" to BOTH coverage
-     * gates, and stops counting as a branch the integration suite failed to reach (`docs/architecture.md`,
+     * gates, and stops counting as a branch the integration suite failed to reach (`docs/build.md`,
      * "Coverage"). Keep the two gates on this one reading: a second copy of the rule is how one gate drifts from the
      * other.
      */

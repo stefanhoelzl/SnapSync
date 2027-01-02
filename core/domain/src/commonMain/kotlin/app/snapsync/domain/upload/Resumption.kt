@@ -1,7 +1,7 @@
 package app.snapsync.domain.upload
 
 /**
- * Where a failed upload's file goes on from, by the backend's word (`docs/architecture.md`, "Resumable uploads"):
+ * Where a failed upload's file goes on from, by the backend's word (`docs/storage.md`, "Resumable uploads"):
  * asked before the same file is sent again, so a retry continues where the last attempt stopped rather than at byte 0.
  */
 sealed interface ResumePoint {

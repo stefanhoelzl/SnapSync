@@ -19,7 +19,7 @@ buildscript {
 // Plugin above all. Without this, each subproject loads KGP on its own classloader; the Apple targets' global build
 // services (e.g. SwiftPMLockTaskAggregationBuildService) then fail to cast across classloaders — a configuration error
 // that only surfaces once iOS targets exist. Every piece of build logic lives in `build-logic/`, applied through
-// `snapsync.conventions` (`docs/architecture.md`, "The build").
+// `snapsync.conventions` (`docs/build.md`, "The build").
 plugins {
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.kotlin.jvm) apply false

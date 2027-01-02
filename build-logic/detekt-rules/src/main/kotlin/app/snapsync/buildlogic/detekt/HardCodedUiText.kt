@@ -18,7 +18,7 @@ import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.psi.psiUtil.getParentOfType
 
 /**
- * Words in a UI module's code (`docs/architecture.md`, "Localization"): every string a person reads comes from
+ * Words in a UI module's code (`docs/ui.md`, "Localization"): every string a person reads comes from
  * `strings.xml`, so a translation is a file and never a code change. A string literal with a letter in it is
  * therefore a finding — in the scope this rule is configured for: the screens, the design system, and what names what
  * they show (the screen's vocabulary and the reduction into it).
@@ -75,7 +75,7 @@ class HardCodedUiText(config: Config = Config.empty) : Rule(config) {
 }
 
 /**
- * Words the OS shows for the Android adapter — a notification's title, a channel's name (`docs/architecture.md`,
+ * Words the OS shows for the Android adapter — a notification's title, a channel's name (`docs/ui.md`,
  * "Localization"). They come from the adapter's generated `res/values/strings.xml` through `getString`; a literal
  * passed to one of these calls is a finding. The adapter's other strings (ids, log lines, column names) are not
  * words anyone reads, which is why this rule names calls instead of flagging every literal.

@@ -125,10 +125,10 @@ class DocPointersTest {
         val NUMBERED_HEADING = Regex("""(?m)^#+ +\d+\. .*$""")
 
         /** A reference by number, but an RFC's own. */
-        val BY_NUMBER = Regex("""(?<!RFC \d{4} )§+ ?\d+|\b[Ss]ections? \d+""")
+        val BY_NUMBER = Regex("""(?<!RFC \d{4} )§+\s?\d+|\b[Ss]ections?\s+\d+""")
         val QUOTED = Regex(""""([^"]+)"""")
         val POINTER = Regex(
-            """docs/([a-z]+(?:-[a-z]+)*)\.md`?((?:[\s,(]*(?:§+ ?|sections? )\d+)?)""" +
+            """docs/([a-z]+(?:-[a-z]+)*)\.md`?((?:[\s,(]*(?:§+\s?|sections?\s+)\d+)?)""" +
                 """((?:[\s,(:]*"[^"]+"(?:(?:,|,? and) *\s*"[^"]+")*)?)""",
         )
 

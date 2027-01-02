@@ -58,7 +58,7 @@ import platform.posix.exit
 
 /*
  * The download RELAUNCH run: what the operating system delivers to an app it launched in the background for the
- * download session's events, recorded across the two processes it takes (`docs/testing.md`, "Record and replay") as
+ * download session's events, recorded across the two processes it takes (`docs/contracts.md`, "Record and replay") as
  * the upload relaunch is (`RelaunchContracts.kt`), and replayed on every build.
  *
  * Compiled into this module's `iosMain` only under `-Psnapsync.rig=true` (where the device records), and into `iosTest`

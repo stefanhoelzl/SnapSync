@@ -251,7 +251,7 @@ class AndroidUpload(
                     }
                     opener to length
                 }
-                // A resumed upload sends the file's rest (`docs/architecture.md`, "Resumable uploads").
+                // A resumed upload sends the file's rest (`docs/storage.md`, "Resumable uploads").
                 is Body.LocalFile -> ({ body.file.inputStream().also { it.skipFully(body.from) } } as () -> InputStream) to
                     body.file.length() - body.from
             }

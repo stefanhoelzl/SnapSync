@@ -217,7 +217,7 @@ release after 0.7.
     event".
   - The Privacy Policy in `site/src/pages/index.astro` ("What we process, and why", "Photos you share") lost its
     encryption paragraph.
-  - `docs/architecture.md` ("The encrypted file format"),
+  - `docs/storage.md` ("The encrypted file format"),
     `.claude/skills/rig-channel/SKILL.md` (`new-events=plain`), and the KDoc of
     `EncryptedEventIntegrationTest`.
 - **Why:** 0.4 cannot open an encrypted event's invite, and the floor could not rise before the 0.6 promote.
@@ -252,7 +252,7 @@ release after 0.7.
 - **Raise it:** in the same release as the re-enable above, one OpenSpec change MODIFYING `privacy-security`'s "The
   service records how photos are delivered" (30 days → 12 months, and its scenario "The record outlives the event's
   photos"), with `REQUEST_LOG_RETENTION_DAYS`, the Privacy Policy's two mentions of 30 days in
-  `site/src/pages/index.astro`, `docs/architecture.md` ("The request log") and `metadata/play/declarations.md`.
+  `site/src/pages/index.astro`, `docs/request-log.md` ("The request log") and `metadata/play/declarations.md`.
 - **Record:** `openspec/changes/archive/2026-11-11-delivery-record` (design, D11).
 
 ## At the promote that re-enables encrypted creation
@@ -312,7 +312,7 @@ closing (`back-dated-events`: open-until dates; the app never leaves an event on
   (`LegacyMembershipTextTest`, `LegacyRecordsTextTest`), `LegacyProgress`; `writeLegacyRecords`, `forgetLegacyRecords`
   and the `RECORDS_MOVED` layer in `OlderInstalls.kt`. Squash the ledger chain to a v14 baseline, or the update test's
   v12–v13 cases lose their membership. Add a migration that drops `legacyImport`. Then the `Files` adapter's not-found
-  classification is no longer load-bearing for the leave decision (`FileAbsence.kt`, `docs/architecture.md`,
+  classification is no longer load-bearing for the leave decision (`FileAbsence.kt`, `docs/ios.md`,
   "Entitlements & Info.plist (the cross-process glue)").
 - **Record:** this file's PR (phase 2b, "ports: sql + shared records").
 

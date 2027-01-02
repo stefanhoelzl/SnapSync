@@ -1,4 +1,4 @@
-// The request log (`docs/architecture.md`, "The request log"): exactly ONE record per request, taken when
+// The request log (`docs/request-log.md`, "The request log"): exactly ONE record per request, taken when
 // its response body has finished, and the only thing the edge script ever writes. Its sink prints the
 // record as one console line and keeps it in the store's `request_log` table (`request-log-store.ts`).
 //
@@ -23,8 +23,8 @@ import { withoutPreviewName } from "./preview-name.ts";
 export type FieldValue = string | number | boolean | FieldEntry;
 
 /**
- * One entry of a per-photo list in the delivery record (`docs/architecture.md`, "The delivery record: the fields are a contract"): a flat
- * object of plain values, recorded once per photo under the list's key.
+ * One entry of a per-photo list in the delivery record (`docs/request-log.md`, "The delivery record: the fields are a
+ * contract"): a flat object of plain values, recorded once per photo under the list's key.
  */
 export type FieldEntry = Readonly<Record<string, string | number | boolean>>;
 

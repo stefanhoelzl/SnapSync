@@ -21,10 +21,10 @@ background-`URLSession` relaunch, so a headless host fires **neither**: a fully 
 access granted and the tier armed will sit there running **no cycle at all**, and nothing says so.
 
 `:test:rig` is a Ktor CIO server that runs inside the app and lets you drive those entry points and read the state
-back. Its protocol is specified (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)") and served
-by **two hosts**: this app host, and a JVM host — the app the JVM root `:app:jvm` composes over the mocks (see "The
-JVM host" below). Every surface is a projection of a contract specified elsewhere, so there is no second way-to-drive
-that can rot or lie.
+back. Its protocol is specified (`docs/control-channel.md`, "The control channel (`:test:rig`, `:test:control`)") and
+served by **two hosts**: this app host, and a JVM host — the app the JVM root `:app:jvm` composes over the mocks (see
+"The JVM host" below). Every surface is a projection of a contract specified elsewhere, so there is no second
+way-to-drive that can rot or lie.
 
 To **build** the IPA, load `ssh-mac-build`. To install/launch it, load `snapsync-device` (which has
 you load the global `device` skill first). On the A40, `snapsync-android` builds, installs and forwards instead;
@@ -162,7 +162,7 @@ reachable this way.
 
 ## `contract run` — recording a port contract on the device
 
-What a port contract is: `docs/architecture.md`, "Ports and contracts". A contract whose clauses need the **entitled**
+What a port contract is: `docs/contracts.md`, "Ports and contracts". A contract whose clauses need the **entitled**
 Keychain (`SecureStore`: a real write read back, an item under another protection) cannot run in CI — a simulator test
 executable is refused every Keychain call. So it runs here, in-app, and every `SecItem*` call the adapter makes is
 recorded with iOS's answer; CI then **replays** that recording against the current adapter on every build.
@@ -463,12 +463,12 @@ still talks to the backend it joined on.
 
 ## Some systems mocked in the real app — launch-time adapters
 
-A rig build can run with **some systems mocked and the rest real**, chosen at launch (`docs/testing.md`, "Launch-time
-adapters"). The systems: `backend library files databases preferences keychain integrity crash-reporter process-info
-network device-conditions clock wake background-time extension-registry upload-queue upload-session downloads
-lifecycle links push screen system-ui`. The adapter choice is the file `rig/adapters` in the App Group: one
-`system=mock|real` per line, a missing one real, and `uploaders=…` and `new-events=…` beside them ("Running one
-uploader alone", and "Plain events" below).
+A rig build can run with **some systems mocked and the rest real**, chosen at launch (`docs/control-channel.md`,
+"Launch-time adapters"). The systems:
+`backend library files databases preferences keychain integrity crash-reporter process-info network device-conditions
+clock wake background-time extension-registry upload-queue upload-session downloads lifecycle links push screen
+system-ui`. The adapter choice is the file `rig/adapters` in the App Group: one `system=mock|real` per line, a missing
+one real, and `uploaders=…` and `new-events=…` beside them ("Running one uploader alone", and "Plain events" below).
 
 ```bash
 # REAL photos, a MOCKED backend (the shared zone is never touched) — the smallest coherent such choice:
@@ -508,8 +508,8 @@ $R adapters clear                         # back to all real; exits
 ## Waiting on what happens — `rig world events`
 
 **Wait on an event, never by re-running `host state` until it changes.** Every host serves the `world` service's
-event stream (`docs/testing.md`, "The world's events"); `rig world events` prints it, one line of JSON per event, and
-`jq` picks the one you wait for:
+event stream (`docs/control-channel.md`, "The world's events"); `rig world events` prints it, one line of JSON per
+event, and `jq` picks the one you wait for:
 
 ```bash
 $R --url $B <the act>                                         # a tap, a delivery, a lever
@@ -713,10 +713,10 @@ curl -s localhost:<port>/device            # honoured + refused (reasons) for TH
 ### The control channel's typed services
 
 A person's taps, the host's own verbs (`screen`, `host`, `gallery`, `adapters`, `contract`, `upload-jobs` — each
-classified by the host method by method) and the backend's levers and reads are **typed services** (`docs/testing.md`,
-"Typed services"), served over **kRPC** on `ws://<host>:<port>/rpc` — not as `/device` verbs, so **curl cannot reach
-them**. From a shell, drive them with **`rig`** (`:test:cli`), whose commands are generated from the interfaces in
-`:test:levers`:
+classified by the host method by method) and the backend's levers and reads are **typed services**
+(`docs/control-channel.md`, "Typed services"), served over **kRPC** on `ws://<host>:<port>/rpc` — not as `/device`
+verbs, so **curl cannot reach them**. From a shell, drive them with **`rig`** (`:test:cli`), whose commands are
+generated from the interfaces in `:test:levers`:
 
 ```bash
 ./gradlew :test:cli:installDist -q        # once per checkout, and after a :test:levers change
@@ -920,7 +920,8 @@ $R --url $B device lock
 
 ### The operating system's typed services
 
-The operating system as the app meets it (`docs/testing.md`, "Typed services") — the same `rig` and `client.levers(…)`:
+The operating system as the app meets it (`docs/control-channel.md`, "Typed services") — the same `rig` and
+`client.levers(…)`:
 
 - `os` (`OsLevers`) — the deliveries to the app's entry points ("Triggers return what the PLATFORM returns", above).
   Needs nothing: every host serves it.

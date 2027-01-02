@@ -72,7 +72,7 @@ class GalleryChange(
  * `requestAccess` and `widenSelection` are contracted where asking raises nothing a run must answer — no screen to ask
  * on, or a grant already decided, which iOS does not ask about again: then they answer the grant as it stands, whatever
  * it is. Otherwise each raises a system surface only a person can answer, whose outcome no run can reach
- * (`docs/testing.md`, "Hosts").
+ * (`docs/contracts.md`, "Hosts").
  */
 object GalleryContract : Contract<GalleryState, GalleryChange>("Gallery") {
 

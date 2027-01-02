@@ -40,7 +40,7 @@ WHY PREFLIGHT AND COMMIT ARE TWO EDITS: a workflow's steps are separate processe
 preflight's edit is thrown away, and the commit opens a fresh one; a merge landing in the gap fails the commit, and
 the rerun completes it.
 
-THE STORE LISTING (`docs/deployment.md`, "Google Play listing delivery"). Play's listing is one per app, not per
+THE STORE LISTING (`docs/release.md`, "Google Play listing delivery"). Play's listing is one per app, not per
 track or release, so it is written only when a release is promoted — never on a merge — and so describes the build
 users can install, as the App Store's version-bound listing does. It speaks every language the app does (capability
 `localization`): <listing dir> holds one rendered Play listing per language, `<language>.json` (title,

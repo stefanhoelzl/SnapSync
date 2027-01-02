@@ -64,7 +64,7 @@ import platform.Photos.PHPhotoLibrary
 import platform.posix.memcpy
 
 /**
- * The simulator app's live bindings of the two app-process transfer contracts (`docs/testing.md`, "Coverage: every
+ * The simulator app's live bindings of the two app-process transfer contracts (`docs/contracts.md`, "Coverage: every
  * clause runs against something real").
  *
  * The adapters run exactly as production builds them. What differs on this target is the ONE lookup

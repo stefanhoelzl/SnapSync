@@ -287,7 +287,7 @@ object TransferSessionContract : Contract<TransferSessionState, SessionUnderTest
             awaitWithin { subject.objects.landed(route) != null }
         }
 
-        // A resumed upload sends a file's rest (`docs/architecture.md`, "Resumable uploads"): the same file, sent whole
+        // A resumed upload sends a file's rest (`docs/storage.md`, "Resumable uploads"): the same file, sent whole
         // and from a byte on, lands exactly that many bytes fewer — however the platform sends part of a file.
         clause(
             "A_FILE_SENT_FROM_A_BYTE_ON_LANDS_ITS_REST",

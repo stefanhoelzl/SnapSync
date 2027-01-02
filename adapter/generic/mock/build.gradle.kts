@@ -11,10 +11,11 @@
 //
 // Targets: jvm + iosSimulatorArm64 + iosArm64 + android. The android target exists for the Android rig build alone,
 // as iosArm64 does for the phone's; the same containment covers both. The device target exists for the launch-time
-// adapters only (`docs/testing.md`, "Launch-time adapters"): a RIG build of the app on a phone links this module so
-// a launch can hand some ports their mocks. A production build never links it — `:app:ios` and `:app:ios:extension`
-// name it only under `-Psnapsync.rig=true`, and `MockContainmentTest` fails the build the day either names it outside
-// that switch — so "mocks never link into a shipped framework" stays true of every binary that ships.
+// adapters only (`docs/control-channel.md`, "Launch-time adapters"): a RIG build of the app on a phone links this
+// module so a launch can hand some ports their mocks. A production build never links it — `:app:ios` and
+// `:app:ios:extension` name it only under `-Psnapsync.rig=true`, and `MockContainmentTest` fails the build the day
+// either names it outside that switch — so "mocks never link into a shipped framework" stays true of every binary that
+// ships.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     // The `android` target (`docs/architecture.md`, "The core and its layers"): the Android rig build links this
@@ -49,7 +50,8 @@ kotlin {
             implementation(project(":core:wire"))
             // The screen's vocabulary the screen mock is a `Ui` port over.
             api(project(":ui:state"))
-            // The operator faces' typed interfaces, which the mocks implement (`docs/testing.md`, "Typed services").
+            // The operator faces' typed interfaces, which the mocks implement (`docs/control-channel.md`, "Typed
+            // services").
             api(project(":test:levers"))
             api(libs.coroutines.core)
             // The text a value takes on the wire — the backend mock routes and stores a resource role by its token.
@@ -82,7 +84,7 @@ kotlin {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage").
+// Coverage (`docs/build.md`, "Coverage").
 coverage {
     skipped("test equipment: the mocks are proved against the port contracts, not measured")
 }

@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** The adapters file's grammar and the coherence rules (`docs/testing.md`, "Launch-time adapters"). */
+/** The adapters file's grammar and the coherence rules (`docs/control-channel.md`, "Launch-time adapters"). */
 class AdapterChoiceTest {
 
     private fun parsed(text: String): AdapterChoice = assertIs<AdapterParse.Parsed>(AdapterChoice.parse(text)).choice

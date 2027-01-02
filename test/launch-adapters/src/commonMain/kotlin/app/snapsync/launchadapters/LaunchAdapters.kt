@@ -27,9 +27,10 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
- * Where a rig build keeps its launch-time adapters (`docs/testing.md`, "Launch-time adapters"): a `rig/` folder in the
- * SHARED area — the App Group, which every process of the app reaches — holding the adapters file, each mocked system's
- * durable state, and the mocked databases. Only rig-build code reads or writes it; a production build has none of it.
+ * Where a rig build keeps its launch-time adapters (`docs/control-channel.md`, "Launch-time adapters"): a `rig/` folder
+ * in the SHARED area — the App Group, which every process of the app reaches — holding the adapters file, each mocked
+ * system's durable state, and the mocked databases. Only rig-build code reads or writes it; a production build has none
+ * of it.
  */
 object AdapterFiles {
     const val FOLDER: String = "rig"
@@ -75,7 +76,7 @@ class AdapterFacts(
 fun randomDeviceId(): String = Uuid.random().toString()
 
 /**
- * **What a process launched with** (`docs/testing.md`, "Launch-time adapters"), read once at its start from
+ * **What a process launched with** (`docs/control-channel.md`, "Launch-time adapters"), read once at its start from
  * [AdapterFiles.CHOICE] through the real [Files] adapter — never through a port the adapter choice might have mocked:
  *
  * - [AllReal] — there is no adapters file: an ordinary rig build, every system real.

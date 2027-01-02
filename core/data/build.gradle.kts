@@ -65,7 +65,7 @@ sqldelight {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage"). The data layer's suites, and the application layer's use cases over
+// Coverage (`docs/build.md`, "Coverage"). The data layer's suites, and the application layer's use cases over
 // it, run over the ports' mocks in `:test:data` (`docs/testing.md`, "Service-backed suites compose real services over
 // port mocks"), a module this one may not depend on.
 coverage {

@@ -136,7 +136,7 @@ jobs:
           if-no-files-found: ignore
 
       # Every generated, committed file — the diagrams under architecture/, the OS-shown strings — is written by the
-      # build (`docs/architecture.md`, "Generated files are written by the build"), so a clean tree after it proves each
+      # build (`docs/build.md`, "Generated files are written by the build"), so a clean tree after it proves each
       # is current. Untracked files count: a generator that gained an output, or a test that leaves one behind, fails
       # here too. A merge that leaves a file stale shows up as this gate red on main, fixed by committing the build's
       # output.
@@ -1026,7 +1026,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.2.0
       # ONE Play edit: upload, the internal track's one release (named `<version> (<build>)`), commit — or nothing.
       # The store listing is NOT written here: Play's listing is one per app, so promote.yml writes it with the release
-      # it describes (`docs/deployment.md`, "Google Play listing delivery").
+      # it describes (`docs/release.md`, "Google Play listing delivery").
       - name: Upload to the Play internal track with the release note
         if: github.event_name == 'push'
         env:

@@ -8,7 +8,7 @@ import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
 
 /**
- * The port-grid cells a clause exercises (`docs/testing.md`, "Every clause declares the cells it covers"), rendered
+ * The port-grid cells a clause exercises (`docs/contracts.md`, "Every clause declares the cells it covers"), rendered
  * as the grid's own text: `Port.member → Variant`, `Port.handlers.field(Arg, …)`, `Port.member.param(Arg, …)`,
  * `Port.Handle.member → Variant`.
  *
@@ -48,7 +48,7 @@ class CellsBuilder internal constructor() {
     inline fun <reified P : Port> on(declare: PortCells.() -> Unit) = on<P>().declare()
 
     /**
-     * A backend operation's [outcome] (`docs/architecture.md`, "The backend boundary") — `Backend.<operationId> →
+     * A backend operation's [outcome] (`docs/backend.md`, "The backend boundary") — `Backend.<operationId> →
      * <Outcome>`, or `Backend.* → <Outcome>` for one several operations answer with one type. [operationId] is a
      * generated route's `ID`; the outcome its reply's leaf.
      */

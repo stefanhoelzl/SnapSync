@@ -213,7 +213,7 @@ private fun SqlDriver.rows(sql: String, width: Int): List<List<String?>> =
     }, 0).value
 
 /**
- * The production schemas' clauses (`docs/testing.md`, "Port contracts"): the data layer's rules are tested over the
+ * The production schemas' clauses (`docs/contracts.md`, "Port contracts"): the data layer's rules are tested over the
  * mocks on the JVM, so these are what keep each platform's own SQLite executing every statement of `ledger.db` and
  * `downloads.db` — through the port, on a database the adapter created or migrated.
  *

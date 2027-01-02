@@ -54,9 +54,9 @@ kotlin {
             implementation(project(":adapter:ios:ext-safe"))
             // The crash-reporting seat both platforms share.
             implementation(project(":adapter:generic:sentry"))
-            // The rig's extension hook reads the launch-time adapters and composes its mocks (`docs/testing.md`,
-            // "Launch-time adapters") — only under the same switch as its source directory, never in a shipped
-            // extension (`MockContainmentTest`).
+            // The rig's extension hook reads the launch-time adapters and composes its mocks
+            // (`docs/control-channel.md`, "Launch-time adapters") — only under the same switch as its source directory,
+            // never in a shipped extension (`MockContainmentTest`).
             if (rigEnabled) implementation(project(":test:launch-adapters"))
             // Ktor core for the backend calls a cycle makes itself (the Darwin client comes from
             // :adapter:ios:ext-safe); the byte uploads are the OS's job, not Ktor's.

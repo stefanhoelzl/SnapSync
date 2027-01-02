@@ -42,7 +42,7 @@ import platform.darwin.dispatch_time
 
 /*
  * MetricKit as TEXT — the subscription and the payloads it hands over — and the entitled device's binding of
- * `ProcessMetricsContract`, recorded by a run that waits for MetricKit's delivery across launches (`docs/testing.md`,
+ * `ProcessMetricsContract`, recorded by a run that waits for MetricKit's delivery across launches (`docs/contracts.md`,
  * "Record and replay").
  *
  * Compiled into this module's `iosMain` only under `-Psnapsync.rig=true` (where the device records), and into `iosTest`

@@ -35,7 +35,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-// The facts the state carries, in words (`docs/architecture.md`, "Localization"): the domain names WHAT is true,
+// The facts the state carries, in words (`docs/ui.md`, "Localization"): the domain names WHAT is true,
 // and only here does it become a sentence — so a translation is a strings file, never a code change.
 
 /** A [ScreenMessage] as the screen says it. */
@@ -68,7 +68,7 @@ internal fun ScreenMessage.reportSeed(): String? = when (this) {
 
 /**
  * A sentence chosen but not yet said: its resource and the values it carries. A plain mapping function picks one —
- * testable with no Compose at all — and [text] says it, once (`docs/architecture.md`, "Coverage": a composable renders,
+ * testable with no Compose at all — and [text] says it, once (`docs/build.md`, "Coverage": a composable renders,
  * the decision lives outside it). A value that is itself a [Phrase] is said first, so a sentence may carry another.
  */
 internal sealed interface Phrase {

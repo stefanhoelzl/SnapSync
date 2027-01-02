@@ -40,8 +40,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
- * What a process launches with (`docs/testing.md`, "Launch-time adapters"): the adapters file read through the real files
- * adapter — here the files mock standing in for it — and each mocked system's state restored from its own file.
+ * What a process launches with (`docs/control-channel.md`, "Launch-time adapters"): the adapters file read through the
+ * real files adapter — here the files mock standing in for it — and each mocked system's state restored from its own
+ * file.
  */
 class LaunchAdaptersTest {
 

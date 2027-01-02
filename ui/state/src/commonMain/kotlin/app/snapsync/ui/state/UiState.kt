@@ -675,7 +675,7 @@ enum class ServiceNotice {
 
 /**
  * A message the screen shows, as a FACT: `:ui:screens` alone turns it into words, so no sentence is written in the
- * core and every one can be translated (`docs/architecture.md`, "Localization").
+ * core and every one can be translated (`docs/ui.md`, "Localization").
  */
 @Serializable
 enum class ScreenMessage {

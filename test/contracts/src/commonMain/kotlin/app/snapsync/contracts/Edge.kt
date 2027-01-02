@@ -41,7 +41,7 @@ import kotlin.uuid.Uuid
 
 // ---- The Backend contract's shared vocabulary (`docs/testing.md`) ------------------------------------
 //
-// The contract is about the backend, seen through the gateway the app ships (`docs/architecture.md`, "The backend
+// The contract is about the backend, seen through the gateway the app ships (`docs/backend.md`, "The backend
 // boundary"): the real [BackendGateway] — routes, replies, the version header, the token — over a transport to the real
 // `api/` (`Live`) or to the backend mock's HTTP face (`Fake`). A binding enters each clause's state through
 // [EdgeSetup], the backend's PUBLIC surface, never by writing a stand-in's store directly. A setup step one backend
@@ -144,7 +144,7 @@ class HeldCredential(private val token: String?) : Credential {
 }
 
 /**
- * The grid cell an [outcome] of [operationId] is (`docs/testing.md`, "The port grid"): `Backend.<operationId> →
+ * The grid cell an [outcome] of [operationId] is (`docs/contracts.md`, "The port grid"): `Backend.<operationId> →
  * <Outcome>` for the operation's own, `Backend.* → <Outcome>` for one several operations answer with ONE type.
  */
 fun backendCell(operationId: String, outcome: KClass<out Reply>): String {
@@ -187,7 +187,7 @@ interface BackendSetup {
 
     /**
      * One resource's upload that ended short — the first [SEEDED_PART] bytes of a [SEEDED_SIZE]-byte file, declared by
-     * [SEEDED_PART_SHA256] — which keeps what arrived (`docs/architecture.md`, "Resumable uploads").
+     * [SEEDED_PART_SHA256] — which keeps what arrived (`docs/storage.md`, "Resumable uploads").
      */
     suspend fun uploadPart(eventId: String, deviceId: String, asset: SeededAsset, role: ResourceRole)
 

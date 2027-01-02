@@ -4,7 +4,7 @@ import org.gradle.api.logging.Logger
 import java.io.File
 
 /**
- * A generated file that is COMMITTED (`docs/architecture.md`, "Generated files are written by the build"): written by
+ * A generated file that is COMMITTED (`docs/build.md`, "Generated files are written by the build"): written by
  * `build`, only when its text changed — and said so, so a local build that brought one up to date tells, and the
  * change is committed rather than discovered by CI's clean-tree check.
  */

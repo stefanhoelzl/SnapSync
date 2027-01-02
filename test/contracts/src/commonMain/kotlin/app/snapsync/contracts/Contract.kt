@@ -17,7 +17,7 @@ import kotlin.reflect.KClass
  * `Passed`.
  *
  * [covers] is the port-grid cells the clause exercises, rendered ([cells]) — at least one, outright or in a one-of group:
- * a clause that pins no answer of a port is not a port clause (`docs/testing.md`, "Every clause declares the cells it
+ * a clause that pins no answer of a port is not a port clause (`docs/contracts.md`, "Every clause declares the cells it
  * covers"). The runner checks each declared cell OCCURRED ([CallLog]); [oneOf] holds the groups of which at least one
  * must.
  */
@@ -72,7 +72,7 @@ class ClauseList<K : Enum<K>, T> internal constructor() {
 }
 
 /**
- * One implementation on one host (`docs/testing.md`, "Clauses, states, bindings").
+ * One implementation on one host (`docs/contracts.md`, "Clauses, states, bindings").
  *
  * [reaches] MUST be written as a literal `setOf(...)` of state constants: the contract-coverage gate reads
  * it from source, and fails on any other form rather than skipping it. The runner checks [create] agrees
@@ -84,7 +84,7 @@ interface Binding<K : Enum<K>, T> {
     val reaches: Set<K>
 
     /**
-     * The ONE class this binding proves (`docs/testing.md`, "Every adapter is covered"): the adapter it wraps in the
+     * The ONE class this binding proves (`docs/contracts.md`, "Every adapter is covered"): the adapter it wraps in the
      * port's recording proxy. It MUST be written as `override val adapter = X::class` — the per-adapter gate reads it from
      * source to credit the clauses this binding runs to X. The runner checks it on every run: the proxies the binding
      * built must wrap exactly one class, and it must be this one.
@@ -92,7 +92,7 @@ interface Binding<K : Enum<K>, T> {
     val adapter: KClass<*>
 
     /**
-     * The photo grant this binding runs under, or `null` where the port does not depend on one (`docs/testing.md`,
+     * The photo grant this binding runs under, or `null` where the port does not depend on one (`docs/contracts.md`,
      * "Hosts").
      *
      * A grant is not host identity, but it does decide which recording a recorded host's run belongs to: one
@@ -144,7 +144,7 @@ fun runEntry(block: suspend () -> Unit) {
 
 /**
  * The committed recording's name, without `.rec`, for [contract] recorded on [host] under [grant] or [precondition]
- * (`docs/testing.md`, "Record and replay"):
+ * (`docs/contracts.md`, "Record and replay"):
  * `<Contract>@<HOST>` where neither is declared, `<Contract>@<HOST>.<GRANT>` or `<Contract>@<HOST>.<PRECONDITION>`
  * where one is.
  */

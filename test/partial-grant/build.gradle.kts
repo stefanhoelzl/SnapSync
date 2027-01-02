@@ -1,4 +1,4 @@
-// `:test:partial-grant` (`docs/testing.md`, "Hosts"): the photo-library port contracts under a partial grant, on the
+// `:test:partial-grant` (`docs/contracts.md`, "Hosts"): the photo-library port contracts under a partial grant, on the
 // emulator. Its own module because a grant is its APK's: a device-test APK is installed with every runtime permission
 // it declares granted, and revoking one ends the process — so `:adapter:android`'s APK holds the full grant, this one
 // declares only the selection permission, and `:test:no-grant`'s declares none. Device tests only.

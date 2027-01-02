@@ -15,7 +15,7 @@ const val UPLOAD_STAGING_DIR: String = "upload-staging"
  * **The staged files of the app's own session uploads** — a resource's exported (and, for an encrypted event, sealed)
  * bytes at a path that is a pure function of its key, so no process has to remember where it is; beside each, once
  * hashed, its digest ([StagedDigests]), which is what lets a FAILED upload send the very same bytes again from where
- * the backend says they stopped (`docs/architecture.md`, "Resumable uploads").
+ * the backend says they stopped (`docs/storage.md`, "Resumable uploads").
  */
 class StagedFiles(private val files: Files) {
     private val log = Log("StagedFiles")

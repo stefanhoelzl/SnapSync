@@ -31,7 +31,7 @@ kotlin {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage"). The process's composition registers its metric reports' entry point;
+// Coverage (`docs/build.md`, "Coverage"). The process's composition registers its metric reports' entry point;
 // `:test:data`'s suite drives it.
 coverage {
     unit(alsoCoveredBy = listOf(":test:integration", ":test:data"))

@@ -5,7 +5,7 @@ import org.w3c.dom.Element
 
 /**
  * What code a compiler plugin wrote into the module's own classes ([SerializationGlue.generated]) counts for in a
- * report, for the integration measurement to leave out (`docs/architecture.md`, "Coverage").
+ * report, for the integration measurement to leave out (`docs/build.md`, "Coverage").
  */
 object GeneratedCode {
 

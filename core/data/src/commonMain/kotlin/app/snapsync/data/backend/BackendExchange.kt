@@ -21,7 +21,7 @@ import app.snapsync.wire.runtime.WireRequest
 import app.snapsync.wire.runtime.WireResponse
 
 /**
- * The backend's protocol (`docs/architecture.md`, "The backend boundary"), over the plain [HttpTransport]: every
+ * The backend's protocol (`docs/backend.md`, "The backend boundary"), over the plain [HttpTransport]: every
  * request carries the declared version and the delivery context — the OS transfers too, through [transferHeaders] —
  * and goes to the [target]'s backend; every answer becomes its route's generated reply, and what it says about this
  * build reaches [versions].

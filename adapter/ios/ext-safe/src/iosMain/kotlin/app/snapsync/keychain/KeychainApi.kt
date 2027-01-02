@@ -12,7 +12,7 @@ import platform.Security.SecItemDelete
 
 /**
  * **The operating-system boundary of [IosSecureStore]**: the three `SecItem*` calls it makes, and nothing else
- * (`docs/testing.md`, "Record and replay").
+ * (`docs/contracts.md`, "Record and replay").
  *
  * It exists so the adapter can be run against a *recording* of what iOS answered on an entitled device.
  * The seam sits below every decision the adapter makes — the queries it builds, how it classifies a

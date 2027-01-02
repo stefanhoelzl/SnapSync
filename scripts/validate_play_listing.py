@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the RENDERED Google Play listing offline (`docs/deployment.md`, "Listing metadata").
+"""Validate the RENDERED Google Play listing offline (`docs/release.md`, "Listing metadata").
 
 `asc metadata validate` checks the App Store's half of the one listing source; Play has no offline validator, so
 this is the Play half: each field present, inside Play's character limits, and with no placeholder left unfilled.

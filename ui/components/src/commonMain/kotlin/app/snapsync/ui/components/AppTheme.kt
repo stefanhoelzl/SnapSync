@@ -165,7 +165,7 @@ val LocalReduceMotion = staticCompositionLocalOf { false }
 @Composable
 fun AppTheme(dateFormats: (languageTag: String?) -> DateFormatter, content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (appIsDark()) DarkColors else LightColors) {
-        // Dates read in the language the strings resolved to (`docs/architecture.md`, "Localization").
+        // Dates read in the language the strings resolved to (`docs/ui.md`, "Localization").
         CompositionLocalProvider(LocalDateFormats provides rememberDateFormats(dateFormats), content = content)
     }
 }

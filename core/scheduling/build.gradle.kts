@@ -22,7 +22,7 @@ kotlin {
     }
 }
 
-// Coverage (`docs/architecture.md`, "Coverage"). What the integration suite leaves to the unit suites: an unforeseen
+// Coverage (`docs/build.md`, "Coverage"). What the integration suite leaves to the unit suites: an unforeseen
 // throwable and a fatal program state (`StepsTest`, `EndProcessTest`), and what only a phone's lanes take
 // (`EntryPointTest`).
 coverage {

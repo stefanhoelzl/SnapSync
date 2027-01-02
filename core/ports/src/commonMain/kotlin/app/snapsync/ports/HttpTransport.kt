@@ -1,7 +1,7 @@
 package app.snapsync.ports
 
 /**
- * **HTTP, and nothing above it** — the one external system every backend call crosses (`docs/architecture.md`, "The
+ * **HTTP, and nothing above it** — the one external system every backend call crosses (`docs/backend.md`, "The
  * backend boundary"). The backend's protocol — its routes, bodies, token and version header, and what an answer
  * means — is the core's own (`BackendGateway`, over the generated wire), so this port speaks platform vocabulary only:
  * a request goes out, a [HttpResult.Response] of any status comes back, or [HttpResult.Unreachable].
@@ -20,7 +20,7 @@ interface HttpTransport : Port {
  * One HTTP exchange's request, as the `HttpTransport` port carries it: the [method], the absolute [url], the [headers]
  * to send — a `Content-Type` among them names the [body]'s media type — and a text [body] or none. Plain HTTP and
  * nothing else: what a route means, which token it carries and how its answer reads is the backend gateway's
- * (`docs/architecture.md`, "The backend boundary").
+ * (`docs/backend.md`, "The backend boundary").
  */
 class HttpRequest(val method: String, val url: String, val headers: Map<String, String>, val body: String?)
 

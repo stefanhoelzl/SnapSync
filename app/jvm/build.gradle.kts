@@ -32,7 +32,7 @@ dependencies {
     api(libs.orbit.core)
 }
 
-// Coverage (`docs/architecture.md`, "Coverage"): the JVM root is wiring, smoke-tested by the integration surface.
+// Coverage (`docs/build.md`, "Coverage"): the JVM root is wiring, smoke-tested by the integration surface.
 coverage {
     unit(alsoCoveredBy = listOf(":test:integration"))
     integration(instructions = 100, branches = 100)

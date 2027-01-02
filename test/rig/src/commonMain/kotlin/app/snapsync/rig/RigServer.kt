@@ -76,8 +76,8 @@ private val json = Json {
  *
  * Linked into `:app:ios` and `:app:android` ONLY under `-Psnapsync.rig=true`; a production build contains none of
  * this. The same server is the JVM host's (`JvmRigHost`), over the mocks — one protocol, three hosts
- * (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"). Every surface is a mechanical projection
- * of a contract that already exists elsewhere, so there is no second way-to-drive that can rot or lie.
+ * (`docs/control-channel.md`, "The control channel (`:test:rig`, `:test:control`)"). Every surface is a mechanical
+ * projection of a contract that already exists elsewhere, so there is no second way-to-drive that can rot or lie.
  *
  * ## The core arrives as a THUNK, never a value
  * The host's own services read the app through thunks (`HostServices.kt`), never a value, on purpose.
@@ -187,8 +187,8 @@ class RigServer(
     }
 
     private fun Application.routes() {
-        // The typed services (`docs/testing.md`, "Typed services"), over kRPC: one WebSocket per client, every declared
-        // service registered on it — a refused one answers each call with its reason.
+        // The typed services (`docs/control-channel.md`, "Typed services"), over kRPC: one WebSocket per client, every
+        // declared service registered on it — a refused one answers each call with its reason.
         install(Krpc)
         routing {
             rpc(RPC_PATH) {
@@ -197,7 +197,7 @@ class RigServer(
                 served.forEach { register(it) }
             }
             get("/health") { call.traced { call.respondText(hooks.health(boundPort)) } }
-            // What this host honours and refuses of the shared vocabulary (`docs/testing.md`,
+            // What this host honours and refuses of the shared vocabulary (`docs/control-channel.md`,
             // "The control channel (`:test:rig`, `:test:control`)").
             get("/device") { call.traced { call.respondAdvertisement() } }
 

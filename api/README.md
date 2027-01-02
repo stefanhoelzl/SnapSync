@@ -22,13 +22,15 @@ phone can reach the rig. Reset the rig with `rm -rf api/.localstore`.
 
 ## Where everything else is documented
 
-- **[docs/architecture.md](../docs/architecture.md)**: where state lives (tables and storage
-  layout), the device-token gate, the HTTP contract (routes, versions, statuses), and the source
-  layout.
+- **[docs/backend.md](../docs/backend.md)**: where state lives, the device-token gate, the HTTP
+  contract (routes, versions, statuses), the source layout, the tests and the local rig in depth.
+- **[docs/request-log.md](../docs/request-log.md)**: what each request and failure records, and how
+  to read it.
+- **[docs/storage.md](../docs/storage.md)**: the manifest, the stored bytes, resumable uploads and
+  the encrypted file format.
 - **[docs/deployment.md](../docs/deployment.md)**: configuration (resolved deployments and secrets),
   the deploy workflow (maintenance window, boot probe, rollback), schema migrations and their safety
   rules, the nightly sweep, and the Edge Scripting limits.
-- **[docs/testing.md](../docs/testing.md)**: developing and testing, and the local rig in depth.
 - The `local-backend` skill is the runbook for pointing a device or simulator build at a local
   backend.
 - User-facing behavior: `openspec/specs/`. Rationale: `openspec/changes/archive/`.

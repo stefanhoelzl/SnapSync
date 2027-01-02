@@ -41,7 +41,7 @@ import kotlin.test.fail
 
 /**
  * **Every grid port has a recording proxy, and it records every cell of the grid as the grid writes it**
- * (`docs/testing.md`, "A declared cell must occur").
+ * (`docs/contracts.md`, "A declared cell must occur").
  *
  * The runner fails a clause whose declared cell never occurred, which is only as honest as the proxy that records it. So
  * this drives EVERY cell [PortGrid] derives through the port's proxy (`app.snapsync.contracts.proxy.<Port>Proxy`, built

@@ -19,7 +19,7 @@ import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 
 /*
- * The Keychain's operating-system boundary as TEXT (`docs/testing.md`, "Record and replay").
+ * The Keychain's operating-system boundary as TEXT (`docs/contracts.md`, "Record and replay").
  *
  * Compiled into this module's `iosMain` only under `-Psnapsync.rig=true` (where the device records), and
  * into `iosTest` otherwise (where CI replays) — one file, so the recorder and the replayer cannot spell a

@@ -337,7 +337,7 @@ export function v2Handlers(
       return c.body(null, 201);
     },
 
-    // Where an upload of one resource stands (`docs/architecture.md`, "Resumable uploads") — asked by a device
+    // Where an upload of one resource stands (`docs/storage.md`, "Resumable uploads") — asked by a device
     // before it RETRIES a failed upload, never before a fresh one. Gated like the upload: its own device, a
     // member still in the event. Answers for the bytes the device names by their SHA-256. Its own path because
     // GET on the upload's path is the token-free download redirect, and HEAD cannot be used at all: the pull

@@ -4,7 +4,7 @@ info:
   version: "2"
   summary: The HTTP surface the SnapSync app speaks to its backend.
   description: |
-    The ONE source of the wire format (`docs/architecture.md`, "The backend boundary"). Hand-written; everything
+    The ONE source of the wire format (`docs/backend.md`, "The backend boundary"). Hand-written; everything
     else is generated from it at build time and never committed: the backend's routes, types and zod validation
     (`api/src/gen/`), the app's DTOs, typed routes, sealed replies and shared limits (`:core:wire`).
 
@@ -36,7 +36,7 @@ info:
       - `x-snapsync-on-invalid: drop` — an input that fails validation is treated as absent, never refused;
       - `x-snapsync-trim: true` — the string is trimmed before it is validated, and the trimmed value is used.
     - **The delivery context** rides every request in the `x-snapsync-context` header, `<key>=<value>;…` — the device, its
-      platform and its conditions, for the request log only (`docs/architecture.md`, "The request log"). No route
+      platform and its conditions, for the request log only (`docs/request-log.md`, "The request log"). No route
       reads it and nothing is refused for it, so it is declared here once rather than on every operation; the
       gateway and the transfer services add it.
     - **A delivery fact** (`x-snapsync-taken`, `-discovered`, `-queued`, `-notified`, …) is recorded and never
@@ -611,7 +611,7 @@ paths:
         event stores the body as it came; an encrypted one requires a body already encrypted for its key, or the
         two file-key headers with which the edge seals it. With `x-snapsync-sha256`, an upload whose client
         breaks off keeps what arrived, and a partial PUT (`Content-Range`, RFC 9110 §14.5) sends the rest
-        (`docs/architecture.md`, "Resumable uploads").
+        (`docs/storage.md`, "Resumable uploads").
       x-snapsync-transport: os
       parameters:
         - name: x-snapsync-sha256
@@ -819,7 +819,7 @@ paths:
       summary: Where an upload of these bytes stands — asked before a failed upload is sent again.
       description: |
         Its own path because GET on the upload's path is the download redirect; HEAD cannot be used, the pull
-        zone sends it to the origin as a GET (`docs/architecture.md`, "Resumable uploads").
+        zone sends it to the origin as a GET (`docs/storage.md`, "Resumable uploads").
       parameters:
         - name: x-snapsync-sha256
           in: header
@@ -1186,7 +1186,7 @@ components:
     SealedMeta:
       description: |
         An encrypted event's sealed metadata record — today its name — as unpadded base64url
-        (`docs/architecture.md`, "The encrypted file format"; decision record `changes/seal-event-name`). The service
+        (`docs/storage.md`, "The encrypted file format"; decision record `changes/seal-event-name`). The service
         checks its shape only: it never holds the key that opens it. 39 characters is the envelope of an empty record.
       type: string
       minLength: 39

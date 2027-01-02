@@ -2,10 +2,10 @@ package app.snapsync.contracts
 
 /**
  * **The operating system's side of the app's entry ports** — what a test plays to make the platform deliver
- * (`docs/testing.md`, "The control channel (`:test:rig`, `:test:control`)"). Each platform implements it over its own
- * adapters' deliveries: the iOS rig over the iOS adapters' `deliver…` methods, the JVM host over the entry mocks'
- * deliveries. The control channel's `os` service delivers through this interface, so a method of it means the same
- * delivery on every host.
+ * (`docs/control-channel.md`, "The control channel (`:test:rig`, `:test:control`)"). Each platform implements it over
+ * its own adapters' deliveries: the iOS rig over the iOS adapters' `deliver…` methods, the JVM host over the entry
+ * mocks' deliveries. The control channel's `os` service delivers through this interface, so a method of it means the
+ * same delivery on every host.
  *
  * [done] is the operating system's completion block where the platform hands one over; it is released once.
  */

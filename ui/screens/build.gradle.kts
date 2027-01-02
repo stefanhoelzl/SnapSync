@@ -4,7 +4,7 @@ plugins {
     id("snapsync.targets")
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.compose)
-    // The text the OS shows outside the screens, generated from this module's strings (`docs/architecture.md`,
+    // The text the OS shows outside the screens, generated from this module's strings (`docs/ui.md`,
     // "Localization").
     id("snapsync.native-strings")
 }
@@ -17,7 +17,7 @@ kotlin {
             // Compose's test renderer draws offscreen; headless skips AWT's display probe so the
             // tests need no X server on Linux (no Xvfb, no stale-lock hang).
             jvmArgs("-Djava.awt.headless=true")
-            // One locale for every run (`docs/architecture.md`, "Localization"): the strings resolve to the base
+            // One locale for every run (`docs/ui.md`, "Localization"): the strings resolve to the base
             // language and a date reads as en-GB writes it, whatever machine runs the suite.
             jvmArgs("-Duser.language=en", "-Duser.country=GB")
             // Two JVMs: the suite's time sits evenly across a few screen classes, so a second fork halves it while
@@ -66,7 +66,7 @@ kotlin {
     }
 }
 
-// The module's strings (`docs/architecture.md`, "Localization"): `src/commonMain/composeResources/values/`
+// The module's strings (`docs/ui.md`, "Localization"): `src/commonMain/composeResources/values/`
 // is the base language, `values-<lang>/` a translation. The generated `Res` is public only so tests can name the
 // words a screen shows (`:adapter:android`'s Ui contract binding taps the real screen by them); production code passes
 // a screen its state, never borrows its words.
@@ -75,7 +75,7 @@ compose.resources {
     publicResClass = true
 }
 
-// The languages the app ships (`docs/architecture.md`, "Localization"): the first is the base, in `values/`. Adding
+// The languages the app ships (`docs/ui.md`, "Localization"): the first is the base, in `values/`. Adding
 // one is a `values-<lang>/strings.xml` in BOTH UI modules plus its tag here, and its store locale with a
 // `metadata/{listing,screenshots}/<store-locale>.json` (the store pages speak the same languages); `./gradlew
 // nativeStrings` then writes what each OS needs to offer it, and fails while any of these disagree.
@@ -85,7 +85,7 @@ nativeStrings {
     otherResources.add(rootProject.file("ui/components/src/commonMain/composeResources"))
 }
 
-// Coverage (`docs/architecture.md`, "Coverage").
+// Coverage (`docs/build.md`, "Coverage").
 coverage {
     skipped(
         "Compose Resources' generated `Res` accessors, one per string: measuring them would hold the module to " +

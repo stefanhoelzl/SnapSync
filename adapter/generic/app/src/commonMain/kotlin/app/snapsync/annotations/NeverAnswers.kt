@@ -1,9 +1,9 @@
 package app.snapsync.annotations
 
 /**
- * **The answers an adapter class never gives** (`docs/testing.md`, "Every adapter is covered"): the cells of its ports
- * that no binding of it can prove, because its own code cannot produce them — a constant, a variant it never builds, a
- * handler it never calls.
+ * **The answers an adapter class never gives** (`docs/contracts.md`, "Every adapter is covered"): the cells of its
+ * ports that no binding of it can prove, because its own code cannot produce them — a constant, a variant it never
+ * builds, a handler it never calls.
  *
  * Declared once, on the adapter class, never on the port: the port does not know its implementations. Each claim is
  * CHECKED on every build against the compiled code (`:test:architecture`, `NeverAnswersCheck`): a claim the code could
