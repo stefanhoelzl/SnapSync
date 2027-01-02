@@ -37,26 +37,28 @@ Never `adb kill-server` (the server is shared by every workspace), and remove yo
 
 ## What the app is here
 
-Only the **rig build** (`-Psnapsync.rig=true`) runs. It composes the real app (`composeApp` over
-`AppPorts`, in `SnapSyncRoot`, built in `Application.onCreate`) over an **adapter choice**, read at every start
-from the adapters file (`rig-channel`'s `adapters` service, as on the iOS app host):
+Use the **rig build** (`-Psnapsync.rig=true`): only it can be driven. It composes the real app (`composeApp` over
+`AppPorts`, in `SnapSyncRoot`, built in `Application.onCreate`) over an **adapter choice**, read at every start from
+the adapters file (`rig-channel`'s `adapters` service, as on the iOS app host):
 
 - **No file** (a fresh install, or after `rig adapters clear`): every system mocked but the **screen** and its
   **foreground life**, fresh in memory — an exit forgets them. The mocked clock stands at the **epoch**: an event window
   you create is a 1970 one.
-- **A file** may make real only what Android has a real adapter for — today `screen`, `lifecycle`, `clock`, `files`,
+- **A file** may make real only what Android has a real adapter for — `screen`, `lifecycle`, `clock`, `files`,
   `databases`, `preferences`, `keychain` (the Keystore-sealed secure store), `integrity` (Keystore key attestation),
-  `backend` (the real api over OkHttp), `links` (the activity's VIEW intents; the `os` service's `continue-link` then delivers through it),
-  `library` (MediaStore — `DCIM` is the member's default gallery), `network` (the default-network callback), `system-ui`, `wake`, `background-time` and
-  `upload-session` (WorkManager, and in-process uploads). Every other system must be named `mock`: an omitted system reads as `real`,
-  and a choice leaving one real is refused. Write it while not joined; the app exits, and you start it again
-  (`am start`). A file-chosen launch saves its mocks' state, so it survives a force-stop.
+  `backend` (the real api over OkHttp), `links` (the activity's VIEW intents; the `os` service's `continue-link` then
+  delivers through it), `library` (MediaStore — `DCIM` is the member's default gallery), `network` (the
+  default-network callback), `system-ui`, `wake`, `background-time` and `upload-session` (WorkManager, and in-process
+  uploads), `downloads`, `push`, `process-info`, `device-conditions` and `crash-reporter`. Every other system must be
+  named `mock`: an omitted system reads as `real`, and a choice leaving one real is refused. Write it while not
+  joined; the app exits, and you start it again (`am start`). A file-chosen launch saves its mocks' state, so it
+  survives a force-stop.
 
 ### The real backend: a local api
 
-`backend=real` talks to the build's RESOLVED deployment — `prod` by default, where an Android attestation is refused
-(no signing digest is named until Play). Build against the local rig instead and reach it from the emulator's own
-loopback (load `local-backend` for the api side):
+`backend=real` talks to the build's RESOLVED deployment — `prod` by default, which refuses a debug-signed build and an
+emulator's software attestation (`deployments/components/android.json`). Build against the local rig instead and reach
+it from the emulator's own loopback (load `local-backend` for the api side):
 
 ```bash
 ./gradlew :app:android:assembleDebug -Psnapsync.rig=true -Psnapsync.deployment=local   # base http://127.0.0.1:8080/api/v2
@@ -67,11 +69,12 @@ $A -s $S reverse tcp:8080 tcp:8080     # the device's 127.0.0.1:8080 is now the 
 
 `adb reverse` works the same over USB, so the A40 reaches the local api with no tunnel either.
 
-Plain HTTP to `127.0.0.1` is allowed only in the rig build (`test/rig/src/android-hook/res/xml/rig_network_security.xml`,
-merged under the property). The emulator's KeyMint attests in SOFTWARE under a per-AVD test root, which only the local
-rig's `androidAttestationTrust: any` accepts. The A40 attests in its own hardware — `any` accepts that too; what the
-api logs for it is not yet measured. The local backend serves no request without a token, so a working join
-means the phone attested — the api's `attest:` log line says how.
+Plain HTTP to `127.0.0.1` is allowed only in the rig build
+(`test/rig/src/android-hook/res/xml/rig_network_security.xml`, merged under the property). The emulator's KeyMint
+attests in SOFTWARE under a per-AVD test root, which only the local rig's `androidAttestationTrust: any` accepts. The
+A40 attests in its own hardware — `any` accepts that too; what the api logs for it is not yet measured. The local
+backend serves no request without a token, so a working join means the phone attested — the api's `attest:` log line
+says how.
 
 ```bash
 R="test/cli/build/install/rig/bin/rig --url http://127.0.0.1:$H"      # ./gradlew :test:cli:installDist -q, once
@@ -84,23 +87,24 @@ $A -s $S shell am start -W -n app.snapsync/app.snapsync.android.MainActivity
 $A -s $S shell run-as app.snapsync find files databases -type f   # the real stores (run-as: debuggable build)
 ```
 
-A build **without** the property composes every real adapter and starts (`app/android/src/prod`), with no crash
-reporter until phase 5. It talks to the RESOLVED deployment (`prod` by default): never join an event with it you did not
-create, and `$A -s $S shell pm clear app.snapsync` after trying it. Its push service starts only when the deployment names a
-Firebase project (`deployments/components/android.json`); without one it logs "gets no push" and runs on.
+A build **without** the property composes every real adapter and starts (`app/android/src/prod`), with a crash
+reporter only where the build carries a destination. It talks to the RESOLVED deployment (`prod` by default): never
+join an event with it you did not create, and `$A -s $S shell pm clear app.snapsync` after trying it. Its push service
+starts only when the deployment names a Firebase project (`deployments/components/android.json`); without one it logs
+"gets no push" and runs on.
 
-**Seeding a real library:** `rig gallery seed --n <n> --kind policy|bulk|noise` inserts the app's OWN photos into `DCIM/Camera` (same
-kinds as iOS). A photo `adb push`ed into `DCIM` is **pending** — MediaStore has its row (`is_pending=1`, no
-`datetaken`, no size) and the app never sees it — until it is SCANNED; then the app reads it like any other, shell-owned
-or not (measured 2026-10-25, API 36: read with its EXIF capture date and admitted). Scan it synchronously:
-`$A -s $S shell content call --uri content://media --method scan_file --arg /sdcard/DCIM/Camera/<name>` answers once
-the row is published (`content query --uri content://media/external/images/media --where "_display_name='<name>'"`
-shows it); after an `rm`, the same call removes the row. MediaStore dates the photo from its EXIF — write
-`DateTimeOriginal` (and its offset), not only `DateTime`. A shell write fires the library-change wake as well, which is
-how to cold-start the process through WorkManager. The emulator's AOSP camera saves to `Pictures/` (outside `DCIM`) and
-writes no location; the A40's Samsung camera is a real one, saving to `DCIM/Camera` — so its own photos ARE the member's
-default gallery, and a `library=real` choice there shares them. Do not "fix" that by composing mocks into it —
-`MockContainmentTest` fails the build.
+**Seeding a real library:** `rig gallery seed --n <n> --kind policy|bulk|noise` inserts the app's OWN photos into
+`DCIM/Camera` (same kinds as iOS). A photo `adb push`ed into `DCIM` is **pending** — MediaStore has its row
+(`is_pending=1`, no `datetaken`, no size) and the app never sees it — until it is SCANNED; then the app reads it like
+any other, shell-owned or not (measured 2026-10-25, API 36: read with its EXIF capture date and admitted). Scan it
+synchronously: `$A -s $S shell content call --uri content://media --method scan_file --arg /sdcard/DCIM/Camera/<name>`
+answers once the row is published (`content query --uri content://media/external/images/media --where
+"_display_name='<name>'"` shows it); after an `rm`, the same call removes the row. MediaStore dates the photo from its
+EXIF — write `DateTimeOriginal` (and its offset), not only `DateTime`. A shell write fires the library-change wake as
+well, which is how to cold-start the process through WorkManager. The emulator's AOSP camera saves to `Pictures/`
+(outside `DCIM`) and writes no location; the A40's Samsung camera is a real one, saving to `DCIM/Camera` — so its own
+photos ARE the member's default gallery, and a `library=real` choice there shares them. Do not "fix" that by composing
+mocks into it — `MockContainmentTest` fails the build.
 
 ## One-time setup (already done on this box — check before redoing)
 
@@ -113,10 +117,10 @@ grep android.home ~/.gradle/gradle.properties   # systemProp.android.home=<same 
 ```
 
 From scratch: unzip `commandlinetools-linux-*_latest.zip` into `$ANDROID_HOME/cmdline-tools/latest`, accept the
-licenses (`yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses`), install `platform-tools`, `platforms;android-37` (compileSdk),
-`emulator` and `system-images;android-36;google_apis;x86_64`, then
-`avdmanager create avd -n snapsync-api36 -k "system-images;android-36;google_apis;x86_64" -d pixel_6`. Gradle fetches
-the build-tools it wants itself.
+licenses (`yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses`), install `platform-tools`, `platforms;android-37`
+(compileSdk), `emulator` and `system-images;android-36;google_apis;x86_64`, then `avdmanager create avd -n
+snapsync-api36 -k "system-images;android-36;google_apis;x86_64" -d pixel_6`. Gradle fetches the build-tools it wants
+itself.
 
 ## Boot
 
@@ -155,8 +159,9 @@ What differs from the emulator — none of it measured yet, so check before rely
 
 - **Android version.** The A40 tops out at Android 11 (API 30) — exactly our minSdk. So **no partial photo access**
   (that is Android 14+): the grant is full or none. Read it: `$A -s $S shell getprop ro.build.version.sdk`.
-- **The library is real and personal.** Seeding (`gallery seed`) writes to a real phone's `DCIM`, and the
-  channel wipes nothing there (`gallery wipe` is refused: remove what you seeded through MediaStore yourself). 🚫 Never join an event you did not create (AGENTS.md).
+- **The library is real and personal.** Seeding (`gallery seed`) writes to a real phone's `DCIM`, and the channel
+  wipes nothing there (`gallery wipe` is refused: remove what you seeded through MediaStore yourself). 🚫 Never join an
+  event you did not create (AGENTS.md).
 - **Samsung**: a locked screen lets `am start` succeed behind the lock screen (`ask` the user to unlock, or
   `$A -s $S shell svc power stayon usb`), and its battery management may defer WorkManager work more than the
   emulator does.
@@ -167,7 +172,8 @@ What differs from the emulator — none of it measured yet, so check before rely
 ./gradlew :app:android:assembleDebug -Psnapsync.rig=true
 ```
 
-Then install and drive it by hand (`journeys run --platform android` does the same end to end, over a local api — below):
+Then install and drive it by hand (`journeys run --platform android` does the same end to end, over a local api —
+below):
 
 ```bash
 A=$ANDROID_HOME/platform-tools/adb; S=emulator-5554; H=18199              # the A40: its serial and 18103
@@ -184,19 +190,20 @@ $A -s $S exec-out run-as app.snapsync cat files/private/debug.log > debug.log # 
 ```
 
 Everything past the port is `rig-channel`'s protocol; load it for the verbs, with `B=http://127.0.0.1:$H`. **Wait with
-`rig world events`** ("Waiting on what happens" there): every system but the screen and lifecycle is mocked here, so
-almost everything the app does tells an event — the screen's states, the backend's requests, the transfers, the
-library's — and every entry point's work tells `done` once it and all it started have ended (`select(.type == "done"
-and .entry == "OnForeground")`, the real lifecycle's delivery included) — and the stream starts at your last act,
-through the forward. The `os` service's foreground and background
-go through the REAL lifecycle adapter (`AndroidLifecycle.deliverForeground`); every other delivery through its mock.
-The `extension-host` service is refused: Android has no upload extension. `host relaunch` is refused: force-stop and start.
+`rig world events`** ("Waiting on what happens" there): without an adapters file every system but the screen and
+lifecycle is mocked here, so almost everything the app does tells an event — the screen's states, the backend's
+requests, the transfers, the library's — and every entry point's work tells `done` once it and all it started have
+ended (`select(.type == "done" and .entry == "OnForeground")`, the real lifecycle's delivery included) — and the
+stream starts at your last act, through the forward. The `os` service's foreground and background go through the REAL
+lifecycle adapter (`AndroidLifecycle.deliverForeground`); every other delivery through its mock. The `extension-host`
+service is refused: Android has no upload extension. `host relaunch` is refused: force-stop and start.
 
 ## Opening an event link
 
 The activity claims `https://<domain>/join` (the resolved deployment's domain, any port). Nothing verifies the domain
-on the emulator or the A40 — the served `assetlinks.json` names no certificate before Play — so deliver the link to the
-app explicitly, quoting the fragment for the device shell. With `links=real` in the adapter choice:
+on the emulator or the A40 — the served `assetlinks.json` names the release certificates, not the debug one — so
+deliver the link to the app explicitly, quoting the fragment for the device shell. With `links=real` in the adapter
+choice:
 
 ```bash
 $A -s $S shell "am start -W -a android.intent.action.VIEW -d 'https://127.0.0.1:8080/join#v=3&d=…' app.snapsync"
@@ -208,8 +215,8 @@ A running app gets it in `onNewIntent` (single-top), a stopped one in `onCreate`
 ## Device tests and journeys (what CI runs)
 
 The shared `commonTest` runs on the JVM only. What runs on the emulator is Android's own — `:adapter:android`'s device
-tests (the adapters' contract bindings) and the all-real journeys — `android-build`'s platform tests and the `journeys (android)` job
-of `ci.yml`:
+tests (the adapters' contract bindings) and the all-real journeys — `android-build`'s platform tests and the
+`journeys (android)` job of `ci.yml`:
 
 ```bash
 ./gradlew androidPlatformTest            # boots its OWN managed emulator (pixel6, API 36), runs, tears it down

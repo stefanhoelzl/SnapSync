@@ -63,10 +63,10 @@ old one and sticks on a black launch screen. Always use the global skill's SIGKI
 
 Build with **`snapsync.rig=true`** in the runner's `~/.gradle` when you intend to drive the app (see
 `ssh-mac-build`). ⚠️ **A build without it is undriveable, and that is deliberate.** Production Kotlin
-declares no `SNAPSYNC_*` variable, and a guard fails the build if one returns. You can still install and
-launch a release build and watch it; you just cannot make it do anything.
+declares no `SNAPSYNC_*` variable, and a guard fails the build if one appears. You can still install and launch a
+release build and watch it; you just cannot make it do anything.
 
-One variable survives, and it is not read by shipped code:
+There is one variable, and it is not read by shipped code:
 
 | variable | read by | what it does |
 |---|---|---|
@@ -75,8 +75,8 @@ One variable survives, and it is not read by shipped code:
 It lives in build-property-gated source, so a production build contains neither the file nor the read.
 
 **Exercising one uploader alone is the next launch's choice:** `uploaders=app` or `uploaders=extension`, through
-`rig adapters choose` (load `rig-channel`). Both uploaders run by default on ≥26.1 under a full grant; `uploaders=app` keeps
-the extension from registering, so the app's uploader runs alone.
+`rig adapters choose` (load `rig-channel`). Both uploaders run by default on ≥26.1 under a full grant; `uploaders=app`
+keeps the extension from registering, so the app's uploader runs alone.
 
 ## Reading the logs
 
@@ -92,8 +92,8 @@ timeout 15 $P apps pull app.snapsync Documents/debug.log ./debug.log --udid $U  
 The extension writes `ext-debug.log` into the shared App Group, which is **not** pullable over USB. On a
 rig build, read it through the channel instead — `rig host logs --process extension` (see
 `rig-channel`). The channel reads the **current** file only, so a rolled `.1` sibling is not reachable
-that way. ⚠️ `apps pull app.snapsync.BackgroundUpload Documents/debug.log` is **dead**: the extension
-has not written there since 0.2.
+that way. ⚠️ `apps pull app.snapsync.BackgroundUpload Documents/debug.log` finds no current log: the extension does
+not write there.
 
 🚫 **Never debug with `NSLog`**, from Kotlin or Swift: an interpolated format string is redacted
 wholesale by os_log and never shows up in syslog. Route diagnostics through Kotlin so they land in
@@ -104,9 +104,10 @@ activity) — don't retry that.
 
 ## Verifying the event link
 
-An invite is an HTTPS **Universal Link** — `https://snapsync.stho.net/join#v=3&d=<base64url>` (capability `invite-link`). The payload rides in the **fragment** on purpose: a browser never sends it, so the
-`eventId` (which *is* the upload capability) never reaches the backend or its CDN even when someone
-without the app opens the link and gets redirected to the App Store.
+An invite is an HTTPS **Universal Link** (capability `invite-link`): the fragment form
+`https://snapsync.stho.net/join#v=3&d=<base64url>`, or the path form `https://snapsync.stho.net/join/<eventId>`, with
+`#k=<key>` for an encrypted event. What rides in the **fragment** is never sent by a browser, so an encrypted event's
+key never reaches the backend or its CDN. Without the app, the link opens the event's web page.
 
 Two checks run from Linux with **no device**:
 
@@ -145,13 +146,14 @@ once. `.onContinueUserActivity` is warm-only; `application(_:continue:)` is neve
 app (re-measured on iOS 18, build 683: zero hits on all three app-delegate continuation callbacks). A
 `:test:architecture` guard pins the scene delegate AND the modifier (`EventLinkDeliveryTest`).
 
-**The authoritative on-device check is `debug.log`, not the screen** (spec `sync-status`): read the
-`LinkReading` `delivered` lines (each names its `hook`, what it came `from` and what it `opens` — an invite with its key masked, never the link). A **cold** delivery is one sharing a
-timestamp with the `[Info/process] === process start === process=app.snapsync …` line; a **warm** one has no preceding process start. A multi-second gap after a
-launch means a *second* scan delivered warm — misreading that gap is how "cold works" was concluded
-wrongly the first time. Both cases must appear, exactly once each. Apple's TN3155 exposes approval state
-via `swcutil` inside a **sysdiagnose** (`swcutil_show.txt` → `Site/Fmwk Approval: approved`), fetchable
-headlessly with `$P developer core-device sysdiagnose` — untried here, but the documented route.
+**The authoritative on-device check is `debug.log`, not the screen**: read the `LinkReading` `delivered` lines (each
+names its `hook`, what it came `from` and what it `opens` — an invite with its key masked, never the link). A **cold**
+delivery is one sharing a timestamp with the `[Info/process] === process start === process=app.snapsync …` line; a
+**warm** one has no preceding process start. A multi-second gap after a launch means a *second* scan delivered warm —
+misreading that gap is how "cold works" was concluded wrongly the first time. Both cases must appear, exactly once
+each. Apple's TN3155 exposes approval state via `swcutil` inside a **sysdiagnose** (`swcutil_show.txt` →
+`Site/Fmwk Approval: approved`), fetchable headlessly with `$P developer core-device sysdiagnose` — untried here, but
+the documented route.
 
 ⚠️ **Changing the AASA needs an app REINSTALL.** Devices download it from Apple's CDN at install and
 re-check roughly weekly; there is **no invalidation** (TN3155). A changed path/appID does not reach
@@ -160,17 +162,18 @@ installed apps on its own.
 ## Verifying real uploads
 
 By default on-device uploads go to the **deployed HTTPS backend** (the device-facing host baked into
-`Deployment.plist`). Confirm one landed by checking the backend's bunny **storage zone** (see
-`api/README.md` / `docs/deployment.md`), **not** the app status screen — the screenshot's
-status counts are informational, not the authoritative landing check. Connections are HTTPS-only —
-default ATS, no `NSAllowsLocalNetworking` exception, on any host.
+`Deployment.plist`). Confirm one landed by checking the backend's bunny **storage zone** (`docs/architecture.md`,
+"Manifest and storage layout"), **not** the app status screen — the screenshot's status counts are informational, not
+the authoritative landing check. Connections are HTTPS-only — default ATS, no `NSAllowsLocalNetworking` exception, on
+any host.
 
 To test a **backend change** without deploying it, point the device at a local rig instead — load
 `local-backend`; there the oracle is `find api/.localstore -type f`.
 
-A signed build's identity is checked on the running app, not in the IPA: `rig host state` (rig
-channel) reporting a device id proves both bundles claim the same `<TEAM>.app.snapsync.shared` keychain
-group. A wrong group reads as **no device id**, and the id is written once and never rewritten.
+A signed build's identity is checked on the running app, not in the IPA: a `device identity` line with the same `id`
+in the app's and the extension's logs (`rig host logs`) proves both bundles claim the same
+`<TEAM>.app.snapsync.shared` keychain group. A wrong group reads as **no device id**, and the id is written once and
+never rewritten.
 
 ## The headless per-build loop
 

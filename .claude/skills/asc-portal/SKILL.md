@@ -72,9 +72,9 @@ instead.
 
 - **Enabling a bundle-id capability silently invalidates that App ID's existing provisioning
   profiles.** Verified 2026-07-16: enabling Associated Domains flipped *SnapSync Dev Push* to
-  `INVALID` while the extension's profile, whose bundle id gained nothing, stayed `ACTIVE`. Refresh
-  the profile afterwards — see `ssh-mac-build` for the mint/tar/`gh secret set` sequence and why a
-  stale profile fails with no error at all.
+  `INVALID` while the extension's profile, whose bundle id gained nothing, stayed `ACTIVE`. Re-mint the profile
+  afterwards — see `ssh-mac-build`, "Provisioning profiles": the `device` skill's `sign` fetches it and refuses a
+  stale one.
 - **App Groups and Associated Domains must be enabled in the portal**, on both App IDs where
   applicable, or signed builds fail to provision. Keychain groups need **no** portal step.
 

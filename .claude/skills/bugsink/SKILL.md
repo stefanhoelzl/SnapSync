@@ -12,18 +12,16 @@ description: >-
 
 # bugsink — crash triage
 
-Read-only triage of the crashes both SnapSync iOS processes report to the operator's
-**Bugsink** instance (capability `privacy-security`). Dev/operator infrastructure:
-non-gating, no spec, no shipped-code change — same posture as
-`harness-driver` and the local backend rig. **Triage is read-only**: every step below
-issues `GET`s. There is exactly **one** write — resolving an issue a shipped fix closes
-(§4), through `resolve/` or `resolve-next/`, and never without the operator confirming
-first. Muting, reopening, commenting and deleting stay out of scope entirely.
+Read-only triage of the crashes the SnapSync apps and the api report to the operator's **Bugsink** instance
+(capability `privacy-security`). Dev/operator infrastructure: non-gating, no spec, no shipped-code change — same
+posture as `harness-driver` and the local backend rig. **Triage is read-only**: every step below issues `GET`s. There
+is exactly **one** write — resolving an issue a shipped fix closes (§4), through `resolve/` or `resolve-next/`, and
+never without the operator confirming first. Muting, reopening, commenting and deleting stay out of scope entirely.
 
-- **Instance:** `https://steho.bugsink.com` — **project 1** (`snapsync`). Both the app
-  and the background-upload extension report to this one project/DSN, and so does the **api**
-  (the Edge Script, tag `platform=api`) for exceptions no route caught — its log line for the same
-  request carries `bugsink=<event id>` and the event's `reqid` tag (`docs/architecture.md`, "The request log").
+- **Instance:** `https://steho.bugsink.com` — **project 1** (`snapsync`). The iOS app, its background-upload extension
+  and the Android app report to this one project/DSN, and so does the **api** (the Edge Script, tag `platform=api`)
+  for exceptions no route caught — its log line for the same request carries `bugsink=<event id>` and the event's
+  `reqid` tag (`docs/architecture.md`, "The request log").
 - **API namespace:** `/api/canonical/0/` (Bugsink-native). The Sentry-compat `/api/0/`
   is sentry-cli / debug-file upload ONLY — its `/organizations`, `/teams`, `/projects`
   read paths are unimplemented here (they 404). Do not use them.
@@ -144,7 +142,8 @@ device context and log trail. For the stacktrace, prefer step 3.
 ## 2b. Bug reports / diagnostic dumps (operator-triggered, not crashes)
 
 Any issue whose message begins **`Bug Report:`** is **not a crash**. It is a device log someone asked
-to send by double-tapping the "SnapSync" label in the app and writing what went wrong (capability `privacy-security`). The rest of the title is that description, verbatim.
+to send with "Report a problem" in the app's menu, or by double-tapping the "SnapSync" label, and writing what went
+wrong (capability `privacy-security`). The rest of the title is that description, verbatim.
 
 ⚠️ **One issue per description, not one issue for all reports.** The message *is* the grouping key, so
 two reports worded differently arrive as two distinct issues — expect several `Bug Report: …` entries
@@ -188,13 +187,13 @@ for k in ("app_log", "ext_log"):
 DUMP
 ```
 
-Then work the files: `grep -n "enumeration:" "$OUT/app_log.txt" | tail`, `tail -50 "$OUT/ext_log.txt"`.
+Then work the files: `grep -n "top-up planned" "$OUT/app_log.txt" | tail`, `tail -50 "$OUT/ext_log.txt"`.
 
 - `ext_log: absent` means the extension has never run on that device — on iOS 18–26.0 there is no
   extension at all, and uploads appear in `app_log` instead.
 - A dump has **no stacktrace and no `debug_meta`**, so symbolication (step 3) does not apply.
 - The two logs share a ~700 KB budget, so a dump is a **tail**, not the whole file. If the answer
-  rolled off, ask for a `SNAPSYNC_EXPORT_LOGS=1` launch plus a USB pull instead.
+  rolled off, pull the app's `Documents/debug.log` over USB instead (`snapsync-device`, "Reading the logs").
 ## 3. Symbolicate (iOS), retrace (Android) or source-map (api) the stacktrace — Linux, no Mac
 
 **Pick by the event's `data.tags.platform`**: `ios` → the dSYM symbolication below; `android` → 3b;
@@ -226,9 +225,8 @@ symbols (inlined frames included). It prints a clear per-frame line and degrades
 
 **When `dsyms-<build>` is gone (build > 90 days old → artifact expired): fail loud.**
 Show the raw frames (from `stacktrace_md`), state the build number and that its
-`dsyms-<build>` artifact has expired, and point at `docs/deployment.md` §5
-("Copy dSYMs somewhere permanent at promote time"). Never symbolicate against
-a *different* build's dSYMs — that produces subtly-wrong frames.
+`dsyms-<build>` artifact has expired, and point at `docs/deployment.md`, "Crash-reporting DSN and dSYMs". Never
+symbolicate against a *different* build's dSYMs — that produces subtly-wrong frames.
 
 ### 3b. Android: retrace against the build's R8 mapping
 
@@ -374,12 +372,12 @@ wrong, say so and let the operator reopen it in the web UI.
 
 ## Notes & gotchas
 
-- **Ids ride in full; keys never do.** Since 4.10 nothing is scrubbed: every event — crash, failed line,
-  metric crossing, bug report — carries SnapSync's ids in its `snapsync` context (`event`, `device`,
-  `process`) once its process has described itself at start, apart from Bugsink's own `event_id`, so a
-  failure correlates straight to its event and device. An encrypted event's key never reaches a line by type (`InviteText`, `EventKey`): a logged
-  invite reads `‹invite›` or names its event with the key masked. Events from builds before 4.10 had
-  every UUID scrubbed out and carry no `snapsync` context.
+- **Ids ride in full; keys never do.** Nothing is scrubbed: every event — crash, failed line, metric crossing, bug
+  report — carries SnapSync's ids in its `snapsync` context (`event`, `device`, `process`) once its process has
+  described itself at start, apart from Bugsink's own `event_id`, so a failure correlates straight to its event and
+  device. An encrypted event's key never reaches a line by type (`InviteText`, `EventKey`): a logged invite reads
+  `‹invite›` or names its event with the key masked. An event from an old build may have every UUID scrubbed out and
+  no `snapsync` context.
 - **A failed line is titled by its event and grouped by it.** An `Error` line arrives as
   `ReportedFailure: <event>` (with a cause chained, its type, value and stack intact) or as the bare
   event, fingerprinted `[tag, event]` — so one failure is one issue however its ids differ. The line
@@ -393,12 +391,11 @@ wrong, say so and let the operator reopen it in the web UI.
   `instruction_addr` field names in `symbolicate.py` are written to the standard Sentry-cocoa
   shape but unverified against a real native crash. Sanity-check on the first one; the payload
   shape is the only assumption.
-- **dev builds send nothing** (no baked DSN) — so practically every event here is from a
-  TestFlight/App Store build, carrying `data.environment = production`. The one exception is
-  deliberate: a build whose channel resolved to `dev` while still carrying a DSN reports honestly as
-  `development`. Read `data.environment` rather than assuming. (A DSN can no longer be hand-injected on
-  an `xcodebuild` line — it rides in the generated `Deployment.plist`, which an override cannot reach —
-  so on-device reporting work is a `gh workflow run ci.yml --ref <branch>` dispatch.)
+- **dev builds send nothing** (no baked DSN) — so practically every app event here is from a TestFlight, App Store or
+  Google Play build, carrying `data.environment = production`. The one exception is deliberate: a build whose channel
+  resolved to `dev` while still carrying a DSN reports honestly as `development`. Read `data.environment` rather than
+  assuming. (A DSN cannot be hand-injected on an `xcodebuild` line — it rides in the generated `Deployment.plist`,
+  which an override cannot reach — so on-device reporting work is a `gh workflow run ci.yml --ref <branch>` dispatch.)
 - **An event with no `data.release` is an OLD BUILD, not a regression.** Release and the `process`
   tag arrived in `add-release-and-process-to-crash-reports`; a crash captured on an earlier build and
   delivered later carries `release = null` or the SDK's own `app.snapsync@<v>+<build>` fallback (which
@@ -407,8 +404,7 @@ wrong, say so and let the operator reopen it in the web UI.
 - **`data.dist` is CRASH-TIME on a real crash** — it comes from the crash report's own recorded build
   number, not from whatever was installed when the report was finally delivered (a cached crash can
   arrive days later; `SNAPSYNC-1` took three). That is what makes `dsyms-<dist>` the right artifact.
-  On iOS it holds *because* the app deliberately never sets the SDK's `dist` option — see the
-  `privacy-security` spec requirement "The build number is the SDK's crash-time value and is never
-  overridden". Do not "fix" that omission. On Android the app DOES set it (`CrashOptions.dist`: the
-  Android SDK does not re-stamp it at send) to its `versionCode` — the same `run_number + 2000` the
-  run's iOS build carries — so `r8-mapping-<dist>` is the right artifact there.
+  On iOS it holds *because* the app deliberately never sets the SDK's `dist` option — see the KDoc of
+  `ReportingBuild.reporting` (`core/domain/.../crash/Reporting.kt`). Do not "fix" that omission. On Android the app
+  DOES set it (`CrashOptions.dist`: the Android SDK does not re-stamp it at send) to its `versionCode` — the same
+  `run_number + 2000` the run's iOS build carries — so `r8-mapping-<dist>` is the right artifact there.

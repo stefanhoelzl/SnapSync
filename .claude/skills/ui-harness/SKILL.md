@@ -19,11 +19,10 @@ mocks' operator faces: presets, **Invoke extension** (the extension's cycle, the
 downloads), **Heartbeat**, the gallery/backend, the upload-job queue and downloads, failure levers, **Hold**
 switches, an engine-console footer. The operator plays the OS — nothing auto-runs.
 
-**It is where every UI state is reviewed.** No state is forged — the forge harness was deleted in phase 12 — so
-each is reached through a lever. The screens the app shows only while it waits (the join gate loading or
-committing, a create in flight, the status screen before anything is counted) would flash past, because the mocks
-answer at once: flip the matching **Hold** switch (`tag=hold-event|hold-create|hold-join|hold-leave|
-hold-enumeration`) first, act, look, then flip it back to release.
+**It is where every UI state is reviewed.** No state is forged: each is reached through a lever. The screens the app
+shows only while it waits (the join gate loading or committing, a create in flight, the status screen before anything
+is counted) would flash past, because the mocks answer at once: flip the matching **Hold** switch
+(`tag=hold-event|hold-create|hold-join|hold-leave|hold-enumeration`) first, act, look, then flip it back to release.
 
 The `run` task opens a real window and needs a display — useless to an agent, which can neither see
 nor click one. Use the driver below instead.
@@ -79,11 +78,11 @@ curl -sS "$B/quit"
 - **`/click` settles before answering** (`waitForIdle()`), so a `200` means the state is stable. It
   also `performScrollTo()`s first, since the panel scrolls and off-viewport controls are otherwise
   unclickable.
-- ⚠️ **`/tree` prints `onRoot()` — ONE root — so a popup is INVISIBLE in it.** A `ModalBottomSheet` or
-  dialog renders into its own root: the bug-report sheet is fully open and driveable (`/input`,
-  `/click` reach its field and buttons, which search every root) while `/tree`, even `?scope=all`,
-  shows no trace of it. An empty tree after opening a sheet is **not** evidence the sheet failed to
-  open — address its contents by label instead, and read `/phone.png` to see it.
+- ⚠️ **`/tree` prints ONE root, so a popup is INVISIBLE in it** unless you ask for its root:
+  `/tree?scope=all&root=last`. A `ModalBottomSheet` or dialog renders into its own root: the bug-report sheet is fully
+  open and driveable (`/input`, `/click` reach its field and buttons, which search every root) while `/tree`, even
+  with `?scope=all` alone, shows no trace of it. An empty tree after opening a sheet is **not** evidence the sheet
+  failed to open — address its contents by label instead, and read `/phone.png` to see it.
 - **The operator plays the OS — including acknowledgement.** `✓` on a job does *not* complete it: it
   lands the bytes on the backend mock (they show in the backend column at once) and leaves the job for the
   app to acknowledge — **the next `▶ Invoke extension` records it as `COMPLETED`**. Completing every job and
