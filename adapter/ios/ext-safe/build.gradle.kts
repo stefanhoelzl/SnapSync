@@ -75,6 +75,8 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
+            // Fixture ids: `testEventId("E1")`.
+            implementation(project(":test:ids"))
             implementation(kotlin("test"))
             // `@Verifies`: a scenario this adapter decides is claimed by the test that shows it.
             implementation(project(":test:verifies"))

@@ -4,10 +4,10 @@ plugins {
 }
 
 // test-only (`docs/testing.md`, "Service-backed suites compose real services over port mocks"): the data layer's
-// repositories and the backend's protocol run over the ports' in-memory mocks — the real secure store, transport and
-// integrity doubles — and are observed at the port. `:core:data` cannot name a mock (no core module may), so its suites
-// live here; their coverage is credited to every module whose `coverage { }` names this one in `alsoCoveredBy`.
-// jvm()+iosSimulatorArm64, commonTest only.
+// repositories, the backend's protocol and the use cases run over the ports' in-memory mocks — the real secure store,
+// transport and integrity doubles — and are observed at the port. `:core:data` cannot name a mock (no core module may),
+// so its suites live here; their coverage is credited to every module whose `coverage { }` names this one in
+// `alsoCoveredBy`. jvm()+iosSimulatorArm64, commonTest only.
 
 kotlin {
     jvmToolchain(libs.versions.jdk.get().toInt())
@@ -15,6 +15,8 @@ kotlin {
     iosSimulatorArm64()
     sourceSets {
         commonTest.dependencies {
+            // Fixture ids: `testEventId("E1")`.
+            implementation(project(":test:ids"))
             implementation(project(":core:data"))
             implementation(project(":core:application"))
             implementation(project(":core:query"))
@@ -38,6 +40,8 @@ kotlin {
             implementation(libs.sqldelight.runtime)
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
+            implementation(libs.kotlinx.datetime)
+            implementation(libs.kotlinx.serialization.json)
             // `@Verifies`: a scenario only a use case can be reached with is claimed by the test that shows it.
             implementation(project(":test:verifies"))
         }

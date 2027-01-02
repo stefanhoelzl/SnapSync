@@ -1,4 +1,4 @@
-package app.snapsync.feature.crypto
+package app.snapsync.application.encryption
 
 import app.snapsync.data.crypto.DownloadOpening
 import app.snapsync.data.crypto.FileCipher
@@ -24,9 +24,6 @@ import app.snapsync.domain.receiving.StagedPath
 import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.upload.Contributor
-import app.snapsync.feature.support.RecordingFiles
-import app.snapsync.feature.support.SharedStore
-import app.snapsync.feature.support.TestEventKeys
 import app.snapsync.format.EncryptedFileFormat
 import app.snapsync.format.EventKeyText
 import app.snapsync.format.HeadRead
@@ -45,6 +42,9 @@ import app.snapsync.ports.FileResult
 import app.snapsync.ports.GalleryReader
 import app.snapsync.ports.GalleryResourceHandle
 import app.snapsync.ports.WriteOutcome
+import app.snapsync.support.RecordingFiles
+import app.snapsync.support.SharedStore
+import app.snapsync.support.TestEventKeys
 import app.snapsync.testids.testAssetId
 import app.snapsync.testids.testDeviceId
 import app.snapsync.testids.testEventId

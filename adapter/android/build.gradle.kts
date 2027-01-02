@@ -61,6 +61,8 @@ kotlin {
         // The status screen's tour, shared with the iOS Ui adapter's binding (`test/ui-tour`).
         getByName("androidDeviceTest").kotlin.srcDir("../../test/ui-tour/kotlin")
         getByName("androidDeviceTest").dependencies {
+            // Fixture ids: `testEventId("E1")`.
+            implementation(project(":test:ids"))
             implementation(project(":test:contracts"))
             // `@Verifies`: a scenario this adapter decides is claimed by the device test that shows it.
             implementation(project(":test:verifies"))

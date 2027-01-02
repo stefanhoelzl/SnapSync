@@ -1,7 +1,6 @@
-package app.snapsync.feature.sharing
+package app.snapsync.application.sharing
 
 import app.snapsync.application.EntryPointCall
-import app.snapsync.application.sharing.CountOwnPhotos
 import app.snapsync.data.membership.MembershipRepository
 import app.snapsync.data.sharing.AdmittedPhotos
 import app.snapsync.data.sharing.Contribution
@@ -22,12 +21,12 @@ import app.snapsync.domain.upload.MintsUploadRow
 import app.snapsync.domain.upload.RowDetail
 import app.snapsync.domain.upload.UploadKey
 import app.snapsync.domain.upload.UploadRow
-import app.snapsync.feature.support.OwnLibrary
-import app.snapsync.feature.support.SharedStore
-import app.snapsync.feature.support.captureRange
-import app.snapsync.feature.support.photo
 import app.snapsync.format.LegacyMembership
 import app.snapsync.format.TimestampText
+import app.snapsync.support.OwnLibrary
+import app.snapsync.support.SharedStore
+import app.snapsync.support.captureRange
+import app.snapsync.support.photo
 import app.snapsync.testids.testAssetId
 import app.snapsync.testids.testDeviceId
 import app.snapsync.testids.testEventId

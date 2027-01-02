@@ -42,6 +42,8 @@ kotlin {
 
 dependencies {
     testImplementation(kotlin("test"))
+    // Fixture ids: `testEventId("E1")`.
+    testImplementation(project(":test:ids"))
     // ProducerExclusivityTest drives the REAL ReconcileUploader and ExtensionRegistrar over the ports' mocks
     // (`docs/architecture.md`, "Steps and scheduling") — the one guard here that executes domain code rather than
     // reading source: the invariant is behavioral (no reachable sequence orphans in-flight work), which no text scan

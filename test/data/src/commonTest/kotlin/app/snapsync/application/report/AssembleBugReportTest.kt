@@ -39,12 +39,6 @@ import app.snapsync.domain.sharing.Direction
 import app.snapsync.domain.trust.DeviceRefusal
 import app.snapsync.domain.upload.LedgerState
 import app.snapsync.domain.upload.UploadAdmission
-import app.snapsync.feature.support.LEDGER_EVENT
-import app.snapsync.feature.support.TestLedger
-import app.snapsync.feature.support.membershipIn
-import app.snapsync.feature.support.receivingCounts
-import app.snapsync.feature.support.testIdentity
-import app.snapsync.feature.support.unreadableIdentity
 import app.snapsync.format.DeviceLogText
 import app.snapsync.format.LegacyMembership
 import app.snapsync.format.TimestampText
@@ -70,6 +64,12 @@ import app.snapsync.ports.PrefRead
 import app.snapsync.ports.Preferences
 import app.snapsync.ports.ProcessMemory
 import app.snapsync.ports.Reading
+import app.snapsync.support.LEDGER_EVENT
+import app.snapsync.support.TestLedger
+import app.snapsync.support.membershipIn
+import app.snapsync.support.receivingCounts
+import app.snapsync.support.testIdentity
+import app.snapsync.support.unreadableIdentity
 import app.snapsync.testids.testEventId
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow

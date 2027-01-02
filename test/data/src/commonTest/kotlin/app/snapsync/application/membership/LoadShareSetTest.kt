@@ -16,12 +16,6 @@ import app.snapsync.domain.sharing.CaptureCeiling
 import app.snapsync.domain.sharing.CaptureCutoff
 import app.snapsync.domain.upload.LedgerState
 import app.snapsync.domain.upload.UploadRow
-import app.snapsync.feature.support.ScriptedBackend
-import app.snapsync.feature.support.SharedStore
-import app.snapsync.feature.support.TestEventKeys
-import app.snapsync.feature.support.TestLedger
-import app.snapsync.feature.support.testIdentity
-import app.snapsync.feature.support.unreadableIdentity
 import app.snapsync.format.LegacyMembership
 import app.snapsync.format.TimestampText
 import app.snapsync.inbound.CompositionOnly
@@ -36,6 +30,12 @@ import app.snapsync.mock.inMemoryDatabases
 import app.snapsync.mock.inMemorySecureStore
 import app.snapsync.ports.DbOpen
 import app.snapsync.ports.HttpResult
+import app.snapsync.support.ScriptedBackend
+import app.snapsync.support.SharedStore
+import app.snapsync.support.TestEventKeys
+import app.snapsync.support.TestLedger
+import app.snapsync.support.testIdentity
+import app.snapsync.support.unreadableIdentity
 import app.snapsync.testids.testAssetId
 import app.snapsync.testids.testDeviceId
 import app.snapsync.testids.testEventId

@@ -1,6 +1,6 @@
 @file:OptIn(MintsRecognised::class)
 
-package app.snapsync.feature.support
+package app.snapsync.support
 
 import app.snapsync.data.receiving.ReceivedPhotosRead
 import app.snapsync.data.receiving.ReceivedRead
